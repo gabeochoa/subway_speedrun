@@ -4,6 +4,7 @@
 //   --bench                      how long a frame takes as the crowd grows
 //   --shot out.png --at 5        one picture
 //   --record out.mp4 --seconds 12
+//   --frames N                   open the window, save window.png after N frames and quit
 #define AFTER_HOURS_ENTITY_HELPER
 #define AFTER_HOURS_ENTITY_QUERY
 #define AFTER_HOURS_SYSTEM
@@ -27,7 +28,7 @@ static double since(Clock::time_point t) { return std::chrono::duration<double, 
 
 struct Options {
   std::string room = "hall", record, shot;
-  int people = 3000, width = 1920, height = 1080, fps = 60, samples = 4;
+  int frames = 0, people = 3000, width = 1920, height = 1080, fps = 60, samples = 4;
   unsigned seed = 1;
   float seconds = 12, at = 4, scale = 1.25f, standing = .16f;
   bool bench = false, clean = false;
@@ -49,6 +50,7 @@ static Options read_options(int argc, char **argv) {
     else if (a == "--record") o.record = next();
     else if (a == "--seconds") o.seconds = std::stof(next());
     else if (a == "--shot") o.shot = next();
+    else if (a == "--frames") o.frames = std::stoi(next());
     else if (a == "--at") o.at = std::stof(next());
     else if (a == "--bench") o.bench = true;
     else if (a == "--clean") o.clean = true;
@@ -235,6 +237,7 @@ static void keys(Game &g, float dt) {
 static void play(Game &g) {
   raylib::DisableCursor();
   float smooth = 1 / 60.f;
+  int shown = 0;
   while (!graphics::window_should_close()) {
     float dt = std::min(graphics::get_frame_time(), .05f);
     smooth += (graphics::get_frame_time() - smooth) * .05f;
@@ -242,9 +245,15 @@ static void play(Game &g) {
     graphics::begin_drawing();
     glBindFramebuffer(GL_READ_FRAMEBUFFER, g.film.out.read), glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
     glBlitFramebuffer(0, 0, g.film.out.w, g.film.out.h, 0, 0, graphics::get_render_width(), graphics::get_render_height(), GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    glViewport(0, 0, graphics::get_render_width(), graphics::get_render_height());
     glBindFramebuffer(GL_FRAMEBUFFER, 0), glUseProgram(0), glDisable(GL_DEPTH_TEST), glDisable(GL_CULL_FACE), glEnable(GL_BLEND), glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     draw_text(std::format("{:.0f} fps   {} people, {} on screen", 1 / smooth, g.crowd.count(), g.view.drawn).c_str(), 14, 12, 20, Color{255, 255, 255, 220});
     graphics::end_drawing();
+    if (++shown == g.options.frames) {
+      graphics::take_screenshot("window.png");
+      std::printf("%d frames, %.0f fps\n", shown, 1 / smooth);
+      break;
+    }
   }
 }
 
