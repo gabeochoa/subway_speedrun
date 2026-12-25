@@ -1,0 +1,11247 @@
+{
+ "note": "Real city areas and place names, no real logos. Signs show the local language and English. Floors run 0 just under the street to 9 deepest. Coordinates and lengths are meters. Lines with loop true close back on themselves.",
+ "areas": [
+  {
+   "id": "new_york",
+   "inspired_by": "New York",
+   "palette": [
+    "#14532D",
+    "#E8DFC8",
+    "#1F2937",
+    "#B45309",
+    "#7C2D12"
+   ],
+   "materials": [
+    "white tile",
+    "green steel columns",
+    "mosaic tablets",
+    "dark concrete"
+   ],
+   "sign_style": "black boards, white words, colored letter bullets",
+   "crowd_style": "weaves around columns, weak lanes, buskers at forks",
+   "sounds": [
+    "brake squeal",
+    "fans",
+    "turnstiles",
+    "drummer"
+   ],
+   "escalator_side": "right",
+   "languages": [
+    "English",
+    "English"
+   ]
+  },
+  {
+   "id": "montreal",
+   "inspired_by": "Montreal",
+   "palette": [
+    "#F97316",
+    "#2563EB",
+    "#FACC15",
+    "#16A34A",
+    "#F5F0E6"
+   ],
+   "materials": [
+    "bold concrete",
+    "glazed tile circles",
+    "glass",
+    "murals"
+   ],
+   "sign_style": "French first, big line colors, one artwork per hall",
+   "crowd_style": "winter coats, steady indoor streams",
+   "sounds": [
+    "rubber tire hum",
+    "three note chime",
+    "cafe noise"
+   ],
+   "escalator_side": "right",
+   "languages": [
+    "French",
+    "English"
+   ]
+  },
+  {
+   "id": "tokyo",
+   "inspired_by": "Tokyo",
+   "palette": [
+    "#E11D48",
+    "#2563EB",
+    "#FACC15",
+    "#9CA3AF",
+    "#FFFFFF"
+   ],
+   "materials": [
+    "white tile",
+    "stainless steel",
+    "pale floors",
+    "yellow tactile paving"
+   ],
+   "sign_style": "line letter and station number, numbered exits, ads everywhere",
+   "crowd_style": "door queues, fast streams",
+   "sounds": [
+    "departure melodies",
+    "announcements",
+    "gate beeps"
+   ],
+   "escalator_side": "left",
+   "languages": [
+    "Japanese",
+    "English"
+   ]
+  },
+  {
+   "id": "london",
+   "inspired_by": "London",
+   "palette": [
+    "#DC2626",
+    "#F3E5CF",
+    "#1E3A8A",
+    "#374151",
+    "#B91C1C"
+   ],
+   "materials": [
+    "curved cream tile",
+    "brick vaults",
+    "colored tile bands"
+   ],
+   "sign_style": "plain line and direction boards, way out signs",
+   "crowd_style": "platforms several deep",
+   "sounds": [
+    "draft before trains",
+    "rumble",
+    "station calls"
+   ],
+   "escalator_side": "right",
+   "languages": [
+    "English",
+    "English"
+   ]
+  },
+  {
+   "id": "paris",
+   "inspired_by": "Paris",
+   "palette": [
+    "#1D4ED8",
+    "#F8FAFC",
+    "#0F766E",
+    "#D6C7A8",
+    "#7F1D1D"
+   ],
+   "materials": [
+    "beveled white tile",
+    "blue enamel plates",
+    "vaulted ceilings"
+   ],
+   "sign_style": "directions named by last stop, sortie and correspondance",
+   "crowd_style": "close moving crowds, corner cutting",
+   "sounds": [
+    "accordion",
+    "echoing tile",
+    "rubber tires"
+   ],
+   "escalator_side": "right",
+   "languages": [
+    "French",
+    "English"
+   ]
+  },
+  {
+   "id": "osaka",
+   "inspired_by": "Osaka",
+   "palette": [
+    "#7C3AED",
+    "#DB2777",
+    "#FACC15",
+    "#334155",
+    "#FFFFFF"
+   ],
+   "materials": [
+    "department store polish",
+    "older tile",
+    "white basements"
+   ],
+   "sign_style": "stations, stores and exits signed with equal confidence",
+   "crowd_style": "mall shoppers crossing commuters",
+   "sounds": [
+    "store music",
+    "train melodies",
+    "announcements"
+   ],
+   "escalator_side": "right",
+   "languages": [
+    "Japanese",
+    "English"
+   ]
+  },
+  {
+   "id": "seoul",
+   "inspired_by": "Seoul",
+   "palette": [
+    "#00A84D",
+    "#0052A4",
+    "#EF7C1C",
+    "#F5F5F5",
+    "#334155"
+   ],
+   "materials": [
+    "bright tile",
+    "glass screen doors",
+    "wide concourses",
+    "stone floors"
+   ],
+   "sign_style": "numbered lines and exits, Korean and English everywhere",
+   "crowd_style": "fast, orderly, phones up",
+   "sounds": [
+    "door chimes",
+    "announcements",
+    "gate beeps"
+   ],
+   "escalator_side": "right",
+   "languages": [
+    "Korean",
+    "English"
+   ]
+  },
+  {
+   "id": "rome",
+   "inspired_by": "Rome",
+   "palette": [
+    "#B45309",
+    "#7F1D1D",
+    "#E8DFC8",
+    "#14532D",
+    "#374151"
+   ],
+   "materials": [
+    "travertine",
+    "mosaic",
+    "worn stone",
+    "warm tunnel tile"
+   ],
+   "sign_style": "simple Italian boards, red and blue lines",
+   "crowd_style": "unhurried until a train arrives",
+   "sounds": [
+    "echoing halls",
+    "scooters above",
+    "announcements"
+   ],
+   "escalator_side": "right",
+   "languages": [
+    "Italian",
+    "English"
+   ]
+  },
+  {
+   "id": "san_francisco",
+   "inspired_by": "San Francisco",
+   "palette": [
+    "#BF0D3E",
+    "#F2A900",
+    "#1E3A8A",
+    "#E8DFC8",
+    "#374151"
+   ],
+   "materials": [
+    "concrete vaults",
+    "tile",
+    "open-air street platforms"
+   ],
+   "sign_style": "plain English boards, line letters",
+   "crowd_style": "commuters mixed with hills and bikes",
+   "sounds": [
+    "fog",
+    "cable hum",
+    "brakes"
+   ],
+   "escalator_side": "right",
+   "languages": [
+    "English",
+    "English"
+   ]
+  },
+  {
+   "id": "mexico_city",
+   "inspired_by": "Mexico City",
+   "palette": [
+    "#EC4899",
+    "#F97316",
+    "#A16207",
+    "#15803D",
+    "#FEF3C7"
+   ],
+   "materials": [
+    "pink tile",
+    "stone",
+    "murals",
+    "warm concrete"
+   ],
+   "sign_style": "a picture for every station plus its name",
+   "crowd_style": "dense rush crowds, vendors, marked waiting areas",
+   "sounds": [
+    "vendors",
+    "braking",
+    "crowd voices"
+   ],
+   "escalator_side": "right",
+   "languages": [
+    "Spanish",
+    "English"
+   ]
+  },
+  {
+   "id": "stockholm",
+   "inspired_by": "Stockholm",
+   "palette": [
+    "#1D4ED8",
+    "#DC2626",
+    "#65A30D",
+    "#B45309",
+    "#292524"
+   ],
+   "materials": [
+    "painted bedrock",
+    "sprayed concrete",
+    "rough cave ceilings"
+   ],
+   "sign_style": "calm consistent boards, art does the locating",
+   "crowd_style": "thin crowds, long personal distance",
+   "sounds": [
+    "footsteps",
+    "distant trains",
+    "quiet announcements"
+   ],
+   "escalator_side": "right",
+   "languages": [
+    "Swedish",
+    "English"
+   ]
+  },
+  {
+   "id": "hong_kong",
+   "inspired_by": "Hong Kong",
+   "palette": [
+    "#0EA5E9",
+    "#DB2777",
+    "#16A34A",
+    "#F59E0B",
+    "#111827"
+   ],
+   "materials": [
+    "bright mosaic",
+    "polished stone",
+    "huge brush calligraphy"
+   ],
+   "sign_style": "bilingual boards repeated through long passages",
+   "crowd_style": "platform door queues, very fast",
+   "sounds": [
+    "door chimes",
+    "air conditioning",
+    "announcements"
+   ],
+   "escalator_side": "right",
+   "languages": [
+    "Chinese",
+    "English"
+   ]
+  }
+ ],
+ "lines": [
+  {
+   "id": "line_a",
+   "name": "A line",
+   "color": "#E11D48",
+   "symbol": {
+    "text": "A",
+    "ring_shape": "circle",
+    "stripe": "solid"
+   },
+   "direction_names": [
+    "Harlem",
+    "Marina"
+   ],
+   "stations": [
+    "s009",
+    "s010",
+    "s011",
+    "s012",
+    "s013",
+    "s014",
+    "s015",
+    "s016",
+    "s017",
+    "s018",
+    "s019",
+    "s020",
+    "s021"
+   ]
+  },
+  {
+   "id": "line_b",
+   "name": "B line",
+   "color": "#2563EB",
+   "symbol": {
+    "text": "B",
+    "ring_shape": "ring",
+    "stripe": "double"
+   },
+   "direction_names": [
+    "SoHo",
+    "Myeongdong"
+   ],
+   "stations": [
+    "s022",
+    "s023",
+    "s024",
+    "s025",
+    "s026",
+    "s027",
+    "s028",
+    "s029",
+    "s030",
+    "s031",
+    "s032",
+    "s004",
+    "s033",
+    "s034"
+   ]
+  },
+  {
+   "id": "line_c",
+   "name": "C line",
+   "color": "#16A34A",
+   "symbol": {
+    "text": "C",
+    "ring_shape": "square",
+    "stripe": "dashed"
+   },
+   "direction_names": [
+    "Mile End",
+    "Asakusa"
+   ],
+   "stations": [
+    "s035",
+    "s036",
+    "s005",
+    "s037",
+    "s038",
+    "s039",
+    "s040",
+    "s041",
+    "s042",
+    "s000",
+    "s043",
+    "s044",
+    "s045",
+    "s046"
+   ]
+  },
+  {
+   "id": "line_d",
+   "name": "D line",
+   "color": "#F97316",
+   "symbol": {
+    "text": "D",
+    "ring_shape": "diamond",
+    "stripe": "dotted"
+   },
+   "direction_names": [
+    "Islington",
+    "Tin Hau"
+   ],
+   "stations": [
+    "s047",
+    "s048",
+    "s049",
+    "s050",
+    "s002",
+    "s051",
+    "s052",
+    "s053",
+    "s001",
+    "s054",
+    "s055",
+    "s056",
+    "s057"
+   ]
+  },
+  {
+   "id": "line_e",
+   "name": "E line",
+   "color": "#7C3AED",
+   "symbol": {
+    "text": "E",
+    "ring_shape": "circle",
+    "stripe": "chevron"
+   },
+   "direction_names": [
+    "Trastevere",
+    "Shinsekai"
+   ],
+   "stations": [
+    "s058",
+    "s059",
+    "s060",
+    "s061",
+    "s062",
+    "s063",
+    "s064",
+    "s065",
+    "s066",
+    "s067",
+    "s006",
+    "s068",
+    "s069"
+   ]
+  },
+  {
+   "id": "line_f",
+   "name": "F line",
+   "color": "#0F766E",
+   "symbol": {
+    "text": "F",
+    "ring_shape": "ring",
+    "stripe": "wavy"
+   },
+   "direction_names": [
+    "East Harlem",
+    "Westmount"
+   ],
+   "stations": [
+    "s070",
+    "s071",
+    "s072",
+    "s073",
+    "s003",
+    "s074",
+    "s075",
+    "s076",
+    "s077",
+    "s078",
+    "s079",
+    "s080",
+    "s081"
+   ]
+  },
+  {
+   "id": "line_g",
+   "name": "G line",
+   "color": "#DB2777",
+   "symbol": {
+    "text": "G",
+    "ring_shape": "square",
+    "stripe": "solid"
+   },
+   "direction_names": [
+    "Condesa",
+    "Bukchon"
+   ],
+   "stations": [
+    "s082",
+    "s083",
+    "s007",
+    "s084",
+    "s085",
+    "s086",
+    "s087",
+    "s088",
+    "s089",
+    "s090",
+    "s091",
+    "s092",
+    "s093"
+   ]
+  },
+  {
+   "id": "line_h",
+   "name": "H line",
+   "color": "#B45309",
+   "symbol": {
+    "text": "H",
+    "ring_shape": "diamond",
+    "stripe": "double"
+   },
+   "direction_names": [
+    "Le Marais",
+    "Shau Kei Wan"
+   ],
+   "stations": [
+    "s094",
+    "s095",
+    "s096",
+    "s097",
+    "s098",
+    "s099",
+    "s100",
+    "s101",
+    "s102",
+    "s103",
+    "s104",
+    "s105",
+    "s106"
+   ]
+  },
+  {
+   "id": "line_j",
+   "name": "J line",
+   "color": "#0EA5E9",
+   "symbol": {
+    "text": "J",
+    "ring_shape": "circle",
+    "stripe": "dashed"
+   },
+   "direction_names": [
+    "East Village",
+    "Hibiya"
+   ],
+   "stations": [
+    "s107",
+    "s108",
+    "s109",
+    "s110",
+    "s111",
+    "s112",
+    "s113",
+    "s114",
+    "s115",
+    "s116",
+    "s117",
+    "s118",
+    "s119",
+    "s120",
+    "s121",
+    "s122",
+    "s123",
+    "s124"
+   ]
+  },
+  {
+   "id": "line_k",
+   "name": "K line",
+   "color": "#65A30D",
+   "symbol": {
+    "text": "K",
+    "ring_shape": "ring",
+    "stripe": "dotted"
+   },
+   "direction_names": [
+    "Kuromon",
+    "San Pedro de los Pinos"
+   ],
+   "stations": [
+    "s125",
+    "s126",
+    "s127",
+    "s006",
+    "s128",
+    "s129",
+    "s130",
+    "s008",
+    "s131",
+    "s132",
+    "s133",
+    "s134",
+    "s135",
+    "s136",
+    "s137",
+    "s138",
+    "s139",
+    "s140"
+   ]
+  },
+  {
+   "id": "line_l",
+   "name": "L line",
+   "color": "#333333",
+   "symbol": {
+    "text": "L",
+    "ring_shape": "square",
+    "stripe": "chevron"
+   },
+   "direction_names": [
+    "Old Town",
+    "Mong Kok"
+   ],
+   "stations": [
+    "s141",
+    "s142",
+    "s143",
+    "s144",
+    "s145",
+    "s146",
+    "s147",
+    "s148",
+    "s149",
+    "s001",
+    "s150",
+    "s151",
+    "s152",
+    "s153"
+   ]
+  },
+  {
+   "id": "line_m",
+   "name": "M line",
+   "color": "#1E3A8A",
+   "symbol": {
+    "text": "M",
+    "ring_shape": "diamond",
+    "stripe": "wavy"
+   },
+   "direction_names": [
+    "Clockwise",
+    "Counterclockwise"
+   ],
+   "stations": [
+    "s000",
+    "s154",
+    "s155",
+    "s156",
+    "s157",
+    "s158",
+    "s159",
+    "s160",
+    "s005",
+    "s161",
+    "s162",
+    "s163",
+    "s164",
+    "s003",
+    "s165",
+    "s166",
+    "s167",
+    "s168",
+    "s169",
+    "s170"
+   ],
+   "loop": true
+  },
+  {
+   "id": "line_n",
+   "name": "N line",
+   "color": "#9333EA",
+   "symbol": {
+    "text": "N",
+    "ring_shape": "circle",
+    "stripe": "solid"
+   },
+   "direction_names": [
+    "Clockwise",
+    "Counterclockwise"
+   ],
+   "stations": [
+    "s008",
+    "s171",
+    "s172",
+    "s173",
+    "s174",
+    "s175",
+    "s176",
+    "s177",
+    "s007",
+    "s178",
+    "s179",
+    "s180",
+    "s181",
+    "s004",
+    "s182",
+    "s183",
+    "s184",
+    "s185",
+    "s186",
+    "s187",
+    "s188"
+   ],
+   "loop": true
+  },
+  {
+   "id": "line_p",
+   "name": "P line",
+   "color": "#0E7490",
+   "symbol": {
+    "text": "P",
+    "ring_shape": "ring",
+    "stripe": "double"
+   },
+   "direction_names": [
+    "Clockwise",
+    "Counterclockwise"
+   ],
+   "stations": [
+    "s002",
+    "s189",
+    "s190",
+    "s191",
+    "s192",
+    "s193",
+    "s194",
+    "s195",
+    "s196",
+    "s197",
+    "s198",
+    "s199",
+    "s200",
+    "s201",
+    "s202",
+    "s203",
+    "s204",
+    "s205",
+    "s206",
+    "s207",
+    "s208",
+    "s209",
+    "s210",
+    "s211",
+    "s212",
+    "s213",
+    "s214",
+    "s215",
+    "s216"
+   ],
+   "loop": true
+  },
+  {
+   "id": "line_q",
+   "name": "Q line",
+   "color": "#D97706",
+   "symbol": {
+    "text": "Q",
+    "ring_shape": "square",
+    "stripe": "dashed"
+   },
+   "direction_names": [
+    "Notre-Dame-de-Gr\u00e2ce",
+    "Outer Sunset"
+   ],
+   "stations": [
+    "s217",
+    "s218",
+    "s219",
+    "s220",
+    "s221",
+    "s222",
+    "s223",
+    "s224",
+    "s225",
+    "s226"
+   ]
+  },
+  {
+   "id": "line_r",
+   "name": "R line",
+   "color": "#4D7C0F",
+   "symbol": {
+    "text": "R",
+    "ring_shape": "diamond",
+    "stripe": "dotted"
+   },
+   "direction_names": [
+    "Sham Shui Po",
+    "Bromma"
+   ],
+   "stations": [
+    "s227",
+    "s228",
+    "s229",
+    "s230",
+    "s231",
+    "s232",
+    "s233",
+    "s234",
+    "s235",
+    "s236"
+   ]
+  },
+  {
+   "id": "line_b_express",
+   "name": "B line express",
+   "color": "#2563EB",
+   "symbol": {
+    "text": "B",
+    "ring_shape": "diamond",
+    "stripe": "double"
+   },
+   "direction_names": [
+    "SoHo",
+    "Myeongdong"
+   ],
+   "stations": [
+    "s022",
+    "s024",
+    "s026",
+    "s028",
+    "s030",
+    "s032",
+    "s033",
+    "s034"
+   ],
+   "service": true,
+   "express": true,
+   "skipped_stations": [
+    "s023",
+    "s025",
+    "s027",
+    "s029",
+    "s031",
+    "s004"
+   ]
+  },
+  {
+   "id": "line_j_express",
+   "name": "J line express",
+   "color": "#0EA5E9",
+   "symbol": {
+    "text": "J",
+    "ring_shape": "diamond",
+    "stripe": "chevron"
+   },
+   "direction_names": [
+    "East Village",
+    "Hibiya"
+   ],
+   "stations": [
+    "s107",
+    "s109",
+    "s111",
+    "s113",
+    "s115",
+    "s117",
+    "s119",
+    "s121",
+    "s123",
+    "s124"
+   ],
+   "service": true,
+   "express": true,
+   "skipped_stations": [
+    "s108",
+    "s110",
+    "s112",
+    "s114",
+    "s116",
+    "s118",
+    "s120",
+    "s122"
+   ]
+  },
+  {
+   "id": "line_d_branch",
+   "name": "D line branch",
+   "color": "#F97316",
+   "symbol": {
+    "text": "D",
+    "ring_shape": "ring",
+    "stripe": "wavy"
+   },
+   "direction_names": [
+    "Islington",
+    "Mong Kok"
+   ],
+   "stations": [
+    "s047",
+    "s048",
+    "s049",
+    "s050",
+    "s002",
+    "s051",
+    "s052",
+    "s053",
+    "s001",
+    "s150",
+    "s151",
+    "s152",
+    "s153"
+   ],
+   "service": true
+  },
+  {
+   "id": "line_e_branch",
+   "name": "E line branch",
+   "color": "#7C3AED",
+   "symbol": {
+    "text": "E",
+    "ring_shape": "square",
+    "stripe": "dotted"
+   },
+   "direction_names": [
+    "Trastevere",
+    "Kuromon"
+   ],
+   "stations": [
+    "s058",
+    "s059",
+    "s060",
+    "s061",
+    "s062",
+    "s063",
+    "s064",
+    "s065",
+    "s066",
+    "s067",
+    "s006",
+    "s127",
+    "s126",
+    "s125"
+   ],
+   "service": true
+  }
+ ],
+ "stations": [
+  {
+   "id": "s000",
+   "name": "\u65b0\u5bbf",
+   "area": "tokyo",
+   "floor": 3,
+   "x": 192,
+   "y": 95,
+   "size": "big hall",
+   "line_ids": [
+    "line_c",
+    "line_m"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   },
+   "name_en": "Shinjuku"
+  },
+  {
+   "id": "s001",
+   "name": "\u4e2d\u74b0",
+   "area": "hong_kong",
+   "floor": 8,
+   "x": 173,
+   "y": 290,
+   "size": "big hall",
+   "line_ids": [
+    "line_d",
+    "line_l",
+    "line_d_branch"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   },
+   "name_en": "Central"
+  },
+  {
+   "id": "s002",
+   "name": "Camden",
+   "area": "london",
+   "floor": 7,
+   "x": -147,
+   "y": 294,
+   "size": "big hall",
+   "line_ids": [
+    "line_d",
+    "line_p",
+    "line_d_branch"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s003",
+   "name": "Astoria",
+   "area": "new_york",
+   "floor": 3,
+   "x": -91,
+   "y": -165,
+   "size": "big hall",
+   "line_ids": [
+    "line_f",
+    "line_m"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s004",
+   "name": "\uac15\ub0a8",
+   "area": "seoul",
+   "floor": 5,
+   "x": 338,
+   "y": -59,
+   "size": "big hall",
+   "line_ids": [
+    "line_b",
+    "line_n"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   },
+   "name_en": "Gangnam"
+  },
+  {
+   "id": "s005",
+   "name": "Plateau",
+   "area": "montreal",
+   "floor": 2,
+   "x": -343,
+   "y": 93,
+   "size": "big hall",
+   "line_ids": [
+    "line_c",
+    "line_m"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": true,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s006",
+   "name": "\u6885\u7530",
+   "area": "osaka",
+   "floor": 4,
+   "x": -305,
+   "y": 320,
+   "size": "big hall",
+   "line_ids": [
+    "line_e",
+    "line_k",
+    "line_e_branch"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   },
+   "name_en": "Umeda"
+  },
+  {
+   "id": "s007",
+   "name": "Z\u00f3calo",
+   "area": "mexico_city",
+   "floor": 5,
+   "x": 131,
+   "y": -331,
+   "size": "big hall",
+   "line_ids": [
+    "line_g",
+    "line_n"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s008",
+   "name": "\u96e3\u6ce2",
+   "area": "osaka",
+   "floor": 5,
+   "x": -99,
+   "y": 117,
+   "size": "big hall",
+   "line_ids": [
+    "line_k",
+    "line_n"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   },
+   "name_en": "Namba"
+  },
+  {
+   "id": "s009",
+   "name": "Harlem",
+   "area": "new_york",
+   "floor": 0,
+   "x": -494,
+   "y": -319,
+   "size": "small",
+   "line_ids": [
+    "line_a"
+   ],
+   "open_air": true,
+   "facilities": {
+    "lifts": false,
+    "moving_walkways": false,
+    "ticket_gates": false,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s010",
+   "name": "Chelsea",
+   "area": "new_york",
+   "floor": 0,
+   "x": -412,
+   "y": -307,
+   "size": "medium",
+   "line_ids": [
+    "line_a"
+   ],
+   "open_air": true,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": false,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s011",
+   "name": "Tribeca",
+   "area": "new_york",
+   "floor": 0,
+   "x": -329,
+   "y": -300,
+   "size": "medium",
+   "line_ids": [
+    "line_a"
+   ],
+   "open_air": true,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": false,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s012",
+   "name": "Mission",
+   "area": "san_francisco",
+   "floor": 0,
+   "x": -247,
+   "y": -296,
+   "size": "medium",
+   "line_ids": [
+    "line_a"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s013",
+   "name": "Castro",
+   "area": "san_francisco",
+   "floor": 0,
+   "x": -164,
+   "y": -293,
+   "size": "medium",
+   "line_ids": [
+    "line_a"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s014",
+   "name": "Hayes Valley",
+   "area": "san_francisco",
+   "floor": 0,
+   "x": -81,
+   "y": -292,
+   "size": "medium",
+   "line_ids": [
+    "line_a"
+   ],
+   "open_air": true,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": false,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s015",
+   "name": "SoMa",
+   "area": "san_francisco",
+   "floor": 1,
+   "x": 2,
+   "y": -290,
+   "size": "medium",
+   "line_ids": [
+    "line_a"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s016",
+   "name": "Embarcadero",
+   "area": "san_francisco",
+   "floor": 1,
+   "x": 85,
+   "y": -287,
+   "size": "medium",
+   "line_ids": [
+    "line_a"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s017",
+   "name": "North Beach",
+   "area": "san_francisco",
+   "floor": 1,
+   "x": 167,
+   "y": -281,
+   "size": "medium",
+   "line_ids": [
+    "line_a"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s018",
+   "name": "Chinatown",
+   "area": "san_francisco",
+   "floor": 1,
+   "x": 250,
+   "y": -273,
+   "size": "medium",
+   "line_ids": [
+    "line_a"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s019",
+   "name": "Nob Hill",
+   "area": "san_francisco",
+   "floor": 1,
+   "x": 332,
+   "y": -262,
+   "size": "medium",
+   "line_ids": [
+    "line_a"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": true,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s020",
+   "name": "Russian Hill",
+   "area": "san_francisco",
+   "floor": 1,
+   "x": 413,
+   "y": -247,
+   "size": "medium",
+   "line_ids": [
+    "line_a"
+   ],
+   "open_air": true,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": false,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s021",
+   "name": "Marina",
+   "area": "san_francisco",
+   "floor": 1,
+   "x": 494,
+   "y": -228,
+   "size": "medium",
+   "line_ids": [
+    "line_a"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": true,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s022",
+   "name": "SoHo",
+   "area": "new_york",
+   "floor": 4,
+   "x": -494,
+   "y": -91,
+   "size": "medium",
+   "line_ids": [
+    "line_b",
+    "line_b_express"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s023",
+   "name": "Midtown",
+   "area": "new_york",
+   "floor": 4,
+   "x": -419,
+   "y": -83,
+   "size": "medium",
+   "line_ids": [
+    "line_b"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s024",
+   "name": "Gramercy",
+   "area": "new_york",
+   "floor": 4,
+   "x": -343,
+   "y": -78,
+   "size": "medium",
+   "line_ids": [
+    "line_b",
+    "line_b_express"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s025",
+   "name": "Murray Hill",
+   "area": "new_york",
+   "floor": 4,
+   "x": -267,
+   "y": -75,
+   "size": "medium",
+   "line_ids": [
+    "line_b"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s026",
+   "name": "Inwood",
+   "area": "new_york",
+   "floor": 4,
+   "x": -192,
+   "y": -74,
+   "size": "medium",
+   "line_ids": [
+    "line_b",
+    "line_b_express"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s027",
+   "name": "Centro Hist\u00f3rico",
+   "area": "mexico_city",
+   "floor": 4,
+   "x": -116,
+   "y": -74,
+   "size": "medium",
+   "line_ids": [
+    "line_b"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   },
+   "name_en": "Historic Center"
+  },
+  {
+   "id": "s028",
+   "name": "Roma",
+   "area": "mexico_city",
+   "floor": 4,
+   "x": -40,
+   "y": -75,
+   "size": "medium",
+   "line_ids": [
+    "line_b",
+    "line_b_express"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s029",
+   "name": "\u6e0b\u8c37",
+   "area": "tokyo",
+   "floor": 5,
+   "x": 36,
+   "y": -75,
+   "size": "medium",
+   "line_ids": [
+    "line_b"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   },
+   "name_en": "Shibuya"
+  },
+  {
+   "id": "s030",
+   "name": "\u6c60\u888b",
+   "area": "tokyo",
+   "floor": 5,
+   "x": 112,
+   "y": -75,
+   "size": "medium",
+   "line_ids": [
+    "line_b",
+    "line_b_express"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Ikebukuro"
+  },
+  {
+   "id": "s031",
+   "name": "\u9280\u5ea7",
+   "area": "tokyo",
+   "floor": 5,
+   "x": 187,
+   "y": -72,
+   "size": "medium",
+   "line_ids": [
+    "line_b"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Ginza"
+  },
+  {
+   "id": "s032",
+   "name": "\u4e38\u306e\u5185",
+   "area": "tokyo",
+   "floor": 5,
+   "x": 263,
+   "y": -67,
+   "size": "medium",
+   "line_ids": [
+    "line_b",
+    "line_b_express"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Marunouchi"
+  },
+  {
+   "id": "s033",
+   "name": "\ud64d\ub300",
+   "area": "seoul",
+   "floor": 5,
+   "x": 417,
+   "y": -47,
+   "size": "medium",
+   "line_ids": [
+    "line_b",
+    "line_b_express"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   },
+   "name_en": "Hongdae"
+  },
+  {
+   "id": "s034",
+   "name": "\uba85\ub3d9",
+   "area": "seoul",
+   "floor": 5,
+   "x": 494,
+   "y": -30,
+   "size": "medium",
+   "line_ids": [
+    "line_b",
+    "line_b_express"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Myeongdong"
+  },
+  {
+   "id": "s035",
+   "name": "Mile End",
+   "area": "montreal",
+   "floor": 2,
+   "x": -494,
+   "y": 106,
+   "size": "small",
+   "line_ids": [
+    "line_c"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": false,
+    "moving_walkways": true,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": false
+   }
+  },
+  {
+   "id": "s036",
+   "name": "Outremont",
+   "area": "montreal",
+   "floor": 2,
+   "x": -418,
+   "y": 98,
+   "size": "medium",
+   "line_ids": [
+    "line_c"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s037",
+   "name": "Rosemont",
+   "area": "montreal",
+   "floor": 2,
+   "x": -266,
+   "y": 90,
+   "size": "medium",
+   "line_ids": [
+    "line_c"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s038",
+   "name": "Hochelaga",
+   "area": "montreal",
+   "floor": 2,
+   "x": -190,
+   "y": 90,
+   "size": "medium",
+   "line_ids": [
+    "line_c"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s039",
+   "name": "Verdun",
+   "area": "montreal",
+   "floor": 2,
+   "x": -113,
+   "y": 90,
+   "size": "medium",
+   "line_ids": [
+    "line_c"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s040",
+   "name": "Saint-Henri",
+   "area": "montreal",
+   "floor": 2,
+   "x": -37,
+   "y": 92,
+   "size": "medium",
+   "line_ids": [
+    "line_c"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s041",
+   "name": "Washington Heights",
+   "area": "new_york",
+   "floor": 3,
+   "x": 39,
+   "y": 94,
+   "size": "medium",
+   "line_ids": [
+    "line_c"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s042",
+   "name": "\u65e5\u672c\u6a4b",
+   "area": "tokyo",
+   "floor": 3,
+   "x": 116,
+   "y": 95,
+   "size": "medium",
+   "line_ids": [
+    "line_c"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Nihonbashi"
+  },
+  {
+   "id": "s043",
+   "name": "\u795e\u7530",
+   "area": "tokyo",
+   "floor": 3,
+   "x": 268,
+   "y": 93,
+   "size": "medium",
+   "line_ids": [
+    "line_c"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": true,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   },
+   "name_en": "Kanda"
+  },
+  {
+   "id": "s044",
+   "name": "\u79cb\u8449\u539f",
+   "area": "tokyo",
+   "floor": 3,
+   "x": 344,
+   "y": 88,
+   "size": "medium",
+   "line_ids": [
+    "line_c"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Akihabara"
+  },
+  {
+   "id": "s045",
+   "name": "\u4e0a\u91ce",
+   "area": "tokyo",
+   "floor": 3,
+   "x": 419,
+   "y": 80,
+   "size": "medium",
+   "line_ids": [
+    "line_c"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   },
+   "name_en": "Ueno"
+  },
+  {
+   "id": "s046",
+   "name": "\u6d45\u8349",
+   "area": "tokyo",
+   "floor": 3,
+   "x": 494,
+   "y": 68,
+   "size": "medium",
+   "line_ids": [
+    "line_c"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   },
+   "name_en": "Asakusa"
+  },
+  {
+   "id": "s047",
+   "name": "Islington",
+   "area": "london",
+   "floor": 7,
+   "x": -494,
+   "y": 319,
+   "size": "medium",
+   "line_ids": [
+    "line_d",
+    "line_d_branch"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s048",
+   "name": "Hackney",
+   "area": "london",
+   "floor": 7,
+   "x": -408,
+   "y": 308,
+   "size": "medium",
+   "line_ids": [
+    "line_d",
+    "line_d_branch"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s049",
+   "name": "Dalston",
+   "area": "london",
+   "floor": 7,
+   "x": -321,
+   "y": 300,
+   "size": "medium",
+   "line_ids": [
+    "line_d",
+    "line_d_branch"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s050",
+   "name": "Shoreditch",
+   "area": "london",
+   "floor": 7,
+   "x": -234,
+   "y": 296,
+   "size": "medium",
+   "line_ids": [
+    "line_d",
+    "line_d_branch"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s051",
+   "name": "Clerkenwell",
+   "area": "london",
+   "floor": 7,
+   "x": -67,
+   "y": 294,
+   "size": "medium",
+   "line_ids": [
+    "line_d",
+    "line_d_branch"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s052",
+   "name": "\u4e0a\u74b0",
+   "area": "hong_kong",
+   "floor": 8,
+   "x": 13,
+   "y": 293,
+   "size": "medium",
+   "line_ids": [
+    "line_d",
+    "line_d_branch"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   },
+   "name_en": "Sheung Wan"
+  },
+  {
+   "id": "s053",
+   "name": "\u897f\u71df\u76e4",
+   "area": "hong_kong",
+   "floor": 8,
+   "x": 93,
+   "y": 292,
+   "size": "medium",
+   "line_ids": [
+    "line_d",
+    "line_d_branch"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Sai Ying Pun"
+  },
+  {
+   "id": "s054",
+   "name": "\u5805\u5c3c\u5730\u57ce",
+   "area": "hong_kong",
+   "floor": 8,
+   "x": 254,
+   "y": 285,
+   "size": "medium",
+   "line_ids": [
+    "line_d"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Kennedy Town"
+  },
+  {
+   "id": "s055",
+   "name": "\u7063\u4ed4",
+   "area": "hong_kong",
+   "floor": 8,
+   "x": 335,
+   "y": 277,
+   "size": "medium",
+   "line_ids": [
+    "line_d"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Wan Chai"
+  },
+  {
+   "id": "s056",
+   "name": "\u9285\u947c\u7063",
+   "area": "hong_kong",
+   "floor": 8,
+   "x": 415,
+   "y": 266,
+   "size": "medium",
+   "line_ids": [
+    "line_d"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Causeway Bay"
+  },
+  {
+   "id": "s057",
+   "name": "\u5929\u540e",
+   "area": "hong_kong",
+   "floor": 8,
+   "x": 494,
+   "y": 251,
+   "size": "medium",
+   "line_ids": [
+    "line_d"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": true,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Tin Hau"
+  },
+  {
+   "id": "s058",
+   "name": "Trastevere",
+   "area": "rome",
+   "floor": 5,
+   "x": -350,
+   "y": -494,
+   "size": "medium",
+   "line_ids": [
+    "line_e",
+    "line_e_branch"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": true,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s059",
+   "name": "Testaccio",
+   "area": "rome",
+   "floor": 5,
+   "x": -337,
+   "y": -413,
+   "size": "medium",
+   "line_ids": [
+    "line_e",
+    "line_e_branch"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s060",
+   "name": "Monti",
+   "area": "rome",
+   "floor": 5,
+   "x": -329,
+   "y": -332,
+   "size": "medium",
+   "line_ids": [
+    "line_e",
+    "line_e_branch"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": true,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s061",
+   "name": "Esquilino",
+   "area": "rome",
+   "floor": 5,
+   "x": -324,
+   "y": -251,
+   "size": "medium",
+   "line_ids": [
+    "line_e",
+    "line_e_branch"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s062",
+   "name": "San Lorenzo",
+   "area": "rome",
+   "floor": 5,
+   "x": -322,
+   "y": -169,
+   "size": "medium",
+   "line_ids": [
+    "line_e",
+    "line_e_branch"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s063",
+   "name": "Pigneto",
+   "area": "rome",
+   "floor": 5,
+   "x": -321,
+   "y": -87,
+   "size": "medium",
+   "line_ids": [
+    "line_e",
+    "line_e_branch"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s064",
+   "name": "Garbatella",
+   "area": "rome",
+   "floor": 5,
+   "x": -320,
+   "y": -6,
+   "size": "medium",
+   "line_ids": [
+    "line_e",
+    "line_e_branch"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s065",
+   "name": "Morningside",
+   "area": "new_york",
+   "floor": 4,
+   "x": -319,
+   "y": 76,
+   "size": "medium",
+   "line_ids": [
+    "line_e",
+    "line_e_branch"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s066",
+   "name": "\u5fc3\u658e\u6a4b",
+   "area": "osaka",
+   "floor": 4,
+   "x": -317,
+   "y": 157,
+   "size": "medium",
+   "line_ids": [
+    "line_e",
+    "line_e_branch"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Shinsaibashi"
+  },
+  {
+   "id": "s067",
+   "name": "\u9053\u9813\u5800",
+   "area": "osaka",
+   "floor": 4,
+   "x": -313,
+   "y": 239,
+   "size": "medium",
+   "line_ids": [
+    "line_e",
+    "line_e_branch"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Dotonbori"
+  },
+  {
+   "id": "s068",
+   "name": "\u5929\u738b\u5bfa",
+   "area": "osaka",
+   "floor": 4,
+   "x": -292,
+   "y": 408,
+   "size": "medium",
+   "line_ids": [
+    "line_e"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   },
+   "name_en": "Tennoji"
+  },
+  {
+   "id": "s069",
+   "name": "\u65b0\u4e16\u754c",
+   "area": "osaka",
+   "floor": 4,
+   "x": -274,
+   "y": 494,
+   "size": "medium",
+   "line_ids": [
+    "line_e"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Shinsekai"
+  },
+  {
+   "id": "s070",
+   "name": "East Harlem",
+   "area": "new_york",
+   "floor": 3,
+   "x": -114,
+   "y": -494,
+   "size": "small",
+   "line_ids": [
+    "line_f"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": false,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": false
+   }
+  },
+  {
+   "id": "s071",
+   "name": "Yorkville",
+   "area": "new_york",
+   "floor": 3,
+   "x": -104,
+   "y": -412,
+   "size": "medium",
+   "line_ids": [
+    "line_f"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s072",
+   "name": "Lenox Hill",
+   "area": "new_york",
+   "floor": 3,
+   "x": -97,
+   "y": -330,
+   "size": "medium",
+   "line_ids": [
+    "line_f"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": true,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s073",
+   "name": "Kips Bay",
+   "area": "new_york",
+   "floor": 3,
+   "x": -93,
+   "y": -247,
+   "size": "medium",
+   "line_ids": [
+    "line_f"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s074",
+   "name": "Flatiron",
+   "area": "new_york",
+   "floor": 3,
+   "x": -91,
+   "y": -82,
+   "size": "medium",
+   "line_ids": [
+    "line_f"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s075",
+   "name": "Greenwich Village",
+   "area": "new_york",
+   "floor": 3,
+   "x": -91,
+   "y": 1,
+   "size": "medium",
+   "line_ids": [
+    "line_f"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s076",
+   "name": "West Village",
+   "area": "new_york",
+   "floor": 2,
+   "x": -91,
+   "y": 83,
+   "size": "medium",
+   "line_ids": [
+    "line_f"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s077",
+   "name": "Griffintown",
+   "area": "montreal",
+   "floor": 2,
+   "x": -88,
+   "y": 166,
+   "size": "medium",
+   "line_ids": [
+    "line_f"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s078",
+   "name": "Centre-ville",
+   "area": "montreal",
+   "floor": 2,
+   "x": -83,
+   "y": 249,
+   "size": "medium",
+   "line_ids": [
+    "line_f"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   },
+   "name_en": "Downtown"
+  },
+  {
+   "id": "s079",
+   "name": "Vieux-Montr\u00e9al",
+   "area": "montreal",
+   "floor": 2,
+   "x": -75,
+   "y": 331,
+   "size": "medium",
+   "line_ids": [
+    "line_f"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": true,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Old Montreal"
+  },
+  {
+   "id": "s080",
+   "name": "Ville-Marie",
+   "area": "montreal",
+   "floor": 2,
+   "x": -62,
+   "y": 413,
+   "size": "medium",
+   "line_ids": [
+    "line_f"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s081",
+   "name": "Westmount",
+   "area": "montreal",
+   "floor": 2,
+   "x": -46,
+   "y": 494,
+   "size": "small",
+   "line_ids": [
+    "line_f"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": false,
+    "moving_walkways": true,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s082",
+   "name": "Condesa",
+   "area": "mexico_city",
+   "floor": 5,
+   "x": 114,
+   "y": -494,
+   "size": "small",
+   "line_ids": [
+    "line_g"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": false,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": false
+   }
+  },
+  {
+   "id": "s083",
+   "name": "Coyoac\u00e1n",
+   "area": "mexico_city",
+   "floor": 5,
+   "x": 124,
+   "y": -412,
+   "size": "medium",
+   "line_ids": [
+    "line_g"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s084",
+   "name": "Polanco",
+   "area": "mexico_city",
+   "floor": 5,
+   "x": 135,
+   "y": -248,
+   "size": "medium",
+   "line_ids": [
+    "line_g"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s085",
+   "name": "Chapultepec",
+   "area": "mexico_city",
+   "floor": 5,
+   "x": 137,
+   "y": -165,
+   "size": "medium",
+   "line_ids": [
+    "line_g"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s086",
+   "name": "\u4e21\u56fd",
+   "area": "tokyo",
+   "floor": 5,
+   "x": 137,
+   "y": -82,
+   "size": "medium",
+   "line_ids": [
+    "line_g"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Ryogoku"
+  },
+  {
+   "id": "s087",
+   "name": "\u9326\u7cf8\u753a",
+   "area": "tokyo",
+   "floor": 5,
+   "x": 137,
+   "y": 0,
+   "size": "medium",
+   "line_ids": [
+    "line_g"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Kinshicho"
+  },
+  {
+   "id": "s088",
+   "name": "\u70ae\u53f0\u5c71",
+   "area": "hong_kong",
+   "floor": 6,
+   "x": 137,
+   "y": 83,
+   "size": "medium",
+   "line_ids": [
+    "line_g"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Fortress Hill"
+  },
+  {
+   "id": "s089",
+   "name": "\u5317\u89d2",
+   "area": "hong_kong",
+   "floor": 6,
+   "x": 139,
+   "y": 166,
+   "size": "medium",
+   "line_ids": [
+    "line_g"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   },
+   "name_en": "North Point"
+  },
+  {
+   "id": "s090",
+   "name": "\uc774\ud0dc\uc6d0",
+   "area": "seoul",
+   "floor": 6,
+   "x": 144,
+   "y": 249,
+   "size": "medium",
+   "line_ids": [
+    "line_g"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Itaewon"
+  },
+  {
+   "id": "s091",
+   "name": "\uc885\ub85c",
+   "area": "seoul",
+   "floor": 6,
+   "x": 152,
+   "y": 331,
+   "size": "medium",
+   "line_ids": [
+    "line_g"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": true,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Jongno"
+  },
+  {
+   "id": "s092",
+   "name": "\uc778\uc0ac\ub3d9",
+   "area": "seoul",
+   "floor": 6,
+   "x": 165,
+   "y": 413,
+   "size": "medium",
+   "line_ids": [
+    "line_g"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Insadong"
+  },
+  {
+   "id": "s093",
+   "name": "\ubd81\ucd0c",
+   "area": "seoul",
+   "floor": 6,
+   "x": 182,
+   "y": 494,
+   "size": "medium",
+   "line_ids": [
+    "line_g"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": true,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   },
+   "name_en": "Bukchon"
+  },
+  {
+   "id": "s094",
+   "name": "Le Marais",
+   "area": "paris",
+   "floor": 8,
+   "x": 350,
+   "y": -494,
+   "size": "small",
+   "line_ids": [
+    "line_h"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": true,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": false
+   }
+  },
+  {
+   "id": "s095",
+   "name": "Bastille",
+   "area": "paris",
+   "floor": 8,
+   "x": 338,
+   "y": -412,
+   "size": "medium",
+   "line_ids": [
+    "line_h"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s096",
+   "name": "Belleville",
+   "area": "paris",
+   "floor": 8,
+   "x": 329,
+   "y": -330,
+   "size": "medium",
+   "line_ids": [
+    "line_h"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": true,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s097",
+   "name": "M\u00e9nilmontant",
+   "area": "paris",
+   "floor": 8,
+   "x": 324,
+   "y": -248,
+   "size": "medium",
+   "line_ids": [
+    "line_h"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s098",
+   "name": "Montmartre",
+   "area": "paris",
+   "floor": 8,
+   "x": 322,
+   "y": -165,
+   "size": "medium",
+   "line_ids": [
+    "line_h"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s099",
+   "name": "\uc0bc\uccad\ub3d9",
+   "area": "seoul",
+   "floor": 8,
+   "x": 322,
+   "y": -82,
+   "size": "medium",
+   "line_ids": [
+    "line_h"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Samcheong-dong"
+  },
+  {
+   "id": "s100",
+   "name": "Pigalle",
+   "area": "paris",
+   "floor": 9,
+   "x": 322,
+   "y": 0,
+   "size": "medium",
+   "line_ids": [
+    "line_h"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s101",
+   "name": "\u9c02\u9b5a\u6d8c",
+   "area": "hong_kong",
+   "floor": 9,
+   "x": 322,
+   "y": 83,
+   "size": "medium",
+   "line_ids": [
+    "line_h"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Quarry Bay"
+  },
+  {
+   "id": "s102",
+   "name": "\u592a\u53e4",
+   "area": "hong_kong",
+   "floor": 9,
+   "x": 321,
+   "y": 165,
+   "size": "medium",
+   "line_ids": [
+    "line_h"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Tai Koo"
+  },
+  {
+   "id": "s103",
+   "name": "\uad11\ud654\ubb38",
+   "area": "seoul",
+   "floor": 9,
+   "x": 318,
+   "y": 248,
+   "size": "medium",
+   "line_ids": [
+    "line_h"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Gwanghwamun"
+  },
+  {
+   "id": "s104",
+   "name": "\uc744\uc9c0\ub85c",
+   "area": "seoul",
+   "floor": 9,
+   "x": 312,
+   "y": 330,
+   "size": "medium",
+   "line_ids": [
+    "line_h"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   },
+   "name_en": "Euljiro"
+  },
+  {
+   "id": "s105",
+   "name": "\u897f\u7063\u6cb3",
+   "area": "hong_kong",
+   "floor": 9,
+   "x": 302,
+   "y": 413,
+   "size": "medium",
+   "line_ids": [
+    "line_h"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Sai Wan Ho"
+  },
+  {
+   "id": "s106",
+   "name": "\u7b72\u7b95\u7063",
+   "area": "hong_kong",
+   "floor": 9,
+   "x": 289,
+   "y": 494,
+   "size": "medium",
+   "line_ids": [
+    "line_h"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Shau Kei Wan"
+  },
+  {
+   "id": "s107",
+   "name": "East Village",
+   "area": "new_york",
+   "floor": 3,
+   "x": -494,
+   "y": -471,
+   "size": "small",
+   "line_ids": [
+    "line_j",
+    "line_j_express"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": false,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": false
+   }
+  },
+  {
+   "id": "s108",
+   "name": "Lower East Side",
+   "area": "new_york",
+   "floor": 3,
+   "x": -435,
+   "y": -417,
+   "size": "medium",
+   "line_ids": [
+    "line_j"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s109",
+   "name": "Battery Park",
+   "area": "new_york",
+   "floor": 3,
+   "x": -375,
+   "y": -363,
+   "size": "medium",
+   "line_ids": [
+    "line_j",
+    "line_j_express"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s110",
+   "name": "Brooklyn Heights",
+   "area": "new_york",
+   "floor": 3,
+   "x": -315,
+   "y": -310,
+   "size": "medium",
+   "line_ids": [
+    "line_j"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s111",
+   "name": "DUMBO",
+   "area": "new_york",
+   "floor": 3,
+   "x": -255,
+   "y": -256,
+   "size": "medium",
+   "line_ids": [
+    "line_j",
+    "line_j_express"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s112",
+   "name": "Fort Greene",
+   "area": "new_york",
+   "floor": 3,
+   "x": -195,
+   "y": -203,
+   "size": "medium",
+   "line_ids": [
+    "line_j"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": true,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s113",
+   "name": "Park Slope",
+   "area": "new_york",
+   "floor": 3,
+   "x": -135,
+   "y": -149,
+   "size": "medium",
+   "line_ids": [
+    "line_j",
+    "line_j_express"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s114",
+   "name": "Williamsburg",
+   "area": "new_york",
+   "floor": 3,
+   "x": -75,
+   "y": -95,
+   "size": "medium",
+   "line_ids": [
+    "line_j"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s115",
+   "name": "Greenpoint",
+   "area": "new_york",
+   "floor": 3,
+   "x": -17,
+   "y": -40,
+   "size": "medium",
+   "line_ids": [
+    "line_j",
+    "line_j_express"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s116",
+   "name": "Zona Rosa",
+   "area": "mexico_city",
+   "floor": 4,
+   "x": 42,
+   "y": 16,
+   "size": "medium",
+   "line_ids": [
+    "line_j"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s117",
+   "name": "\u8c4a\u6d32",
+   "area": "tokyo",
+   "floor": 4,
+   "x": 99,
+   "y": 72,
+   "size": "medium",
+   "line_ids": [
+    "line_j",
+    "line_j_express"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Toyosu"
+  },
+  {
+   "id": "s118",
+   "name": "\u304a\u53f0\u5834",
+   "area": "tokyo",
+   "floor": 4,
+   "x": 155,
+   "y": 130,
+   "size": "medium",
+   "line_ids": [
+    "line_j"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Odaiba"
+  },
+  {
+   "id": "s119",
+   "name": "\u54c1\u5ddd",
+   "area": "tokyo",
+   "floor": 4,
+   "x": 211,
+   "y": 188,
+   "size": "medium",
+   "line_ids": [
+    "line_j",
+    "line_j_express"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Shinagawa"
+  },
+  {
+   "id": "s120",
+   "name": "\u7530\u753a",
+   "area": "tokyo",
+   "floor": 4,
+   "x": 265,
+   "y": 247,
+   "size": "medium",
+   "line_ids": [
+    "line_j"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Tamachi"
+  },
+  {
+   "id": "s121",
+   "name": "\u6d5c\u677e\u753a",
+   "area": "tokyo",
+   "floor": 4,
+   "x": 318,
+   "y": 307,
+   "size": "medium",
+   "line_ids": [
+    "line_j",
+    "line_j_express"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Hamamatsucho"
+  },
+  {
+   "id": "s122",
+   "name": "\u65b0\u6a4b",
+   "area": "tokyo",
+   "floor": 4,
+   "x": 371,
+   "y": 369,
+   "size": "medium",
+   "line_ids": [
+    "line_j"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Shimbashi"
+  },
+  {
+   "id": "s123",
+   "name": "\u6709\u697d\u753a",
+   "area": "tokyo",
+   "floor": 4,
+   "x": 421,
+   "y": 431,
+   "size": "small",
+   "line_ids": [
+    "line_j",
+    "line_j_express"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": false,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": false
+   },
+   "name_en": "Yurakucho"
+  },
+  {
+   "id": "s124",
+   "name": "\u65e5\u6bd4\u8c37",
+   "area": "tokyo",
+   "floor": 4,
+   "x": 471,
+   "y": 494,
+   "size": "small",
+   "line_ids": [
+    "line_j",
+    "line_j_express"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": false,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Hibiya"
+  },
+  {
+   "id": "s125",
+   "name": "\u9ed2\u9580",
+   "area": "osaka",
+   "floor": 5,
+   "x": -471,
+   "y": 494,
+   "size": "medium",
+   "line_ids": [
+    "line_k",
+    "line_e_branch"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   },
+   "name_en": "Kuromon"
+  },
+  {
+   "id": "s126",
+   "name": "\u8c37\u753a",
+   "area": "osaka",
+   "floor": 5,
+   "x": -416,
+   "y": 436,
+   "size": "medium",
+   "line_ids": [
+    "line_k",
+    "line_e_branch"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   },
+   "name_en": "Tanimachi"
+  },
+  {
+   "id": "s127",
+   "name": "\u5927\u962a\u57ce",
+   "area": "osaka",
+   "floor": 5,
+   "x": -361,
+   "y": 378,
+   "size": "medium",
+   "line_ids": [
+    "line_k",
+    "line_e_branch"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Osaka Castle"
+  },
+  {
+   "id": "s128",
+   "name": "\u4eac\u6a4b",
+   "area": "osaka",
+   "floor": 5,
+   "x": -254,
+   "y": 269,
+   "size": "medium",
+   "line_ids": [
+    "line_k"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Kyobashi"
+  },
+  {
+   "id": "s129",
+   "name": "\u9db4\u6a4b",
+   "area": "osaka",
+   "floor": 5,
+   "x": -203,
+   "y": 218,
+   "size": "medium",
+   "line_ids": [
+    "line_k"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   },
+   "name_en": "Tsuruhashi"
+  },
+  {
+   "id": "s130",
+   "name": "\u4eca\u91cc",
+   "area": "osaka",
+   "floor": 5,
+   "x": -151,
+   "y": 167,
+   "size": "medium",
+   "line_ids": [
+    "line_k"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Imazato"
+  },
+  {
+   "id": "s131",
+   "name": "\u798f\u5cf6",
+   "area": "osaka",
+   "floor": 5,
+   "x": -41,
+   "y": 62,
+   "size": "medium",
+   "line_ids": [
+    "line_k"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Fukushima"
+  },
+  {
+   "id": "s132",
+   "name": "Ju\u00e1rez",
+   "area": "mexico_city",
+   "floor": 4,
+   "x": 18,
+   "y": 7,
+   "size": "medium",
+   "line_ids": [
+    "line_k"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s133",
+   "name": "Cuauht\u00e9moc",
+   "area": "mexico_city",
+   "floor": 4,
+   "x": 77,
+   "y": -48,
+   "size": "medium",
+   "line_ids": [
+    "line_k"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s134",
+   "name": "Doctores",
+   "area": "mexico_city",
+   "floor": 4,
+   "x": 136,
+   "y": -102,
+   "size": "medium",
+   "line_ids": [
+    "line_k"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s135",
+   "name": "Obrera",
+   "area": "mexico_city",
+   "floor": 4,
+   "x": 195,
+   "y": -156,
+   "size": "medium",
+   "line_ids": [
+    "line_k"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s136",
+   "name": "Roma Sur",
+   "area": "mexico_city",
+   "floor": 4,
+   "x": 255,
+   "y": -210,
+   "size": "medium",
+   "line_ids": [
+    "line_k"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s137",
+   "name": "Narvarte",
+   "area": "mexico_city",
+   "floor": 4,
+   "x": 315,
+   "y": -264,
+   "size": "medium",
+   "line_ids": [
+    "line_k"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s138",
+   "name": "Del Valle",
+   "area": "mexico_city",
+   "floor": 4,
+   "x": 374,
+   "y": -318,
+   "size": "medium",
+   "line_ids": [
+    "line_k"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": true,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s139",
+   "name": "Mixcoac",
+   "area": "mexico_city",
+   "floor": 4,
+   "x": 434,
+   "y": -372,
+   "size": "medium",
+   "line_ids": [
+    "line_k"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s140",
+   "name": "San Pedro de los Pinos",
+   "area": "mexico_city",
+   "floor": 4,
+   "x": 494,
+   "y": -426,
+   "size": "medium",
+   "line_ids": [
+    "line_k"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": true,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s141",
+   "name": "Gamla stan",
+   "area": "stockholm",
+   "floor": 9,
+   "x": -494,
+   "y": 15,
+   "size": "medium",
+   "line_ids": [
+    "line_l"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Old Town"
+  },
+  {
+   "id": "s142",
+   "name": "Norrmalm",
+   "area": "stockholm",
+   "floor": 9,
+   "x": -424,
+   "y": 55,
+   "size": "medium",
+   "line_ids": [
+    "line_l"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s143",
+   "name": "\u00d6stermalm",
+   "area": "stockholm",
+   "floor": 9,
+   "x": -353,
+   "y": 92,
+   "size": "medium",
+   "line_ids": [
+    "line_l"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s144",
+   "name": "Vasastan",
+   "area": "stockholm",
+   "floor": 9,
+   "x": -280,
+   "y": 125,
+   "size": "medium",
+   "line_ids": [
+    "line_l"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s145",
+   "name": "Kungsholmen",
+   "area": "stockholm",
+   "floor": 9,
+   "x": -205,
+   "y": 155,
+   "size": "medium",
+   "line_ids": [
+    "line_l"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s146",
+   "name": "S\u00f6dermalm",
+   "area": "stockholm",
+   "floor": 9,
+   "x": -130,
+   "y": 183,
+   "size": "medium",
+   "line_ids": [
+    "line_l"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s147",
+   "name": "Djurg\u00e5rden",
+   "area": "stockholm",
+   "floor": 9,
+   "x": -54,
+   "y": 210,
+   "size": "medium",
+   "line_ids": [
+    "line_l"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s148",
+   "name": "Skeppsholmen",
+   "area": "stockholm",
+   "floor": 8,
+   "x": 22,
+   "y": 236,
+   "size": "medium",
+   "line_ids": [
+    "line_l"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s149",
+   "name": "\u67f4\u7063",
+   "area": "hong_kong",
+   "floor": 8,
+   "x": 98,
+   "y": 262,
+   "size": "medium",
+   "line_ids": [
+    "line_l"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Chai Wan"
+  },
+  {
+   "id": "s150",
+   "name": "\u5c16\u6c99\u5480",
+   "area": "hong_kong",
+   "floor": 8,
+   "x": 255,
+   "y": 321,
+   "size": "medium",
+   "line_ids": [
+    "line_l",
+    "line_d_branch"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   },
+   "name_en": "Tsim Sha Tsui"
+  },
+  {
+   "id": "s151",
+   "name": "\u4f50\u6566",
+   "area": "hong_kong",
+   "floor": 8,
+   "x": 335,
+   "y": 353,
+   "size": "medium",
+   "line_ids": [
+    "line_l",
+    "line_d_branch"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": true,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   },
+   "name_en": "Jordan"
+  },
+  {
+   "id": "s152",
+   "name": "\u6cb9\u9ebb\u5730",
+   "area": "hong_kong",
+   "floor": 8,
+   "x": 415,
+   "y": 388,
+   "size": "medium",
+   "line_ids": [
+    "line_l",
+    "line_d_branch"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Yau Ma Tei"
+  },
+  {
+   "id": "s153",
+   "name": "\u65fa\u89d2",
+   "area": "hong_kong",
+   "floor": 8,
+   "x": 494,
+   "y": 426,
+   "size": "medium",
+   "line_ids": [
+    "line_l",
+    "line_d_branch"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": true,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Mong Kok"
+  },
+  {
+   "id": "s154",
+   "name": "\u8d64\u5742",
+   "area": "tokyo",
+   "floor": 3,
+   "x": 137,
+   "y": 152,
+   "size": "medium",
+   "line_ids": [
+    "line_m"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Akasaka"
+  },
+  {
+   "id": "s155",
+   "name": "Bushwick",
+   "area": "new_york",
+   "floor": 3,
+   "x": 70,
+   "y": 194,
+   "size": "medium",
+   "line_ids": [
+    "line_m"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s156",
+   "name": "Bed-Stuy",
+   "area": "new_york",
+   "floor": 3,
+   "x": -5,
+   "y": 220,
+   "size": "medium",
+   "line_ids": [
+    "line_m"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s157",
+   "name": "Crown Heights",
+   "area": "new_york",
+   "floor": 3,
+   "x": -84,
+   "y": 232,
+   "size": "medium",
+   "line_ids": [
+    "line_m"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s158",
+   "name": "Prospect Heights",
+   "area": "new_york",
+   "floor": 3,
+   "x": -163,
+   "y": 228,
+   "size": "medium",
+   "line_ids": [
+    "line_m"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s159",
+   "name": "Sunset Park",
+   "area": "new_york",
+   "floor": 3,
+   "x": -239,
+   "y": 206,
+   "size": "medium",
+   "line_ids": [
+    "line_m"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s160",
+   "name": "Bay Ridge",
+   "area": "new_york",
+   "floor": 3,
+   "x": -304,
+   "y": 162,
+   "size": "medium",
+   "line_ids": [
+    "line_m"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s161",
+   "name": "Jackson Heights",
+   "area": "new_york",
+   "floor": 3,
+   "x": -338,
+   "y": 14,
+   "size": "medium",
+   "line_ids": [
+    "line_m"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s162",
+   "name": "Flushing",
+   "area": "new_york",
+   "floor": 3,
+   "x": -298,
+   "y": -54,
+   "size": "medium",
+   "line_ids": [
+    "line_m"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s163",
+   "name": "Forest Hills",
+   "area": "new_york",
+   "floor": 3,
+   "x": -239,
+   "y": -106,
+   "size": "medium",
+   "line_ids": [
+    "line_m"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s164",
+   "name": "Sunnyside",
+   "area": "new_york",
+   "floor": 3,
+   "x": -168,
+   "y": -143,
+   "size": "medium",
+   "line_ids": [
+    "line_m"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s165",
+   "name": "Long Island City",
+   "area": "new_york",
+   "floor": 3,
+   "x": -19,
+   "y": -172,
+   "size": "medium",
+   "line_ids": [
+    "line_m"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s166",
+   "name": "Riverdale",
+   "area": "new_york",
+   "floor": 3,
+   "x": 53,
+   "y": -166,
+   "size": "medium",
+   "line_ids": [
+    "line_m"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s167",
+   "name": "Fordham",
+   "area": "new_york",
+   "floor": 3,
+   "x": 121,
+   "y": -144,
+   "size": "medium",
+   "line_ids": [
+    "line_m"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s168",
+   "name": "Mott Haven",
+   "area": "new_york",
+   "floor": 3,
+   "x": 181,
+   "y": -103,
+   "size": "medium",
+   "line_ids": [
+    "line_m"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s169",
+   "name": "\u516d\u672c\u6728",
+   "area": "tokyo",
+   "floor": 3,
+   "x": 218,
+   "y": -42,
+   "size": "medium",
+   "line_ids": [
+    "line_m"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": true,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Roppongi"
+  },
+  {
+   "id": "s170",
+   "name": "\u9ebb\u5e03",
+   "area": "tokyo",
+   "floor": 3,
+   "x": 221,
+   "y": 29,
+   "size": "medium",
+   "line_ids": [
+    "line_m"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Azabu"
+  },
+  {
+   "id": "s171",
+   "name": "\u91ce\u7530",
+   "area": "osaka",
+   "floor": 6,
+   "x": -121,
+   "y": 48,
+   "size": "medium",
+   "line_ids": [
+    "line_n"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Noda"
+  },
+  {
+   "id": "s172",
+   "name": "Ostiense",
+   "area": "rome",
+   "floor": 6,
+   "x": -126,
+   "y": -25,
+   "size": "medium",
+   "line_ids": [
+    "line_n"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s173",
+   "name": "Aventino",
+   "area": "rome",
+   "floor": 6,
+   "x": -116,
+   "y": -97,
+   "size": "medium",
+   "line_ids": [
+    "line_n"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s174",
+   "name": "Celio",
+   "area": "rome",
+   "floor": 6,
+   "x": -92,
+   "y": -165,
+   "size": "medium",
+   "line_ids": [
+    "line_n"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s175",
+   "name": "Prati",
+   "area": "rome",
+   "floor": 6,
+   "x": -54,
+   "y": -227,
+   "size": "medium",
+   "line_ids": [
+    "line_n"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s176",
+   "name": "Borgo",
+   "area": "rome",
+   "floor": 6,
+   "x": -3,
+   "y": -279,
+   "size": "medium",
+   "line_ids": [
+    "line_n"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s177",
+   "name": "Flaminio",
+   "area": "rome",
+   "floor": 6,
+   "x": 60,
+   "y": -316,
+   "size": "medium",
+   "line_ids": [
+    "line_n"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s178",
+   "name": "Batignolles",
+   "area": "paris",
+   "floor": 6,
+   "x": 206,
+   "y": -316,
+   "size": "medium",
+   "line_ids": [
+    "line_n"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s179",
+   "name": "Saint-Germain",
+   "area": "paris",
+   "floor": 6,
+   "x": 268,
+   "y": -272,
+   "size": "medium",
+   "line_ids": [
+    "line_n"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s180",
+   "name": "Quartier latin",
+   "area": "paris",
+   "floor": 6,
+   "x": 311,
+   "y": -209,
+   "size": "medium",
+   "line_ids": [
+    "line_n"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Latin Quarter"
+  },
+  {
+   "id": "s181",
+   "name": "\ub3d9\ub300\ubb38",
+   "area": "seoul",
+   "floor": 6,
+   "x": 334,
+   "y": -136,
+   "size": "medium",
+   "line_ids": [
+    "line_n"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   },
+   "name_en": "Dongdaemun"
+  },
+  {
+   "id": "s182",
+   "name": "\ud61c\ud654",
+   "area": "seoul",
+   "floor": 6,
+   "x": 324,
+   "y": 22,
+   "size": "medium",
+   "line_ids": [
+    "line_n"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Hyehwa"
+  },
+  {
+   "id": "s183",
+   "name": "\uc131\uc218",
+   "area": "seoul",
+   "floor": 6,
+   "x": 292,
+   "y": 98,
+   "size": "medium",
+   "line_ids": [
+    "line_n"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Seongsu"
+  },
+  {
+   "id": "s184",
+   "name": "\uac74\ub300",
+   "area": "seoul",
+   "floor": 6,
+   "x": 243,
+   "y": 164,
+   "size": "medium",
+   "line_ids": [
+    "line_n"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Kondae"
+  },
+  {
+   "id": "s185",
+   "name": "\uc7a0\uc2e4",
+   "area": "seoul",
+   "floor": 6,
+   "x": 177,
+   "y": 214,
+   "size": "medium",
+   "line_ids": [
+    "line_n"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Jamsil"
+  },
+  {
+   "id": "s186",
+   "name": "\u592a\u5b50",
+   "area": "hong_kong",
+   "floor": 6,
+   "x": 99,
+   "y": 238,
+   "size": "medium",
+   "line_ids": [
+    "line_n"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Prince Edward"
+  },
+  {
+   "id": "s187",
+   "name": "\u897f\u4e5d\u6761",
+   "area": "osaka",
+   "floor": 6,
+   "x": 17,
+   "y": 229,
+   "size": "medium",
+   "line_ids": [
+    "line_n"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   },
+   "name_en": "Nishikujo"
+  },
+  {
+   "id": "s188",
+   "name": "\u5f01\u5929\u753a",
+   "area": "osaka",
+   "floor": 6,
+   "x": -52,
+   "y": 185,
+   "size": "medium",
+   "line_ids": [
+    "line_n"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   },
+   "name_en": "Bentencho"
+  },
+  {
+   "id": "s189",
+   "name": "Farringdon",
+   "area": "london",
+   "floor": 7,
+   "x": -222,
+   "y": 264,
+   "size": "medium",
+   "line_ids": [
+    "line_p"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s190",
+   "name": "Holborn",
+   "area": "london",
+   "floor": 7,
+   "x": -291,
+   "y": 222,
+   "size": "medium",
+   "line_ids": [
+    "line_p"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s191",
+   "name": "Fitzrovia",
+   "area": "london",
+   "floor": 7,
+   "x": -351,
+   "y": 167,
+   "size": "medium",
+   "line_ids": [
+    "line_p"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s192",
+   "name": "Marylebone",
+   "area": "london",
+   "floor": 7,
+   "x": -396,
+   "y": 100,
+   "size": "medium",
+   "line_ids": [
+    "line_p"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s193",
+   "name": "Mayfair",
+   "area": "london",
+   "floor": 7,
+   "x": -422,
+   "y": 23,
+   "size": "medium",
+   "line_ids": [
+    "line_p"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s194",
+   "name": "Belgravia",
+   "area": "london",
+   "floor": 7,
+   "x": -421,
+   "y": -57,
+   "size": "medium",
+   "line_ids": [
+    "line_p"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s195",
+   "name": "Pimlico",
+   "area": "london",
+   "floor": 7,
+   "x": -395,
+   "y": -133,
+   "size": "medium",
+   "line_ids": [
+    "line_p"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s196",
+   "name": "Parioli",
+   "area": "rome",
+   "floor": 7,
+   "x": -346,
+   "y": -198,
+   "size": "medium",
+   "line_ids": [
+    "line_p"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": true,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s197",
+   "name": "Salario",
+   "area": "rome",
+   "floor": 7,
+   "x": -283,
+   "y": -249,
+   "size": "medium",
+   "line_ids": [
+    "line_p"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s198",
+   "name": "Nomentano",
+   "area": "rome",
+   "floor": 7,
+   "x": -211,
+   "y": -286,
+   "size": "medium",
+   "line_ids": [
+    "line_p"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": true,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s199",
+   "name": "Od\u00e9on",
+   "area": "paris",
+   "floor": 7,
+   "x": -133,
+   "y": -309,
+   "size": "medium",
+   "line_ids": [
+    "line_p"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s200",
+   "name": "Ch\u00e2telet",
+   "area": "paris",
+   "floor": 7,
+   "x": -53,
+   "y": -319,
+   "size": "medium",
+   "line_ids": [
+    "line_p"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s201",
+   "name": "Les Halles",
+   "area": "paris",
+   "floor": 7,
+   "x": 28,
+   "y": -318,
+   "size": "medium",
+   "line_ids": [
+    "line_p"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s202",
+   "name": "Palais Royal",
+   "area": "paris",
+   "floor": 7,
+   "x": 108,
+   "y": -305,
+   "size": "medium",
+   "line_ids": [
+    "line_p"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s203",
+   "name": "Op\u00e9ra",
+   "area": "paris",
+   "floor": 7,
+   "x": 185,
+   "y": -281,
+   "size": "medium",
+   "line_ids": [
+    "line_p"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s204",
+   "name": "Grands Boulevards",
+   "area": "paris",
+   "floor": 7,
+   "x": 258,
+   "y": -244,
+   "size": "medium",
+   "line_ids": [
+    "line_p"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s205",
+   "name": "R\u00e9publique",
+   "area": "paris",
+   "floor": 7,
+   "x": 322,
+   "y": -196,
+   "size": "medium",
+   "line_ids": [
+    "line_p"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s206",
+   "name": "Oberkampf",
+   "area": "paris",
+   "floor": 7,
+   "x": 376,
+   "y": -135,
+   "size": "medium",
+   "line_ids": [
+    "line_p"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s207",
+   "name": "P\u00e8re Lachaise",
+   "area": "paris",
+   "floor": 7,
+   "x": 412,
+   "y": -63,
+   "size": "medium",
+   "line_ids": [
+    "line_p"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s208",
+   "name": "Nation",
+   "area": "paris",
+   "floor": 7,
+   "x": 425,
+   "y": 17,
+   "size": "medium",
+   "line_ids": [
+    "line_p"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s209",
+   "name": "Bercy",
+   "area": "paris",
+   "floor": 7,
+   "x": 411,
+   "y": 96,
+   "size": "medium",
+   "line_ids": [
+    "line_p"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s210",
+   "name": "\uc1a1\ud30c",
+   "area": "seoul",
+   "floor": 7,
+   "x": 373,
+   "y": 168,
+   "size": "medium",
+   "line_ids": [
+    "line_p"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Songpa"
+  },
+  {
+   "id": "s211",
+   "name": "\uc11c\ucd08",
+   "area": "seoul",
+   "floor": 7,
+   "x": 316,
+   "y": 225,
+   "size": "medium",
+   "line_ids": [
+    "line_p"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   },
+   "name_en": "Seocho"
+  },
+  {
+   "id": "s212",
+   "name": "\uc555\uad6c\uc815",
+   "area": "seoul",
+   "floor": 7,
+   "x": 248,
+   "y": 269,
+   "size": "medium",
+   "line_ids": [
+    "line_p"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Apgujeong"
+  },
+  {
+   "id": "s213",
+   "name": "\uccad\ub2f4",
+   "area": "seoul",
+   "floor": 7,
+   "x": 173,
+   "y": 299,
+   "size": "medium",
+   "line_ids": [
+    "line_p"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   },
+   "name_en": "Cheongdam"
+  },
+  {
+   "id": "s214",
+   "name": "\uc0bc\uc131",
+   "area": "seoul",
+   "floor": 7,
+   "x": 93,
+   "y": 315,
+   "size": "medium",
+   "line_ids": [
+    "line_p"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Samseong"
+  },
+  {
+   "id": "s215",
+   "name": "Kensington",
+   "area": "london",
+   "floor": 7,
+   "x": 13,
+   "y": 320,
+   "size": "medium",
+   "line_ids": [
+    "line_p"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s216",
+   "name": "Notting Hill",
+   "area": "london",
+   "floor": 7,
+   "x": -68,
+   "y": 313,
+   "size": "medium",
+   "line_ids": [
+    "line_p"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s217",
+   "name": "Notre-Dame-de-Gr\u00e2ce",
+   "area": "montreal",
+   "floor": 1,
+   "x": -46,
+   "y": -30,
+   "size": "medium",
+   "line_ids": [
+    "line_q"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s218",
+   "name": "Cow Hollow",
+   "area": "san_francisco",
+   "floor": 1,
+   "x": 13,
+   "y": -81,
+   "size": "small",
+   "line_ids": [
+    "line_q"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": false,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": false
+   }
+  },
+  {
+   "id": "s219",
+   "name": "Pacific Heights",
+   "area": "san_francisco",
+   "floor": 1,
+   "x": 73,
+   "y": -130,
+   "size": "medium",
+   "line_ids": [
+    "line_q"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s220",
+   "name": "Japantown",
+   "area": "san_francisco",
+   "floor": 1,
+   "x": 135,
+   "y": -176,
+   "size": "medium",
+   "line_ids": [
+    "line_q"
+   ],
+   "open_air": true,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": false,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s221",
+   "name": "Fillmore",
+   "area": "san_francisco",
+   "floor": 1,
+   "x": 198,
+   "y": -222,
+   "size": "medium",
+   "line_ids": [
+    "line_q"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s222",
+   "name": "Alamo Square",
+   "area": "san_francisco",
+   "floor": 0,
+   "x": 261,
+   "y": -268,
+   "size": "medium",
+   "line_ids": [
+    "line_q"
+   ],
+   "open_air": true,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": false,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s223",
+   "name": "Haight-Ashbury",
+   "area": "san_francisco",
+   "floor": 0,
+   "x": 322,
+   "y": -315,
+   "size": "medium",
+   "line_ids": [
+    "line_q"
+   ],
+   "open_air": true,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": false,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s224",
+   "name": "Cole Valley",
+   "area": "san_francisco",
+   "floor": 0,
+   "x": 382,
+   "y": -364,
+   "size": "medium",
+   "line_ids": [
+    "line_q"
+   ],
+   "open_air": true,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": true,
+    "ticket_gates": false,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s225",
+   "name": "Inner Sunset",
+   "area": "san_francisco",
+   "floor": 0,
+   "x": 440,
+   "y": -416,
+   "size": "medium",
+   "line_ids": [
+    "line_q"
+   ],
+   "open_air": true,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": false,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s226",
+   "name": "Outer Sunset",
+   "area": "san_francisco",
+   "floor": 0,
+   "x": 494,
+   "y": -471,
+   "size": "small",
+   "line_ids": [
+    "line_q"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": false,
+    "moving_walkways": true,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": false
+   }
+  },
+  {
+   "id": "s227",
+   "name": "\u6df1\u6c34\u57d7",
+   "area": "hong_kong",
+   "floor": 8,
+   "x": 46,
+   "y": 46,
+   "size": "small",
+   "line_ids": [
+    "line_r"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Sham Shui Po"
+  },
+  {
+   "id": "s228",
+   "name": "\u9577\u6c99\u7063",
+   "area": "hong_kong",
+   "floor": 8,
+   "x": -9,
+   "y": 98,
+   "size": "medium",
+   "line_ids": [
+    "line_r"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   },
+   "name_en": "Cheung Sha Wan"
+  },
+  {
+   "id": "s229",
+   "name": "Paddington",
+   "area": "london",
+   "floor": 8,
+   "x": -65,
+   "y": 148,
+   "size": "medium",
+   "line_ids": [
+    "line_r"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s230",
+   "name": "Bayswater",
+   "area": "london",
+   "floor": 8,
+   "x": -124,
+   "y": 196,
+   "size": "medium",
+   "line_ids": [
+    "line_r"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s231",
+   "name": "Hammersmith",
+   "area": "london",
+   "floor": 8,
+   "x": -184,
+   "y": 242,
+   "size": "medium",
+   "line_ids": [
+    "line_r"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": true,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s232",
+   "name": "Riddarholmen",
+   "area": "stockholm",
+   "floor": 9,
+   "x": -245,
+   "y": 286,
+   "size": "medium",
+   "line_ids": [
+    "line_r"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s233",
+   "name": "Hammarby",
+   "area": "stockholm",
+   "floor": 9,
+   "x": -307,
+   "y": 329,
+   "size": "medium",
+   "line_ids": [
+    "line_r"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s234",
+   "name": "\u00c5rsta",
+   "area": "stockholm",
+   "floor": 9,
+   "x": -369,
+   "y": 372,
+   "size": "medium",
+   "line_ids": [
+    "line_r"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s235",
+   "name": "Liljeholmen",
+   "area": "stockholm",
+   "floor": 9,
+   "x": -431,
+   "y": 414,
+   "size": "medium",
+   "line_ids": [
+    "line_r"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  },
+  {
+   "id": "s236",
+   "name": "Bromma",
+   "area": "stockholm",
+   "floor": 9,
+   "x": -494,
+   "y": 456,
+   "size": "medium",
+   "line_ids": [
+    "line_r"
+   ],
+   "open_air": false,
+   "facilities": {
+    "lifts": true,
+    "moving_walkways": false,
+    "ticket_gates": true,
+    "shops": false,
+    "wall_map": true
+   }
+  }
+ ],
+ "tunnels": [
+  {
+   "from": "s009",
+   "to": "s010",
+   "length_m": 90,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s010",
+   "to": "s011",
+   "length_m": 90,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s011",
+   "to": "s012",
+   "length_m": 89,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s012",
+   "to": "s013",
+   "length_m": 90,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s013",
+   "to": "s014",
+   "length_m": 90,
+   "floors_changed": 0,
+   "kind": "shopping arcade",
+   "hidden": false
+  },
+  {
+   "from": "s014",
+   "to": "s015",
+   "length_m": 110,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s015",
+   "to": "s016",
+   "length_m": 90,
+   "floors_changed": 0,
+   "kind": "shopping arcade",
+   "hidden": false
+  },
+  {
+   "from": "s016",
+   "to": "s017",
+   "length_m": 89,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s017",
+   "to": "s018",
+   "length_m": 90,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s018",
+   "to": "s019",
+   "length_m": 89,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s019",
+   "to": "s020",
+   "length_m": 89,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s020",
+   "to": "s021",
+   "length_m": 90,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s022",
+   "to": "s023",
+   "length_m": 81,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s023",
+   "to": "s024",
+   "length_m": 82,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s024",
+   "to": "s025",
+   "length_m": 82,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s025",
+   "to": "s026",
+   "length_m": 81,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s026",
+   "to": "s027",
+   "length_m": 82,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s027",
+   "to": "s028",
+   "length_m": 82,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s028",
+   "to": "s029",
+   "length_m": 102,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s029",
+   "to": "s030",
+   "length_m": 82,
+   "floors_changed": 0,
+   "kind": "shopping arcade",
+   "hidden": false
+  },
+  {
+   "from": "s030",
+   "to": "s031",
+   "length_m": 81,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s031",
+   "to": "s032",
+   "length_m": 82,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s004",
+   "to": "s032",
+   "length_m": 81,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s004",
+   "to": "s033",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s033",
+   "to": "s034",
+   "length_m": 85,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s035",
+   "to": "s036",
+   "length_m": 83,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s005",
+   "to": "s036",
+   "length_m": 81,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s005",
+   "to": "s037",
+   "length_m": 83,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s037",
+   "to": "s038",
+   "length_m": 82,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s038",
+   "to": "s039",
+   "length_m": 83,
+   "floors_changed": 0,
+   "kind": "shopping arcade",
+   "hidden": false
+  },
+  {
+   "from": "s039",
+   "to": "s040",
+   "length_m": 82,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s040",
+   "to": "s041",
+   "length_m": 102,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s041",
+   "to": "s042",
+   "length_m": 83,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s000",
+   "to": "s042",
+   "length_m": 82,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s000",
+   "to": "s043",
+   "length_m": 82,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s043",
+   "to": "s044",
+   "length_m": 82,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s044",
+   "to": "s045",
+   "length_m": 81,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s045",
+   "to": "s046",
+   "length_m": 82,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s047",
+   "to": "s048",
+   "length_m": 94,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s048",
+   "to": "s049",
+   "length_m": 94,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s049",
+   "to": "s050",
+   "length_m": 94,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s002",
+   "to": "s050",
+   "length_m": 94,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s002",
+   "to": "s051",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s051",
+   "to": "s052",
+   "length_m": 106,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s052",
+   "to": "s053",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s001",
+   "to": "s053",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s001",
+   "to": "s054",
+   "length_m": 88,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s054",
+   "to": "s055",
+   "length_m": 88,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s055",
+   "to": "s056",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s056",
+   "to": "s057",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s058",
+   "to": "s059",
+   "length_m": 89,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s059",
+   "to": "s060",
+   "length_m": 88,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s060",
+   "to": "s061",
+   "length_m": 88,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s061",
+   "to": "s062",
+   "length_m": 89,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s062",
+   "to": "s063",
+   "length_m": 89,
+   "floors_changed": 0,
+   "kind": "shopping arcade",
+   "hidden": false
+  },
+  {
+   "from": "s063",
+   "to": "s064",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s064",
+   "to": "s065",
+   "length_m": 109,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s065",
+   "to": "s066",
+   "length_m": 88,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s066",
+   "to": "s067",
+   "length_m": 89,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s006",
+   "to": "s067",
+   "length_m": 88,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s006",
+   "to": "s068",
+   "length_m": 96,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s068",
+   "to": "s069",
+   "length_m": 95,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s070",
+   "to": "s071",
+   "length_m": 89,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s071",
+   "to": "s072",
+   "length_m": 89,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s072",
+   "to": "s073",
+   "length_m": 90,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s003",
+   "to": "s073",
+   "length_m": 89,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s003",
+   "to": "s074",
+   "length_m": 90,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s074",
+   "to": "s075",
+   "length_m": 90,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s075",
+   "to": "s076",
+   "length_m": 109,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s076",
+   "to": "s077",
+   "length_m": 90,
+   "floors_changed": 0,
+   "kind": "shopping arcade",
+   "hidden": false
+  },
+  {
+   "from": "s077",
+   "to": "s078",
+   "length_m": 90,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s078",
+   "to": "s079",
+   "length_m": 89,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s079",
+   "to": "s080",
+   "length_m": 90,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s080",
+   "to": "s081",
+   "length_m": 89,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s082",
+   "to": "s083",
+   "length_m": 89,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s007",
+   "to": "s083",
+   "length_m": 88,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s007",
+   "to": "s084",
+   "length_m": 90,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s084",
+   "to": "s085",
+   "length_m": 90,
+   "floors_changed": 0,
+   "kind": "shopping arcade",
+   "hidden": false
+  },
+  {
+   "from": "s085",
+   "to": "s086",
+   "length_m": 90,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s086",
+   "to": "s087",
+   "length_m": 89,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s087",
+   "to": "s088",
+   "length_m": 110,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s088",
+   "to": "s089",
+   "length_m": 90,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s089",
+   "to": "s090",
+   "length_m": 90,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s090",
+   "to": "s091",
+   "length_m": 89,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s091",
+   "to": "s092",
+   "length_m": 90,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s092",
+   "to": "s093",
+   "length_m": 89,
+   "floors_changed": 0,
+   "kind": "shopping arcade",
+   "hidden": false
+  },
+  {
+   "from": "s094",
+   "to": "s095",
+   "length_m": 90,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s095",
+   "to": "s096",
+   "length_m": 89,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s096",
+   "to": "s097",
+   "length_m": 89,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s097",
+   "to": "s098",
+   "length_m": 90,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s098",
+   "to": "s099",
+   "length_m": 90,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s099",
+   "to": "s100",
+   "length_m": 109,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s100",
+   "to": "s101",
+   "length_m": 90,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s101",
+   "to": "s102",
+   "length_m": 89,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s102",
+   "to": "s103",
+   "length_m": 90,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s103",
+   "to": "s104",
+   "length_m": 89,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s104",
+   "to": "s105",
+   "length_m": 90,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s105",
+   "to": "s106",
+   "length_m": 89,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s107",
+   "to": "s108",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s108",
+   "to": "s109",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s109",
+   "to": "s110",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s110",
+   "to": "s111",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s111",
+   "to": "s112",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s112",
+   "to": "s113",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s113",
+   "to": "s114",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s114",
+   "to": "s115",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s115",
+   "to": "s116",
+   "length_m": 108,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s116",
+   "to": "s117",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s117",
+   "to": "s118",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s118",
+   "to": "s119",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s119",
+   "to": "s120",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s120",
+   "to": "s121",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s121",
+   "to": "s122",
+   "length_m": 88,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s122",
+   "to": "s123",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s123",
+   "to": "s124",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s125",
+   "to": "s126",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "shopping arcade",
+   "hidden": false
+  },
+  {
+   "from": "s126",
+   "to": "s127",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "shopping arcade",
+   "hidden": false
+  },
+  {
+   "from": "s006",
+   "to": "s127",
+   "length_m": 107,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s006",
+   "to": "s128",
+   "length_m": 98,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s128",
+   "to": "s129",
+   "length_m": 78,
+   "floors_changed": 0,
+   "kind": "shopping arcade",
+   "hidden": false
+  },
+  {
+   "from": "s129",
+   "to": "s130",
+   "length_m": 79,
+   "floors_changed": 0,
+   "kind": "shopping arcade",
+   "hidden": false
+  },
+  {
+   "from": "s008",
+   "to": "s130",
+   "length_m": 78,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s008",
+   "to": "s131",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "shopping arcade",
+   "hidden": false
+  },
+  {
+   "from": "s131",
+   "to": "s132",
+   "length_m": 107,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s132",
+   "to": "s133",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s133",
+   "to": "s134",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s134",
+   "to": "s135",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s135",
+   "to": "s136",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s136",
+   "to": "s137",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s137",
+   "to": "s138",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s138",
+   "to": "s139",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s139",
+   "to": "s140",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s141",
+   "to": "s142",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s142",
+   "to": "s143",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s143",
+   "to": "s144",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s144",
+   "to": "s145",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s145",
+   "to": "s146",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s146",
+   "to": "s147",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s147",
+   "to": "s148",
+   "length_m": 107,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s148",
+   "to": "s149",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s001",
+   "to": "s149",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s001",
+   "to": "s150",
+   "length_m": 95,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s150",
+   "to": "s151",
+   "length_m": 93,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s151",
+   "to": "s152",
+   "length_m": 94,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s152",
+   "to": "s153",
+   "length_m": 95,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s000",
+   "to": "s154",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s154",
+   "to": "s155",
+   "length_m": 85,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s155",
+   "to": "s156",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s156",
+   "to": "s157",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s157",
+   "to": "s158",
+   "length_m": 85,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s158",
+   "to": "s159",
+   "length_m": 85,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s159",
+   "to": "s160",
+   "length_m": 85,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s005",
+   "to": "s160",
+   "length_m": 106,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s005",
+   "to": "s161",
+   "length_m": 105,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s161",
+   "to": "s162",
+   "length_m": 85,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s162",
+   "to": "s163",
+   "length_m": 85,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s163",
+   "to": "s164",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s003",
+   "to": "s164",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s003",
+   "to": "s165",
+   "length_m": 78,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s165",
+   "to": "s166",
+   "length_m": 78,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s166",
+   "to": "s167",
+   "length_m": 77,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s167",
+   "to": "s168",
+   "length_m": 78,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s168",
+   "to": "s169",
+   "length_m": 77,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s169",
+   "to": "s170",
+   "length_m": 77,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s000",
+   "to": "s170",
+   "length_m": 78,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s008",
+   "to": "s171",
+   "length_m": 98,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s171",
+   "to": "s172",
+   "length_m": 79,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s172",
+   "to": "s173",
+   "length_m": 79,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s173",
+   "to": "s174",
+   "length_m": 78,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s174",
+   "to": "s175",
+   "length_m": 79,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s175",
+   "to": "s176",
+   "length_m": 79,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s176",
+   "to": "s177",
+   "length_m": 79,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s007",
+   "to": "s177",
+   "length_m": 98,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s007",
+   "to": "s178",
+   "length_m": 103,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s178",
+   "to": "s179",
+   "length_m": 82,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s179",
+   "to": "s180",
+   "length_m": 82,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s180",
+   "to": "s181",
+   "length_m": 83,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s004",
+   "to": "s181",
+   "length_m": 103,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s004",
+   "to": "s182",
+   "length_m": 109,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s182",
+   "to": "s183",
+   "length_m": 89,
+   "floors_changed": 0,
+   "kind": "shopping arcade",
+   "hidden": false
+  },
+  {
+   "from": "s183",
+   "to": "s184",
+   "length_m": 89,
+   "floors_changed": 0,
+   "kind": "shopping arcade",
+   "hidden": false
+  },
+  {
+   "from": "s184",
+   "to": "s185",
+   "length_m": 89,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s185",
+   "to": "s186",
+   "length_m": 88,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s186",
+   "to": "s187",
+   "length_m": 89,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s187",
+   "to": "s188",
+   "length_m": 88,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s008",
+   "to": "s188",
+   "length_m": 109,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s002",
+   "to": "s189",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s189",
+   "to": "s190",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s190",
+   "to": "s191",
+   "length_m": 88,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s191",
+   "to": "s192",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s192",
+   "to": "s193",
+   "length_m": 88,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s193",
+   "to": "s194",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s194",
+   "to": "s195",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s195",
+   "to": "s196",
+   "length_m": 88,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s196",
+   "to": "s197",
+   "length_m": 88,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s197",
+   "to": "s198",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s198",
+   "to": "s199",
+   "length_m": 88,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s199",
+   "to": "s200",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s200",
+   "to": "s201",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s201",
+   "to": "s202",
+   "length_m": 88,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s202",
+   "to": "s203",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s203",
+   "to": "s204",
+   "length_m": 88,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s204",
+   "to": "s205",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s205",
+   "to": "s206",
+   "length_m": 88,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s206",
+   "to": "s207",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s207",
+   "to": "s208",
+   "length_m": 88,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s208",
+   "to": "s209",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s209",
+   "to": "s210",
+   "length_m": 88,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s210",
+   "to": "s211",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s211",
+   "to": "s212",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s212",
+   "to": "s213",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s213",
+   "to": "s214",
+   "length_m": 88,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s214",
+   "to": "s215",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s215",
+   "to": "s216",
+   "length_m": 88,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s002",
+   "to": "s216",
+   "length_m": 88,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s217",
+   "to": "s218",
+   "length_m": 84,
+   "floors_changed": 0,
+   "kind": "shopping arcade",
+   "hidden": false
+  },
+  {
+   "from": "s218",
+   "to": "s219",
+   "length_m": 84,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s219",
+   "to": "s220",
+   "length_m": 83,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s220",
+   "to": "s221",
+   "length_m": 84,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s221",
+   "to": "s222",
+   "length_m": 104,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s222",
+   "to": "s223",
+   "length_m": 83,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s223",
+   "to": "s224",
+   "length_m": 84,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s224",
+   "to": "s225",
+   "length_m": 84,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s225",
+   "to": "s226",
+   "length_m": 83,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s227",
+   "to": "s228",
+   "length_m": 82,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s228",
+   "to": "s229",
+   "length_m": 81,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s229",
+   "to": "s230",
+   "length_m": 82,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s230",
+   "to": "s231",
+   "length_m": 82,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s231",
+   "to": "s232",
+   "length_m": 101,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s232",
+   "to": "s233",
+   "length_m": 81,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s233",
+   "to": "s234",
+   "length_m": 81,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s234",
+   "to": "s235",
+   "length_m": 81,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s235",
+   "to": "s236",
+   "length_m": 82,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s009",
+   "to": "s011",
+   "length_m": 179,
+   "floors_changed": 0,
+   "kind": "shopping arcade",
+   "hidden": false
+  },
+  {
+   "from": "s019",
+   "to": "s021",
+   "length_m": 179,
+   "floors_changed": 0,
+   "kind": "moving walkway",
+   "hidden": false
+  },
+  {
+   "from": "s022",
+   "to": "s024",
+   "length_m": 164,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s034",
+   "to": "s208",
+   "length_m": 130,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s005",
+   "to": "s035",
+   "length_m": 164,
+   "floors_changed": 0,
+   "kind": "moving walkway",
+   "hidden": false
+  },
+  {
+   "from": "s044",
+   "to": "s046",
+   "length_m": 163,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s047",
+   "to": "s235",
+   "length_m": 163,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s057",
+   "to": "s152",
+   "length_m": 171,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s058",
+   "to": "s060",
+   "length_m": 176,
+   "floors_changed": 0,
+   "kind": "moving walkway",
+   "hidden": false
+  },
+  {
+   "from": "s069",
+   "to": "s127",
+   "length_m": 177,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s070",
+   "to": "s072",
+   "length_m": 178,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s079",
+   "to": "s081",
+   "length_m": 179,
+   "floors_changed": 0,
+   "kind": "moving walkway",
+   "hidden": false
+  },
+  {
+   "from": "s007",
+   "to": "s082",
+   "length_m": 177,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s091",
+   "to": "s093",
+   "length_m": 179,
+   "floors_changed": 0,
+   "kind": "moving walkway",
+   "hidden": false
+  },
+  {
+   "from": "s094",
+   "to": "s096",
+   "length_m": 179,
+   "floors_changed": 0,
+   "kind": "moving walkway",
+   "hidden": false
+  },
+  {
+   "from": "s104",
+   "to": "s106",
+   "length_m": 179,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s107",
+   "to": "s109",
+   "length_m": 174,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s122",
+   "to": "s124",
+   "length_m": 173,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s125",
+   "to": "s127",
+   "length_m": 173,
+   "floors_changed": 0,
+   "kind": "shopping arcade",
+   "hidden": false
+  },
+  {
+   "from": "s138",
+   "to": "s140",
+   "length_m": 174,
+   "floors_changed": 0,
+   "kind": "moving walkway",
+   "hidden": false
+  },
+  {
+   "from": "s141",
+   "to": "s193",
+   "length_m": 118,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s151",
+   "to": "s153",
+   "length_m": 189,
+   "floors_changed": 0,
+   "kind": "moving walkway",
+   "hidden": false
+  },
+  {
+   "from": "s115",
+   "to": "s217",
+   "length_m": 73,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s224",
+   "to": "s226",
+   "length_m": 167,
+   "floors_changed": 0,
+   "kind": "moving walkway",
+   "hidden": false
+  },
+  {
+   "from": "s116",
+   "to": "s227",
+   "length_m": 113,
+   "floors_changed": 4,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s234",
+   "to": "s236",
+   "length_m": 163,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s000",
+   "to": "s118",
+   "length_m": 75,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s001",
+   "to": "s213",
+   "length_m": 60,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s002",
+   "to": "s231",
+   "length_m": 89,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s003",
+   "to": "s113",
+   "length_m": 60,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s004",
+   "to": "s099",
+   "length_m": 90,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s005",
+   "to": "s065",
+   "length_m": 72,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s006",
+   "to": "s049",
+   "length_m": 88,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s007",
+   "to": "s202",
+   "length_m": 77,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s008",
+   "to": "s039",
+   "length_m": 93,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s009",
+   "to": "s108",
+   "length_m": 184,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s010",
+   "to": "s109",
+   "length_m": 132,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s011",
+   "to": "s110",
+   "length_m": 79,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s012",
+   "to": "s111",
+   "length_m": 104,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s013",
+   "to": "s072",
+   "length_m": 143,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s014",
+   "to": "s072",
+   "length_m": 105,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s014",
+   "to": "s073",
+   "length_m": 110,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s015",
+   "to": "s073",
+   "length_m": 153,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s016",
+   "to": "s220",
+   "length_m": 131,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s016",
+   "to": "s221",
+   "length_m": 141,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s017",
+   "to": "s221",
+   "length_m": 72,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s017",
+   "to": "s220",
+   "length_m": 119,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s018",
+   "to": "s222",
+   "length_m": 60,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s018",
+   "to": "s221",
+   "length_m": 79,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s019",
+   "to": "s223",
+   "length_m": 78,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s019",
+   "to": "s222",
+   "length_m": 97,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s020",
+   "to": "s223",
+   "length_m": 143,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s021",
+   "to": "s224",
+   "length_m": 210,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s022",
+   "to": "s194",
+   "length_m": 147,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s023",
+   "to": "s194",
+   "length_m": 88,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s023",
+   "to": "s063",
+   "length_m": 126,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s024",
+   "to": "s063",
+   "length_m": 60,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s024",
+   "to": "s162",
+   "length_m": 75,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s025",
+   "to": "s162",
+   "length_m": 60,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s025",
+   "to": "s163",
+   "length_m": 65,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s026",
+   "to": "s163",
+   "length_m": 81,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s026",
+   "to": "s164",
+   "length_m": 99,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s027",
+   "to": "s074",
+   "length_m": 60,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s027",
+   "to": "s114",
+   "length_m": 70,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s028",
+   "to": "s114",
+   "length_m": 64,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s028",
+   "to": "s115",
+   "length_m": 65,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s029",
+   "to": "s133",
+   "length_m": 73,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s029",
+   "to": "s086",
+   "length_m": 109,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s030",
+   "to": "s086",
+   "length_m": 60,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s030",
+   "to": "s134",
+   "length_m": 60,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s031",
+   "to": "s086",
+   "length_m": 60,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s031",
+   "to": "s087",
+   "length_m": 95,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s032",
+   "to": "s169",
+   "length_m": 96,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s032",
+   "to": "s086",
+   "length_m": 137,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s033",
+   "to": "s207",
+   "length_m": 60,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s033",
+   "to": "s208",
+   "length_m": 110,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s034",
+   "to": "s207",
+   "length_m": 135,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s035",
+   "to": "s161",
+   "length_m": 216,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s036",
+   "to": "s161",
+   "length_m": 145,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s037",
+   "to": "s160",
+   "length_m": 108,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s037",
+   "to": "s065",
+   "length_m": 99,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s038",
+   "to": "s076",
+   "length_m": 107,
+   "floors_changed": 0,
+   "kind": "shopping arcade",
+   "hidden": false
+  },
+  {
+   "from": "s038",
+   "to": "s077",
+   "length_m": 137,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s039",
+   "to": "s076",
+   "length_m": 60,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s039",
+   "to": "s077",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s040",
+   "to": "s076",
+   "length_m": 60,
+   "floors_changed": 0,
+   "kind": "shopping arcade",
+   "hidden": false
+  },
+  {
+   "from": "s040",
+   "to": "s077",
+   "length_m": 97,
+   "floors_changed": 0,
+   "kind": "shopping arcade",
+   "hidden": false
+  },
+  {
+   "from": "s041",
+   "to": "s117",
+   "length_m": 89,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s041",
+   "to": "s155",
+   "length_m": 113,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s042",
+   "to": "s117",
+   "length_m": 60,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s042",
+   "to": "s154",
+   "length_m": 66,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s043",
+   "to": "s170",
+   "length_m": 86,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s043",
+   "to": "s183",
+   "length_m": 86,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s044",
+   "to": "s170",
+   "length_m": 147,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s044",
+   "to": "s183",
+   "length_m": 117,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s033",
+   "to": "s045",
+   "length_m": 177,
+   "floors_changed": 2,
+   "kind": "old tunnel",
+   "hidden": true
+  },
+  {
+   "from": "s034",
+   "to": "s046",
+   "length_m": 146,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s047",
+   "to": "s234",
+   "length_m": 187,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s048",
+   "to": "s234",
+   "length_m": 121,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s048",
+   "to": "s127",
+   "length_m": 131,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s049",
+   "to": "s190",
+   "length_m": 90,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s049",
+   "to": "s233",
+   "length_m": 75,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s050",
+   "to": "s189",
+   "length_m": 60,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s050",
+   "to": "s232",
+   "length_m": 60,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s051",
+   "to": "s216",
+   "length_m": 60,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s051",
+   "to": "s215",
+   "length_m": 91,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s052",
+   "to": "s215",
+   "length_m": 60,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s052",
+   "to": "s148",
+   "length_m": 62,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s053",
+   "to": "s149",
+   "length_m": 60,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s053",
+   "to": "s214",
+   "length_m": 60,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s054",
+   "to": "s150",
+   "length_m": 60,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s054",
+   "to": "s212",
+   "length_m": 60,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s055",
+   "to": "s103",
+   "length_m": 60,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s055",
+   "to": "s151",
+   "length_m": 82,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s056",
+   "to": "s151",
+   "length_m": 128,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s056",
+   "to": "s152",
+   "length_m": 132,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s057",
+   "to": "s153",
+   "length_m": 189,
+   "floors_changed": 0,
+   "kind": "moving walkway",
+   "hidden": false
+  },
+  {
+   "from": "s058",
+   "to": "s108",
+   "length_m": 164,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s059",
+   "to": "s109",
+   "length_m": 108,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s060",
+   "to": "s110",
+   "length_m": 68,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s060",
+   "to": "s109",
+   "length_m": 100,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s061",
+   "to": "s197",
+   "length_m": 84,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s061",
+   "to": "s196",
+   "length_m": 102,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s062",
+   "to": "s196",
+   "length_m": 81,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s024",
+   "to": "s062",
+   "length_m": 121,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s025",
+   "to": "s063",
+   "length_m": 80,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s064",
+   "to": "s161",
+   "length_m": 69,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s064",
+   "to": "s162",
+   "length_m": 97,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s065",
+   "to": "s161",
+   "length_m": 90,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s066",
+   "to": "s160",
+   "length_m": 60,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s066",
+   "to": "s159",
+   "length_m": 119,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s067",
+   "to": "s128",
+   "length_m": 91,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s067",
+   "to": "s160",
+   "length_m": 104,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s068",
+   "to": "s127",
+   "length_m": 101,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s069",
+   "to": "s126",
+   "length_m": 186,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s014",
+   "to": "s071",
+   "length_m": 192,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s072",
+   "to": "s112",
+   "length_m": 173,
+   "floors_changed": 0,
+   "kind": "moving walkway",
+   "hidden": false
+  },
+  {
+   "from": "s073",
+   "to": "s165",
+   "length_m": 114,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s074",
+   "to": "s114",
+   "length_m": 60,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s074",
+   "to": "s113",
+   "length_m": 87,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s075",
+   "to": "s115",
+   "length_m": 91,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s075",
+   "to": "s114",
+   "length_m": 105,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s008",
+   "to": "s076",
+   "length_m": 98,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s077",
+   "to": "s157",
+   "length_m": 91,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s078",
+   "to": "s157",
+   "length_m": 60,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s078",
+   "to": "s158",
+   "length_m": 109,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s079",
+   "to": "s157",
+   "length_m": 127,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s080",
+   "to": "s157",
+   "length_m": 217,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s082",
+   "to": "s177",
+   "length_m": 221,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s083",
+   "to": "s177",
+   "length_m": 145,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s084",
+   "to": "s203",
+   "length_m": 105,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s084",
+   "to": "s202",
+   "length_m": 108,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s085",
+   "to": "s167",
+   "length_m": 69,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s085",
+   "to": "s135",
+   "length_m": 83,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s030",
+   "to": "s087",
+   "length_m": 85,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s087",
+   "to": "s133",
+   "length_m": 103,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s088",
+   "to": "s117",
+   "length_m": 83,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s088",
+   "to": "s118",
+   "length_m": 94,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s089",
+   "to": "s185",
+   "length_m": 66,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s089",
+   "to": "s186",
+   "length_m": 89,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s090",
+   "to": "s186",
+   "length_m": 60,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s090",
+   "to": "s185",
+   "length_m": 60,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s091",
+   "to": "s213",
+   "length_m": 61,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s091",
+   "to": "s214",
+   "length_m": 86,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s092",
+   "to": "s213",
+   "length_m": 143,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s093",
+   "to": "s106",
+   "length_m": 176,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s095",
+   "to": "s204",
+   "length_m": 221,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s096",
+   "to": "s204",
+   "length_m": 140,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s096",
+   "to": "s179",
+   "length_m": 131,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s097",
+   "to": "s205",
+   "length_m": 76,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s097",
+   "to": "s204",
+   "length_m": 91,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s098",
+   "to": "s205",
+   "length_m": 60,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s098",
+   "to": "s181",
+   "length_m": 74,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s099",
+   "to": "s206",
+   "length_m": 102,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s099",
+   "to": "s181",
+   "length_m": 100,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s100",
+   "to": "s182",
+   "length_m": 84,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s101",
+   "to": "s183",
+   "length_m": 96,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s101",
+   "to": "s209",
+   "length_m": 137,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s102",
+   "to": "s210",
+   "length_m": 96,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s102",
+   "to": "s211",
+   "length_m": 105,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s103",
+   "to": "s211",
+   "length_m": 65,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s054",
+   "to": "s103",
+   "length_m": 100,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s104",
+   "to": "s151",
+   "length_m": 60,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s104",
+   "to": "s150",
+   "length_m": 82,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s105",
+   "to": "s150",
+   "length_m": 132,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s105",
+   "to": "s152",
+   "length_m": 145,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s106",
+   "to": "s152",
+   "length_m": 198,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s058",
+   "to": "s107",
+   "length_m": 197,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s059",
+   "to": "s108",
+   "length_m": 146,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s061",
+   "to": "s110",
+   "length_m": 104,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s061",
+   "to": "s111",
+   "length_m": 115,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s111",
+   "to": "s164",
+   "length_m": 154,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s112",
+   "to": "s164",
+   "length_m": 71,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s112",
+   "to": "s163",
+   "length_m": 115,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s113",
+   "to": "s164",
+   "length_m": 60,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s074",
+   "to": "s115",
+   "length_m": 92,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s116",
+   "to": "s132",
+   "length_m": 60,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s116",
+   "to": "s133",
+   "length_m": 79,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s117",
+   "to": "s132",
+   "length_m": 112,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s118",
+   "to": "s154",
+   "length_m": 60,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s119",
+   "to": "s184",
+   "length_m": 83,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s119",
+   "to": "s185",
+   "length_m": 86,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s120",
+   "to": "s212",
+   "length_m": 90,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s120",
+   "to": "s211",
+   "length_m": 120,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s121",
+   "to": "s212",
+   "length_m": 146,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s122",
+   "to": "s211",
+   "length_m": 226,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s069",
+   "to": "s125",
+   "length_m": 233,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s068",
+   "to": "s126",
+   "length_m": 157,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s128",
+   "to": "s189",
+   "length_m": 75,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s050",
+   "to": "s128",
+   "length_m": 76,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s129",
+   "to": "s159",
+   "length_m": 81,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s129",
+   "to": "s158",
+   "length_m": 85,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s130",
+   "to": "s158",
+   "length_m": 107,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s130",
+   "to": "s230",
+   "length_m": 103,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s131",
+   "to": "s171",
+   "length_m": 108,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s040",
+   "to": "s131",
+   "length_m": 93,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s028",
+   "to": "s132",
+   "length_m": 108,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s030",
+   "to": "s133",
+   "length_m": 68,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s134",
+   "to": "s167",
+   "length_m": 68,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s134",
+   "to": "s168",
+   "length_m": 69,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s135",
+   "to": "s168",
+   "length_m": 79,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s135",
+   "to": "s167",
+   "length_m": 101,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s136",
+   "to": "s180",
+   "length_m": 100,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s136",
+   "to": "s179",
+   "length_m": 108,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s019",
+   "to": "s137",
+   "length_m": 78,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s137",
+   "to": "s179",
+   "length_m": 91,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s020",
+   "to": "s138",
+   "length_m": 147,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s020",
+   "to": "s139",
+   "length_m": 197,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s141",
+   "to": "s194",
+   "length_m": 151,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s142",
+   "to": "s193",
+   "length_m": 75,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s142",
+   "to": "s192",
+   "length_m": 97,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s143",
+   "to": "s192",
+   "length_m": 87,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s143",
+   "to": "s191",
+   "length_m": 121,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s144",
+   "to": "s191",
+   "length_m": 129,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s145",
+   "to": "s231",
+   "length_m": 117,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s145",
+   "to": "s230",
+   "length_m": 118,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s146",
+   "to": "s230",
+   "length_m": 60,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s146",
+   "to": "s229",
+   "length_m": 100,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s147",
+   "to": "s229",
+   "length_m": 88,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s147",
+   "to": "s230",
+   "length_m": 97,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s148",
+   "to": "s187",
+   "length_m": 60,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s053",
+   "to": "s148",
+   "length_m": 98,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s149",
+   "to": "s214",
+   "length_m": 77,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s149",
+   "to": "s186",
+   "length_m": 66,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s150",
+   "to": "s212",
+   "length_m": 77,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s056",
+   "to": "s153",
+   "length_m": 193,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s089",
+   "to": "s154",
+   "length_m": 75,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s042",
+   "to": "s155",
+   "length_m": 118,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s118",
+   "to": "s155",
+   "length_m": 135,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s078",
+   "to": "s156",
+   "length_m": 110,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s156",
+   "to": "s187",
+   "length_m": 86,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s128",
+   "to": "s158",
+   "length_m": 148,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s067",
+   "to": "s159",
+   "length_m": 108,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s065",
+   "to": "s160",
+   "length_m": 114,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s063",
+   "to": "s162",
+   "length_m": 83,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s113",
+   "to": "s163",
+   "length_m": 122,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s028",
+   "to": "s165",
+   "length_m": 127,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s166",
+   "to": "s219",
+   "length_m": 84,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s134",
+   "to": "s166",
+   "length_m": 133,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s167",
+   "to": "s220",
+   "length_m": 78,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s031",
+   "to": "s168",
+   "length_m": 74,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s031",
+   "to": "s169",
+   "length_m": 87,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s043",
+   "to": "s169",
+   "length_m": 155,
+   "floors_changed": 0,
+   "kind": "moving walkway",
+   "hidden": false
+  },
+  {
+   "from": "s042",
+   "to": "s170",
+   "length_m": 134,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s075",
+   "to": "s171",
+   "length_m": 120,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s027",
+   "to": "s172",
+   "length_m": 94,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s075",
+   "to": "s172",
+   "length_m": 107,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s027",
+   "to": "s173",
+   "length_m": 65,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s026",
+   "to": "s173",
+   "length_m": 126,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s003",
+   "to": "s174",
+   "length_m": 61,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s175",
+   "to": "s200",
+   "length_m": 119,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s073",
+   "to": "s175",
+   "length_m": 107,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s176",
+   "to": "s201",
+   "length_m": 74,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s176",
+   "to": "s200",
+   "length_m": 89,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s177",
+   "to": "s201",
+   "length_m": 60,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s178",
+   "to": "s203",
+   "length_m": 64,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s178",
+   "to": "s204",
+   "length_m": 116,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s179",
+   "to": "s203",
+   "length_m": 110,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s180",
+   "to": "s205",
+   "length_m": 60,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s097",
+   "to": "s180",
+   "length_m": 84,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s181",
+   "to": "s206",
+   "length_m": 65,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s182",
+   "to": "s208",
+   "length_m": 129,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s032",
+   "to": "s182",
+   "length_m": 137,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s183",
+   "to": "s210",
+   "length_m": 136,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s089",
+   "to": "s184",
+   "length_m": 112,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s090",
+   "to": "s184",
+   "length_m": 141,
+   "floors_changed": 0,
+   "kind": "shopping arcade",
+   "hidden": false
+  },
+  {
+   "from": "s185",
+   "to": "s213",
+   "length_m": 112,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s091",
+   "to": "s186",
+   "length_m": 116,
+   "floors_changed": 0,
+   "kind": "shopping arcade",
+   "hidden": false
+  },
+  {
+   "from": "s187",
+   "to": "s215",
+   "length_m": 118,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s188",
+   "to": "s229",
+   "length_m": 82,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s147",
+   "to": "s188",
+   "length_m": 87,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s189",
+   "to": "s231",
+   "length_m": 67,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s050",
+   "to": "s190",
+   "length_m": 101,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s067",
+   "to": "s190",
+   "length_m": 90,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s066",
+   "to": "s191",
+   "length_m": 98,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s144",
+   "to": "s192",
+   "length_m": 168,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s143",
+   "to": "s193",
+   "length_m": 145,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s142",
+   "to": "s194",
+   "length_m": 161,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s062",
+   "to": "s195",
+   "length_m": 128,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s023",
+   "to": "s195",
+   "length_m": 120,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s060",
+   "to": "s196",
+   "length_m": 186,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s062",
+   "to": "s197",
+   "length_m": 136,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s175",
+   "to": "s198",
+   "length_m": 201,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s175",
+   "to": "s199",
+   "length_m": 143,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s177",
+   "to": "s200",
+   "length_m": 142,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s084",
+   "to": "s201",
+   "length_m": 178,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s178",
+   "to": "s202",
+   "length_m": 127,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s097",
+   "to": "s203",
+   "length_m": 174,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s181",
+   "to": "s205",
+   "length_m": 86,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s098",
+   "to": "s206",
+   "length_m": 87,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s099",
+   "to": "s207",
+   "length_m": 119,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s100",
+   "to": "s208",
+   "length_m": 153,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s182",
+   "to": "s209",
+   "length_m": 143,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s056",
+   "to": "s210",
+   "length_m": 135,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s052",
+   "to": "s214",
+   "length_m": 110,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s148",
+   "to": "s215",
+   "length_m": 111,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s052",
+   "to": "s216",
+   "length_m": 110,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s187",
+   "to": "s216",
+   "length_m": 149,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s040",
+   "to": "s217",
+   "length_m": 152,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s166",
+   "to": "s218",
+   "length_m": 141,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s016",
+   "to": "s219",
+   "length_m": 170,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s166",
+   "to": "s220",
+   "length_m": 129,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s136",
+   "to": "s221",
+   "length_m": 123,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s017",
+   "to": "s222",
+   "length_m": 122,
+   "floors_changed": 1,
+   "kind": "stairs",
+   "hidden": false
+  },
+  {
+   "from": "s018",
+   "to": "s223",
+   "length_m": 110,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s020",
+   "to": "s224",
+   "length_m": 151,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s021",
+   "to": "s225",
+   "length_m": 231,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s088",
+   "to": "s227",
+   "length_m": 146,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s131",
+   "to": "s228",
+   "length_m": 112,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s145",
+   "to": "s229",
+   "length_m": 171,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s146",
+   "to": "s231",
+   "length_m": 106,
+   "floors_changed": 1,
+   "kind": "ramp",
+   "hidden": false
+  },
+  {
+   "from": "s189",
+   "to": "s232",
+   "length_m": 74,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s145",
+   "to": "s232",
+   "length_m": 148,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s048",
+   "to": "s233",
+   "length_m": 151,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s049",
+   "to": "s234",
+   "length_m": 133,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s048",
+   "to": "s235",
+   "length_m": 157,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s047",
+   "to": "s236",
+   "length_m": 188,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s011",
+   "to": "s059",
+   "length_m": 222,
+   "floors_changed": 5,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s010",
+   "to": "s059",
+   "length_m": 240,
+   "floors_changed": 5,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s013",
+   "to": "s071",
+   "length_m": 204,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s015",
+   "to": "s071",
+   "length_m": 215,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s017",
+   "to": "s084",
+   "length_m": 130,
+   "floors_changed": 4,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s016",
+   "to": "s083",
+   "length_m": 221,
+   "floors_changed": 4,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s018",
+   "to": "s085",
+   "length_m": 249,
+   "floors_changed": 4,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s012",
+   "to": "s110",
+   "length_m": 135,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s011",
+   "to": "s111",
+   "length_m": 153,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s013",
+   "to": "s112",
+   "length_m": 163,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s021",
+   "to": "s138",
+   "length_m": 222,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s021",
+   "to": "s139",
+   "length_m": 228,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s015",
+   "to": "s165",
+   "length_m": 169,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s014",
+   "to": "s165",
+   "length_m": 206,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s015",
+   "to": "s176",
+   "length_m": 113,
+   "floors_changed": 5,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s013",
+   "to": "s199",
+   "length_m": 178,
+   "floors_changed": 7,
+   "kind": "old tunnel",
+   "hidden": true
+  },
+  {
+   "from": "s012",
+   "to": "s198",
+   "length_m": 180,
+   "floors_changed": 7,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s012",
+   "to": "s197",
+   "length_m": 204,
+   "floors_changed": 7,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s034",
+   "to": "s045",
+   "length_m": 184,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s033",
+   "to": "s046",
+   "length_m": 189,
+   "floors_changed": 2,
+   "kind": "old tunnel",
+   "hidden": true
+  },
+  {
+   "from": "s004",
+   "to": "s044",
+   "length_m": 199,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s025",
+   "to": "s064",
+   "length_m": 114,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s023",
+   "to": "s064",
+   "length_m": 155,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s029",
+   "to": "s087",
+   "length_m": 136,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s029",
+   "to": "s085",
+   "length_m": 146,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s032",
+   "to": "s100",
+   "length_m": 176,
+   "floors_changed": 4,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s022",
+   "to": "s141",
+   "length_m": 214,
+   "floors_changed": 5,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s026",
+   "to": "s172",
+   "length_m": 129,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s022",
+   "to": "s195",
+   "length_m": 176,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s022",
+   "to": "s193",
+   "length_m": 206,
+   "floors_changed": 3,
+   "kind": "old tunnel",
+   "hidden": true
+  },
+  {
+   "from": "s034",
+   "to": "s209",
+   "length_m": 203,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s037",
+   "to": "s066",
+   "length_m": 131,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s039",
+   "to": "s078",
+   "length_m": 175,
+   "floors_changed": 0,
+   "kind": "corridor",
+   "hidden": false
+  },
+  {
+   "from": "s000",
+   "to": "s088",
+   "length_m": 121,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s043",
+   "to": "s101",
+   "length_m": 179,
+   "floors_changed": 6,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s045",
+   "to": "s101",
+   "length_m": 225,
+   "floors_changed": 6,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s041",
+   "to": "s116",
+   "length_m": 104,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s041",
+   "to": "s131",
+   "length_m": 133,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s038",
+   "to": "s130",
+   "length_m": 153,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s038",
+   "to": "s129",
+   "length_m": 199,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s037",
+   "to": "s144",
+   "length_m": 181,
+   "floors_changed": 7,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s036",
+   "to": "s142",
+   "length_m": 187,
+   "floors_changed": 7,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s036",
+   "to": "s143",
+   "length_m": 210,
+   "floors_changed": 7,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s045",
+   "to": "s209",
+   "length_m": 99,
+   "floors_changed": 4,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s036",
+   "to": "s192",
+   "length_m": 124,
+   "floors_changed": 5,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s046",
+   "to": "s207",
+   "length_m": 247,
+   "floors_changed": 4,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s002",
+   "to": "s006",
+   "length_m": 233,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s051",
+   "to": "s079",
+   "length_m": 141,
+   "floors_changed": 5,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s051",
+   "to": "s080",
+   "length_m": 229,
+   "floors_changed": 5,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s001",
+   "to": "s090",
+   "length_m": 94,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s053",
+   "to": "s092",
+   "length_m": 192,
+   "floors_changed": 2,
+   "kind": "old tunnel",
+   "hidden": true
+  },
+  {
+   "from": "s054",
+   "to": "s092",
+   "length_m": 208,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s055",
+   "to": "s104",
+   "length_m": 82,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s055",
+   "to": "s102",
+   "length_m": 142,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s047",
+   "to": "s126",
+   "length_m": 192,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s057",
+   "to": "s210",
+   "length_m": 178,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s068",
+   "to": "s233",
+   "length_m": 187,
+   "floors_changed": 5,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s068",
+   "to": "s232",
+   "length_m": 241,
+   "floors_changed": 5,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s079",
+   "to": "s156",
+   "length_m": 162,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s071",
+   "to": "s176",
+   "length_m": 240,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s080",
+   "to": "s216",
+   "length_m": 208,
+   "floors_changed": 5,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s092",
+   "to": "s105",
+   "length_m": 208,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s093",
+   "to": "s105",
+   "length_m": 216,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s083",
+   "to": "s178",
+   "length_m": 156,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s083",
+   "to": "s202",
+   "length_m": 157,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s103",
+   "to": "s120",
+   "length_m": 157,
+   "floors_changed": 5,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s102",
+   "to": "s120",
+   "length_m": 207,
+   "floors_changed": 5,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s096",
+   "to": "s138",
+   "length_m": 130,
+   "floors_changed": 4,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s098",
+   "to": "s136",
+   "length_m": 167,
+   "floors_changed": 4,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s095",
+   "to": "s139",
+   "length_m": 192,
+   "floors_changed": 4,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s100",
+   "to": "s170",
+   "length_m": 233,
+   "floors_changed": 6,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s095",
+   "to": "s224",
+   "length_m": 230,
+   "floors_changed": 8,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s124",
+   "to": "s153",
+   "length_m": 158,
+   "floors_changed": 4,
+   "kind": "old tunnel",
+   "hidden": true
+  },
+  {
+   "from": "s123",
+   "to": "s153",
+   "length_m": 159,
+   "floors_changed": 4,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s119",
+   "to": "s149",
+   "length_m": 226,
+   "floors_changed": 4,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s119",
+   "to": "s154",
+   "length_m": 109,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s121",
+   "to": "s184",
+   "length_m": 214,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s130",
+   "to": "s146",
+   "length_m": 109,
+   "floors_changed": 4,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s129",
+   "to": "s144",
+   "length_m": 210,
+   "floors_changed": 4,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s135",
+   "to": "s169",
+   "length_m": 146,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s137",
+   "to": "s180",
+   "length_m": 100,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s132",
+   "to": "s171",
+   "length_m": 197,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s137",
+   "to": "s206",
+   "length_m": 214,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s139",
+   "to": "s225",
+   "length_m": 128,
+   "floors_changed": 4,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s140",
+   "to": "s226",
+   "length_m": 129,
+   "floors_changed": 4,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s140",
+   "to": "s225",
+   "length_m": 139,
+   "floors_changed": 4,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s126",
+   "to": "s235",
+   "length_m": 109,
+   "floors_changed": 4,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s125",
+   "to": "s236",
+   "length_m": 128,
+   "floors_changed": 4,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s125",
+   "to": "s235",
+   "length_m": 177,
+   "floors_changed": 4,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s147",
+   "to": "s156",
+   "length_m": 174,
+   "floors_changed": 6,
+   "kind": "old tunnel",
+   "hidden": true
+  },
+  {
+   "from": "s155",
+   "to": "s188",
+   "length_m": 192,
+   "floors_changed": 3,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s159",
+   "to": "s190",
+   "length_m": 139,
+   "floors_changed": 4,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s168",
+   "to": "s219",
+   "length_m": 160,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s174",
+   "to": "s199",
+   "length_m": 182,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s174",
+   "to": "s200",
+   "length_m": 192,
+   "floors_changed": 1,
+   "kind": "old tunnel",
+   "hidden": true
+  },
+  {
+   "from": "s174",
+   "to": "s198",
+   "length_m": 203,
+   "floors_changed": 1,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s172",
+   "to": "s217",
+   "length_m": 187,
+   "floors_changed": 5,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s173",
+   "to": "s217",
+   "length_m": 205,
+   "floors_changed": 5,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s171",
+   "to": "s217",
+   "length_m": 217,
+   "floors_changed": 5,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s188",
+   "to": "s228",
+   "length_m": 145,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s191",
+   "to": "s233",
+   "length_m": 221,
+   "floors_changed": 2,
+   "kind": "escalator",
+   "hidden": false
+  },
+  {
+   "from": "s196",
+   "to": "s198",
+   "length_m": 174,
+   "floors_changed": 0,
+   "kind": "moving walkway",
+   "hidden": true
+  }
+ ]
+}
