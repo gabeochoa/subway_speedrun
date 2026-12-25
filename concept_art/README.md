@@ -1,12 +1,18 @@
 # Concept art
 
+## Running in the engine
+
+A first test of the footage style in Afterhours, with 110 walking people. Every frame is drawn by the engine. [Watch it bigger](engine_test/new_york.mp4).
+
+![](engine_test/new_york.webp)
+
 ## Six art styles
 
 AI-generated sketches. The same eight stations in every style, so you can see whether a style fits all of the cities. Each folder has the full-size pictures.
 
 ![](clips/footage_new_york.webp)
 
-**[Footage](styles/footage).** The proposed pick.
+**[Footage](styles/footage).** The pick.
 
 ![](styles/footage.jpg)
 

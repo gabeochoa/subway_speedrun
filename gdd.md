@@ -20,7 +20,9 @@ As you get better you move on to harder cities. Tokyo is the expert one.
 - Two skills: reading the signs, and competitive walking.
 - You learn the goal as your train pulls up. It gives you a line, a time and a colored ring.
 - Stations are generated from a seed, so each one is different.
-- Maps and cities are realistic, and one art style has to fit all of them.
+- Maps and cities are realistic.
+- The art style is footage: real stations and real people, filmed by a camera on your chest.
+- It runs on the Afterhours engine.
 - There is color, and you can always read the signs well enough to navigate.
 
 ## The cities (proposed)
@@ -44,15 +46,40 @@ Easiest first. Everything here is a first guess except the easy start and Tokyo 
 
 All eight are in [concept_art](concept_art/README.md).
 
-## Art style (open)
+## Art style
 
-Six styles, each drawn in all eight stations. **Footage is the proposed pick. Gabe has not chosen yet.**
+Footage, picked from six styles drawn in all eight stations. This is a first test of it running in Afterhours, not a sketch:
 
-![Walking through New York in the footage style](concept_art/clips/footage_new_york.webp)
+![A walk through a New York platform, drawn by the engine](concept_art/engine_test/new_york.webp)
+
+### Can the engine do it?
+
+Yes. The test has one New York platform, a crowd that walks and steps around you, and the chest camera with its wide lens, motion blur, noise and blurred faces. Every frame is drawn by the engine.
+
+| People on the platform | 1080p | 4K |
+|---|---|---|
+| 90 | 323 fps | 114 fps |
+| 200 | 256 fps | 90 fps |
+| 400 | 213 fps | 81 fps |
+| 800 | 156 fps | 64 fps |
+
+Measured on a 2021 MacBook Pro (M1 Pro), with no sound and no game rules running yet.
+
+What the test does not solve:
+
+- **Light for random stations.** The light was worked out ahead of time in Blender for this one platform. Stations that change with every seed need it done for each piece, or while the station loads.
+- **Shadows.** People have a soft patch of shade under them, but cast no real shadow.
+- **Your hands.** Nothing is in your hand yet.
+- **Clothes.** The people are dressed for an office or a mild day. Cold cities need coats.
+- **Other machines.** Only tried on one Mac. A browser version would need engine work, because the web side of Afterhours can't draw 3D models yet.
+
+The people come from Microsoft's Rocketbox library (MIT license, 115 people, 14 used here). Some surfaces are photos from Poly Haven (CC0).
+
+### The other styles
 
 | Style | For | Against |
 |---|---|---|
-| **Footage** (proposed) | Real stations and real people, seen through a camera on your chest. It looks like the commuter videos the game comes from. Faces are blurred, so there are none to build | A crowd this real is the most work, and the lens must never blur a sign |
+| **Footage** (picked) | Real stations and real people, seen through a camera on your chest. It looks like the commuter videos the game comes from. Faces are blurred, so there are none to build | A crowd this real is the most work, and the lens must never blur a sign |
 | **Plain people** (backup) | Real stations with blank people. Easiest to read when you move fast, and a crowd is cheap | Less funny, and less like the videos |
 | Realistic | Looks like a big-budget game | Every face and coat has to hold up close |
 | Grungy toy | The most charm, and it holds up in every city | The cities turn into toys, so they stop being the real places |
@@ -102,7 +129,6 @@ A finish is a filter that goes over the 3D scene, so any of them can go on any a
 
 ## Open questions
 
-- Which art style?
 - Which cities are in, and in what order?
 - How do you get to the next city?
 - Real line names, or made-up ones?
@@ -112,8 +138,9 @@ A finish is a filter that goes over the 3D scene, so any of them can go on any a
 - Can you run at all?
 - Is there a daily station? Ghosts? Leaderboards?
 - Is there a commentator, and in which language?
-- What do we build it with, and where does it run first?
+- How do we light stations that change every run?
+- Where does it run first?
 
 ## Where it stands
 
-Nothing is playable yet. The city, style and camera pictures and the clips are AI-generated sketches, so small details drift. The pictures in `looks`, `run` and `seeds` come from a small generator that builds a platform, a set of ticket gates or a three-way fork from a seed and renders a still. It only knows a Japanese station so far, and the rooms do not connect into a full station yet.
+Nothing is playable yet. The engine test walks itself through one platform. The city, style and camera pictures and the clips are AI-generated sketches, so small details drift. The pictures in `looks`, `run` and `seeds` come from a small generator that builds a platform, a set of ticket gates or a three-way fork from a seed and renders a still. It only knows a Japanese station so far, and the rooms do not connect into a full station yet.
