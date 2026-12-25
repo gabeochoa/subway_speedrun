@@ -355,7 +355,7 @@ for l in lines:
                                 by[l["stations"][-1]].get("name_en",by[l["stations"][-1]]["name"])])
 tunnels=list(edges.values())
 data={"note":"Real city areas and place names, no real logos. Signs show the local language and English. Floors run 0 just under the street to 9 deepest. Coordinates and lengths are meters. Lines with loop true close back on themselves.",
- "areas":[{"id":a[0],"inspired_by":a[1],"palette":a[2],"materials":a[3],"sign_style":a[4],"crowd_style":a[5],"sounds":a[6],"escalator_side":a[7],"languages":[a[8],"English"] if a[8]!="English" else ["English","English"]} for a in AREAS],
+ "areas":[{"id":a[0],"inspired_by":a[1],"palette":a[2],"materials":a[3],"sign_style":a[4],"crowd_style":a[5],"sounds":a[6],"escalator_side":a[7],"languages":[a[8],"English"] if a[8]!="English" else ["English",{"new_york":"Spanish","san_francisco":"Chinese"}.get(a[0],"English")]} for a in AREAS],
  "lines":lines,"stations":stations,"tunnels":tunnels}
 (OUT/"underground.json").write_text(json.dumps(data,indent=1)+"\n")
 from collections import Counter

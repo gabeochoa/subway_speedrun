@@ -19,6 +19,12 @@ class Room:
             if np.dot(np.cross(U, W), p + q) > 0: self.quad(V(*c) + p, U, W, m, ((i / n, 0), (1 / n, 0), (0, ln / s)), den)
             else: self.quad(V(*c) + q, -U, W, m, ((i / n, 0), (1 / n, 0), (0, ln / s)), den)
 
+    def rod(self, p, q, r, m, n=7, den=20):
+        """A bar between any two points."""
+        p, q = V(*p), V(*q); a = (q - p) / np.linalg.norm(q - p); e = np.cross(a, V(0, 0, 1) if abs(a[2]) < .9 else V(1, 0, 0)); e /= np.linalg.norm(e); f = np.cross(a, e)
+        for i in range(n):
+            g, k = (e * math.cos(t) * r + f * math.sin(t) * r for t in (2 * math.pi * i / n, 2 * math.pi * (i + 1) / n)); self.quad(p + g, k - g, q - p, m, ((i / n, 0), (1 / n, 0), (0, np.linalg.norm(q - p) / .6)), den)
+
     def pack(self, AW):
         items = sorted(((max(2, math.ceil(np.linalg.norm(q[2]) * q[5])) + 2, min(AW, max(2, math.ceil(np.linalg.norm(q[1]) * q[5])) + 2), i) for i, q in enumerate(self.q)), reverse=True)
         self.rect = {}; x = y = sh = 0
@@ -27,6 +33,13 @@ class Room:
             if sh == 0: sh = h
             self.rect[i] = (x, y, w, h); x += w
         self.size = (AW, (y + sh + 3) // 4 * 4); print('rectangles', len(self.q), 'light picture', self.size, flush=True)
+
+class Part(Room):
+    """The same tools, but standing somewhere else in the room and turned by quarter turns."""
+    def __init__(self, room, x=0, d=0, h=0, turn=0): self.room = room; self.o = V(x, d, h); self.c, self.s = ((1, 0), (0, 1), (-1, 0), (0, -1))[turn % 4]; self.density = room.density
+    def spin(self, a): return V(a[0] * self.c - a[1] * self.s, a[0] * self.s + a[1] * self.c, a[2])
+    def quad(self, P, U, W, m, uv, den=40): self.room.quad(self.o + self.spin(P), self.spin(U), self.spin(W), m, uv, den)
+    def area(self, x0, x1, d0, d1): a, b = (self.o + self.spin((x, d, 0)) for x, d in ((x0, d0), (x1, d1))); return min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1])
 
 def start(samples):
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'
@@ -68,12 +81,12 @@ def add_room(sc, name, room, tex, glow, tint, bake):
 def copy_at(sc, o, x, d, turn=0): c = bpy.data.objects.new(o.name + '_c', o.data); c.location = (x, d, 0); c.rotation_euler = (0, 0, turn); sc.collection.objects.link(c); return c
 
 PB = 3
-def add_probes(sc, PX, PY, PZ):
+def add_probes(sc, PX, PY, PZ, floor=lambda x, d: 0):
     pi = bpy.data.images.new('pi', PZ[2] * PY[2] * PB, PX[2] * 6 * PB, float_buffer=True, alpha=False); pq = []; puv = []; s = .012
     for iy in range(PY[2]):
         for iz in range(PZ[2]):
             for ix in range(PX[2]):
-                c = V(PX[0] + ix * PX[1], PY[0] + iy * PY[1], PZ[0] + iz * PZ[1])
+                c = V(PX[0] + ix * PX[1], PY[0] + iy * PY[1], PZ[0] + iz * PZ[1]); c[2] += floor(c[0], c[1])
                 for f, (n, u) in enumerate(((V(1, 0, 0), V(0, 1, 0)), (V(-1, 0, 0), V(0, -1, 0)), (V(0, 1, 0), V(-1, 0, 0)), (V(0, -1, 0), V(1, 0, 0)), (V(0, 0, 1), V(1, 0, 0)), (V(0, 0, -1), V(-1, 0, 0)))):
                     w = np.cross(n, u); pq.append((c + n * s - u * s - w * s, u * 2 * s, w * 2 * s)); X = (iy * PZ[2] + iz) * PB; Y = (ix * 6 + f) * PB; a, b, cc, d = X / pi.size[0], Y / pi.size[1], (X + PB) / pi.size[0], (Y + PB) / pi.size[1]; puv.append(np.array([(a, b), (cc, b), (cc, d), (a, d)]))
     P = mesh(sc, 'probes', pq, puv, puv, [material('probe', pi, '', {}, {})], [0] * len(pq))
@@ -118,10 +131,20 @@ def write(path, room, light, grid=None):
         if grid:
             nx, ny, nz = (int(k[2]) for k in n); B = grid[0].reshape(nx, 6, ny, nz, 3)
             # three volumes, one per axis, the two directions stacked in height.  Engine z runs opposite to d.
-            for a, b in ((0, 1), (4, 5), (3, 2)): f.write(rgb9e5(np.concatenate([B[:, a], B[:, b]], 1).transpose(2, 1, 0, 3)).tobytes())
+            for a, b in ((0, 1), (4, 5), (3, 2)): f.write(rgb9e5(np.concatenate([B[:, a], B[:, b]], 2).transpose(1, 2, 0, 3)).tobytes())
         for m in mats:
             ids = [i for i, q in enumerate(room.q) if q[3] == m]; k = len(ids); p = np.stack([np.array([room.q[i][0], room.q[i][0] + room.q[i][1], room.q[i][0] + room.q[i][1] + room.q[i][2], room.q[i][0] + room.q[i][2]]) for i in ids]); nr = np.stack([np.cross(room.q[i][1], room.q[i][2]) for i in ids]); nr /= np.linalg.norm(nr, axis=-1, keepdims=True)
             v = np.zeros((k, 4), dtype=[('p', '<f4', 3), ('n', 'i1', 4), ('u', '<f4', 2), ('l', '<u2', 2)]); v['p'] = ENG(p); v['n'][..., :3] = np.round(ENG(nr) * 127)[:, None]; v['u'] = np.stack([uv0[i] for i in ids]); v['l'] = np.round(np.stack([lm[i] for i in ids]) * 65535); t = (np.arange(k)[:, None] * 4 + np.array([0, 1, 2, 0, 2, 3])).astype('<u4')
             f.write(m.encode().ljust(32, b'\0')); f.write(struct.pack('<2I', k * 4, k * 6)); f.write(v.tobytes()); f.write(t.tobytes())
     print('wrote', path, '%.1f MB' % (os.path.getsize(path) / 1e6), '%.0fs' % (time.time() - T0), flush=True)
 def probe_values(pi, PX, PY, PZ): return pixels(pi).reshape(PX[2] * 6, PB, PY[2] * PZ[2], PB, 3).mean((1, 3))
+
+def fill_in(values, good, PX, PY, PZ):
+    """Spots inside a wall have no light of their own, so they borrow from the nearest spot that does."""
+    a = values.reshape(PX[2], 6, PY[2], PZ[2], 3).copy(); ok = np.array([[good(PX[0] + i * PX[1], PY[0] + j * PY[1]) for j in range(PY[2])] for i in range(PX[2])])
+    for _ in range(12):
+        s = np.zeros_like(a); n = np.zeros(ok.shape, 'f4')
+        for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            m = np.zeros_like(ok); r = np.roll(ok, (di, dj), (0, 1)); m[max(0, di):ok.shape[0] + min(0, di), max(0, dj):ok.shape[1] + min(0, dj)] = r[max(0, di):ok.shape[0] + min(0, di), max(0, dj):ok.shape[1] + min(0, dj)]; s += np.roll(a, (di, dj), (0, 2)) * m[:, None, :, None, None]; n += m
+        new = ~ok & (n > 0); a = np.where(new[:, None, :, None, None], s / np.maximum(n, 1)[:, None, :, None, None], a); ok = ok | new
+    return a.reshape(values.shape)
