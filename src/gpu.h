@@ -1,0 +1,160 @@
+#pragma once
+// Loading the game's own packed files straight onto the graphics card. raylib has no path for 3D textures, texture
+// arrays or whole-number textures, which the crowd needs, so this talks to OpenGL directly.
+#define GL_SILENCE_DEPRECATION
+#include <OpenGL/gl3.h>
+
+#include <cstdint>
+#include <cstdio>
+#include <format>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <vector>
+
+#include "ah.h"
+#include "src/graphics.h"
+#include "src/logging.h"
+
+namespace gpu {
+
+template <typename T> std::vector<T> take(std::ifstream &f, size_t n) {
+  std::vector<T> v(n);
+  f.read(reinterpret_cast<char *>(v.data()), static_cast<std::streamsize>(n * sizeof(T)));
+  return v;
+}
+
+struct Picture {
+  uint32_t kind = 0;
+  int w = 0, h = 0, levels = 0;
+  std::vector<std::vector<uint8_t>> data;
+  GLenum format() const {
+    static constexpr GLenum FORMAT[] = {0x8C4C, 0x8C4D, 0x8C4F, GL_COMPRESSED_RG_RGTC2};  // sRGB DXT1, with holes, DXT5, two-channel
+    return FORMAT[kind];
+  }
+  int block() const { return kind < 2 ? 8 : 16; }
+};
+
+inline Picture read_picture(const std::string &path) {
+  std::ifstream f(path, std::ios::binary);
+  Picture p;
+  if (!f) return log_error("missing picture {}", path), p;
+  auto h = take<uint32_t>(f, 5);
+  p.kind = h[1], p.w = static_cast<int>(h[2]), p.h = static_cast<int>(h[3]), p.levels = static_cast<int>(h[4]);
+  for (int l = 0; l < p.levels; l++) {
+    int w = std::max(1, p.w >> l), ht = std::max(1, p.h >> l);
+    p.data.push_back(take<uint8_t>(f, static_cast<size_t>((w + 3) / 4) * static_cast<size_t>((ht + 3) / 4) * static_cast<size_t>(p.block())));
+  }
+  return p;
+}
+
+inline void sampling(GLenum target, bool mips, GLint wrap) {
+  glTexParameteri(target, GL_TEXTURE_MIN_FILTER, mips ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
+  glTexParameteri(target, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+  glTexParameteri(target, GL_TEXTURE_WRAP_S, wrap), glTexParameteri(target, GL_TEXTURE_WRAP_T, wrap);
+}
+
+inline GLuint upload(const Picture &p, float sharp = 8) {
+  GLuint t = 0;
+  if (p.data.empty()) return 0;
+  glGenTextures(1, &t);
+  glBindTexture(GL_TEXTURE_2D, t);
+  for (int l = 0; l < p.levels; l++)
+    glCompressedTexImage2D(GL_TEXTURE_2D, l, p.format(), std::max(1, p.w >> l), std::max(1, p.h >> l), 0, static_cast<GLsizei>(p.data[static_cast<size_t>(l)].size()), p.data[static_cast<size_t>(l)].data());
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, p.levels - 1);
+  sampling(GL_TEXTURE_2D, true, GL_REPEAT);
+  glTexParameterf(GL_TEXTURE_2D, 0x84FE, sharp);  // sharper at glancing angles
+  return t;
+}
+
+inline std::string text(const std::string &path) {
+  std::ifstream f(path);
+  std::stringstream s;
+  s << f.rdbuf();
+  return s.str();
+}
+
+struct Program {
+  afterhours::graphics::ShaderType shader{};
+  Program() = default;
+  Program(const std::string &vs, const std::string &fs, const std::string &shared = "") {
+    std::string dir = "resources/shaders/", both = shared.empty() ? "" : text(dir + shared);
+    shader = afterhours::graphics::load_shader_from_memory_named(fs, ("#version 330\n" + both + text(dir + vs)).c_str(), ("#version 330\n#define DOTS\n" + both + text(dir + fs)).c_str());
+  }
+  void use() const { glUseProgram(shader.id); }
+  GLint at(const char *n) const { return glGetUniformLocation(shader.id, n); }
+  void set(const char *n, int v) const { glUniform1i(at(n), v); }
+  void set(const char *n, float v) const { glUniform1f(at(n), v); }
+  void set(const char *n, float a, float b) const { glUniform2f(at(n), a, b); }
+  void set(const char *n, float a, float b, float c) const { glUniform3f(at(n), a, b, c); }
+  void set(const char *n, const raylib::Vector3 &v) const { glUniform3f(at(n), v.x, v.y, v.z); }
+  void set(const char *n, const raylib::Matrix &m) const {
+    float f[16] = {m.m0, m.m1, m.m2, m.m3, m.m4, m.m5, m.m6, m.m7, m.m8, m.m9, m.m10, m.m11, m.m12, m.m13, m.m14, m.m15};
+    glUniformMatrix4fv(at(n), 1, GL_FALSE, f);
+  }
+};
+
+inline void bind(int unit, GLenum target, GLuint t) {
+  glActiveTexture(GL_TEXTURE0 + static_cast<GLenum>(unit));
+  glBindTexture(target, t);
+}
+
+// A picture we can draw into, with several samples per dot when asked for.
+struct Target {
+  int w = 0, h = 0;
+  GLuint draw = 0, read = 0, color = 0, depth = 0, ms_color = 0, ms_depth = 0;
+  Target() = default;
+  Target(int width, int height, int samples, bool with_depth, GLenum format = GL_RGBA16F) : w(width), h(height) {
+    glGenFramebuffers(1, &read);
+    glBindFramebuffer(GL_FRAMEBUFFER, read);
+    color = image(format, GL_RGBA, GL_COLOR_ATTACHMENT0, GL_LINEAR);
+    if (with_depth) depth = image(GL_DEPTH_COMPONENT32F, GL_DEPTH_COMPONENT, GL_DEPTH_ATTACHMENT, GL_NEAREST);
+    draw = read;
+    if (samples > 1) {
+      glGenFramebuffers(1, &draw);
+      glBindFramebuffer(GL_FRAMEBUFFER, draw);
+      ms_color = buffer(samples, format, GL_COLOR_ATTACHMENT0);
+      if (with_depth) ms_depth = buffer(samples, GL_DEPTH_COMPONENT32F, GL_DEPTH_ATTACHMENT);
+    }
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) log_error("render target {}x{} is incomplete", w, h);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  }
+  void begin() const {
+    glBindFramebuffer(GL_FRAMEBUFFER, draw);
+    glViewport(0, 0, w, h);
+  }
+  void resolve() const {
+    if (draw == read) return;
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, draw), glBindFramebuffer(GL_DRAW_FRAMEBUFFER, read);
+    glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    if (depth) glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+  }
+
+private:
+  GLuint image(GLenum format, GLenum layout, GLenum slot, GLint filter) const {
+    GLuint t;
+    glGenTextures(1, &t);
+    glBindTexture(GL_TEXTURE_2D, t);
+    glTexImage2D(GL_TEXTURE_2D, 0, static_cast<GLint>(format), w, h, 0, layout, GL_FLOAT, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter), glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE), glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, slot, GL_TEXTURE_2D, t, 0);
+    return t;
+  }
+  GLuint buffer(int samples, GLenum format, GLenum slot) const {
+    GLuint b;
+    glGenRenderbuffers(1, &b);
+    glBindRenderbuffer(GL_RENDERBUFFER, b);
+    glRenderbufferStorageMultisample(GL_RENDERBUFFER, samples, format, w, h);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, slot, GL_RENDERBUFFER, b);
+    return b;
+  }
+};
+
+}  // namespace gpu
+
+struct View {
+  raylib::Camera3D cam{};
+  raylib::Matrix vp{};
+  float aspect = 16.f / 9.f;
+};

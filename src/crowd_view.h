@@ -1,0 +1,220 @@
+#pragma once
+// Draws the crowd. Near people get every triangle, far ones a few dozen, and nobody behind the camera is sent at all.
+#include "crowd.h"
+#include "gpu.h"
+#include "rooms.h"
+#include <filesystem>
+
+struct Face { float x, y, half, z; };
+
+class CrowdView {
+public:
+  static constexpr int LODS = 5, MAX_KINDS = 32;
+  static constexpr float FAR_EDGE[LODS] = {4.5f, 10.f, 22.f, 48.f, 1e9f};
+  std::vector<PersonKind> kinds;
+  int drawn = 0;
+  long triangles = 0;
+
+private:
+  struct Lod { uint32_t first, solid, hair; };
+  struct Model { int first_point = 0, first_index = 0; Lod lod[LODS]{}; std::vector<raylib::Vector3> head; };
+  struct Seat { float x, y, z, yaw, frame, clip, luck, kind; };
+  std::vector<Model> models;
+  std::vector<float> lows, sizes;
+  int walk_frames = 24, idle_frames = 24;
+  GLuint vao = 0, seats = 0, motion = 0, photos = 0, blob_vao = 0;
+  gpu::Program solid, hair, blob;
+  std::vector<uint8_t> bucket;
+  std::vector<int> counts, starts;
+  std::vector<Seat> near_seats;
+
+public:
+  CrowdView() : solid("person.vs", "person.fs", "light.glsl"), hair("person.vs", "hair.fs", "light.glsl"), blob("blob.vs", "blob.fs") {
+    while (glGetError() != GL_NO_ERROR) {}
+    std::vector<std::filesystem::path> files;
+    for (auto &e : std::filesystem::directory_iterator("resources/people"))
+      if (e.path().extension() == ".person") files.push_back(e.path());
+    std::sort(files.begin(), files.end());
+    std::vector<uint16_t> skin, order;
+    struct Moves { int points; std::vector<uint16_t> data; };
+    std::vector<Moves> moves;
+    int widest = 0;
+    for (auto &path : files) {
+      std::ifstream f(path, std::ios::binary);
+      auto h = gpu::take<uint32_t>(f, 6);
+      auto g = gpu::take<float>(f, 9);
+      int points = static_cast<int>(h[1]), frames = static_cast<int>(h[3] + h[4]);
+      kinds.push_back({g[0], g[1], g[2]});
+      lows.insert(lows.end(), &g[3], &g[3] + 3), sizes.insert(sizes.end(), &g[6], &g[6] + 3);
+      Model m;
+      auto lods = gpu::take<Lod>(f, h[5]);
+      std::copy(lods.begin(), lods.end(), m.lod);
+      m.head = gpu::take<raylib::Vector3>(f, static_cast<size_t>(frames));
+      m.first_point = static_cast<int>(skin.size() / 4), m.first_index = static_cast<int>(order.size());
+      auto s = gpu::take<uint16_t>(f, static_cast<size_t>(points) * 4), o = gpu::take<uint16_t>(f, h[2]);
+      skin.insert(skin.end(), s.begin(), s.end()), order.insert(order.end(), o.begin(), o.end());
+      moves.push_back({points, gpu::take<uint16_t>(f, static_cast<size_t>(points) * static_cast<size_t>(frames) * 4)});
+      widest = std::max(widest, points);
+      models.push_back(std::move(m));
+    }
+    int layers = static_cast<int>(models.size()), frames = walk_frames + idle_frames;
+    glGenTextures(1, &motion);
+    glBindTexture(GL_TEXTURE_2D_ARRAY, motion);
+    glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA16UI, widest, frames, layers, 0, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, nullptr);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST), glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    for (int i = 0; i < layers; i++) glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, i, moves[static_cast<size_t>(i)].points, frames, 1, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, moves[static_cast<size_t>(i)].data.data());
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+    glGenTextures(1, &photos);
+    glBindTexture(GL_TEXTURE_2D_ARRAY, photos);
+    for (int i = 0; i < layers; i++) {
+      gpu::Picture p = gpu::read_picture(files[static_cast<size_t>(i)].replace_extension(".tex").string());
+      for (int l = 0; l < p.levels; l++) {
+        GLsizei size = static_cast<GLsizei>(p.data[static_cast<size_t>(l)].size());
+        int w = std::max(1, p.w >> l), ht = std::max(1, p.h >> l);
+        if (i == 0) glCompressedTexImage3D(GL_TEXTURE_2D_ARRAY, l, p.format(), w, ht, layers, 0, size * layers, nullptr);
+        glCompressedTexSubImage3D(GL_TEXTURE_2D_ARRAY, l, 0, 0, i, w, ht, 1, p.format(), size, p.data[static_cast<size_t>(l)].data());
+      }
+      if (i == 0) glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_LEVEL, p.levels - 1);
+    }
+    gpu::sampling(GL_TEXTURE_2D_ARRAY, true, GL_CLAMP_TO_EDGE);
+    glTexParameterf(GL_TEXTURE_2D_ARRAY, 0x84FE, 4.f);
+
+    GLuint b[2];
+    glGenVertexArrays(1, &vao), glGenVertexArrays(1, &blob_vao), glGenBuffers(2, b), glGenBuffers(1, &seats);
+    glBindVertexArray(vao);
+    glBindBuffer(GL_ARRAY_BUFFER, b[0]);
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(skin.size() * 2), skin.data(), GL_STATIC_DRAW);
+    glEnableVertexAttribArray(0), glVertexAttribPointer(0, 4, GL_UNSIGNED_SHORT, GL_TRUE, 8, nullptr);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(order.size() * 2), order.data(), GL_STATIC_DRAW);
+    for (GLuint a : {1u, 2u}) glEnableVertexAttribArray(a), glVertexAttribDivisor(a, 1);
+    glBindVertexArray(blob_vao);
+    glEnableVertexAttribArray(1), glVertexAttribDivisor(1, 1);
+    glBindVertexArray(0);
+    if (GLenum e = glGetError()) log_error("the crowd did not load cleanly: {:#x}", e);
+  }
+
+  // Works out who is on screen and how detailed they need to be, then writes one seat per person, grouped by draw.
+  void prepare(const Crowd &c, const View &v, float between, float detail, Workers &cores) {
+    size_t n = static_cast<size_t>(c.count()), groups = static_cast<size_t>(LODS) * models.size();
+    int chunk = 1024, chunks = std::max(1, (static_cast<int>(n) + chunk - 1) / chunk);
+    bucket.resize(n);
+    counts.assign(groups * static_cast<size_t>(chunks), 0);
+    raylib::Vector3 e = v.cam.position;
+    float fx = v.cam.target.x - e.x, fz = v.cam.target.z - e.z, fl = std::hypot(fx, fz);
+    fx /= fl, fz /= fl;
+    float wide = std::tan(v.cam.fovy * DEG2RAD * .5f) * v.aspect * 1.06f;
+    cores.each(static_cast<int>(n), chunk, [&](int a, int b) {
+      int *mine = &counts[static_cast<size_t>(a / chunk) * groups];
+      for (size_t i = static_cast<size_t>(a); i < static_cast<size_t>(b); i++) {
+        float dx = c.x[i] - e.x, dz = c.z[i] - e.z, ahead = dx * fx + dz * fz, side = std::fabs(dx * fz - dz * fx);
+        if (ahead < -.45f || side > std::max(ahead, 0.f) * wide + .9f) {
+          bucket[i] = 255;
+          continue;
+        }
+        float d = std::sqrt(dx * dx + dz * dz) * (.92f + .16f * c.luck[i]) * detail;
+        int l = 0;
+        while (d > FAR_EDGE[l]) l++;
+        uint8_t g = static_cast<uint8_t>(static_cast<size_t>(l) * models.size() + c.kind[i]);
+        bucket[i] = g, mine[g]++;
+      }
+    });
+    starts.assign(groups + 1, 0);
+    int run = 0;
+    for (size_t g = 0; g < groups; g++) {
+      starts[g] = run;
+      for (int k = 0; k < chunks; k++) {
+        int &m = counts[static_cast<size_t>(k) * groups + g];
+        int here = m;
+        m = run, run += here;
+      }
+    }
+    starts[groups] = drawn = run;
+    glBindBuffer(GL_ARRAY_BUFFER, seats);
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(std::max(1, drawn)) * static_cast<GLsizeiptr>(sizeof(Seat)), nullptr, GL_STREAM_DRAW);
+    Seat *out = static_cast<Seat *>(glMapBufferRange(GL_ARRAY_BUFFER, 0, static_cast<GLsizeiptr>(std::max(1, drawn)) * static_cast<GLsizeiptr>(sizeof(Seat)), GL_MAP_WRITE_BIT | GL_MAP_INVALIDATE_BUFFER_BIT | GL_MAP_UNSYNCHRONIZED_BIT));
+    int near_end = starts[3 * models.size()];
+    near_seats.resize(static_cast<size_t>(near_end));
+    cores.each(static_cast<int>(n), chunk, [&](int a, int b) {
+      int *at = &counts[static_cast<size_t>(a / chunk) * groups];
+      for (size_t i = static_cast<size_t>(a); i < static_cast<size_t>(b); i++) {
+        if (bucket[i] == 255) continue;
+        float ph = c.phase[i], was = c.last_phase[i];
+        if (ph < was - .5f) ph += 1;
+        float p = was + (ph - was) * between;
+        bool still = c.act[i] == Crowd::STANDING;
+        float turn = std::remainder(c.yaw[i] - c.last_yaw[i], 2 * PI_F);
+        Seat s{c.last_x[i] + (c.x[i] - c.last_x[i]) * between, 0, c.last_z[i] + (c.z[i] - c.last_z[i]) * between, c.last_yaw[i] + turn * between,
+               (p - std::floor(p)) * static_cast<float>(still ? idle_frames : walk_frames), still ? 1.f : 0.f, c.luck[i], static_cast<float>(c.kind[i])};
+        int to = at[bucket[i]]++;
+        out[to] = s;
+        if (to < near_end) near_seats[static_cast<size_t>(to)] = s;
+      }
+    });
+    glUnmapBuffer(GL_ARRAY_BUFFER);
+  }
+
+  void draw(const View &v, const LightGrid &grid) {
+    size_t kinds_n = models.size();
+    glBindVertexArray(blob_vao);
+    seat_attributes(0, false);
+    blob.use();
+    blob.set("vp", v.vp);
+    glEnable(GL_BLEND), glBlendFunc(GL_ZERO, GL_SRC_COLOR), glDepthMask(GL_FALSE);
+    glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, starts[4 * kinds_n]);
+    glDisable(GL_BLEND), glDepthMask(GL_TRUE);
+
+    glBindVertexArray(vao);
+    glDisable(GL_CULL_FACE);
+    triangles = 0;
+    for (const gpu::Program *p : {&solid, &hair}) {
+      p->use();
+      p->set("vp", v.vp), p->set("cam", v.cam.position);
+      gpu::bind(0, GL_TEXTURE_2D_ARRAY, photos), gpu::bind(1, GL_TEXTURE_2D_ARRAY, motion);
+      p->set("photos", 0), p->set("motion", 1);
+      grid.apply(*p, 2);
+      glUniform3fv(p->at("low"), static_cast<GLsizei>(kinds_n), lows.data()), glUniform3fv(p->at("size"), static_cast<GLsizei>(kinds_n), sizes.data());
+      p->set("clips", static_cast<float>(walk_frames), static_cast<float>(idle_frames));
+      GLint smooth = p->at("smooth_moves"), first = p->at("first_point");
+      for (size_t l = 0; l < LODS; l++) {
+        glUniform1i(smooth, l < 2 ? 1 : 0);
+        for (size_t k = 0; k < kinds_n; k++) {
+          int a = starts[l * kinds_n + k], count = starts[l * kinds_n + k + 1] - a;
+          const Lod &d = models[k].lod[l];
+          bool far_hair = l > 2;  // too small to see through: draw it with the body
+          uint32_t from = d.first, how_many = d.solid + (far_hair ? d.hair : 0);
+          if (p == &hair) from = d.first + d.solid, how_many = far_hair ? 0 : d.hair;
+          if (count <= 0 || how_many == 0) continue;
+          seat_attributes(a, true);
+          glUniform1i(first, models[k].first_point);
+          glDrawElementsInstancedBaseVertex(GL_TRIANGLES, static_cast<GLsizei>(how_many), GL_UNSIGNED_SHORT, reinterpret_cast<void *>((static_cast<size_t>(models[k].first_index) + from) * 2), count, models[k].first_point);
+          triangles += static_cast<long>(how_many / 3) * count;
+        }
+      }
+    }
+    glEnable(GL_CULL_FACE);
+    glBindVertexArray(0);
+  }
+
+  // Heads that need blurring, nearest first.
+  template <typename Fn> void heads(const View &v, float limit, Fn &&found) const {
+    raylib::Vector3 e = v.cam.position;
+    for (const Seat &s : near_seats) {
+      float dx = s.x - e.x, dz = s.z - e.z, d = std::hypot(dx, dz);
+      if (d > limit) continue;
+      if ((std::sin(s.yaw) * -dx + std::cos(s.yaw) * -dz) < -.66f * d) continue;  // the back of a head has no face
+      const auto &h = models[static_cast<size_t>(s.kind)].head[static_cast<size_t>(s.clip * static_cast<float>(walk_frames) + s.frame) % static_cast<size_t>(walk_frames + idle_frames)];
+      float y = h.y + .066f, f = h.z + .035f, si = std::sin(s.yaw), co = std::cos(s.yaw), k = .95f + .1f * s.luck;
+      found(raylib::Vector3{s.x + (h.x * co + f * si) * k, y * k, s.z + (f * co - h.x * si) * k});
+    }
+  }
+
+private:
+  void seat_attributes(int from, bool both) const {
+    glBindBuffer(GL_ARRAY_BUFFER, seats);
+    size_t o = static_cast<size_t>(from) * sizeof(Seat);
+    glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, sizeof(Seat), reinterpret_cast<void *>(o));
+    if (both) glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(Seat), reinterpret_cast<void *>(o + 16));
+  }
+};

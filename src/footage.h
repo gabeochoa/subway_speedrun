@@ -1,0 +1,81 @@
+#pragma once
+// Turns the drawn station into video from a camera on your chest.
+#include "crowd_view.h"
+#include "gpu.h"
+
+class Footage {
+  static constexpr int MAX_FACES = 1024;
+  gpu::Program blur{"screen.vs", "blur.fs"}, film{"screen.vs", "footage.fs", "lens.glsl"}, face{"face.vs", "face.fs", "lens.glsl"}, plain{"screen.vs", "plain.fs", "lens.glsl"};
+  gpu::Target soft[2];
+  GLuint nothing = 0, face_vao = 0, face_buffer = 0;
+  std::vector<Face> faces;
+
+public:
+  static constexpr float NEAR = .07f, FAR = 160.f;
+  gpu::Target scene, out;
+  bool on = true;
+  float bend1 = .30f, bend2 = .10f, zoom = .74f, shutter = .55f;
+
+  Footage(int w, int h, float scale, int samples)
+      : soft{gpu::Target(w / 4, h / 4, 1, false, GL_R11F_G11F_B10F), gpu::Target(w / 4, h / 4, 1, false, GL_R11F_G11F_B10F)},
+        scene(static_cast<int>(static_cast<float>(w) * scale), static_cast<int>(static_cast<float>(h) * scale), samples, true, GL_R11F_G11F_B10F), out(w, h, 1, false, GL_RGBA8) {
+    glGenVertexArrays(1, &nothing), glGenVertexArrays(1, &face_vao), glGenBuffers(1, &face_buffer);
+    glBindVertexArray(face_vao);
+    glBindBuffer(GL_ARRAY_BUFFER, face_buffer);
+    glEnableVertexAttribArray(0), glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 0, nullptr), glVertexAttribDivisor(0, 1);
+    glBindVertexArray(0);
+  }
+
+  void develop(const View &v, const raylib::Matrix &before, const CrowdView &crowd, float time) {
+    scene.resolve();
+    glDisable(GL_DEPTH_TEST), glDepthMask(GL_FALSE), glDisable(GL_CULL_FACE);
+    glBindVertexArray(nothing);
+    if (on) {
+      blur.use(), blur.set("picture", 0);
+      for (int i = 0; i < 2; i++) {
+        soft[i].begin();
+        gpu::bind(0, GL_TEXTURE_2D, i ? soft[0].color : scene.color);
+        blur.set("dir", i ? 0.f : 1.6f / static_cast<float>(soft[0].w), i ? 1.6f / static_cast<float>(soft[0].h) : 0.f), blur.set("cut", i ? 0.f : 1.1f);
+        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+      }
+    }
+    out.begin();
+    const gpu::Program &p = on ? film : plain;
+    p.use(), common(p, v, time);
+    p.set("back", afterhours::matrix_invert(v.vp)), p.set("before", before), p.set("shutter", shutter);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    if (on) blur_faces(v, crowd, time);
+    glBindVertexArray(0);
+    glEnable(GL_DEPTH_TEST), glDepthMask(GL_TRUE);
+    glActiveTexture(GL_TEXTURE0);
+  }
+
+private:
+  void common(const gpu::Program &p, const View &v, float time) const {
+    gpu::bind(0, GL_TEXTURE_2D, scene.color), gpu::bind(1, GL_TEXTURE_2D, soft[1].color), gpu::bind(2, GL_TEXTURE_2D, scene.depth);
+    p.set("picture", 0), p.set("glare", 1), p.set("depth", 2), p.set("aspect", v.aspect), p.set("time", time), p.set("lens", bend1, bend2, zoom);
+  }
+
+  // Finds where each head lands on the bent picture and covers it with one small square, so a thousand faces cost
+  // no more than the dots they cover.
+  void blur_faces(const View &v, const CrowdView &crowd, float time) {
+    faces.clear();
+    const raylib::Matrix &m = v.vp;
+    float tall = std::tan(v.cam.fovy * DEG2RAD * .5f);
+    crowd.heads(v, 24.f, [&](raylib::Vector3 q) {
+      float w = m.m3 * q.x + m.m7 * q.y + m.m11 * q.z + m.m15;
+      if (w < .2f || faces.size() >= MAX_FACES) return;
+      float x = (m.m0 * q.x + m.m4 * q.y + m.m8 * q.z + m.m12) / w * .5f * v.aspect, y = (m.m1 * q.x + m.m5 * q.y + m.m9 * q.z + m.m13) / w * .5f, r = std::hypot(x, y), s = r;
+      for (int k = 0; k < 6; k++) s -= (s * (1 + bend1 * s * s + bend2 * s * s * s * s) * zoom - r) / ((1 + 3 * bend1 * s * s + 5 * bend2 * s * s * s * s) * zoom);
+      float k = r > 1e-5f ? s / r : 1 / zoom;
+      faces.push_back({x * k / v.aspect + .5f, y * k + .5f, std::max(.118f / w / tall * .5f / zoom, .0065f), w});
+    });
+    if (faces.empty()) return;
+    std::sort(faces.begin(), faces.end(), [](const Face &a, const Face &b) { return a.z > b.z; });
+    face.use(), common(face, v, time), face.set("near_far", NEAR, FAR);
+    glBindVertexArray(face_vao);
+    glBindBuffer(GL_ARRAY_BUFFER, face_buffer);
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(faces.size() * sizeof(Face)), faces.data(), GL_STREAM_DRAW);
+    glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, static_cast<GLsizei>(faces.size()));
+  }
+};
