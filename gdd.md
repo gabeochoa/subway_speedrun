@@ -153,11 +153,11 @@ Footage, picked from six styles. This is the game running in Afterhours, not a s
 
 Measured on a 2021 MacBook Pro (M1 Pro) that was busy with other work, so expect some wobble between rows. 4K is drawn with a little less smoothing. The first test managed 156 fps with 800 people.
 
-The same seed gives exactly the same crowd every time, which ghosts, restarts and the daily all need. `make test` checks that.
+The same seed and the same keys give exactly the same run every time, which ghosts, restarts and the daily all need. `make test` checks that.
 
 Still to solve:
 
-- **Light for 237 stations.** The hall is three pieces that repeat. Lighting them ahead of time took about 20 seconds and under 2 MB, so doing the whole map this way looks realistic.
+- **Light for 237 stations.** Lighting two whole stations and the tunnels between them took about two minutes and 36 MB. At that size the full map would be a few gigabytes, so the pieces need to repeat or get smaller.
 - **Shadows.** People have a soft patch of shade under them, but cast no real shadow.
 - **Your reflection.**
 - **Clothes.** Everyone is dressed for an office or a mild day.
@@ -204,4 +204,24 @@ A finish is a filter that goes over the 3D scene, so any of them can go on any a
 
 ## Where it stands
 
-You can walk around two test places, a giant hall and a New York platform, with thousands of people in them. There is no goal, clock or train to catch yet. The city, style and camera pictures are AI-generated sketches, so small details drift.
+The first trips are playable. Two New York stations, Flatiron on the F and Park Slope on the J, with a hall, ticket gates, a long passage and a quiet way around it.
+
+- You ride in, read the sign, and the clock starts when the doors open.
+- A trip takes about a minute and a half at a steady walk. The shortest way, with nobody in it, is about a minute.
+- The seed picks which train you step off, which one you have to catch, and who is in the way. Two of the trains are both a blue J. One is an express and they leave from opposite sides of the same platform.
+- Trains run to a timetable. Miss yours and another comes about a minute later, with a worse time.
+- Tap the ticket gate in the last couple of steps and you never break stride. Too early and it refuses you.
+- Your ticket shows your time, your medal and the next one up. R starts the same trip again in an instant.
+
+| Medal | Your time, next to the shortest way at a good walk |
+|---|---|
+| Top time | up to 1.06 times as long |
+| Gold | 1.15 |
+| Silver | 1.3 |
+| Bronze | 1.6 |
+
+These are first guesses. A computer walker that never hurries usually gets bronze.
+
+Next: a second way up from the platform, an escalator, people who turn for a reason, ghosts, and more of the map.
+
+The city, style and camera pictures are AI-generated sketches, so small details drift.

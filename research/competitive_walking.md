@@ -44,9 +44,11 @@ The game gives no warning before someone turns. It can still be fair if people t
 
 The low camera, your own hands and feet, hits that knock you off your stride for about six seconds, people who stop and turn to look at you after a hit, groups of two and three, phone walkers who drift, people who stop dead, and a few fast ones to follow.
 
+The first trip adds ticket gates people can block, stairs, and a passage where everyone keeps right and the left side is open if you dare.
+
 ## Not yet
 
-Turnstiles, stairs, reasons to turn, photos, turning sideways, and the clock on your wrist.
+Reasons to turn, photos, turning sideways, a choice between stairs and an escalator, and the clock on your wrist.
 
 ## The videos
 

@@ -10,6 +10,14 @@
 >
 > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+**The words on screen:** [Liberation Sans](https://github.com/liberationfonts/liberation-fonts), SIL Open Font License 1.1. The licence is in `resources/fonts`.
+
 **Some surfaces:** concrete, metal and paint photos from [Poly Haven](https://polyhaven.com) (CC0).
 
 **Code:** [Afterhours](https://github.com/gabeochoa/afterhours), [raylib](https://www.raylib.com) (zlib licence). The art tools use [meshoptimizer](https://github.com/zeux/meshoptimizer) (MIT) and [stb](https://github.com/nothings/stb) (public domain).
+
+**Sounds:** the recordings below are all CC0, checked on their own pages. `tools/sounds.py` fetches them from the original urls, re-cuts them, and makes everything else in `resources/sounds` from scratch.
+
+- The crowd is [large crowd, medium distance, stereo](https://commons.wikimedia.org/wiki/File:360703_eguobyte_large-crowd-medium-distance-stereo.wav) by eguobyte, CC0 1.0.
+- The train is [Desiro train departing](https://commons.wikimedia.org/wiki/File:DesiroTrainDeparting.ogg) by Bert76, CC0 1.0.
+- The footsteps layer [Footsteps](https://opengameart.org/content/footsteps-0) by GboxMikeFozzy, recorded walking through a subway, with [Fantozzi's footsteps](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) by Fantozzi. Both CC0.
