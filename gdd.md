@@ -10,26 +10,27 @@ Your train pulls in and you are told one thing: make it to the 7:05pm Asakusa Li
 
 You read signs to find the way, and you walk through a crowd of people who are all going somewhere else. It borrows its attitude from commuter POV videos, where ordinary walking gets called like a sport: split the gap, draft behind the fast suitcase, know the map better than everyone else.
 
-As you get better you move on to harder cities. Tokyo is the expert one.
+It all happens in one giant underground: 237 stations on ten floors, every one joined to the next by tunnels you can walk. A run drops you at one station and sends you to a train at another.
 
 ## Decided
 
-- First person, 3D, always in a real kind of subway station.
-- The game goes to different cities, and each city gets its own visuals.
-- Some cities are easier than others. Montreal or New York is an easy one. Tokyo is expert.
+- First person, 3D, always in a real kind of subway.
+- One giant underground instead of separate cities. 237 stations, ten floors, a million colors, and every station can be reached on foot.
+- It is inspired by real subways (New York, Montreal, Tokyo and more) but does not copy them. The styles are combined into one place.
+- The map never changes, so you can learn it. Each seed picks two random stations, and the crowd is different every time.
+- It should feel complicated. Finding the way is supposed to be hard.
 - Two skills: reading the signs, and competitive walking.
 - You learn the goal as your train pulls up. It gives you a line, a time and a colored ring.
-- Stations are generated from a seed, so each one is different.
-- Maps and cities are realistic.
 - The art style is footage: real stations and real people, filmed by a camera on your chest.
+- As many people as the machine can handle, at a high frame rate.
 - It runs on the Afterhours engine.
 - There is color, and you can always read the signs well enough to navigate.
 
-## The cities (proposed)
+## The areas (proposed)
 
-Easiest first. Everything here is a first guess except the easy start and Tokyo at the end.
+Parts of the underground take their look and their crowd from a real city, and blend where they meet. The first guess at what each one brings, easiest first:
 
-| | City | How it looks | What it asks of you |
+| | Inspired by | How it looks | What it asks of you |
 |---|---|---|---|
 | 1 | Montreal | 1960s poster colors, huge tile circles, tall halls | Follow a color and an arrow. Wide halls and few people |
 | 2 | New York | Green steel columns, mosaics, warm light | Choose uptown or downtown. Dodge columns, buskers and rats |
@@ -39,6 +40,8 @@ Easiest first. Everything here is a first guess except the easy start and Tokyo 
 | 6 | London | Narrow round tunnels, red trains | People stand several deep on a thin platform. Find the one gap |
 | 7 | Hong Kong | Bright mosaic walls and giant calligraphy | Two fast streams of people. Join the wrong one and it carries you off |
 | 8 | Tokyo | White halls packed with signs | Dozens of signs at once, and people crossing from every side. One sign is yours |
+
+Notes on the real places, with sources, are in [research](research/research.md), and the tricks that make big stations hard to walk are in [tricks](research/tricks.md).
 
 ![Montreal, the easy start](concept_art/cities/1_montreal.jpg)
 
@@ -67,7 +70,7 @@ Measured on a 2021 MacBook Pro (M1 Pro), with no sound and no game rules running
 
 What the test does not solve:
 
-- **Light for random stations.** The light was worked out ahead of time in Blender for this one platform. Stations that change with every seed need it done for each piece, or while the station loads.
+- **Light for 237 stations.** The light was worked out ahead of time in Blender for this one platform. The map never changes, so the same can be done for all of it, once, and saved with the game.
 - **Shadows.** People have a soft patch of shade under them, but cast no real shadow.
 - **Your hands.** Nothing is in your hand yet.
 - **Clothes.** The people are dressed for an office or a mild day. Cold cities need coats.
@@ -104,7 +107,7 @@ All six styles are in [concept_art](concept_art/README.md).
 3. **Follow the signs.** Every fork is a decision at walking speed.
 4. **Get through people.** Split gaps, draft behind fast walkers, get past whoever is standing on the wrong side of the escalator.
 5. **Doors closing.** Reach the platform and get inside.
-6. **The ticket.** Your time, the seconds you had to spare and the seed, so someone else can race the same station.
+6. **The ticket.** Your time, the seconds you had to spare and the seed, so someone else can race the same trip.
 
 ![The goal on the train's screen](concept_art/run/1_the_goal.png)
 
@@ -129,16 +132,16 @@ A finish is a filter that goes over the 3D scene, so any of them can go on any a
 
 ## Open questions
 
-- Which cities are in, and in what order?
-- How do you get to the next city?
-- Real line names, or made-up ones?
+- Is it all on foot, or can you ride a train partway?
+- How far apart can the start and the train be?
+- Is the whole underground open from the start?
+- What are the stations called?
 - How long is a run, and what happens when you miss the train?
 - Is a run one station, or a chain of trains until you miss one?
 - What does bumping into someone cost?
 - Can you run at all?
 - Is there a daily station? Ghosts? Leaderboards?
 - Is there a commentator, and in which language?
-- How do we light stations that change every run?
 - Where does it run first?
 
 ## Where it stands
