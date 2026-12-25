@@ -1,6 +1,6 @@
-// Subway Speedrun. Walk with W A S D and the mouse, hold shift to hurry.
-//   R start again   1 hall   2 platform   [ ] fewer or more people   C camera effects   P let it walk by itself   Esc quit
-//   --room hall|platform  --people N  --seed N  --size W H
+// Subway Speedrun. Walk with W A S D and the mouse, hold shift to hurry, space to tap through a ticket gate.
+//   R start again   N new trip   P let it walk by itself   [ ] fewer or more people   C camera effects   H one giant hall   Esc quit
+//   --room new_york|hall  --people N  --seed N  --size W H
 //   --bench                      how long a frame takes as the crowd grows
 //   --shot out.png --at 5        one picture
 //   --record out.mp4 --seconds 12
@@ -16,10 +16,13 @@
 #include "crowd.h"
 #include "crowd_view.h"
 #include "footage.h"
-#include "player.h"
+#include "hud.h"
+#include "run.h"
+#include "sound.h"
 #include "station.h"
 
 #include <chrono>
+#include <optional>
 
 using namespace afterhours;
 using Clock = std::chrono::steady_clock;
@@ -27,11 +30,11 @@ using Clock = std::chrono::steady_clock;
 static double since(Clock::time_point t) { return std::chrono::duration<double, std::milli>(Clock::now() - t).count(); }
 
 struct Options {
-  std::string room = "hall", record, shot;
-  int frames = 0, people = 3000, width = 1920, height = 1080, fps = 60, samples = 4;
+  std::string room = "new_york", record, shot;
+  int frames = 0, people = 600, width = 1920, height = 1080, fps = 60, samples = 4;
   unsigned seed = 1;
   float seconds = 12, at = 4, scale = 1.25f, standing = .16f;
-  bool bench = false, clean = false;
+  bool bench = false, clean = false, words = true;
 };
 
 static Options read_options(int argc, char **argv) {
@@ -54,23 +57,27 @@ static Options read_options(int argc, char **argv) {
     else if (a == "--at") o.at = std::stof(next());
     else if (a == "--bench") o.bench = true;
     else if (a == "--clean") o.clean = true;
+    else if (a == "--no-words") o.words = false;
     else log_warn("unknown option {}", a);
   }
   return o;
 }
 
-struct Game {
+static constexpr const char *PLAN_FILE = "resources/rooms/new_york.plan";
+
+struct Game : Run {
   Workers cores{std::max(1, static_cast<int>(std::thread::hardware_concurrency()) - 3)};
   std::unique_ptr<Station> station;
+  Hud hud;
+  std::map<unsigned, float> best;  // your best time on each trip
   CrowdView view;
-  Crowd crowd, opening;
-  Player you, at_start;
+  Run opening;                     // how this trip started, for starting it again
   Footage film;
   Options options;
   raylib::Matrix before{};
-  float behind = 0;
-  unsigned beat = 0;  // steps you have taken
-  bool fresh = true;
+  float before_best = 0;
+  int heard_hits = 0;
+  bool fresh = true, over = false, heard_end = false;
   double step_ms = 0, prepare_ms = 0;
 
   explicit Game(const Options &o) : film(o.width, o.height, o.scale, o.samples), options(o) {
@@ -79,68 +86,108 @@ struct Game {
   }
 
   void enter(const std::string &room) {
+    if (!station || options.room != room) station = room == "hall" ? big_hall(16, 8) : new_york();
     options.room = room;
-    station = room == "platform" ? platform() : big_hall(16, 8);
-    crowd.plan = station->plan.get();
-    crowd.kinds = view.kinds;
-    you = Player{};
-    you.x = you.last_x = station->start.x, you.z = you.last_z = station->start.z;
-    float a = static_cast<float>(station->plan->way[0][static_cast<size_t>(station->plan->cell(you.x, you.z))]) / 254.f * 2 * PI_F;
-    you.goal = 1 % static_cast<int>(station->plan->exits.size());
-    you.yaw = a;
-    at_start = you;
     people(options.people);
-    fresh = true;
+  }
+
+  void people(int n) {
+    options.people = std::clamp(n, 1, 100000);
+    begin(*station->plan, PLAN_FILE, view.kinds, options.seed, options.people, options.standing, station->start, cores);
+    opening = *this;
+    fresh = true, over = false;
   }
 
   // Same trip, same people in the same places, with nothing to load.
   void again() {
     bool alone = you.alone;
-    crowd = opening, you = at_start, you.alone = alone;
-    behind = 0, beat = 0, fresh = true;
+    static_cast<Run &>(*this) = opening;
+    you.alone = alone;
+    doors();
+    fresh = true, over = false;
   }
 
-  void people(int n) {
-    options.people = std::clamp(n, 1, 100000);
-    crowd.rng.seed(options.seed);
-    crowd.clear();
-    crowd.add(options.people, options.standing);
-    for (int i = 0; i < 45; i++) crowd.step(cores);
-    opening = crowd;
-  }
-
-  // You move four times for every step the crowd takes, always in the same order.
   void tick(float dt) {
-    behind += dt;
-    while (behind >= Player::STEP) {
-      behind -= Player::STEP;
-      if (beat % 4 == 0) {
-        auto t = Clock::now();
-        crowd.player = {you.x, you.z, you.vx, you.vz, true};
-        crowd.step(cores);
-        step_ms = since(t);
-        you.notice(crowd, 5.5f);
+    auto t = Clock::now();
+    Run::tick(dt, cores);
+    step_ms = since(t);
+    if (!riding() || over || trip.state < Trip::MADE_IT) return;
+    over = true;
+    if (trip.state != Trip::MADE_IT || you.alone) return;
+    auto [it, first] = best.try_emplace(options.seed, trip.time);
+    before_best = first ? 0 : it->second, it->second = std::min(it->second, trip.time);
+  }
+
+  // Trains in sight, drawn car by car with each pair of doors as far open as it should be.
+  void place_trains() {
+    auto car = station->rooms.pieces.find("car"), leaf = station->rooms.pieces.find("car_leaf");
+    if (car == station->rooms.pieces.end()) return;
+    car->second.placed.clear(), leaf->second.placed.clear();
+    for (size_t t = 0; t < floor->trains.size(); t++) {
+      const Berth &b = floor->trains[t];
+      if (carried[t] < -500 || carried[t] > 500) continue;
+      float open = trip.trains[t].doors(trip.clock) * .63f;
+      for (int k = 0; k < 4; k++) {
+        float z = b.z - static_cast<float>(k) * 18.75f + carried[t];
+        car->second.placed.push_back({b.x, 0, z, 0, 1, 1, 1, static_cast<float>(t)});
+        for (float d : {2.3f, 6.9f, 11.5f, 16.1f})
+          for (float side : {-1.f, 1.f}) {
+            float o = side == b.side ? open : 0.f;
+            leaf->second.placed.push_back({b.x + side * 1.455f, 0, z - d + .65f + o, 0});
+            leaf->second.placed.push_back({b.x + side * 1.455f, 0, z - d - .65f - o, PI_F});
+          }
       }
-      you.step(crowd, static_cast<float>(beat++ % 4 + 1) / 4);
     }
+  }
+
+  // What there is to hear since the last frame.
+  Sounds::Moment listen(float dt) {
+    Sounds::Moment m;
+    const size_t here = this->here();
+    int near = 0;
+    for (int i = 0; i < crowd.count(); i++) near += std::hypot(crowd.x[static_cast<size_t>(i)] - you.x, crowd.z[static_cast<size_t>(i)] - you.z) < 8;
+    m.dt = dt, m.steps = you.steps, m.speed = std::hypot(you.vx, you.vz), m.crowd = std::min(1.f, static_cast<float>(near) / 45), m.shaken = you.shaken;
+    m.hit = you.hits > heard_hits, heard_hits = you.hits;
+    m.beep = you.heard & Player::BEEP, m.refused = you.heard & Player::NO, m.clunk = you.heard & (Player::CLUNK | Player::BEEP), you.heard = 0;
+    if (!riding()) return m;
+    const int inside = this->inside();
+    m.inside_train = inside < 0 ? 0.f : 1 - .7f * trip.trains[static_cast<size_t>(inside)].doors(trip.clock);
+    for (size_t t = 0; t < trip.trains.size(); t++) {
+      const Berth &b = floor->trains[t];
+      bool close = floor->sees[floor->zone[here]] >> b.zone & 1, mine = static_cast<int>(t) == inside;
+      const Train &train = trip.trains[t];
+      float now = train.along(trip.clock), was = train.along(trip.clock - .1f), fast = now > 1e5f || was > 1e5f ? 0.f : std::fabs(now - was) / .1f / Train::FULL, off = mine ? 0.f : std::fabs(b.z - 28 + carried[t] - you.z);
+      m.train = std::max(m.train, std::min(1.f, fast) * (mine ? .75f : close ? 1 / (1 + off / 45) : .18f));
+      if (!close) continue;
+      const Train::Visit *v = train.visit(trip.clock);
+      auto passed = [&](float when) { return trip.clock >= when && trip.clock - dt < when; };
+      m.braking |= v && passed(v->due - 4.5f), m.doors_open |= v && passed(v->due + .5f), m.doors_shut |= v && passed(v->leaves - 2.1f), m.chime |= train.chimes(trip.clock, dt);
+    }
+    m.made_it = over && trip.state == Trip::MADE_IT && !heard_end, heard_end = over;
+    return m;
   }
 
   void draw() {
     float part = behind / Player::STEP, steps = you.last_steps + (you.steps - you.last_steps) * part;
-    View v = you.eyes(static_cast<float>(film.out.w) / static_cast<float>(film.out.h), part);
+    float slide = inside() < 0 ? 0.f : carried[static_cast<size_t>(inside())];
+    uint32_t seen = floor->sees[floor->zone[here()]];
+    View v = you.eyes(static_cast<float>(film.out.w) / static_cast<float>(film.out.h), part, *floor, slide);
     if (fresh) before = v.vp, fresh = false;
     auto t = Clock::now();
     view.you_kind = 4;
-    view.you = {you.last_x + (you.x - you.last_x) * part, 0, you.last_z + (you.z - you.last_z) * part, you.yaw, (steps * .5f - std::floor(steps * .5f)) * 24, std::fmod(you.time, 8.f) * 3, you.stopped, static_cast<float>(view.you_kind) + .45f};
-    view.prepare(crowd, v, (static_cast<float>((beat + 3) % 4) + part) / 4, 1080.f / static_cast<float>(std::max(720, film.out.h)), cores);
+    float bx = you.last_x + (you.x - you.last_x) * part, bz = you.last_z + (you.z - you.last_z) * part;
+    view.you = {bx, floor->height(bx, bz), bz, you.yaw, (steps * .5f - std::floor(steps * .5f)) * 24, std::fmod(you.time, 8.f) * 3, you.stopped, static_cast<float>(view.you_kind) + .45f, slide};
+    view.prepare(crowd, v, (static_cast<float>((beat + 3) % 4) + part) / 4, 1080.f / static_cast<float>(std::max(720, film.out.h)), cores, carried, seen);
     prepare_ms = since(t);
+    if (riding()) place_trains();
     film.scene.begin();
     glEnable(GL_DEPTH_TEST), glDepthMask(GL_TRUE), glEnable(GL_CULL_FACE), glDisable(GL_BLEND);
     glClearColor(0, 0, 0, 1), glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    station->rooms.draw(v, station->light);
+    station->rooms.draw(v, station->light, seen);
     view.draw(v, station->light);
     film.develop(v, before, view, you.time);
     before = v.vp;
+    if (riding() && options.words) hud.draw(film.out, trip, options.seed, before_best, you.gate >= 0 && !you.paid && !you.alone);
   }
 
   std::vector<uint8_t> read() const {
@@ -170,7 +217,8 @@ static void where_it_goes(Game &g) {
     for (int i = 0; i < 120; i++) draw(), g.wait();
     return since(t) / 120;
   };
-  View v = g.you.eyes(static_cast<float>(g.film.out.w) / static_cast<float>(g.film.out.h), 0);
+  View v = g.you.eyes(static_cast<float>(g.film.out.w) / static_cast<float>(g.film.out.h), 0, *g.floor, 0);
+  uint32_t all_of_it = ~0u;
   auto open = [&] {
     g.film.scene.begin();
     glEnable(GL_DEPTH_TEST), glDepthMask(GL_TRUE), glEnable(GL_CULL_FACE), glDisable(GL_BLEND);
@@ -178,14 +226,14 @@ static void where_it_goes(Game &g) {
   };
   auto finish = [&] { g.film.develop(v, v.vp, g.view, g.you.time); };
   double empty = time([&] { open(), finish(); });
-  double room = time([&] { open(), g.station->rooms.draw(v, g.station->light), finish(); });
-  double all = time([&] { open(), g.station->rooms.draw(v, g.station->light), g.view.prepare(g.crowd, v, 0, 1, g.cores), g.view.draw(v, g.station->light), finish(); });
+  double room = time([&] { open(), g.station->rooms.draw(v, g.station->light, all_of_it), finish(); });
+  double all = time([&] { open(), g.station->rooms.draw(v, g.station->light, all_of_it), g.view.prepare(g.crowd, v, 0, 1, g.cores, g.carried, all_of_it), g.view.draw(v, g.station->light), finish(); });
   std::printf("camera effects %.2f ms, station %.2f ms, people %.2f ms (%d on screen)\n", empty, room - empty, all - room, g.view.drawn);
 }
 
 static void bench(Game &g) {
   std::printf("%s, %d x %d\n%8s %9s %12s %8s %8s %8s %10s %10s\n", g.options.room.c_str(), g.film.out.w, g.film.out.h, "people", "on screen", "triangles", "ms", "worst", "fps", "crowd ms", "sort ms");
-  for (int n : g.options.room == "platform" ? std::vector{100, 400, 800, 1200} : std::vector{1000, 3000, 6000, 10000, 15000, 20000}) {
+  for (int n : g.riding() ? std::vector{300, 900, 1800, 3000} : std::vector{1000, 3000, 6000, 10000, 15000, 20000}) {
     g.people(n);
     for (int i = 0; i < 30; i++) g.tick(1 / 60.f), g.draw(), g.wait();
     double worst = 0, steps = 0, sorts = 0, seen = 0, tris = 0;
@@ -200,7 +248,7 @@ static void bench(Game &g) {
     std::printf("%8d %9.0f %12.0f %8.2f %8.1f %8.0f %10.2f %10.2f\n", n, seen / FRAMES, tris / FRAMES, ms, worst, 1000 / ms, steps / FRAMES, sorts / FRAMES);
     std::fflush(stdout);
   }
-  g.people(g.options.room == "platform" ? 800 : 20000);
+  g.people(g.riding() ? 1800 : 20000);
   where_it_goes(g);
 }
 
@@ -230,30 +278,35 @@ static void keys(Game &g, float dt) {
   if (graphics::is_key_pressed(raylib::KEY_P)) g.you.alone = !g.you.alone;
   if (!g.you.alone) {
     g.you.yaw -= look.x * .0024f, g.you.pitch = std::clamp(g.you.pitch - look.y * .0020f, -.8f, .7f);
-    g.you.keys = {std::clamp(forward, -1.f, 1.f), std::clamp(right, -1.f, 1.f), graphics::is_key_down(raylib::KEY_LEFT_SHIFT) || (raylib::IsGamepadAvailable(0) && raylib::IsGamepadButtonDown(0, raylib::GAMEPAD_BUTTON_RIGHT_TRIGGER_2))};
+    g.you.keys = {std::clamp(forward, -1.f, 1.f), std::clamp(right, -1.f, 1.f), graphics::is_key_down(raylib::KEY_LEFT_SHIFT) || (raylib::IsGamepadAvailable(0) && raylib::IsGamepadButtonDown(0, raylib::GAMEPAD_BUTTON_RIGHT_TRIGGER_2)), g.you.keys.tap};
   }
+  if (graphics::is_key_pressed(raylib::KEY_SPACE) || raylib::IsMouseButtonPressed(raylib::MOUSE_BUTTON_LEFT) || (raylib::IsGamepadAvailable(0) && raylib::IsGamepadButtonPressed(0, raylib::GAMEPAD_BUTTON_RIGHT_FACE_DOWN))) g.you.keys.tap = true;
   if (graphics::is_key_pressed(raylib::KEY_R)) g.again();
   if (graphics::is_key_pressed(raylib::KEY_C)) g.film.on = !g.film.on;
-  if (graphics::is_key_pressed(raylib::KEY_ONE)) g.enter("hall");
-  if (graphics::is_key_pressed(raylib::KEY_TWO)) g.options.people = std::min(g.options.people, 1200), g.enter("platform");
+  if (graphics::is_key_pressed(raylib::KEY_N)) g.options.seed = static_cast<unsigned>(raylib::GetRandomValue(2, 999999)), g.people(g.options.people);
+  if (graphics::is_key_pressed(raylib::KEY_H)) g.options.people = g.riding() ? 6000 : 600, g.enter(g.riding() ? "hall" : "new_york");
   if (graphics::is_key_pressed(raylib::KEY_RIGHT_BRACKET)) g.people(g.options.people * 3 / 2);
   if (graphics::is_key_pressed(raylib::KEY_LEFT_BRACKET)) g.people(g.options.people * 2 / 3);
 }
 
 static void play(Game &g) {
   raylib::DisableCursor();
+  g.you.alone = g.options.frames > 0;
+  std::optional<Sounds> sounds;
+  if (!g.options.frames) sounds.emplace();
   float smooth = 1 / 60.f;
   int shown = 0;
   while (!graphics::window_should_close()) {
     float dt = std::min(graphics::get_frame_time(), .05f);
     smooth += (graphics::get_frame_time() - smooth) * .05f;
     keys(g, dt), g.tick(dt), g.draw();
+    if (sounds) sounds->play(g.listen(dt));
     graphics::begin_drawing();
     glBindFramebuffer(GL_READ_FRAMEBUFFER, g.film.out.read), glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
     glBlitFramebuffer(0, 0, g.film.out.w, g.film.out.h, 0, 0, graphics::get_render_width(), graphics::get_render_height(), GL_COLOR_BUFFER_BIT, GL_LINEAR);
     glViewport(0, 0, graphics::get_render_width(), graphics::get_render_height());
     glBindFramebuffer(GL_FRAMEBUFFER, 0), glUseProgram(0), glDisable(GL_DEPTH_TEST), glDisable(GL_CULL_FACE), glEnable(GL_BLEND), glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    draw_text(std::format("{:.0f} fps   {} people, {} on screen", 1 / smooth, g.crowd.count(), g.view.drawn).c_str(), 14, 12, 20, Color{255, 255, 255, 220});
+    if (!g.riding()) draw_text(std::format("{:.0f} fps   {} people, {} on screen", 1 / smooth, g.crowd.count(), g.view.drawn).c_str(), 14, 12, 20, Color{255, 255, 255, 220});
     graphics::end_drawing();
     if (++shown == g.options.frames) {
       graphics::take_screenshot("window.png");
@@ -275,10 +328,12 @@ int main(int argc, char **argv) {
     Game g(o);
     if (o.bench) bench(g);
     if (!o.shot.empty()) {
+      bool over = false;
       for (float t = 0; t < o.at; t += 1 / 60.f) {
         int before = g.you.hits;
         g.tick(1 / 60.f);
         if (g.you.hits > before) std::printf("hit at %.1f s\n", t);
+        if (g.riding() && g.trip.state >= Trip::MADE_IT && !over) over = true, std::printf("finished in %.1f s, shortest way %.1f s, %d hits, %s\n", g.trip.time, g.trip.best, g.you.hits, g.trip.state == Trip::MADE_IT ? g.trip.missed ? "missed the first one" : "made it" : "wrong train");
       }
       g.draw(), g.tick(1 / 60.f), g.draw();
       auto px = g.read();

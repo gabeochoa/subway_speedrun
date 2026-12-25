@@ -30,11 +30,13 @@ struct Piece {
   std::vector<Placed> placed, shown;
   LightGrid grid;
   float reach = 6;  // rough radius, for skipping pieces behind us
+  uint32_t zones = ~0u;  // the parts of the station this piece belongs to
+  int shine = 0;
 };
 
 struct Lamp { float x, d, half_w, half_l; };
 struct Shine {  // what a glossy surface sees: one bay of lamps, repeated
-  float bay_x = 1000, bay_d = 4.5f, ceiling = 2.66f;
+  float bay_x = 1000, bay_d = 4.5f, ceiling = 2.66f, level = 0;
   float x0 = -3.36f, x1 = 3.6f, z0 = -1000, z1 = 1000;
   raylib::Vector3 floor{.085f, .08f, .075f}, wall{.42f, .40f, .34f}, roof{.34f, .32f, .27f}, lamp{14, 13.3f, 12};
   std::vector<Lamp> lamps;
@@ -66,6 +68,18 @@ class Rooms {
     if (m.starts_with("sign")) return {.95f, .006f, m == "signs" ? .55f : .22f, 0, 0};
     if (m.starts_with("poster")) return {.12f, .04f, 0, 0, 0};
     if (m == "strip") return {.5f, .03f, 0, .8f, 0};
+    if (m == "car_steel") return {.30f, .06f, 0, .65f, .52f};
+    if (m == "car_door") return {.24f, .06f, 0, 0, .55f};
+    if (m == "car_wall") return {.34f, .042f, 0, .35f, 0};
+    if (m == "car_floor") return {.36f, .042f, 0, 0, 0};
+    if (m == "car_seat") return {.22f, .05f, 0, 0, 0};
+    if (m == "car_ads") return {.30f, .04f, .06f, 0, 0};
+    if (m == "car_sign") return {.25f, .04f, .30f, 0, 0};
+    if (m == "car_ceiling") return {.50f, .035f, 0, 0, 0};
+    if (m == "car_roof") return {.60f, .04f, 0, 0, .20f};
+    if (m == "car_dark") return {.55f, .03f, 0, 0, .25f};
+    if (m == "names" || m == "map") return {.3f, .04f, 0, 0, 0};
+    if (m == "go" || m == "night") return {.4f, .03f, m == "go" ? 1.6f : .5f, 0, 0};
     return {.75f, .02f, 0, .8f, 0};
   }
 
@@ -79,14 +93,14 @@ class Rooms {
   Piece::Part part(const std::string &name, GLsizei count, size_t first) {
     Surface s = look(name);
     GLuint bumps = 0;
-    if (s.bump > 0) bumps = picture(name + "_n");
+    if (s.bump > 0) bumps = picture(name == "wall_flatiron" || name == "wall_slope" ? "wall_band_n" : name == "wall_old" ? "wall_tile_n" : name + "_n");
     if (!bumps) s.bump = 0, bumps = blank;
     return {count, first, s, name == "lamp" ? blank : picture(name), bumps, name};
   }
 
 public:
   std::map<std::string, Piece> pieces;
-  Shine shine;
+  std::vector<Shine> shines{1};
 
   Rooms() : program("room.vs", "room.fs", "light.glsl") {
     glGenBuffers(1, &instances), glGenTextures(1, &blank);
@@ -173,25 +187,23 @@ public:
     return pieces["boards"] = std::move(p);
   }
 
-  void draw(const View &v, const LightGrid &grid) {
+  void draw(const View &v, const LightGrid &grid, uint32_t seen) {
     program.use();
     program.set("vp", v.vp), program.set("cam", v.cam.position);
     program.set("color", 0), program.set("bumps", 1), program.set("baked", 2);
     grid.apply(program, 3);
-    program.set("bay", shine.bay_x, shine.bay_d), program.set("ceiling", shine.ceiling);
-    glUniform4f(program.at("walls"), shine.x0, shine.x1, shine.z0, shine.z1);
-    program.set("floor_c", shine.floor), program.set("wall_c", shine.wall), program.set("roof_c", shine.roof), program.set("lamp_c", shine.lamp);
-    program.set("lamp_count", static_cast<int>(shine.lamps.size()));
-    glUniform4fv(program.at("lamps"), static_cast<GLsizei>(shine.lamps.size()), &shine.lamps[0].x);
     raylib::Vector3 f = {v.cam.target.x - v.cam.position.x, 0, v.cam.target.z - v.cam.position.z};
     float fl = std::hypot(f.x, f.z);
+    int polish = -1;
     for (auto &[name, p] : pieces) {
       p.shown.clear();
+      if (!(p.zones & seen)) continue;
       for (const Placed &q : p.placed) {
         float dx = q.x - v.cam.position.x, dz = q.z - v.cam.position.z, ahead = (dx * f.x + dz * f.z) / fl, side = std::fabs(dx * f.z - dz * f.x) / fl;
         if (p.placed.size() == 1 || (ahead > -p.reach && side < std::max(ahead, 0.f) * 1.6f + p.reach * 1.9f)) p.shown.push_back(q);
       }
       if (p.shown.empty()) continue;
+      if (p.shine != polish) set_shine(shines[static_cast<size_t>(polish = p.shine)]);
       glBindVertexArray(p.vao);
       glBindBuffer(GL_ARRAY_BUFFER, instances);
       glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(p.shown.size() * sizeof(Placed)), p.shown.data(), GL_STREAM_DRAW);
@@ -202,6 +214,7 @@ public:
         gpu::bind(0, GL_TEXTURE_2D, q.color), gpu::bind(1, GL_TEXTURE_2D, q.bumps);
         glUniform4f(program.at("look"), q.look.rough, q.look.shine, q.look.glow, q.look.bump);
         program.set("metal", q.look.metal);
+        program.set("sheet", q.name == "car_sign" ? .25f : 1.f, q.name == "car_sign" ? .25f : q.name == "signs" ? 1 / 16.f : 0.f);
         program.set("tinted", q.name == "band" ? 1.f : q.name == "enamel" ? .22f : 0.f);
         program.set("is_lamp", q.name == "lamp" ? 1 : 0);
         glDrawElementsInstanced(GL_TRIANGLES, q.count, GL_UNSIGNED_INT, reinterpret_cast<void *>(q.first), static_cast<GLsizei>(p.shown.size()));
@@ -211,6 +224,14 @@ public:
   }
 
 private:
+  void set_shine(const Shine &s) const {
+    program.set("bay", s.bay_x, s.bay_d), program.set("ceiling", s.ceiling), program.set("level", s.level);
+    glUniform4f(program.at("walls"), s.x0, s.x1, s.z0, s.z1);
+    program.set("floor_c", s.floor), program.set("wall_c", s.wall), program.set("roof_c", s.roof), program.set("lamp_c", s.lamp);
+    program.set("lamp_count", static_cast<int>(s.lamps.size()));
+    if (!s.lamps.empty()) glUniform4fv(program.at("lamps"), static_cast<GLsizei>(s.lamps.size()), &s.lamps[0].x);
+  }
+
   void finish(Piece &p, const std::vector<uint8_t> &points, const std::vector<uint32_t> &order) {
     GLuint b[2];
     glGenVertexArrays(1, &p.vao), glGenBuffers(2, b);

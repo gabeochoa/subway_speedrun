@@ -1,6 +1,6 @@
 # make         build
 # make run     play
-# make test    check the crowd and the map
+# make test    check the crowd, whole trips, and the map
 # make bench   how fast it is as the crowd grows
 BREW   := $(shell brew --prefix 2>/dev/null || echo /opt/homebrew)
 RAYLIB ?= $(shell brew --prefix raylib 2>/dev/null || echo $(BREW))
@@ -27,16 +27,21 @@ run: $(GAME)
 	./$(GAME)
 
 bench: $(GAME)
+	./$(GAME) --bench --room hall
 	./$(GAME) --bench
-	./$(GAME) --bench --room platform
 
-test: output/crowd_test
+test: output/crowd_test output/trip_test
 	./output/crowd_test
+	./output/trip_test
 	python3 map/check_map.py
 
 output/crowd_test: tests/crowd_test.cpp src/crowd.h src/floor_plan.h src/workers.h makefile
 	@mkdir -p output
 	$(CXX) $(FLAGS) tests/crowd_test.cpp -o $@
+
+output/trip_test: tests/trip_test.cpp $(wildcard src/*.h) makefile | $(AH)/ah.h
+	@mkdir -p output
+	$(CXX) $(FLAGS) tests/trip_test.cpp $(LIBS) -o $@
 
 clean:
 	rm -rf output

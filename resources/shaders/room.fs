@@ -1,6 +1,6 @@
 in vec3 P; in vec3 N; in vec2 uv; in vec2 lm; flat in vec3 tint;
 uniform sampler2D color, bumps, baked; uniform vec3 cam; uniform vec4 look; uniform float metal, tinted; uniform int use_grid, is_lamp;
-uniform vec2 bay; uniform float ceiling; uniform vec4 walls; uniform vec3 floor_c, wall_c, roof_c, lamp_c; uniform vec4 lamps[6]; uniform int lamp_count;
+uniform vec2 bay; uniform float ceiling, level; uniform vec4 walls; uniform vec3 floor_c, wall_c, roof_c, lamp_c; uniform vec4 lamps[6]; uniform int lamp_count;
 out vec4 result;
 // What a shiny surface sees: a box with the bay's lamps repeated along it.
 vec3 mirror(vec3 p, vec3 r, float rough) {
@@ -23,6 +23,6 @@ void main() {
   }
   vec3 L = use_grid == 1 ? grid_light(P, g) : texture(baked, lm).rgb, v = normalize(cam - P), r = reflect(-v, n);
   float nv = max(dot(n, v), 0.0), F = look.y + (1.0 - look.y) * pow(1.0 - nv, 5.0) * (1.0 - look.x * .8), lum = dot(L, vec3(.33));
-  vec3 c = a * L * (1.0 + .35 * (n.y - g.y)) * (1.0 - metal * .75) + mirror(P, r, look.x) * (.25 + 1.2 * min(lum, 1.0)) * mix(vec3(F), a * 3.0 * (.7 + .3 * F), metal);
+  vec3 c = a * L * (1.0 + .35 * (n.y - g.y)) * (1.0 - metal * .75) + mirror(P - vec3(0, level, 0), r, look.x) * (.25 + 1.2 * min(lum, 1.0)) * mix(vec3(F), a * 3.0 * (.7 + .3 * F), metal);
   result = vec4(c + look.z * a * t.a, 1);
 }

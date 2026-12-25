@@ -7,7 +7,7 @@ static FloorPlan hall() {
   f.fill(0, -60, 90, 0, 1);
   for (float x = 3.75f; x < 90; x += 7.5f)
     for (float z = -3.75f; z > -60; z -= 7.5f) f.fill(x - .5f, z - .5f, x + .5f, z + .5f, 0);
-  f.exits = {{4, -4}, {86, -4}, {4, -56}, {86, -56}, {45, -1}, {45, -59}};
+  for (Spot e : {Spot{4, -4}, {86, -4}, {4, -56}, {86, -56}, {45, -1}, {45, -59}}) f.goals.push_back({"door", 1, {e}, -1});
   f.finish();
   return f;
 }
@@ -33,6 +33,18 @@ static void check(bool ok, const char *what) {
 }
 
 int main() {
+  {
+    Workers w(7);
+    std::vector<int> ran(5000);
+    for (int job = 0; job < 20000; job++) {
+      int n = 1 + job * 37 % 5000, chunk = 1 + job * 13 % 60;
+      w.each(n, chunk, [&](int a, int b) { for (int i = a; i < b; i++) ran[static_cast<size_t>(i)]++; });
+    }
+    std::vector<int> should(5000);
+    for (int job = 0; job < 20000; job++)
+      for (int i = 0; i < 1 + job * 37 % 5000; i++) should[static_cast<size_t>(i)]++;
+    check(ran == should, "every piece of work runs exactly once");
+  }
   FloorPlan plan = hall();
   Crowd one = run(plan, 1, 6000, 7, 300), many = run(plan, 8, 6000, 7, 300), other = run(plan, 8, 6000, 8, 300);
   check(one.x == many.x && one.z == many.z && one.yaw == many.yaw && one.phase == many.phase, "same seed, same crowd, on one core or eight");

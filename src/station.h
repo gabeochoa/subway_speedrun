@@ -51,7 +51,7 @@ inline std::unique_ptr<Station> big_hall(int across, int deep) {
   for (const Placed &p : door.placed) {
     raylib::Vector3 a = to_world(p, -8.9f, 1.6f), b = to_world(p, .3f, 5.9f), e = to_world(p, -8.1f, 3.75f);
     plan.fill(std::min(a.x, b.x), std::min(a.z, b.z), std::max(a.x, b.x), std::max(a.z, b.z), 1);
-    plan.exits.push_back({e.x, e.z});
+    plan.goals.push_back({"door", 1, {{e.x, e.z}}, -1});
   }
   plan.finish();
   s->plan = std::make_unique<FloorPlan>(std::move(plan));
@@ -65,7 +65,7 @@ inline std::unique_ptr<Station> big_hall(int across, int deep) {
       if ((i + j) % 3 == 0) boards.placed.push_back({x + 5.6f, 2.72f, z - .1f, 0, 1, 1, 1, static_cast<float>((n + 6) % 16)});
       if ((i * 3 + j) % 4 == 1) boards.placed.push_back({x + .1f, 2.72f, z - 1.9f, PI_F / 2, 1, 1, 1, static_cast<float>((n + 11) % 16)});
     }
-  Shine &h = s->rooms.shine;
+  Shine &h = s->rooms.shines[0];
   h.bay_x = BAY, h.bay_d = BAY, h.ceiling = 3.715f, h.x0 = 0, h.x1 = w, h.z0 = -l, h.z1 = 0;
   h.floor = {.17f, .165f, .155f}, h.wall = {.42f, .42f, .41f}, h.roof = {.26f, .26f, .25f}, h.lamp = {14, 13.6f, 12.9f};
   h.lamps = {{BAY * .25f, BAY * .5f, .08f, 3.2f}, {BAY * .75f, BAY * .5f, .08f, 3.2f}};
@@ -73,26 +73,29 @@ inline std::unique_ptr<Station> big_hall(int across, int deep) {
   return s;
 }
 
-// One New York platform with a train in.
-inline std::unique_ptr<Station> platform() {
+// Flatiron on the F, Park Slope on the J, and the tunnels between them.
+inline std::unique_ptr<Station> new_york() {
   auto s = std::make_unique<Station>();
-  Piece &p = s->rooms.load("platform");
-  p.placed = {{0, 0, 0, 0}};
-  s->light = p.grid;
-  FloorPlan plan(-4, -64, 5, 1);
-  plan.fill(-3.0f, -63, 3.35f, 0, 1);
-  for (int b = 1; b < 14; b++)
-    for (float x : {-2.2f, 1.9f}) {
-      float z = -4.5f * static_cast<float>(b);
-      if (x > 0 && z < -46.2f && z > -53.6f) continue;
-      plan.fill(x - .2f, z - .2f, x + .2f, z + .2f, 0);
-    }
-  plan.fill(-1.8f, -53.4f, 1.45f, -47.2f, 0);
-  plan.fill(3.0f, -20.6f, 3.4f, -18.4f, 0);
-  plan.exits = {{-.2f, -.6f}, {2.6f, -62}, {-2.4f, -62}};
-  plan.finish();
-  s->plan = std::make_unique<FloorPlan>(std::move(plan));
-  s->rooms.shine.lamps = {{-1.05f, 1.15f, .06f, .62f}, {-1.05f, 3.35f, .06f, .62f}, {.75f, 1.15f, .06f, .62f}, {.75f, 3.35f, .06f, .62f}, {3.0f, 2.25f, .06f, .62f}, {-2.78f, 2.25f, .06f, .62f}};
-  s->start = {-.1f, -1.4f};
+  const std::string file = "resources/rooms/new_york.plan";
+  s->plan = std::make_unique<FloorPlan>(FloorPlan::read(file));
+  Shine platform, hall;
+  platform.x0 = -1000, platform.x1 = 1000, platform.bay_x = 4.5f, platform.ceiling = 2.66f;
+  platform.lamps = {{1.1f, 1.15f, .06f, .62f}, {1.1f, 3.35f, .06f, .62f}, {3.4f, 2.25f, .06f, .62f}};
+  hall = platform, hall.level = 4.2f, hall.lamps = {{1.15f, 2.25f, .06f, .62f}, {3.35f, 2.25f, .06f, .62f}};
+  s->rooms.shines = {platform, hall};
+  std::ifstream f(file);
+  for (std::string line; std::getline(f, line);) {
+    std::istringstream in(line);
+    std::string word, name;
+    in >> word >> name;
+    if (word != "piece") continue;
+    Piece &p = s->rooms.load(name);
+    p.placed = {{0, 0, 0, 0}}, p.zones = 0, p.shine = name == "ny_halls";
+    if (p.grid.axis[0]) s->light = p.grid;
+    for (std::string z; in >> z;)
+      for (size_t i = 0; i < s->plan->zones.size(); i++)
+        if (s->plan->zones[i] == z) p.zones |= 1u << i;
+  }
+  s->rooms.load("car").reach = 12, s->rooms.load("car_leaf").reach = 2;
   return s;
 }

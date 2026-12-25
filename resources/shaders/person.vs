@@ -1,4 +1,4 @@
-layout(location = 0) in vec4 skin; layout(location = 1) in vec4 place; layout(location = 2) in vec4 act;
+layout(location = 0) in vec4 skin; layout(location = 1) in vec4 place; layout(location = 2) in vec4 act; layout(location = 3) in float slide;
 uniform mat4 vp; uniform usampler2DArray motion; uniform vec3 low[32]; uniform vec3 size[32]; uniform vec2 clips; uniform int first_point, smooth_moves;
 out vec2 uv; out vec3 P; out vec3 N; out vec3 E; out float shade; flat out vec4 who;
 vec3 unfold(uint v) { vec2 f = vec2(float(v & 255u), float(v >> 8)) / 255.0 * 2.0 - 1.0; vec3 n = vec3(f, 1.0 - abs(f.x) - abs(f.y)); float t = max(-n.z, 0.0); n.xy += mix(vec2(t), vec2(-t), vec2(greaterThanEqual(n.xy, vec2(0.0)))); return n; }
@@ -15,6 +15,7 @@ void main() {
   if (rest > 0.0) { pose(k, int(clips.x), clips.y, act.y, p2, g2); p = mix(p, p2, rest); g = mix(g, g2, rest); }
   p = (low[k] + p / 65535.0 * size[k]) * (.95 + .1 * luck);
   float s = sin(place.w), c = cos(place.w); mat3 turn = mat3(c, 0, -s, 0, 1, 0, s, 0, c);
-  P = turn * p + place.xyz; N = normalize(turn * g); uv = skin.xy; shade = clamp(.18 + skin.z * 1.05, 0.0, 1.0); who = vec4(k, luck, skin.w, 0);
-  E = grid_light(P, N) * shade; gl_Position = vp * vec4(P, 1);
+  P = turn * p + place.xyz + vec3(0, 0, slide); N = normalize(turn * g); uv = skin.xy; shade = clamp(.18 + skin.z * 1.05, 0.0, 1.0); who = vec4(k, luck, skin.w, 0);
+  E = grid_light(P - vec3(0, place.y, slide), N) * shade;  // light is measured from the floor, and inside a train it travels along
+  gl_Position = vp * vec4(P, 1);
 }

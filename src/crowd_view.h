@@ -13,7 +13,7 @@ public:
   static constexpr float FAR_EDGE[LODS] = {4.f, 9.f, 18.f, 34.f, 1e9f};
   std::vector<PersonKind> kinds;
   int drawn = 0;
-  struct Seat { float x, y, z, yaw, walk, idle, rest, who; };  // who: which model, plus luck after the point
+  struct Seat { float x, y, z, yaw, walk, idle, rest, who, slide; };  // who: which model, plus luck after the point. slide: carried along by a train
   Seat you{};       // your own body, seen from where the camera is held
   int you_kind = 0;
   long triangles = 0;
@@ -90,15 +90,21 @@ public:
     glEnableVertexAttribArray(0), glVertexAttribPointer(0, 4, GL_UNSIGNED_SHORT, GL_TRUE, 8, nullptr);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(order.size() * 2), order.data(), GL_STATIC_DRAW);
-    for (GLuint a : {1u, 2u}) glEnableVertexAttribArray(a), glVertexAttribDivisor(a, 1);
+    for (GLuint a : {1u, 2u, 3u}) glEnableVertexAttribArray(a), glVertexAttribDivisor(a, 1);
     glBindVertexArray(blob_vao);
-    glEnableVertexAttribArray(1), glVertexAttribDivisor(1, 1);
+    for (GLuint a : {1u, 3u}) glEnableVertexAttribArray(a), glVertexAttribDivisor(a, 1);
     glBindVertexArray(0);
     if (GLenum e = glGetError()) log_error("the crowd did not load cleanly: {:#x}", e);
   }
 
   // Works out who is on screen and how detailed they need to be, then writes one seat per person, grouped by draw.
-  void prepare(const Crowd &c, const View &v, float between, float detail, Workers &cores) {
+  // carried is how far each train is from its stop, seen is one bit for each part of the station in sight.
+  void prepare(const Crowd &c, const View &v, float between, float detail, Workers &cores, const std::array<float, 8> &carried, uint32_t seen) {
+    const FloorPlan &f = *c.plan;
+    auto slide = [&](size_t i, size_t cell) {
+      int t = f.car[f.zone[cell]];
+      return t < 0 || i >= static_cast<size_t>(c.count()) ? 0.f : carried[static_cast<size_t>(t)];
+    };
     size_t n = static_cast<size_t>(c.count()), groups = static_cast<size_t>(LODS) * models.size();
     int chunk = 1024, chunks = std::max(1, (static_cast<int>(n) + chunk - 1) / chunk);
     bucket.resize(n);
@@ -110,7 +116,12 @@ public:
     cores.each(static_cast<int>(n), chunk, [&](int a, int b) {
       int *mine = &counts[static_cast<size_t>(a / chunk) * groups];
       for (size_t i = static_cast<size_t>(a); i < static_cast<size_t>(b); i++) {
-        float dx = c.x[i] - e.x, dz = c.z[i] - e.z, ahead = dx * fx + dz * fz, side = std::fabs(dx * fz - dz * fx);
+        size_t cell = static_cast<size_t>(f.cell(c.x[i], c.z[i]));
+        if (!(seen >> f.zone[cell] & 1)) {
+          bucket[i] = 255;
+          continue;
+        }
+        float dx = c.x[i] - e.x, dz = c.z[i] + slide(i, cell) - e.z, ahead = dx * fx + dz * fz, side = std::fabs(dx * fz - dz * fx);
         if (ahead < -.45f || side > std::max(ahead, 0.f) * wide + close_by) {
           bucket[i] = 255;
           continue;
@@ -146,8 +157,9 @@ public:
         if (ph < was - .5f) ph += 1;
         float p = was + (ph - was) * between;
         float turn = std::remainder(c.yaw[i] - c.last_yaw[i], 2 * PI_F), idle = (c.time() + between * Crowd::TICK) / kinds[c.kind[i]].idle_time + c.luck[i] * 7;
-        Seat s{c.last_x[i] + (c.x[i] - c.last_x[i]) * between, 0, c.last_z[i] + (c.z[i] - c.last_z[i]) * between, c.last_yaw[i] + turn * between,
-               (p - std::floor(p)) * static_cast<float>(walk_frames), (idle - std::floor(idle)) * static_cast<float>(idle_frames), c.rest[i], static_cast<float>(c.kind[i]) + c.luck[i] * .99f};
+        float px = c.last_x[i] + (c.x[i] - c.last_x[i]) * between, pz = c.last_z[i] + (c.z[i] - c.last_z[i]) * between;
+        Seat s{px, f.height(px, pz), pz, c.last_yaw[i] + turn * between,
+               (p - std::floor(p)) * static_cast<float>(walk_frames), (idle - std::floor(idle)) * static_cast<float>(idle_frames), c.rest[i], static_cast<float>(c.kind[i]) + c.luck[i] * .99f, slide(i, static_cast<size_t>(f.cell(c.x[i], c.z[i])))};
         int to = at[bucket[i]]++;
         out[to] = s;
         if (to < near_end) near_seats[static_cast<size_t>(to)] = s;
@@ -212,13 +224,13 @@ public:
   template <typename Fn> void heads(const View &v, float limit, Fn &&found) const {
     raylib::Vector3 e = v.cam.position;
     for (const Seat &s : near_seats) {
-      float dx = s.x - e.x, dz = s.z - e.z, d = std::hypot(dx, dz);
+      float dx = s.x - e.x, dz = s.z + s.slide - e.z, d = std::hypot(dx, dz);
       if (d > limit) continue;
       if ((std::sin(s.yaw) * -dx + std::cos(s.yaw) * -dz) < -.66f * d) continue;  // the back of a head has no face
       float luck = s.who - std::floor(s.who);
       const auto &h = models[static_cast<size_t>(s.who)].head[static_cast<size_t>(s.rest > .5f ? static_cast<float>(walk_frames) + s.idle : s.walk) % static_cast<size_t>(walk_frames + idle_frames)];
       float y = h.y + .066f, f = h.z + .035f, si = std::sin(s.yaw), co = std::cos(s.yaw), k = .95f + .1f * luck;
-      found(raylib::Vector3{s.x + (h.x * co + f * si) * k, y * k, s.z + (f * co - h.x * si) * k});
+      found(raylib::Vector3{s.x + (h.x * co + f * si) * k, s.y + y * k, s.z + s.slide + (f * co - h.x * si) * k});
     }
   }
 
@@ -228,5 +240,6 @@ private:
     size_t o = static_cast<size_t>(from) * sizeof(Seat);
     glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, sizeof(Seat), reinterpret_cast<void *>(o));
     if (both) glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(Seat), reinterpret_cast<void *>(o + 16));
+    glVertexAttribPointer(3, 1, GL_FLOAT, GL_FALSE, sizeof(Seat), reinterpret_cast<void *>(o + 32));
   }
 };
