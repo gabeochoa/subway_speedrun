@@ -13,12 +13,14 @@ public:
   static constexpr float FAR_EDGE[LODS] = {4.f, 9.f, 18.f, 34.f, 1e9f};
   std::vector<PersonKind> kinds;
   int drawn = 0;
+  struct Seat { float x, y, z, yaw, walk, idle, rest, who; };  // who: which model, plus luck after the point
+  Seat you{};       // your own body, seen from where the camera is held
+  int you_kind = 0;
   long triangles = 0;
 
 private:
   struct Lod { uint32_t first, solid, hair; };
   struct Model { int first_point = 0, first_index = 0; Lod lod[LODS]{}; std::vector<raylib::Vector3> head; };
-  struct Seat { float x, y, z, yaw, frame, clip, luck, kind; };
   std::vector<Model> models;
   std::vector<float> lows, sizes;
   int walk_frames = 24, idle_frames = 24;
@@ -104,12 +106,12 @@ public:
     raylib::Vector3 e = v.cam.position;
     float fx = v.cam.target.x - e.x, fz = v.cam.target.z - e.z, fl = std::hypot(fx, fz);
     fx /= fl, fz /= fl;
-    float wide = std::tan(v.cam.fovy * DEG2RAD * .5f) * v.aspect * 1.06f;
+    float wide = std::tan(v.cam.fovy * DEG2RAD * .5f) * v.aspect * 1.06f, close_by = .9f + std::max(0.f, e.y - v.cam.target.y) * 1.6f;
     cores.each(static_cast<int>(n), chunk, [&](int a, int b) {
       int *mine = &counts[static_cast<size_t>(a / chunk) * groups];
       for (size_t i = static_cast<size_t>(a); i < static_cast<size_t>(b); i++) {
         float dx = c.x[i] - e.x, dz = c.z[i] - e.z, ahead = dx * fx + dz * fz, side = std::fabs(dx * fz - dz * fx);
-        if (ahead < -.45f || side > std::max(ahead, 0.f) * wide + .9f) {
+        if (ahead < -.45f || side > std::max(ahead, 0.f) * wide + close_by) {
           bucket[i] = 255;
           continue;
         }
@@ -132,8 +134,8 @@ public:
     }
     starts[groups] = drawn = run;
     glBindBuffer(GL_ARRAY_BUFFER, seats);
-    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(std::max(1, drawn)) * static_cast<GLsizeiptr>(sizeof(Seat)), nullptr, GL_STREAM_DRAW);
-    Seat *out = static_cast<Seat *>(glMapBufferRange(GL_ARRAY_BUFFER, 0, static_cast<GLsizeiptr>(std::max(1, drawn)) * static_cast<GLsizeiptr>(sizeof(Seat)), GL_MAP_WRITE_BIT | GL_MAP_INVALIDATE_BUFFER_BIT | GL_MAP_UNSYNCHRONIZED_BIT));
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(drawn + 1) * static_cast<GLsizeiptr>(sizeof(Seat)), nullptr, GL_STREAM_DRAW);
+    Seat *out = static_cast<Seat *>(glMapBufferRange(GL_ARRAY_BUFFER, 0, static_cast<GLsizeiptr>(drawn + 1) * static_cast<GLsizeiptr>(sizeof(Seat)), GL_MAP_WRITE_BIT | GL_MAP_INVALIDATE_BUFFER_BIT | GL_MAP_UNSYNCHRONIZED_BIT));
     int near_end = starts[3 * models.size()];
     near_seats.resize(static_cast<size_t>(near_end));
     cores.each(static_cast<int>(n), chunk, [&](int a, int b) {
@@ -143,15 +145,15 @@ public:
         float ph = c.phase[i], was = c.last_phase[i];
         if (ph < was - .5f) ph += 1;
         float p = was + (ph - was) * between;
-        bool still = c.act[i] == Crowd::STANDING;
-        float turn = std::remainder(c.yaw[i] - c.last_yaw[i], 2 * PI_F);
+        float turn = std::remainder(c.yaw[i] - c.last_yaw[i], 2 * PI_F), idle = (c.time() + between * Crowd::TICK) / kinds[c.kind[i]].idle_time + c.luck[i] * 7;
         Seat s{c.last_x[i] + (c.x[i] - c.last_x[i]) * between, 0, c.last_z[i] + (c.z[i] - c.last_z[i]) * between, c.last_yaw[i] + turn * between,
-               (p - std::floor(p)) * static_cast<float>(still ? idle_frames : walk_frames), still ? 1.f : 0.f, c.luck[i], static_cast<float>(c.kind[i])};
+               (p - std::floor(p)) * static_cast<float>(walk_frames), (idle - std::floor(idle)) * static_cast<float>(idle_frames), c.rest[i], static_cast<float>(c.kind[i]) + c.luck[i] * .99f};
         int to = at[bucket[i]]++;
         out[to] = s;
         if (to < near_end) near_seats[static_cast<size_t>(to)] = s;
       }
     });
+    out[drawn] = you;
     glUnmapBuffer(GL_ARRAY_BUFFER);
   }
 
@@ -163,6 +165,8 @@ public:
     blob.set("vp", v.vp);
     glEnable(GL_BLEND), glBlendFunc(GL_ZERO, GL_SRC_COLOR), glDepthMask(GL_FALSE);
     glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, starts[4 * kinds_n]);
+    seat_attributes(drawn, false);
+    glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, 1);
     glDisable(GL_BLEND), glDepthMask(GL_TRUE);
 
     glBindVertexArray(vao);
@@ -177,6 +181,7 @@ public:
       glUniform3fv(p->at("low"), static_cast<GLsizei>(kinds_n), lows.data()), glUniform3fv(p->at("size"), static_cast<GLsizei>(kinds_n), sizes.data());
       p->set("clips", static_cast<float>(walk_frames), static_cast<float>(idle_frames));
       GLint smooth = p->at("smooth_moves"), first = p->at("first_point");
+      p->set("cut", 0.f);
       for (size_t l = 0; l < LODS; l++) {
         glUniform1i(smooth, l < 2 ? 1 : 0);
         for (size_t k = 0; k < kinds_n; k++) {
@@ -192,6 +197,12 @@ public:
           triangles += static_cast<long>(how_many / 3) * count;
         }
       }
+      if (p == &solid) {  // you: everything but what the camera is pressed up against
+        const Model &m = models[static_cast<size_t>(you_kind)];
+        p->set("cut", .40f), glUniform1i(smooth, 1), glUniform1i(first, m.first_point);
+        seat_attributes(drawn, true);
+        glDrawElementsInstancedBaseVertex(GL_TRIANGLES, static_cast<GLsizei>(m.lod[0].solid), GL_UNSIGNED_SHORT, reinterpret_cast<void *>((static_cast<size_t>(m.first_index) + m.lod[0].first) * 2), 1, m.first_point);
+      }
     }
     glEnable(GL_CULL_FACE);
     glBindVertexArray(0);
@@ -204,8 +215,9 @@ public:
       float dx = s.x - e.x, dz = s.z - e.z, d = std::hypot(dx, dz);
       if (d > limit) continue;
       if ((std::sin(s.yaw) * -dx + std::cos(s.yaw) * -dz) < -.66f * d) continue;  // the back of a head has no face
-      const auto &h = models[static_cast<size_t>(s.kind)].head[static_cast<size_t>(s.clip * static_cast<float>(walk_frames) + s.frame) % static_cast<size_t>(walk_frames + idle_frames)];
-      float y = h.y + .066f, f = h.z + .035f, si = std::sin(s.yaw), co = std::cos(s.yaw), k = .95f + .1f * s.luck;
+      float luck = s.who - std::floor(s.who);
+      const auto &h = models[static_cast<size_t>(s.who)].head[static_cast<size_t>(s.rest > .5f ? static_cast<float>(walk_frames) + s.idle : s.walk) % static_cast<size_t>(walk_frames + idle_frames)];
+      float y = h.y + .066f, f = h.z + .035f, si = std::sin(s.yaw), co = std::cos(s.yaw), k = .95f + .1f * luck;
       found(raylib::Vector3{s.x + (h.x * co + f * si) * k, y * k, s.z + (f * co - h.x * si) * k});
     }
   }

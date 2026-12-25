@@ -69,6 +69,7 @@ struct Game {
   Options options;
   raylib::Matrix before{};
   float behind = 0;
+  unsigned beat = 0;  // steps you have taken
   bool fresh = true;
   double step_ms = 0, prepare_ms = 0;
 
@@ -83,7 +84,7 @@ struct Game {
     crowd.plan = station->plan.get();
     crowd.kinds = view.kinds;
     you = Player{};
-    you.x = station->start.x, you.z = station->start.z;
+    you.x = you.last_x = station->start.x, you.z = you.last_z = station->start.z;
     float a = static_cast<float>(station->plan->way[0][static_cast<size_t>(station->plan->cell(you.x, you.z))]) / 254.f * 2 * PI_F;
     you.goal = 1 % static_cast<int>(station->plan->exits.size());
     you.yaw = a;
@@ -96,7 +97,7 @@ struct Game {
   void again() {
     bool alone = you.alone;
     crowd = opening, you = at_start, you.alone = alone;
-    behind = 0, fresh = true;
+    behind = 0, beat = 0, fresh = true;
   }
 
   void people(int n) {
@@ -108,25 +109,30 @@ struct Game {
     opening = crowd;
   }
 
+  // You move four times for every step the crowd takes, always in the same order.
   void tick(float dt) {
     behind += dt;
-    while (behind >= Crowd::TICK) {
-      auto t = Clock::now();
-      crowd.player = {you.x, you.z, you.vx, you.vz, true};
-      crowd.step(cores);
-      step_ms = since(t);
-      behind -= Crowd::TICK;
+    while (behind >= Player::STEP) {
+      behind -= Player::STEP;
+      if (beat % 4 == 0) {
+        auto t = Clock::now();
+        crowd.player = {you.x, you.z, you.vx, you.vz, true};
+        crowd.step(cores);
+        step_ms = since(t);
+        you.notice(crowd, 5.5f);
+      }
+      you.step(crowd, static_cast<float>(beat++ % 4 + 1) / 4);
     }
-    you.notice(crowd, 5.5f);
-    if (you.alone) you.find_way(crowd, dt);
-    you.move(crowd, dt);
   }
 
   void draw() {
-    View v = you.eyes(static_cast<float>(film.out.w) / static_cast<float>(film.out.h));
+    float part = behind / Player::STEP, steps = you.last_steps + (you.steps - you.last_steps) * part;
+    View v = you.eyes(static_cast<float>(film.out.w) / static_cast<float>(film.out.h), part);
     if (fresh) before = v.vp, fresh = false;
     auto t = Clock::now();
-    view.prepare(crowd, v, behind / Crowd::TICK, 1080.f / static_cast<float>(std::max(720, film.out.h)), cores);
+    view.you_kind = 4;
+    view.you = {you.last_x + (you.x - you.last_x) * part, 0, you.last_z + (you.z - you.last_z) * part, you.yaw, (steps * .5f - std::floor(steps * .5f)) * 24, std::fmod(you.time, 8.f) * 3, you.stopped, static_cast<float>(view.you_kind) + .45f};
+    view.prepare(crowd, v, (static_cast<float>((beat + 3) % 4) + part) / 4, 1080.f / static_cast<float>(std::max(720, film.out.h)), cores);
     prepare_ms = since(t);
     film.scene.begin();
     glEnable(GL_DEPTH_TEST), glDepthMask(GL_TRUE), glEnable(GL_CULL_FACE), glDisable(GL_BLEND);
@@ -164,7 +170,7 @@ static void where_it_goes(Game &g) {
     for (int i = 0; i < 120; i++) draw(), g.wait();
     return since(t) / 120;
   };
-  View v = g.you.eyes(static_cast<float>(g.film.out.w) / static_cast<float>(g.film.out.h));
+  View v = g.you.eyes(static_cast<float>(g.film.out.w) / static_cast<float>(g.film.out.h), 0);
   auto open = [&] {
     g.film.scene.begin();
     glEnable(GL_DEPTH_TEST), glDepthMask(GL_TRUE), glEnable(GL_CULL_FACE), glDisable(GL_BLEND);
@@ -224,7 +230,7 @@ static void keys(Game &g, float dt) {
   if (graphics::is_key_pressed(raylib::KEY_P)) g.you.alone = !g.you.alone;
   if (!g.you.alone) {
     g.you.yaw -= look.x * .0024f, g.you.pitch = std::clamp(g.you.pitch - look.y * .0020f, -.8f, .7f);
-    g.you.drive(std::clamp(forward, -1.f, 1.f), std::clamp(right, -1.f, 1.f), graphics::is_key_down(raylib::KEY_LEFT_SHIFT) || (raylib::IsGamepadAvailable(0) && raylib::IsGamepadButtonDown(0, raylib::GAMEPAD_BUTTON_RIGHT_TRIGGER_2)), dt);
+    g.you.keys = {std::clamp(forward, -1.f, 1.f), std::clamp(right, -1.f, 1.f), graphics::is_key_down(raylib::KEY_LEFT_SHIFT) || (raylib::IsGamepadAvailable(0) && raylib::IsGamepadButtonDown(0, raylib::GAMEPAD_BUTTON_RIGHT_TRIGGER_2))};
   }
   if (graphics::is_key_pressed(raylib::KEY_R)) g.again();
   if (graphics::is_key_pressed(raylib::KEY_C)) g.film.on = !g.film.on;
@@ -269,11 +275,15 @@ int main(int argc, char **argv) {
     Game g(o);
     if (o.bench) bench(g);
     if (!o.shot.empty()) {
-      for (float t = 0; t < o.at; t += 1 / 60.f) g.tick(1 / 60.f);
+      for (float t = 0; t < o.at; t += 1 / 60.f) {
+        int before = g.you.hits;
+        g.tick(1 / 60.f);
+        if (g.you.hits > before) std::printf("hit at %.1f s\n", t);
+      }
       g.draw(), g.tick(1 / 60.f), g.draw();
       auto px = g.read();
       raylib::ExportImage({px.data(), g.film.out.w, g.film.out.h, 1, raylib::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8}, o.shot.c_str());
-      std::printf("%s: %d people, %d on screen, %ld triangles\n", o.shot.c_str(), g.crowd.count(), g.view.drawn, g.view.triangles);
+      std::printf("%s: %d people, %d on screen, %ld triangles, hit %d times\n", o.shot.c_str(), g.crowd.count(), g.view.drawn, g.view.triangles, g.you.hits);
     }
     if (!o.record.empty()) record(g);
     if (!quiet) play(g);

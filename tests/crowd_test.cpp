@@ -12,7 +12,7 @@ static FloorPlan hall() {
   return f;
 }
 
-static Crowd run(const FloorPlan &plan, int cores, int people, unsigned seed, int steps, int *left = nullptr) {
+static Crowd run(const FloorPlan &plan, int cores, int people, unsigned seed, int steps) {
   Workers w(cores - 1);
   Crowd c;
   c.plan = &plan;
@@ -22,8 +22,6 @@ static Crowd run(const FloorPlan &plan, int cores, int people, unsigned seed, in
   for (int i = 0; i < steps; i++) {
     c.player = {45.f + static_cast<float>(i) * .02f, -30.f, .6f, 0, true};
     c.step(w);
-    if (left)
-      for (size_t k = 0; k < c.x.size(); k++) *left += std::hypot(c.x[k] - c.last_x[k], c.z[k] - c.last_z[k]) == 0 && c.act[k] != Crowd::STANDING && c.vx[k] == 0 && c.vz[k] == 0;
   }
   return c;
 }
@@ -57,6 +55,17 @@ int main() {
   check(outside == 0 && bad == 0, "nobody ends up inside a wall");
   check(touching < 60, "people do not walk through each other");
   check(walked / static_cast<double>(many.x.size()) > .6, "the crowd keeps moving");
+  // Friends stay level with each other, a shoulder apart.
+  int pairs = 0, level = 0;
+  for (size_t i = 0; i < many.x.size(); i++)
+    for (size_t j = i + 1; many.group[i] && j < many.x.size(); j++) {
+      if (many.group[i] != many.group[j]) continue;
+      float dx = many.x[j] - many.x[i], dz = many.z[j] - many.z[i], s = std::sin(many.yaw[i]), c = std::cos(many.yaw[i]);
+      if (std::hypot(dx, dz) > 6) continue;
+      pairs++, level += std::fabs(dx * s + dz * c) < .4f && std::fabs(dx * c - dz * s) < 1.7f;
+    }
+  std::printf("      %d of %d pairs of friends are side by side\n", level, pairs);
+  check(level * 2 > pairs, "most friends walk side by side");
   std::printf(failures ? "%d failed\n" : "all good\n", failures);
   return failures;
 }
