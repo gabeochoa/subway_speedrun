@@ -76,7 +76,8 @@ private:
   int gw = 0, gh = 0;
   std::vector<int> start, where;
   std::vector<float> sx, sz, svx, svz, next_vx, next_vz;
-  std::vector<int> cell_of;
+  std::vector<int> cell_of, seat;
+  unsigned steps = 0;
 
   // Out one way, back in through another, with somewhere new to be.
   void leave(size_t i) {
@@ -92,23 +93,48 @@ private:
     last_x[i] = x[i], last_z[i] = z[i], vx[i] = vz[i] = 0;
   }
 
-  void sort_into_cells(Workers &) {
+  void sort_into_cells(Workers &cores) {
     size_t n = x.size();
     gw = static_cast<int>(static_cast<float>(plan->w) * FloorPlan::CELL / GRID) + 5, gh = static_cast<int>(static_cast<float>(plan->h) * FloorPlan::CELL / GRID) + 5;
     start.assign(static_cast<size_t>(gw * gh) + 1, 0);
     for (auto *v : {&sx, &sz, &svx, &svz, &next_vx, &next_vz}) v->resize(n);
     cell_of.resize(n);
-    for (size_t i = 0; i < n; i++) {
-      int cx = std::clamp(static_cast<int>((x[i] - plan->x0) / GRID) + 2, 2, gw - 3), cz = std::clamp(static_cast<int>((z[i] - plan->z0) / GRID) + 2, 2, gh - 3);
-      cell_of[i] = cz * gw + cx;
-      start[static_cast<size_t>(cell_of[i]) + 1]++;
-    }
+    cores.each(static_cast<int>(n), 2048, [&](int a, int b) {
+      for (size_t i = static_cast<size_t>(a); i < static_cast<size_t>(b); i++) {
+        int cx = std::clamp(static_cast<int>((x[i] - plan->x0) / GRID) + 2, 2, gw - 3), cz = std::clamp(static_cast<int>((z[i] - plan->z0) / GRID) + 2, 2, gh - 3);
+        cell_of[i] = cz * gw + cx;
+      }
+    });
+    for (size_t i = 0; i < n; i++) start[static_cast<size_t>(cell_of[i]) + 1]++;
     for (size_t c = 1; c < start.size(); c++) start[c] += start[c - 1];
     where.assign(start.begin(), start.end() - 1);
-    for (size_t i = 0; i < n; i++) {
-      size_t to = static_cast<size_t>(where[static_cast<size_t>(cell_of[i])]++);
-      sx[to] = x[i], sz[to] = z[i], svx[to] = vx[i], svz[to] = vz[i];
+    seat.resize(n);
+    for (size_t i = 0; i < n; i++) seat[i] = where[static_cast<size_t>(cell_of[i])]++;
+    if (steps++ % 60 == 0) sit_together(n);
+    cores.each(static_cast<int>(n), 2048, [&](int a, int b) {
+      for (size_t i = static_cast<size_t>(a); i < static_cast<size_t>(b); i++) {
+        size_t to = static_cast<size_t>(seat[i]);
+        sx[to] = x[i], sz[to] = z[i], svx[to] = vx[i], svz[to] = vz[i];
+      }
+    });
+  }
+
+  // People close together in the station end up close together in memory, so a step reads far less of it.
+  void sit_together(size_t n) {
+    std::vector<float> f(n);
+    for (auto *v : {&x, &z, &vx, &vz, &yaw, &phase, &last_x, &last_z, &last_yaw, &last_phase, &pace, &luck}) {
+      for (size_t i = 0; i < n; i++) f[static_cast<size_t>(seat[i])] = (*v)[i];
+      v->swap(f);
     }
+    std::vector<uint8_t> b(n);
+    for (auto *v : {&kind, &act, &goal}) {
+      for (size_t i = 0; i < n; i++) b[static_cast<size_t>(seat[i])] = (*v)[i];
+      v->swap(b);
+    }
+    std::vector<int> c(n);
+    for (size_t i = 0; i < n; i++) c[static_cast<size_t>(seat[i])] = cell_of[i];
+    cell_of.swap(c);
+    for (size_t i = 0; i < n; i++) seat[i] = static_cast<int>(i);
   }
 
   void move(size_t i) {

@@ -1,5 +1,5 @@
 // Subway Speedrun. Walk with W A S D and the mouse, hold shift to hurry.
-//   1 hall   2 platform   [ ] fewer or more people   C camera effects   P let it walk by itself   Esc quit
+//   R start again   1 hall   2 platform   [ ] fewer or more people   C camera effects   P let it walk by itself   Esc quit
 //   --room hall|platform  --people N  --seed N  --size W H
 //   --bench                      how long a frame takes as the crowd grows
 //   --shot out.png --at 5        one picture
@@ -61,8 +61,8 @@ struct Game {
   Workers cores{std::max(1, static_cast<int>(std::thread::hardware_concurrency()) - 3)};
   std::unique_ptr<Station> station;
   CrowdView view;
-  Crowd crowd;
-  Player you;
+  Crowd crowd, opening;
+  Player you, at_start;
   Footage film;
   Options options;
   raylib::Matrix before{};
@@ -85,8 +85,16 @@ struct Game {
     float a = static_cast<float>(station->plan->way[0][static_cast<size_t>(station->plan->cell(you.x, you.z))]) / 254.f * 2 * PI_F;
     you.goal = 1 % static_cast<int>(station->plan->exits.size());
     you.yaw = a;
+    at_start = you;
     people(options.people);
     fresh = true;
+  }
+
+  // Same trip, same people in the same places, with nothing to load.
+  void again() {
+    bool alone = you.alone;
+    crowd = opening, you = at_start, you.alone = alone;
+    behind = 0, fresh = true;
   }
 
   void people(int n) {
@@ -95,6 +103,7 @@ struct Game {
     crowd.clear();
     crowd.add(options.people, options.standing);
     for (int i = 0; i < 45; i++) crowd.step(cores);
+    opening = crowd;
   }
 
   void tick(float dt) {
@@ -144,6 +153,28 @@ struct Game {
   }
 };
 
+// Where a frame goes, found by drawing with parts left out.
+static void where_it_goes(Game &g) {
+  auto time = [&](auto draw) {
+    for (int i = 0; i < 20; i++) draw();
+    g.wait();
+    auto t = Clock::now();
+    for (int i = 0; i < 120; i++) draw(), g.wait();
+    return since(t) / 120;
+  };
+  View v = g.you.eyes(static_cast<float>(g.film.out.w) / static_cast<float>(g.film.out.h));
+  auto open = [&] {
+    g.film.scene.begin();
+    glEnable(GL_DEPTH_TEST), glDepthMask(GL_TRUE), glEnable(GL_CULL_FACE), glDisable(GL_BLEND);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+  };
+  auto finish = [&] { g.film.develop(v, v.vp, g.view, g.you.time); };
+  double empty = time([&] { open(), finish(); });
+  double room = time([&] { open(), g.station->rooms.draw(v, g.station->light), finish(); });
+  double all = time([&] { open(), g.station->rooms.draw(v, g.station->light), g.view.prepare(g.crowd, v, 0, 1, g.cores), g.view.draw(v, g.station->light), finish(); });
+  std::printf("camera effects %.2f ms, station %.2f ms, people %.2f ms (%d on screen)\n", empty, room - empty, all - room, g.view.drawn);
+}
+
 static void bench(Game &g) {
   std::printf("%s, %d x %d\n%8s %9s %12s %8s %8s %8s %10s %10s\n", g.options.room.c_str(), g.film.out.w, g.film.out.h, "people", "on screen", "triangles", "ms", "worst", "fps", "crowd ms", "sort ms");
   for (int n : g.options.room == "platform" ? std::vector{100, 400, 800, 1200} : std::vector{1000, 3000, 6000, 10000, 15000, 20000}) {
@@ -161,6 +192,8 @@ static void bench(Game &g) {
     std::printf("%8d %9.0f %12.0f %8.2f %8.1f %8.0f %10.2f %10.2f\n", n, seen / FRAMES, tris / FRAMES, ms, worst, 1000 / ms, steps / FRAMES, sorts / FRAMES);
     std::fflush(stdout);
   }
+  g.people(g.options.room == "platform" ? 800 : 20000);
+  where_it_goes(g);
 }
 
 static void record(Game &g) {
@@ -191,6 +224,7 @@ static void keys(Game &g, float dt) {
     g.you.yaw -= look.x * .0024f, g.you.pitch = std::clamp(g.you.pitch - look.y * .0020f, -.8f, .7f);
     g.you.drive(std::clamp(forward, -1.f, 1.f), std::clamp(right, -1.f, 1.f), graphics::is_key_down(raylib::KEY_LEFT_SHIFT) || (raylib::IsGamepadAvailable(0) && raylib::IsGamepadButtonDown(0, raylib::GAMEPAD_BUTTON_RIGHT_TRIGGER_2)), dt);
   }
+  if (graphics::is_key_pressed(raylib::KEY_R)) g.again();
   if (graphics::is_key_pressed(raylib::KEY_C)) g.film.on = !g.film.on;
   if (graphics::is_key_pressed(raylib::KEY_ONE)) g.enter("hall");
   if (graphics::is_key_pressed(raylib::KEY_TWO)) g.options.people = std::min(g.options.people, 1200), g.enter("platform");

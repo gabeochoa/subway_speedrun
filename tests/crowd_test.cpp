@@ -1,0 +1,62 @@
+// Checks the crowd without drawing anything. Seeds, ghosts and the daily all depend on the first check.
+#include "crowd.h"
+#include <cstdio>
+
+static FloorPlan hall() {
+  FloorPlan f(-2, -62, 92, 2);
+  f.fill(0, -60, 90, 0, 1);
+  for (float x = 3.75f; x < 90; x += 7.5f)
+    for (float z = -3.75f; z > -60; z -= 7.5f) f.fill(x - .5f, z - .5f, x + .5f, z + .5f, 0);
+  f.exits = {{4, -4}, {86, -4}, {4, -56}, {86, -56}, {45, -1}, {45, -59}};
+  f.finish();
+  return f;
+}
+
+static Crowd run(const FloorPlan &plan, int cores, int people, unsigned seed, int steps, int *left = nullptr) {
+  Workers w(cores - 1);
+  Crowd c;
+  c.plan = &plan;
+  c.kinds.assign(8, {1.1f, 20.f, 1.4f});
+  c.rng.seed(seed);
+  c.add(people, .15f);
+  for (int i = 0; i < steps; i++) {
+    c.player = {45.f + static_cast<float>(i) * .02f, -30.f, .6f, 0, true};
+    c.step(w);
+    if (left)
+      for (size_t k = 0; k < c.x.size(); k++) *left += std::hypot(c.x[k] - c.last_x[k], c.z[k] - c.last_z[k]) == 0 && c.act[k] != Crowd::STANDING && c.vx[k] == 0 && c.vz[k] == 0;
+  }
+  return c;
+}
+
+static int failures = 0;
+static void check(bool ok, const char *what) {
+  std::printf("%s  %s\n", ok ? "ok  " : "FAIL", what);
+  failures += !ok;
+}
+
+int main() {
+  FloorPlan plan = hall();
+  Crowd one = run(plan, 1, 6000, 7, 300), many = run(plan, 8, 6000, 7, 300), other = run(plan, 8, 6000, 8, 300);
+  check(one.x == many.x && one.z == many.z && one.yaw == many.yaw && one.phase == many.phase, "same seed, same crowd, on one core or eight");
+  check(one.x != other.x, "another seed, another crowd");
+
+  Crowd copy = one;
+  Workers w(7);
+  for (int i = 0; i < 60; i++) one.step(w), copy.step(w);
+  check(one.x == copy.x && one.z == copy.z, "a copied crowd carries on the same way, so a restart is exact");
+
+  int outside = 0, touching = 0, bad = 0;
+  double walked = 0;
+  for (size_t i = 0; i < many.x.size(); i++) {
+    outside += !plan.walkable(many.x[i], many.z[i]);
+    bad += !std::isfinite(many.x[i]) || !std::isfinite(many.yaw[i]);
+    walked += std::hypot(many.vx[i], many.vz[i]);
+    for (size_t j = i + 1; j < many.x.size(); j++) touching += std::hypot(many.x[i] - many.x[j], many.z[i] - many.z[j]) < .25f;
+  }
+  std::printf("      %d inside a wall, %d pairs overlapping, average speed %.2f m/s\n", outside, touching, walked / static_cast<double>(many.x.size()));
+  check(outside == 0 && bad == 0, "nobody ends up inside a wall");
+  check(touching < 60, "people do not walk through each other");
+  check(walked / static_cast<double>(many.x.size()) > .6, "the crowd keeps moving");
+  std::printf(failures ? "%d failed\n" : "all good\n", failures);
+  return failures;
+}

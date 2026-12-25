@@ -10,7 +10,7 @@ struct Face { float x, y, half, z; };
 class CrowdView {
 public:
   static constexpr int LODS = 5, MAX_KINDS = 32;
-  static constexpr float FAR_EDGE[LODS] = {4.5f, 10.f, 22.f, 48.f, 1e9f};
+  static constexpr float FAR_EDGE[LODS] = {4.f, 9.f, 18.f, 34.f, 1e9f};
   std::vector<PersonKind> kinds;
   int drawn = 0;
   long triangles = 0;
