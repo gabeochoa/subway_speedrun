@@ -2,7 +2,7 @@
 
 ## Running in the engine
 
-A first test of the footage style in Afterhours, with 110 walking people. Every frame is drawn by the engine. [Watch it bigger](engine_test/new_york.mp4).
+A first test of the footage style in Afterhours, with a crowd of 110. Every frame is drawn by the engine. [Watch it bigger](engine_test/new_york.mp4).
 
 ![](engine_test/new_york.webp)
 
