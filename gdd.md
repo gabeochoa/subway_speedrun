@@ -76,7 +76,7 @@ It all happens in one giant underground: 237 stations on ten floors, every one j
 - The side people stand on changes from area to area. Let it trip you up.
 - Every area has its own chimes and announcements. Footsteps are real shoes on tile.
 - The map never changes, so you can learn it by its shops, art, clocks and floors.
-- Trains carry you between areas. About half of all station pairs can be walked in five minutes, and trains cover the rest.
+- Trains carry you between areas. A little under half of all station pairs can be walked in five minutes, and trains cover the rest.
 - Cities: New York, Montreal, Tokyo, London, Paris, Osaka, Seoul, Rome, San Francisco, Mexico City, Stockholm and Hong Kong.
 
 The first draft of the whole map, with real neighborhood names in all twelve cities. The data is in [map](map/underground.json), and there is [a picture of each floor](map/floors.png).
