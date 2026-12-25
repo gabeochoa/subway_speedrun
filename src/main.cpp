@@ -1,6 +1,6 @@
 // Subway Speedrun. Walk with W A S D and the mouse, hold shift to hurry, space to tap through a ticket gate.
 //   R start again   N new trip   P let it walk by itself   [ ] fewer or more people   C camera effects   H one giant hall   Esc quit
-//   --room new_york|hall  --people N  --seed N  --size W H
+//   --room new_york|hall  --people N  --seed N  --size W H  --mute
 //   --bench                      how long a frame takes as the crowd grows
 //   --shot out.png --at 5        one picture
 //   --record out.mp4 --seconds 12
@@ -22,7 +22,6 @@
 #include "station.h"
 
 #include <chrono>
-#include <optional>
 
 using namespace afterhours;
 using Clock = std::chrono::steady_clock;
@@ -34,7 +33,7 @@ struct Options {
   int frames = 0, people = 600, width = 1920, height = 1080, fps = 60, samples = 4;
   unsigned seed = 1;
   float seconds = 12, at = 4, scale = 1.25f, standing = .16f;
-  bool bench = false, clean = false, words = true;
+  bool bench = false, clean = false, words = true, mute = false;
 };
 
 static Options read_options(int argc, char **argv) {
@@ -58,6 +57,7 @@ static Options read_options(int argc, char **argv) {
     else if (a == "--bench") o.bench = true;
     else if (a == "--clean") o.clean = true;
     else if (a == "--no-words") o.words = false;
+    else if (a == "--mute") o.mute = true;
     else log_warn("unknown option {}", a);
   }
   return o;
@@ -292,15 +292,15 @@ static void keys(Game &g, float dt) {
 static void play(Game &g) {
   raylib::DisableCursor();
   g.you.alone = g.options.frames > 0;
-  std::optional<Sounds> sounds;
-  if (!g.options.frames) sounds.emplace();
+  Sounds sounds;
+  if (g.options.mute || g.options.frames) raylib::SetMasterVolume(0);
   float smooth = 1 / 60.f;
   int shown = 0;
   while (!graphics::window_should_close()) {
     float dt = std::min(graphics::get_frame_time(), .05f);
     smooth += (graphics::get_frame_time() - smooth) * .05f;
     keys(g, dt), g.tick(dt), g.draw();
-    if (sounds) sounds->play(g.listen(dt));
+    sounds.play(g.listen(dt));
     graphics::begin_drawing();
     glBindFramebuffer(GL_READ_FRAMEBUFFER, g.film.out.read), glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
     glBlitFramebuffer(0, 0, g.film.out.w, g.film.out.h, 0, 0, graphics::get_render_width(), graphics::get_render_height(), GL_COLOR_BUFFER_BIT, GL_LINEAR);
