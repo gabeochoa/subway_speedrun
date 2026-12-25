@@ -2,7 +2,7 @@
 
 You are dropped in a giant underground and told which train to catch. Read the signs, get through the crowd, and make it before the doors close.
 
-![A walk down a New York platform](concept_art/engine_test/walk.webp)
+![Off the train at Park Slope and into the crowd](concept_art/engine_test/trip.webp)
 
 This is early. You can play the first trips: two New York stations, Flatiron and Park Slope, with a tunnel between them. Get off one train, find the other, and get a ticket with your time on it.
 

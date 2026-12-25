@@ -4,9 +4,12 @@
 
 Every frame here is drawn by the engine.
 
+The first trip you can play, cut down from a minute and a half. [Watch it bigger](engine_test/trip.mp4).
+
+![](engine_test/trip.webp)
+
 A walk down the platform with 330 people, held like a phone. [Watch it bigger](engine_test/walk.mp4).
 
-![](engine_test/walk.webp)
 
 A hall with 8,000 people in it. [Watch it bigger](engine_test/crowd.mp4).
 

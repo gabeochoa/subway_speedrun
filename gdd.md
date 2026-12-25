@@ -134,7 +134,7 @@ The longer notes are in [research/trackmania.md](research/trackmania.md).
 
 Footage, picked from six styles. This is the game running in Afterhours, not a sketch:
 
-![A walk down a New York platform, held low like a phone](concept_art/engine_test/walk.webp)
+![Off the train at Park Slope and into the crowd](concept_art/engine_test/trip.webp)
 
 ![A walk through a hall with 8,000 people in it](concept_art/engine_test/crowd.webp)
 
