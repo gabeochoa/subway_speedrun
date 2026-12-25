@@ -1,19 +1,19 @@
 # Concept art
 
-## Eight worlds
+## Eight cities, easiest to hardest
 
-AI-generated sketches. Each one is a different idea of what the station is made of.
+AI-generated sketches. Each city is a real kind of subway with its own colors, signs and crowd.
 
 | | |
 |---|---|
-| ![](worlds/01_see_through_station.jpg)<br>**See-through station.** Your train is visible three floors down. | ![](worlds/02_subway_map.jpg)<br>**Subway map.** You walk on the map, and people wear their line's color. |
-| ![](worlds/03_toy_box.jpg)<br>**Toy box.** Wooden blocks and kokeshi dolls that tip over. | ![](worlds/04_paper_pop_up.jpg)<br>**Paper pop-up.** People are flat cut-outs, so a gap opens when one turns. |
-| ![](worlds/05_concrete_giant.jpg)<br>**Concrete giant.** Signs painted ten meters tall. | ![](worlds/06_umbrella_night.jpg)<br>**Umbrella night.** Read the signs upside down in the puddles. |
-| ![](worlds/07_sea_station.jpg)<br>**Sea station.** Follow the red gates through the ghosts. | ![](worlds/08_street_circuit.jpg)<br>**Street circuit.** Kerbs, race numbers and a racing line. |
+| ![](cities/1_montreal.jpg)<br>**1. Montreal.** Two signs, wide halls, few people. | ![](cities/2_new_york.jpg)<br>**2. New York.** Uptown or downtown, with a drummer in the way. |
+| ![](cities/3_mexico_city.jpg)<br>**3. Mexico City.** A picture for every station, and a real crowd. | ![](cities/4_stockholm.jpg)<br>**4. Stockholm.** Painted caves that bend out of sight. |
+| ![](cities/5_paris.jpg)<br>**5. Paris.** Three tunnels, and signs that name the last stop. | ![](cities/6_london.jpg)<br>**6. London.** A thin platform and one gap. |
+| ![](cities/7_hong_kong.jpg)<br>**7. Hong Kong.** Two fast streams of people. | ![](cities/8_tokyo.jpg)<br>**8. Tokyo.** Expert. One of these signs is yours. |
 
 ## Eight finishes
 
-The same generated station with eight different filters. Any of these can go on any world.
+The same generated station with eight different filters. Any of these can go on any city.
 
 | | |
 |---|---|
@@ -43,3 +43,7 @@ Straight from the generator, none skipped.
 | ![](seeds/seed_1.png) | ![](seeds/seed_2.png) | ![](seeds/seed_3.png) |
 | ![](seeds/seed_4.png) | ![](seeds/seed_5.png) | ![](seeds/seed_6.png) |
 | ![](seeds/seed_7.png) | ![](seeds/seed_8.png) | ![](seeds/seed_9.png) |
+
+## Not used
+
+An earlier set of ideas that left the subway behind: [see-through station](not_used/01_see_through_station.jpg), [subway map](not_used/02_subway_map.jpg), [toy box](not_used/03_toy_box.jpg), [paper pop-up](not_used/04_paper_pop_up.jpg), [concrete giant](not_used/05_concrete_giant.jpg), [umbrella night](not_used/06_umbrella_night.jpg), [sea station](not_used/07_sea_station.jpg) and [street circuit](not_used/08_street_circuit.jpg).
