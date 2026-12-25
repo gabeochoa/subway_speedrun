@@ -8,7 +8,7 @@ A first-person game about getting across a giant underground in time to catch yo
 
 Your train pulls in and you are told one thing: make it to the 7:05pm Asakusa Line, red ring, letter A. The doors open and the clock starts.
 
-You read signs to find the way, and you walk through a crowd of people who are all going somewhere else. It comes from commuter POV videos, where ordinary walking turns into a race. The game plays it completely straight. No jokes and no commentator.
+You read signs to find the way, and you walk through a crowd of people who are all going somewhere else. It comes from [competitive walking videos](research/competitive_walking.md), where ordinary walking turns into a race. The game plays it completely straight. No jokes and no commentator.
 
 It all happens in one giant underground: 237 stations on ten floors, every one joined to the next by tunnels you can walk. A perfect run feels like a puzzle clicking into place.
 
@@ -46,6 +46,9 @@ It all happens in one giant underground: 237 stations on ten floors, every one j
 - You can skip the last few stairs and walk up escalators.
 - Ticket gates want a tap at the right moment.
 - You see your hands, your feet and your reflection. Your hands are empty. Carrying a coffee could be a harder mode later.
+- The camera is held low and tilted down, like a phone in one hand.
+- A hit throws you off for a few seconds, not just for a moment.
+- The good moves: split a gap, ride behind someone fast, wait and then go, hug the wall, go against the flow, take the stairs while everyone waits for the escalator.
 - The camera moves like a real one, and you can turn that off.
 - No speed number on screen.
 
@@ -53,14 +56,19 @@ It all happens in one giant underground: 237 stations on ten floors, every one j
 
 - As many as the machine can handle, at a high frame rate. How packed it is depends on the seed.
 - Faces are always blurred. Nobody gets a real one.
-- They ignore you until you bump into them, and you cannot tell where they will turn.
+- They ignore you until you bump into them. Then they stop and look.
+- You get no warning before someone turns, but they turn for a reason you can see, like a trash can, a map or the stairs.
 - Nobody is racing you.
 
 | Walker | What they do |
 |---|---|
 | Phone walker | Drifts and never looks up |
 | Suitcase | Turns slowly and has a long tail |
-| Wall of three | No gap until they turn |
+| Wall of two or three | No gap until they turn |
+| The drifter | Slow, and slides into you every time you try to pass |
+| The one behind | Hidden by somebody tall until it is too late |
+| Photo stop | One poses, one takes the picture, and everybody walks around |
+| Wrong way | Comes at you through the same turnstile |
 | Sudden stop | Stops with no warning |
 | The pacer | Fast and straight. Follow them |
 | Lost tourist | Stands right under the sign you need |
@@ -109,7 +117,7 @@ Notes on the real places are in [research](research/research.md), and what makes
 - A new seed every time you play.
 - One daily seed that everybody gets. Only your first try counts, but you can keep playing it.
 - A few famous trips to learn on.
-- At the end you get a ticket with your time. You share a run as a short clip of your path and the seed.
+- At the end you get a ticket with your time. You share a run as a short vertical clip, with your path, the seed, and room to talk over it.
 
 ## Borrowed from Trackmania (proposed)
 
@@ -126,7 +134,9 @@ The longer notes are in [research/trackmania.md](research/trackmania.md).
 
 Footage, picked from six styles. This is the game running in Afterhours, not a sketch:
 
-![A walk through a hall with 8,000 people in it, drawn by the engine](concept_art/engine_test/crowd.webp)
+![A walk down a New York platform, held low like a phone](concept_art/engine_test/walk.webp)
+
+![A walk through a hall with 8,000 people in it](concept_art/engine_test/crowd.webp)
 
 ### How many people?
 
@@ -149,7 +159,7 @@ Still to solve:
 
 - **Light for 237 stations.** The hall is three pieces that repeat. Lighting them ahead of time took about 20 seconds and under 2 MB, so doing the whole map this way looks realistic.
 - **Shadows.** People have a soft patch of shade under them, but cast no real shadow.
-- **Your hands, feet and reflection.**
+- **Your reflection.**
 - **Clothes.** Everyone is dressed for an office or a mild day.
 - **Other machines.** It only builds on a Mac so far. A browser version needs engine work, because the web side of Afterhours can't draw 3D models yet.
 
@@ -183,6 +193,7 @@ A finish is a filter that goes over the 3D scene, so any of them can go on any a
 
 - Who tells you where to go? Maybe a text from a friend.
 - What does a perfect dodge give you? Maybe speed.
+- Is the clock on your wrist? You would have to look down to see it.
 - Does the music speed up as time runs out?
 - Which other walkers are in the way, and what is the funniest one?
 - Ghosts and leaderboards
