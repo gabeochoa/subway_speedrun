@@ -20,7 +20,8 @@ As you get better you move on to harder cities. Tokyo is the expert one.
 - Two skills: reading the signs, and competitive walking.
 - You learn the goal as your train pulls up. It gives you a line, a time and a colored ring.
 - Stations are generated from a seed, so each one is different.
-- The look is clean, minimal and dithered, a step up in detail from Return of the Obra Dinn. It has color, and you can always read it well enough to navigate.
+- Maps and cities are realistic, and one art style has to fit all of them.
+- There is color, and you can always read the signs well enough to navigate.
 
 ## The cities (proposed)
 
@@ -42,6 +43,32 @@ Easiest first. Everything here is a first guess except the easy start and Tokyo 
 ![Tokyo, the expert city](concept_art/cities/8_tokyo.jpg)
 
 All eight are in [concept_art](concept_art/README.md).
+
+## Art style (open)
+
+Six styles, each drawn in all eight stations. **Footage is the proposed pick. Gabe has not chosen yet.**
+
+![Walking through New York in the footage style](concept_art/clips/footage_new_york.webp)
+
+| Style | For | Against |
+|---|---|---|
+| **Footage** (proposed) | Real stations and real people, seen through a camera on your chest. It looks like the commuter videos the game comes from. Faces are blurred, so there are none to build | A crowd this real is the most work, and the lens must never blur a sign |
+| **Plain people** (backup) | Real stations with blank people. Easiest to read when you move fast, and a crowd is cheap | Less funny, and less like the videos |
+| Realistic | Looks like a big-budget game | Every face and coat has to hold up close |
+| Grungy toy | The most charm, and it holds up in every city | The cities turn into toys, so they stop being the real places |
+| Old PlayStation | Cheap to build, with a strong mood | Dark and blurry, so far signs are hard to read |
+| Low poly | Clean, bright and quick to build | Tile, brick and grime go away, and that is most of what makes a city itself |
+
+![The footage style in all eight cities](concept_art/styles/footage.jpg)
+
+Two more cameras could go with footage:
+
+- **Security cameras** for the replay. You watch yourself cut through the crowd from the station's own cameras.
+- **A drone** at the start of a run, to fly you through the station once.
+
+In the footage pictures you carry something from the city: a bagel in Montreal, coffee in New York, churros in Mexico City, a cinnamon bun in Stockholm, a baguette in Paris, a wet umbrella in London, bubble tea in Hong Kong, a briefcase in Tokyo. Bumping into people could cost you some of it.
+
+All six styles are in [concept_art](concept_art/README.md).
 
 ## One run (proposed)
 
@@ -71,10 +98,11 @@ Cities could add their own, like a drummer in New York or an accordion player in
 
 ## The finish (open)
 
-There are eight finishes to choose from: soft color, ink, PC-98, city pop, woodblock, last train, riso print and manga. They are filters over the 3D scene, so any of them can go on any city.
+A finish is a filter that goes over the 3D scene, so any of them can go on any art style and any city. The first idea was clean, minimal and dithered with color, a step up in detail from Return of the Obra Dinn. There are eight to choose from: soft color, ink, PC-98, city pop, woodblock, last train, riso print and manga.
 
 ## Open questions
 
+- Which art style?
 - Which cities are in, and in what order?
 - How do you get to the next city?
 - Real line names, or made-up ones?
@@ -88,4 +116,4 @@ There are eight finishes to choose from: soft color, ink, PC-98, city pop, woodb
 
 ## Where it stands
 
-Nothing is playable yet. The city pictures are AI-generated sketches. The pictures in `looks`, `run` and `seeds` come from a small generator that builds a platform, a set of ticket gates or a three-way fork from a seed and renders a still. It only knows a Japanese station so far, and the rooms do not connect into a full station yet.
+Nothing is playable yet. The city, style and camera pictures and the clips are AI-generated sketches, so small details drift. The pictures in `looks`, `run` and `seeds` come from a small generator that builds a platform, a set of ticket gates or a three-way fork from a seed and renders a still. It only knows a Japanese station so far, and the rooms do not connect into a full station yet.

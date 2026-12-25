@@ -1,5 +1,43 @@
 # Concept art
 
+## Six art styles
+
+AI-generated sketches. The same eight stations in every style, so you can see whether a style fits all of the cities. Each folder has the full-size pictures.
+
+![](clips/footage_new_york.webp)
+
+**[Footage](styles/footage).** The proposed pick.
+
+![](styles/footage.jpg)
+
+**[Plain people](styles/plain_people).** Real stations, blank people.
+
+![](styles/plain_people.jpg)
+
+**[Realistic](styles/realistic)**
+
+![](styles/realistic.jpg)
+
+**[Grungy toy](styles/grungy_toy)**
+
+![](styles/grungy_toy.jpg)
+
+**[Old PlayStation](styles/old_playstation)**
+
+![](styles/old_playstation.jpg)
+
+**[Low poly](styles/low_poly)**
+
+![](styles/low_poly.jpg)
+
+## Cameras
+
+| | |
+|---|---|
+| ![](cameras/security_camera_tokyo.jpg)<br>**Security camera, Tokyo.** For replays. You are the red jacket. | ![](cameras/drone_montreal.jpg)<br>**Drone, Montreal.** For the start of a run. |
+
+Clips, six seconds each: [footage](clips/footage_new_york.mp4), [plain people](clips/plain_people_london.mp4), [grungy toy](clips/grungy_toy_new_york.mp4), [security camera](clips/security_camera_tokyo.mp4) and [drone](clips/drone_montreal.mp4).
+
 ## Eight cities, easiest to hardest
 
 AI-generated sketches. Each city is a real kind of subway with its own colors, signs and crowd.
@@ -13,7 +51,7 @@ AI-generated sketches. Each city is a real kind of subway with its own colors, s
 
 ## Eight finishes
 
-The same generated station with eight different filters. Any of these can go on any city.
+The same generated station with eight different filters. Any of these can go on any style and any city.
 
 | | |
 |---|---|
