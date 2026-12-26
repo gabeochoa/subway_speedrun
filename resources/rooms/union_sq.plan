@@ -9107,9 +9107,9 @@ floor 168.75 291 170.25 291.25 8.030 8.030 x main
 floor 170.25 291 170.75 291.25 8.067 7.918 x main
 floor 185 291 191.25 291.25 8.030 8.030 x out_se
 floor 26.75 291.25 30.5 294.5 3.070 3.070 x west_landing
-floor 41.75 291.25 45.75 292 5.650 5.650 x out_lw
-floor 46.25 291.25 46.75 292.25 5.650 5.650 x out_lw
-lane 46.25 291.25 46.75 292.25 9
+floor 41.75 291.25 45.75 291.5 5.650 5.650 x out_lw
+floor 46.25 291.25 46.75 291.5 5.650 5.650 x out_lw
+lane 46.25 291.25 46.75 291.5 9
 floor 47.25 291.25 47.75 292.25 5.650 5.650 x out_lw
 lane 47.25 291.25 47.75 292.25 9
 floor 48 291.25 48.75 292.25 5.650 5.650 x out_lw
@@ -9120,6 +9120,11 @@ floor 50 291.25 51.25 291.5 5.650 5.650 x out_lw
 floor 51.5 291.25 52.5 292 5.650 5.650 x out_lw
 floor 168.75 291.25 170.5 291.5 8.030 8.030 x main
 floor 184.5 291.25 191 291.5 8.030 8.030 x out_se
+floor 41.75 291.5 42.25 292 5.650 5.650 x out_lw
+floor 43.75 291.5 44.5 292.25 5.650 5.650 x out_lw
+floor 45.5 291.5 45.75 292.25 5.650 5.650 x out_lw
+floor 46.5 291.5 46.75 292.25 5.650 5.650 x out_lw
+lane 46.5 291.5 46.75 292.25 9
 floor 50 291.5 50.25 292 5.650 5.650 x out_lw
 floor 50.5 291.5 51.25 292.25 5.650 5.650 x out_lw
 floor 130.75 291.5 137.5 293.25 8.030 8.030 x out_sw
@@ -9129,14 +9134,18 @@ floor 184 291.5 190.75 291.75 8.030 8.030 x out_se
 floor 137.75 291.75 147.75 292 8.030 8.030 x main
 floor 168.25 291.75 171.25 292 8.030 8.030 x main
 floor 183.5 291.75 190.5 292 8.030 8.030 x out_se
+floor 42 292 42.25 292.25 5.650 5.650 x out_lw
 floor 137.75 292 148.25 292.25 8.030 8.030 x main
 floor 168.25 292 171.75 292.25 8.030 8.030 x main
 floor 183 292 190.25 292.25 8.030 8.030 x out_se
 stair 30.5 292.25 35 292.5 3.043 5.492 x w3 33
 stair 35 292.25 35.5 292.5 5.515 5.695 x w3 33
 floor 35.5 292.25 41.5 292.5 5.650 5.650 x west
-floor 46.25 292.25 46.75 293 5.650 5.650 x west
-lane 46.25 292.25 46.75 293 9
+floor 42 292.25 42.25 292.5 5.650 5.650 x west
+floor 43.75 292.25 44.5 293 5.650 5.650 x west
+floor 45.5 292.25 45.75 293 5.650 5.650 x west
+floor 46.5 292.25 46.75 293 5.650 5.650 x west
+lane 46.5 292.25 46.75 293 9
 floor 47.25 292.25 47.75 293 5.650 5.650 x west
 lane 47.25 292.25 47.75 293 9
 floor 48 292.25 48.75 292.5 5.650 5.650 x west
@@ -9151,7 +9160,7 @@ floor 168 292.25 172 292.5 8.030 8.030 x main
 floor 182.5 292.25 190 292.5 8.030 8.030 x out_se
 stair 30.5 292.5 35 292.75 3.041 5.491 x w3 33
 stair 35 292.5 35.5 292.75 5.513 5.696 x w3 33
-floor 35.5 292.5 45.75 293 5.650 5.650 x west
+floor 35.5 292.5 42.5 293 5.650 5.650 x west
 floor 48.25 292.5 48.75 293 5.650 5.650 x west
 lane 48.25 292.5 48.75 293 10
 floor 51.75 292.5 52.5 292.75 5.650 5.650 x west
@@ -25193,6 +25202,18 @@ prop escalator_long 301.862 514.009 270.1 0.00 0.00 belt
 prop column_wrap 25.336 428.670 19.7 12.33 0.00 north
 prop column_wrap 26.862 424.410 19.7 12.22 0.00 north
 prop column_wrap 28.389 420.149 19.7 12.10 0.00 strip
+prop column_wrap 29.915 415.888 19.7 11.99 0.00 strip
+prop column_wrap 31.441 411.627 19.7 11.87 0.00 strip
+prop column_wrap 32.968 407.366 19.7 11.76 0.00 strip
+prop column_wrap 34.494 403.105 19.7 11.64 0.00 strip
+prop column_wrap 36.021 398.844 19.7 11.53 0.00 strip
+prop column_wrap 37.547 394.583 19.7 11.42 0.00 strip
+prop column_wrap 39.074 390.322 19.7 11.30 0.00 strip
+prop column_wrap 40.600 386.061 19.7 11.19 0.00 strip
+prop column_wrap 42.127 381.800 19.7 11.07 0.00 strip
+prop column_wrap 43.653 377.539 19.7 10.96 0.00 strip
+prop column_wrap 45.180 373.279 19.7 10.85 0.00 strip
+prop column_wrap 46.709 369.009 19.7 10.73 0.00 strip
 prop column_wrap 57.436 339.066 19.7 9.43 0.00 hall
 prop column_wrap 61.737 340.763 19.7 9.43 0.00 hall
 prop turnstile 14.271 461.757 204.1 13.21 0.00 north_out
@@ -25248,6 +25269,9 @@ gate 46.510 292.181 -0.012 -1.000
 prop turnstile_end 46.035 292.187 359.3 5.65 0.00 out_lw
 prop high_turnstile 50.912 292.128 179.3 5.65 0.00 out_lw
 gate 50.912 292.128 -0.012 -1.000
+prop high_turnstile_2 44.153 292.209 179.3 5.65 0.00 out_lw
+gate 45.703 292.191 -0.012 -1.000
+gate 44.153 292.209 -0.012 -1.000
 prop turnstile 134.603 297.333 0.3 8.03 0.00 out_sw
 gate 134.128 297.330 0.005 -1.000
 prop turnstile 133.653 297.328 0.3 8.03 0.00 out_sw
@@ -25311,6 +25335,9 @@ prop street_lamp 280.923 292.584 110.2 12.20 0.00 up_pw
 prop street_lamp 276.435 304.785 290.2 12.20 0.00 up_pw
 prop street_lamp 283.168 286.484 110.2 12.20 0.00 up_pw
 prop street_lamp 274.191 310.885 290.2 12.20 0.00 up_pw
+prop kiosk_street 277.295 305.634 110.2 12.20 0.00 up_pw
+prop bike 277.058 307.145 200.2 12.20 0.00 up_pw
+prop bike 283.407 291.047 200.2 12.20 0.00 up_pw
 prop hydrant 280.105 294.520 110.2 12.20 0.00 up_pw
 prop bike_rack 277.058 307.145 200.2 12.20 0.00 up_pw
 prop bin 282.770 292.198 110.2 12.20 0.00 up_pw
@@ -25345,6 +25372,9 @@ prop street_lamp 203.903 516.785 359.4 12.85 0.00 up_pk
 prop street_lamp 216.903 516.644 179.4 12.85 0.00 up_pk
 prop street_lamp 197.404 516.855 359.4 12.85 0.00 up_pk
 prop street_lamp 223.402 516.574 179.4 12.85 0.00 up_pk
+prop kiosk_street 217.391 515.539 359.4 12.85 0.00 up_pk
+prop bike 218.887 515.223 89.4 12.85 0.00 up_pk
+prop bike 201.584 515.010 89.4 12.85 0.00 up_pk
 prop hydrant 206.004 516.862 359.4 12.85 0.00 up_pk
 prop bike_rack 218.887 515.223 89.4 12.85 0.00 up_pk
 prop bin 202.886 515.196 359.4 12.85 0.00 up_pk
@@ -25362,6 +25392,9 @@ prop street_lamp 205.827 492.355 170.8 16.10 0.00 up_16w
 prop street_lamp 192.993 494.429 350.8 16.10 0.00 up_16w
 prop street_lamp 212.244 491.318 170.8 16.10 0.00 up_16w
 prop street_lamp 186.577 495.466 350.8 16.10 0.00 up_16w
+prop kiosk_street 192.675 495.595 170.8 16.10 0.00 up_16w
+prop bike 191.242 496.130 260.8 16.10 0.00 up_16w
+prop bike 208.385 493.765 260.8 16.10 0.00 up_16w
 prop hydrant 203.738 492.591 170.8 16.10 0.00 up_16w
 prop bike_rack 191.242 496.130 260.8 16.10 0.00 up_16w
 prop bin 207.069 493.775 170.8 16.10 0.00 up_16w
@@ -25379,6 +25412,9 @@ prop street_lamp 264.510 495.630 353.1 16.40 0.00 up_16
 prop street_lamp 277.417 494.079 173.1 16.40 0.00 up_16
 prop street_lamp 258.057 496.406 353.1 16.40 0.00 up_16
 prop street_lamp 283.871 493.303 173.1 16.40 0.00 up_16
+prop kiosk_street 277.782 492.927 353.1 16.40 0.00 up_16
+prop bike 279.236 492.450 83.1 16.40 0.00 up_16
+prop bike 262.012 494.118 83.1 16.40 0.00 up_16
 prop hydrant 266.607 495.479 353.1 16.40 0.00 up_16
 prop bike_rack 279.236 492.450 83.1 16.40 0.00 up_16
 prop bin 263.326 494.161 353.1 16.40 0.00 up_16
@@ -25396,6 +25432,9 @@ prop street_lamp 205.470 292.878 90.7 11.30 0.00 up_lw
 prop street_lamp 205.310 305.877 270.7 11.30 0.00 up_lw
 prop street_lamp 205.550 286.378 90.7 11.30 0.00 up_lw
 prop street_lamp 205.230 312.376 270.7 11.30 0.00 up_lw
+prop kiosk_street 206.403 306.390 90.7 11.30 0.00 up_lw
+prop bike 206.685 307.894 180.7 11.30 0.00 up_lw
+prop bike 207.298 290.600 180.7 11.30 0.00 up_lw
 prop hydrant 205.344 294.976 90.7 11.30 0.00 up_lw
 prop bike_rack 206.685 307.894 180.7 11.30 0.00 up_lw
 prop bin 207.082 291.898 90.7 11.30 0.00 up_lw
@@ -25413,6 +25452,9 @@ prop street_lamp 217.489 306.013 271.4 11.30 0.00 up_sw
 prop street_lamp 217.814 293.017 91.4 11.30 0.00 up_sw
 prop street_lamp 217.326 312.511 271.4 11.30 0.00 up_sw
 prop street_lamp 217.976 286.519 91.4 11.30 0.00 up_sw
+prop kiosk_street 216.727 292.490 271.4 11.30 0.00 up_sw
+prop bike 216.464 290.983 1.4 11.30 0.00 up_sw
+prop bike 215.632 308.267 1.4 11.30 0.00 up_sw
 prop hydrant 217.641 303.916 271.4 11.30 0.00 up_sw
 prop bike_rack 216.464 290.983 1.4 11.30 0.00 up_sw
 prop bin 215.864 306.973 271.4 11.30 0.00 up_sw
@@ -25430,6 +25472,9 @@ prop street_lamp 224.926 292.924 90.3 11.40 0.00 up_4w
 prop street_lamp 224.856 305.924 270.3 11.40 0.00 up_4w
 prop street_lamp 224.961 286.424 90.3 11.40 0.00 up_4w
 prop street_lamp 224.820 312.424 270.3 11.40 0.00 up_4w
+prop kiosk_street 225.953 306.430 90.3 11.40 0.00 up_4w
+prop bike 226.245 307.931 180.3 11.40 0.00 up_4w
+prop bike 226.738 290.634 180.3 11.40 0.00 up_4w
 prop hydrant 224.815 295.024 90.3 11.40 0.00 up_4w
 prop bike_rack 226.245 307.931 180.3 11.40 0.00 up_4w
 prop bin 226.531 291.933 90.3 11.40 0.00 up_4w
@@ -25447,6 +25492,9 @@ prop street_lamp 236.986 305.913 270.0 11.40 0.00 up_4e
 prop street_lamp 236.993 292.913 90.0 11.40 0.00 up_4e
 prop street_lamp 236.983 312.413 270.0 11.40 0.00 up_4e
 prop street_lamp 236.996 286.413 90.0 11.40 0.00 up_4e
+prop kiosk_street 235.893 292.413 270.0 11.40 0.00 up_4e
+prop bike 235.594 290.912 0.0 11.40 0.00 up_4e
+prop bike 235.185 308.212 0.0 11.40 0.00 up_4e
 prop hydrant 237.087 303.813 270.0 11.40 0.00 up_4e
 prop bike_rack 235.594 290.912 0.0 11.40 0.00 up_4e
 prop bin 235.386 306.912 270.0 11.40 0.00 up_4e
@@ -25464,6 +25512,9 @@ prop street_lamp 244.587 293.057 91.4 11.40 0.00 up_se
 prop street_lamp 244.266 306.054 271.4 11.40 0.00 up_se
 prop street_lamp 244.747 286.559 91.4 11.40 0.00 up_se
 prop street_lamp 244.106 312.552 271.4 11.40 0.00 up_se
+prop kiosk_street 245.354 306.580 91.4 11.40 0.00 up_se
+prop bike 245.617 308.087 181.4 11.40 0.00 up_se
+prop bike 246.443 290.803 181.4 11.40 0.00 up_se
 prop hydrant 244.435 295.154 91.4 11.40 0.00 up_se
 prop bike_rack 245.617 308.087 181.4 11.40 0.00 up_se
 prop bin 246.211 292.097 91.4 11.40 0.00 up_se
@@ -25481,6 +25532,9 @@ prop street_lamp 256.615 305.906 270.0 11.40 0.00 up_see
 prop street_lamp 256.620 292.906 90.0 11.40 0.00 up_see
 prop street_lamp 256.612 312.406 270.0 11.40 0.00 up_see
 prop street_lamp 256.623 286.406 90.0 11.40 0.00 up_see
+prop kiosk_street 255.521 292.405 270.0 11.40 0.00 up_see
+prop bike 255.221 290.905 0.0 11.40 0.00 up_see
+prop bike 254.814 308.205 0.0 11.40 0.00 up_see
 prop hydrant 256.716 303.806 270.0 11.40 0.00 up_see
 prop bike_rack 255.221 290.905 0.0 11.40 0.00 up_see
 prop bin 255.014 306.905 270.0 11.40 0.00 up_see
@@ -25502,6 +25556,9 @@ prop street_lamp 266.138 305.996 270.3 12.10 0.00 up_zk
 prop street_lamp 266.208 292.996 90.3 12.10 0.00 up_zk
 prop street_lamp 266.103 312.496 270.3 12.10 0.00 up_zk
 prop street_lamp 266.244 286.496 90.3 12.10 0.00 up_zk
+prop kiosk_street 265.111 292.490 270.3 12.10 0.00 up_zk
+prop bike 264.819 290.989 0.3 12.10 0.00 up_zk
+prop bike 264.326 308.286 0.3 12.10 0.00 up_zk
 prop hydrant 266.249 303.897 270.3 12.10 0.00 up_zk
 prop bike_rack 264.819 290.989 0.3 12.10 0.00 up_zk
 prop bin 264.533 306.987 270.3 12.10 0.00 up_zk
@@ -25523,6 +25580,9 @@ prop street_lamp 301.231 290.753 33.9 13.70 0.00 up_15
 prop street_lamp 312.015 298.012 213.9 13.70 0.00 up_15
 prop street_lamp 295.838 287.123 33.9 13.70 0.00 up_15
 prop street_lamp 317.407 301.642 213.9 13.70 0.00 up_15
+prop kiosk_street 313.044 297.379 33.9 13.70 0.00 up_15
+prop bike 314.456 297.968 123.9 13.70 0.00 up_15
+prop bike 300.328 287.976 123.9 13.70 0.00 up_15
 prop hydrant 302.917 292.009 33.9 13.70 0.00 up_15
 prop bike_rack 314.456 297.968 123.9 13.70 0.00 up_15
 prop bin 301.294 288.867 33.9 13.70 0.00 up_15
@@ -26526,7 +26586,6 @@ prop red_recess 49.553 377.445 288.9 10.91 0.00 strip
 prop red_recess 59.837 364.274 289.7 10.42 0.00 ramp
 prop red_recess 63.917 345.098 289.9 9.52 0.00 hall
 prop red_recess 83.270 99.607 199.7 5.72 0.00 bway_up
-prop red_recess 137.038 356.086 34.7 9.69 0.00 bridge_n
 prop red_recess 118.347 304.077 356.5 8.03 0.00 main
 prop red_recess 4.927 470.942 83.9 13.40 0.00 north_out
 prop plaque 67.727 341.977 17.5 9.40 0.00 hall
@@ -26767,12 +26826,18 @@ prop tablet14 66.553 341.608 17.5 9.40 0.00 hall
 prop tablet14 63.494 328.187 197.8 9.13 0.00 hall
 prop tablet14 86.444 341.057 202.7 9.46 0.00 link
 prop tablet14 111.852 338.795 118.9 9.40 0.00 cut
-prop tablet14 90.054 352.410 290.1 9.57 0.00 link
+prop tablet14 90.337 352.580 116.4 9.58 0.00 out_pk
+prop tablet14 114.467 334.056 118.9 9.33 0.00 cut
 prop plain_door 125.499 129.952 19.1 5.87 0.00 lex_down
 prop glass_case 126.703 130.327 19.1 5.87 0.00 lex_down
 prop glass_case 127.846 130.724 19.1 5.86 0.00 lex_down
 prop low_door 124.962 137.471 118.4 6.04 0.00 lex_down
 prop cabinet 162.229 302.285 210.3 8.03 0.00 main
+prop lintel 64.685 328.569 197.8 9.13 0.00 hall
+prop column_help 150.212 119.337 208.0 5.41 0.00 lex_up
+prop round_mirror 123.923 347.627 296.0 9.52 0.00 bridge_n
+prop pier_face 116.434 330.493 118.9 9.25 0.00 cut
+prop pier_face 122.973 317.648 84.8 8.67 0.00 cut
 sign 13.097 458.090 0.337 -0.941 up bway_down
 sign 17.030 447.388 0.337 -0.941 up bway_down
 sign 49.307 355.193 -0.337 0.941 up bway_down
@@ -26783,55 +26848,53 @@ sign 62.352 359.867 -0.337 0.941 up bway_up
 sign 71.728 333.616 -0.337 0.941 up bway_up
 sign 59.551 328.102 0.337 -0.941 up bway_down,l
 sign 72.186 332.061 0.337 -0.941 up bway_up,l
-sign 23.259 440.469 0.326 -0.946 up lex_down,lex_up,l
-sign 29.662 441.571 0.326 -0.946 up lex_down,lex_up,l
-sign 33.532 417.028 0.326 -0.946 up lex_down,lex_up,l
+sign 23.455 439.901 0.326 -0.946 up lex_down,lex_up,l
+sign 28.811 441.278 0.326 -0.946 up lex_down,lex_up,l
+sign 33.444 416.363 0.326 -0.946 up lex_down,lex_up,l
 sign 39.507 398.370 0.326 -0.946 up lex_down,lex_up,l
-sign 48.737 370.384 0.326 -0.946 up lex_down,lex_up,l
+sign 48.346 371.519 0.326 -0.946 up lex_down,lex_up,l
 sign 59.853 339.205 0.326 -0.946 left lex_down,lex_up
 sign 59.853 339.205 0.326 -0.946 up l
-sign 64.250 340.831 0.326 -0.946 left lex_down,lex_up
-sign 64.250 340.831 0.326 -0.946 up l
-sign 102.523 346.693 1.000 0.000 up lex_down,lex_up
-sign 104.123 346.693 -1.000 0.000 up bway_down,bway_up
-sign 101.748 341.882 1.000 0.000 up lex_down,lex_up
-sign 103.348 341.882 -1.000 0.000 up bway_down,bway_up
+sign 63.682 340.636 0.326 -0.946 left lex_down,lex_up
+sign 63.682 340.636 0.326 -0.946 up l
+sign 100.720 347.660 1.000 0.000 up lex_down,lex_up
+sign 102.320 347.660 -1.000 0.000 up bway_down,bway_up
+sign 101.740 343.484 1.000 0.000 up lex_down,lex_up
+sign 103.340 343.484 -1.000 0.000 up bway_down,bway_up
 sign 79.297 345.757 -1.000 0.000 up bway_down,bway_up
 sign 77.697 345.757 1.000 0.000 up lex_down,lex_up
-sign 78.788 341.215 -1.000 0.000 up bway_down,bway_up
-sign 77.188 341.215 1.000 0.000 up lex_down,lex_up
+sign 81.188 340.615 -1.000 0.000 up bway_down,bway_up
+sign 79.588 340.615 1.000 0.000 up lex_down,lex_up
 sign 124.670 344.161 0.572 -0.820 left lex_up
 sign 124.670 344.161 0.572 -0.820 right bway_down,bway_up
 sign 121.975 348.219 -0.463 0.886 up lex_down
 sign 119.146 353.246 -0.343 0.939 up lex_down
-sign 137.363 352.346 -0.866 -0.500 up bway_down,bway_up
+sign 136.104 350.927 -0.866 -0.500 up bway_down,bway_up
 sign 136.202 346.007 0.484 -0.875 up lex_up
 sign 145.784 334.840 0.469 -0.883 up lex_up
-sign 153.988 318.563 0.482 -0.876 up lex_up
+sign 153.747 319.001 0.482 -0.876 up lex_up
 sign 158.550 310.451 0.513 -0.858 up lex_up
 sign 169.398 291.741 0.550 -0.835 up lex_up
-sign 113.575 380.946 -0.027 1.000 up lex_down
+sign 113.586 380.571 -0.027 1.000 up lex_down
 sign 134.036 324.788 -0.486 0.874 up lex_down
 sign 143.137 309.323 -0.564 0.826 up lex_down
 sign 148.172 303.456 0.528 -0.849 up lex_down
-sign 123.424 319.296 0.096 -0.995 up lex_down
-sign 125.819 309.713 -0.174 0.985 up bway_down,bway_up
-sign 161.767 302.682 -1.000 0.000 up bway_down,bway_up,l
-sign 161.767 302.682 -1.000 0.000 up_right lex_up
+sign 127.879 315.672 0.452 -0.892 up lex_down
+sign 127.122 307.506 -0.174 0.985 up bway_down,bway_up
+sign 161.767 303.582 -1.000 0.000 up bway_down,bway_up,l
+sign 161.767 303.582 -1.000 0.000 up_right lex_up
 sign 153.744 304.324 -0.994 -0.105 up lex_down
 sign 131.990 303.433 -0.501 0.866 up bway_down,bway_up
 sign 123.971 308.601 -0.009 -1.000 up l
-sign 52.043 322.962 -0.326 0.946 up bway_down,bway_up
+sign 52.304 325.004 -0.259 0.966 up_right bway_down,bway_up
 sign 38.992 294.007 -1.000 0.000 up l
 sign 37.392 294.007 1.000 0.000 up bway_down,bway_up
 sign 36.409 294.006 -1.000 0.011 down l
-sign 28.067 298.527 -1.000 0.011 up l
-sign 29.673 298.479 0.999 -0.035 up l
-sign 118.455 496.611 1.000 0.000 up lex_down,lex_up
-sign 120.055 496.611 -1.000 -0.000 up bway_down,bway_up
+sign 118.455 496.011 1.000 0.000 up lex_down,lex_up
+sign 120.055 496.011 -1.000 0.000 up bway_down,bway_up
 sign 165.178 496.855 -1.000 0.000 up lex_down,lex_up
 sign 72.265 496.361 1.000 0.000 up bway_down,bway_up
-sign 71.263 94.299 0.379 -0.925 up l
+sign 71.215 94.414 0.379 -0.925 up l
 sign 81.769 100.131 0.327 -0.945 up l
 sign 91.119 496.495 0.999 0.040 up bway_down
 sign 103.697 496.054 1.000 -0.001 up bway_up
@@ -26841,20 +26904,20 @@ sign 50.429 146.829 0.337 -0.941 up lex_down,lex_up
 sign 63.475 151.503 0.337 -0.941 up lex_down,lex_up
 sign 60.127 121.857 0.337 -0.941 up lex_down,lex_up
 sign 72.662 125.780 0.337 -0.941 up lex_down,lex_up
-sign 65.618 105.938 -0.337 0.941 up lex_down,lex_up
-sign 78.216 109.998 -0.337 0.941 up lex_down,lex_up
 sign 116.911 171.926 0.027 -1.000 up bway_down,bway_up
-sign 120.593 143.864 0.343 -0.939 up bway_down,bway_up
-sign 142.660 125.663 -0.484 0.875 up bway_down,bway_up
-sign 152.248 114.264 -0.469 0.883 up bway_down,bway_up
+sign 120.473 144.193 0.343 -0.939 up bway_down,bway_up
+sign 142.490 125.969 -0.484 0.875 up bway_down,bway_up
+sign 152.413 113.955 -0.469 0.883 up bway_down,bway_up
 sign 134.061 116.034 0.486 -0.874 up bway_down,bway_up,l
 sign 142.688 100.108 0.564 -0.826 up bway_down,bway_up,l
 sign 155.337 82.562 -0.528 0.849 up bway_down,bway_up,l
 sign 160.239 98.562 -0.482 0.876 up bway_down,bway_up,l
-sign 165.681 89.375 -0.513 0.858 up bway_down,bway_up,l
+sign 165.950 88.925 -0.513 0.858 up bway_down,bway_up,l
 sign 176.250 71.652 -0.550 0.835 up bway_down,bway_up,l
 sign 77.303 111.998 0.326 -0.946 up l
+sign 77.824 110.486 -0.326 0.946 up lex_down,lex_up
 sign 64.774 108.193 0.326 -0.946 up l
+sign 65.295 106.680 -0.326 0.946 up lex_down,lex_up
 prop clock 50.913 494.612 270.0 0.00 0.00 l
 prop clock 115.784 496.592 270.0 0.00 0.00 l
 prop clock 156.893 498.390 270.0 0.00 0.00 l

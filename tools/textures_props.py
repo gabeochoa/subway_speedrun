@@ -835,10 +835,21 @@ for n, m in (('stand_clear', lambda x: x), ('stand_clear_left', lambda x: 256 - 
     if ONLY and n not in ONLY: continue
     i = Image.new('RGB', (256, 384), (170, 28, 24)); d = ImageDraw.Draw(i); [d.text((128, y), w, font=F(k), fill='white', anchor='mm') for y, w, k in ((70, 'Stand clear', 38), (140, 'of moving', 34), (200, 'platform', 38))]
     d.line((m(92), 262, m(164), 334), fill='white', width=16); d.polygon([(m(186), 356), (m(182), 296), (m(126), 352)], fill='white'); save(n, ar(i))
-if not ONLY or 'tablet14' in ONLY:
-    i=Image.new('RGB',(256,192),(24,74,54)); d=ImageDraw.Draw(i); d.rectangle((8,8,248,184),outline=(225,215,190),width=6); d.text((128,96),'14',font=F(110),fill=(240,235,215),anchor='mm'); save('tablet14',ar(i))
+if not ONLY or 'tablet14' in ONLY:   # a dark plate in the molded border, .31 by .27 m, with old white numerals
+    i = Image.new('RGB', (276, 240), (50, 49, 42)); d = ImageDraw.Draw(i); d.rectangle((3, 3, 272, 236), outline=(34, 33, 29), width=5); d.text((138, 122), '14', font=ImageFont.truetype('/System/Library/Fonts/Supplemental/Times New Roman Bold.ttf', 214), fill=(214, 209, 196), anchor='mm'); save('tablet14', ar(i.resize((256, 224), Image.LANCZOS)) * (.90 + .16 * noise(224, 256, [(50, 1), (10, .6)], 77))[..., None])
 if not ONLY or 'old_exit' in ONLY:
     i=Image.new('RGB',(512,160),(48,58,72)); d=ImageDraw.Draw(i)
     for x in range(0,512,16): d.line((x,0,x,160),fill=(150,150,145),width=1)
     for y in range(0,160,16): d.line((0,y,512,y),fill=(150,150,145),width=1)
     d.text((256,48),'EXIT TO STREET',font=F(42),fill='white',anchor='mm'); d.line((40,118,450,118),fill='white',width=5); d.polygon([(450,100),(490,118),(450,136)],fill='white'); save('old_exit',ar(i))
+if not ONLY or 'taxi' in ONLY:
+    i=Image.new('RGB',(256,96),(245,240,210)); d=ImageDraw.Draw(i); d.text((128,48),'TAXI',font=F(58),fill='black',anchor='mm'); save('taxi',ar(i))
+if not ONLY or 'lintel' in ONLY:
+    i=Image.new('RGB',(512,160),(24,74,54)); d=ImageDraw.Draw(i)
+    for x in range(0,512,32): d.polygon([(x+16,20),(x+32,80),(x+16,140),(x,80)],fill=(196,150,50)); d.ellipse((x+6,62,x+26,98),fill=(40,80,140))
+    save('lintel',ar(i))
+if not ONLY or 'pier_face' in ONLY:
+    i=Image.new('RGB',(512,896),(225,218,196)); d=ImageDraw.Draw(i); d.rectangle((20,20,492,876),outline=(24,74,54),width=24); d.rectangle((176,80,336,830),fill=(190,145,55))
+    for x in range(0,512,32): d.line((x,0,x,896),fill=(170,165,150))
+    for y in range(0,896,32): d.line((0,y,512,y),fill=(170,165,150))
+    save('pier_face',ar(i))

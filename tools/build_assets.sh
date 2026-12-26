@@ -40,12 +40,12 @@ for n in wall_plain_n wall_lex_n wall_old_n floor_tile_n; do pack $n normal 1024
 for n in car_steel car_steel_r68 car_wall car_white car_floor car_ceiling car_seat car_bench ceiling_us ceiling_flat ceiling_mezz floor_edge sidewalk lawn entrance gate map; do pack $n color 1024; done
 pack sign_board color 2048; for n in car_sign tablets front_r160 front_r68 front_r142; do pack $n color 768; done; pack plates color 256; pack gap color 512
 for n in ochre tan grass navy slate cream iron tie red_steel car_door car_roof car_dark rivets; do pack $n color 512; done; pack rivets_n normal 512; pack speckle color 1024; pack speckle_n normal 512; pack girder color 1536; pack girder_n normal 1024; pack road color 512; pack gate_screen color 384; for n in loop headlight taillight spring sky; do pack $n color 64; done
-for n in tactile bed notice; do pack $n color 1024; done; pack tactile_n normal 1024
+for n in tactile bed bed_bway notice; do pack $n color 1024; done; pack tactile_n normal 1024
 for n in frame_wide frame_end; do pack $n alpha 1024; done; for n in frame_door frame_disc; do pack $n alpha 512; done  # window frames and the round sticker, with holes
 for n in hall_floor hall_wall hall_ceiling; do pack $n color 2048; pack ${n}_n normal 1024; done
 for n in green steel dark stair wood strip enamel; do pack $n color 1024; pack ${n}_n normal 512; done
 for n in poster_0 poster_1 poster_2 band brushed signs; do pack $n color 1024; done
-pack ads color 2048; pack police color 1024; pack info_totem color 1024; pack stand_clear color 256; pack stand_clear_left color 256; pack tablet14 color 256; pack old_exit color 512
+pack ads color 2048; pack police color 1024; pack info_totem color 1024; pack stand_clear color 256; pack stand_clear_left color 256; pack tablet14 color 256; pack old_exit color 512; pack taxi color 256; pack lintel color 512; pack pier_face color 1024
 pack esc_steel color 1024; pack esc_step color 512; pack prop_rubber color 256
 for n in prop_paint prop_metal plywood newsstand; do pack $n color 1024; done
 for n in prop_glow prop_bags booth_glass; do pack $n color 512; done; pack rat color 256

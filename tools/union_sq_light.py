@@ -48,5 +48,10 @@ if bad and SPP >= 100 and '--anyway' not in A: raise SystemExit('some of the flo
 # The walls behind the tracks are lit as if no train were in.  When one is, you cannot see them.
 C.hide_render = True
 LIT = {}
-for i, (n, (r, _)) in enumerate(PIECES.items()): bake(sc, objs[n][0], SPP); LIT[n] = finish(r, objs[n][1]); write(f'{OUT}/{n}.room', r, LIT[n], grid if n == 'up_sw' else None)   # the grid rides a small piece, so no room file gets huge
+def lift(r, a, k):
+    """Platforms are dark tile here and get a long exposure, so their ceilings miss most of what a real floor throws back at them."""
+    for i, q in enumerate(r.q):
+        if q[3] == 'ceiling_us': x, y, w, h = r.rect[i]; a[y:y + h, x:x + w] += np.array((1, .95, .89), 'f4') * k
+    return a
+for i, (n, (r, _)) in enumerate(PIECES.items()): bake(sc, objs[n][0], SPP); LIT[n] = lift(r, finish(r, objs[n][1]), .075 if n in ('us_l', 'us_lex', 'us_bway') else .035); write(f'{OUT}/{n}.room', r, LIT[n], grid if n == 'up_sw' else None)   # the grid rides a small piece, so no room file gets huge
 exec(open(HERE + '/union_sq_look.py').read()); look_about(LIT)

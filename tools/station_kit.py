@@ -7,7 +7,7 @@ from cars import CARS, BETWEEN, GAP, chairs
 BAY, TILE = 4.5, 3.05
 RISE = .178       # a step
 APRON = .5        # how far one sheet goes on past the edge where people cross to the next
-PLAN = Plan(); FLAT_WALLS = []; BOARDS = []; STREETS = {}; READABLE = []; SERVICES = []; BLANK = Room()
+PLAN = Plan(); FLAT_WALLS = []; BOARDS = []; STREETS = {}; READABLE = []; HANGING = []; SERVICES = []; BLANK = Room()
 def noted(p, start): SERVICES.append((p.room, start, len(p.room.q)))
 def walk(p, x0, x1, d0, d1, zone): PLAN.floor(zone, p.area(x0, x1, d0, d1), p.level)
 def block(p, x0, x1, d0, d1, zone): PLAN.block(zone, p.area(x0, x1, d0, d1))
@@ -92,6 +92,7 @@ def lamp(p, x, d, h, up, across=False, ln=1.24, holes=(), house=None, parts=0):
     """Two bare tubes side by side in a gray trough.  The trough can be longer than they are, and hold more than one pair end to end."""
     H = (house or ln + .26) / 2; a, b = (H, .15) if across else (.15, H)
     if over(x - a, x + a, d - b, d + b, holes): return
+    r_ = p.room.q if hasattr(p, 'room') else p.q; first = len(r_)
     def part(s, t, u, v, lo, hi, m, skip, den=14): p.box(*((x + s, x + t, d + u, d + v) if across else (x + u, x + v, d + s, d + t)), lo, hi, m, 1, skip if across else skip.translate(str.maketrans('xd', 'dx')), den)
     k = parts or (2 if ln > 2.3 else 1); one = ln / k
     for i in range(k):
@@ -100,8 +101,10 @@ def lamp(p, x, d, h, up, across=False, ln=1.24, holes=(), house=None, parts=0):
     part(-H, H, -.15, .15, h + .060, h + .125, 'steel', '')
     for u in (-.15, .137): part(-H, H, u, u + .013, h + .012, h + .060, 'steel', 'h+x+x-')
     for s, t in ((-H, -ln / 2), (ln / 2, H)): part(s, t, -.137, .137, h + .012, h + .060, 'steel', 'h+d+d-')
+    rods = len(r_)
     if up - h > .15:
         for q in (-H * .72, H * .72): p.tube((x + (q if across else 0), d + (0 if across else q), h + .125), 'h', .010, up - h - .125, 'steel', 4, 10)
+    HANGING.append((r_, first, rods, len(r_), up - h - .135))   # how much further up it could go
 def column(p, x, d, h, zone, plain=False, m='green', name=None, wide=.14, foot=None, notice=None, rivets=True, round_=False):
     """An I-beam with a foot.  name puts the station's name on it, facing both ways, and notice a taped-up sheet of paper."""
     if round_:   # or a round one, with a ring at the top and the bottom
@@ -222,11 +225,13 @@ def iron_fence(room, a, b, high, zones=(), lid=None, h=2.06, posts=2.1, columns=
         d = ln * (i + .5) / k + .37
         for s, t, lo, hi in ((-.17, -.11, .22, 1.98), (.11, .17, .22, 1.98), (-.17, .17, .15, .22), (-.17, .17, 1.98, 2.05)): q.box(-.05, .05, d + s, d + t, lo, hi, 'red_steel', .6, '', 16)
     if columns and lid:
-        for i in range(k + 1): d = ln * i / k; e = q.put(0, d); q.box(-.13, .13, max(0, d - .13), min(ln, d + .13), 0, 2.25, 'navy', 1, 'h+h-', 16); [PLAN.block(z, q.area(-.13, .13, max(0, d - .13), min(ln, d + .13)), .04) for z in zones]
-        for i in range(k):   # one picture to a bay
-            for s, t, o in ((ln * i / k, ln * (i + 1) / k, .10), (ln * (i + 1) / k, ln * i / k, -.10)):
-                e, f = q.put(o, s), q.put(o, t); (l0, l1), (h0, h1) = (high(*v[:2]) + 2.28 for v in (e, f)), (lid(*v[:2]) for v in (e, f)); room.face((*e[:2], l0), (*f[:2], l1), (*f[:2], h1), (*e[:2], h0), 'girder' if ln / k > 1.4 else 'cream', ((0, 1), (1, 1), (1, 0), (0, 0)), 24)
-        q.box(-.19, .19, 0, ln, 2.25, 2.28, 'cream', 1.2, 'd+d-', 16)
+        for i in range(k + 1): d = ln * i / k; e = q.put(0, d); q.box(-.13, .13, max(0, d - .13), min(ln, d + .13), 0, 2.05, 'navy', 1, 'h+h-', 16); [PLAN.block(z, q.area(-.13, .13, max(0, d - .13), min(ln, d + .13)), .04) for z in zones]
+        n = max(1, round(ln / 2.6)); w = ln / n; kinds = (5, 4, 6, 7, 4, 6) if zones and zones[0] == 'bridge_n' else (0, 2, 1, 3, 2, 0, 3, 1)
+        for i in range(n):   # riveted plates with pictures in them, and plain steel from there to the roof
+            for s, t, o in ((w * i, w * (i + 1), .10), (w * (i + 1), w * i, -.10)):
+                e, f = q.put(o, s), q.put(o, t); (l0, l1), (h0, h1) = (high(*v[:2]) + 2.05 for v in (e, f)), (lid(*v[:2]) for v in (e, f)); m0, m1 = min(l0 + .65, h0), min(l1 + .65, h1); g = kinds[i % len(kinds)] if w > 1.3 else 7; c = min(1., w / 2.6)
+                room.face((*e[:2], l0), (*f[:2], l1), (*f[:2], m1), (*e[:2], m0), 'girder', ((0, (g + 1) / 8), (c, (g + 1) / 8), (c, g / 8), (0, g / 8)), 24); h0 > m0 + .02 and room.face((*e[:2], m0), (*f[:2], m1), (*f[:2], h1), (*e[:2], h0), 'cream', ((0, 1), (w, 1), (w, .6), (0, .6)), 16)
+        q.box(-.16, .16, 0, ln, 2.02, 2.06, 'cream', 1.2, 'd+d-', 16)
     for z in zones: PLAN.block(z, q.area(-.06, .06, 0, ln))
 def hoop(room, a, b, high, zones=(), h=.96, r=.17):
     """A stainless hoop with one rail halfway up, to keep people in line."""
@@ -302,7 +307,7 @@ def open_stairs(low, high, st, floor, ceil, above, m='wall_plain', beside=lambda
     for x, way in ((a, -1), (b, 1)) if not walled else ():   # and from the platform
         run = lambda s, t: [at(x, d) for d in (s, t)[::way]]
         upright(low, *run(0, d1), floor, side, m, 32); upright(low, *run(d1, ln + .12), floor, ceil, m, 32); x2 = min(x, x + (.12 if x < 0 else -.12)); p.quad((x2, 0, .12), (.12, 0, 0), (0, d1, k * d1), 'steel', ((0, 0), (.1, 0), (0, d1)), 24); p.quad((x2, 0, -.02), (.12, 0, 0), (0, 0, .14), 'steel', ((0, 0), (.1, 0), (0, 1)), 24)
-    walled or upright(low, at(b, ln + .12), at(a, ln + .12), floor, ceil, m, 32); walled and slab(low, [[at(x0, -.3), at(x1, -.3), at(x1, mouth), at(x0, mouth)]], lambda i: i[0], ceil, 'ceiling_us', 0., True, 28); upright(low, at(x1, mouth), at(x0, mouth), ceil, above, 'ceiling_us', 30)
+    walled or upright(low, at(b, ln + .12), at(a, ln + .12), floor, ceil, m, 32); walled and slab(low, [[at(x0, -.3), at(x1, -.3), at(x1, mouth), at(x0, mouth)]], lambda i: i[0], ceil, 'ceiling_us', 0., True, 28); upright(low, at(x1, mouth), at(x0, mouth), ceil, above, 'cream' if not walled else 'ceiling_us', 30); st.brow = (mouth, ceil(*at(0, mouth)) - st.h0, above(*at(0, mouth)) - st.h0)
     t = 0. if walled else max(.3, min(ln, (c0 - 1.1) / k)); walled or [stair_rails(p, x - s * .06, 0, t, 0, k * t) for x, s in ((x0, 1), (x1, -1))]; handrails(p, st, t, ln)
     for q, r in (((x0 - .06, ln), (x0 - .06, mouth - .06)), ((x1 + .06, mouth - .06), (x1 + .06, ln)), ((x0 - .06, mouth - .06), (x1 + .06, mouth - .06))):   # rails round the hole upstairs
         e = V(*at(*q)), V(*at(*r)); mid = (e[0] + e[1]) / 2; n = V(e[1][1] - e[0][1], e[0][0] - e[1][0]); n /= np.linalg.norm(n); out = mid + n * .35 if (mid + n * .35 - V(*at(0, (mouth + ln) / 2))) @ (mid - V(*at(0, (mouth + ln) / 2))) > (mid - V(*at(0, (mouth + ln) / 2))) @ (mid - V(*at(0, (mouth + ln) / 2))) else mid - n * .35
@@ -321,12 +326,13 @@ def rail(p, x, d0, d1, h0, h1, out=0, z=.92):
         else: p.tube((x, d, h), 'h', .021, z, 'brushed', 6, 12)
 
 # ---- tracks and platforms.  p stands at the south end of the platform, in the middle, and looks uptown
-def bed(p, lo, hi, c, a, b, rail=1):
+def bed(p, lo, hi, c, a, b, rail=1, bway=False):
     """Gravel, rails, ties and the third rail, between lo and hi with the middle of the train at c.  rail is which side the third one is on."""
-    for s, t in cuts(a, b): p.quad((lo, s, -1.15), (hi - lo, 0, 0), (0, t - s, 0), 'bed', ((0, 0), ((hi - lo) / 3, 0), (0, (t - s) / 4.5)), 14)
+    for s, t in cuts(a, b): p.quad((lo, s, -1.15), (hi - lo, 0, 0), (0, t - s, 0), 'bed_bway' if bway else 'bed', ((0, 0), ((hi - lo) / 3, 0), (0, (t - s) / 4.5)), 14)
     for q in (-.72, .72): p.box(c + q - .035, c + q + .035, a, b, -1.02, -.94, 'brushed', 1, 'h-d+d-', 10)
-    q = c + rail * 1.33; p.box(q - .04, q + .04, a, b, -1.0, -.90, 'steel', 1, 'h-d+d-', 8); p.box(q - .12, q + .12, a, b, -.80, -.75, 'cream', 1, 'd+d-', 10)
-    for i in range(int((b - a) / .75)): d = a + i * .75 + .2; [p.box(c+q-.3,c+q+.3,d,d+.24,-1.15,-1.00,'tie',1,'x+x-',8) for q in (-.72,.72)]
+    q = c + rail * 1.33; p.box(q - .04, q + .04, a, b, -1.0, -.90, 'steel', 1, 'h-d+d-', 8); p.box(q - (.15 if bway else .12), q + (.15 if bway else .12), a, b, -.86 if bway else -.80, -.83 if bway else -.75, 'steel' if bway else 'cream', 1, 'd+d-', 10); [p.box(q - .13, q + .13, d - .03, d + .03, -1.15, -.86, 'iron', 1, 'h+h-', 6) for d in np.arange(a + 1, b, 3.05)] if bway else None
+    step=.57 if bway else .75
+    for i in range(int((b - a) / step)): d = a + i * step + .2; [p.box(c+q-(.4 if bway else .3),c+q+(.4 if bway else .3),d,d+(.3 if bway else .24),-1.15,-1.00,'stair' if bway else 'tie',1,'x+x-',8) for q in (-.72,.72)]
     for x in (lo+.25,hi-.25): p.tube((x,a,-1.08),'d',.025,b-a,'iron',6,10)
 def cap(p, lo, hi, d, way, up): p.quad(*(((lo, d, -1.15), (hi - lo, 0, 0)) if way > 0 else ((hi, d, -1.15), (lo - hi, 0, 0))), (0, 0, up + 1.15), 'dark', ((0, 0), (1, 0), (0, 1)), 6)   # where the tunnel goes off into the dark
 def over_track(p, lo, hi, a, b, up, m='iron'):
@@ -366,6 +372,9 @@ def island(p, wide, L, zone, floor='floor_tile', edge=.62):
 def roof(p, wide, a, b, T, m='ceiling_flat', holes=(), lamps=(('edge', 3.9), ('middle', 2.4)), pipes=True, inset=1.07):
     """What is over a platform.  holes are where stairs go up through it."""
     X = wide / 2; plate(p, -X, X, a, b, T, m, True, holes, 34)
+    for d in np.arange(a, b, 4.57):
+        for o,deep,wide_ in ((0,.09,.46),(1.52,.05,.13),(3.05,.05,.13)):
+            if d+o<b and not over(-X,X,d+o-wide_/2,d+o+wide_/2,holes): p.box(-X,X,d+o-wide_/2,d+o+wide_/2,T-deep,T,'cream',1.2,'h+x+x-',14)
     for s, t in cuts(a, b):
         d = (s + t) / 2
         for what, ln in lamps:
@@ -385,7 +394,11 @@ def gates(room, high, zones, middle, out, lanes, wide=.95):
 def tall_gate(room, high, zones, at, out):
     p = Place(room, *at, high(*at), math.atan2(-out[0], out[1])); prop(p, 'high_turnstile', 0, 0, zones[0]); PLAN.spot(f'gate @ {out[0]:.3f} {out[1]:.3f}', zones[0], *p.put(0, 0)[:2])
     for a, b in ((-.66, -.36), (.36, .66)): [PLAN.block(z, p.area(a, b, -.7, .7), .05) for z in zones]
-def fare_line(room, high, zones, line, banks, tall, street, fancy=False):
+def tall_pair(room, high, zones, at, out):
+    p=Place(room,*at,high(*at),math.atan2(-out[0],out[1])); prop(p,'high_turnstile_2',0,0,zones[0])
+    for x in (-1.55,0): PLAN.spot(f'gate @ {out[0]:.3f} {out[1]:.3f}',zones[0],*p.put(x,0)[:2])
+    for a,b in ((-2.32,-1.91),(-1.19,-.36),(.36,1.73)): [PLAN.block(z,p.area(a,b,-.7,.7),.05) for z in zones]
+def fare_line(room, high, zones, line, banks, tall, street, fancy=False, pair=None):
     """Turnstiles, tall ones, and a black fence along the rest of a line, which can have corners in it.  street is the outline of the room on the street side."""
     for a, b in zip(line, line[1:]):
         q, ln = toward(BLANK, a, b); u = V(b[0] - a[0], b[1] - a[1]) / ln; n = V(u[1], -u[0]); m = (V(*a[:2]) + V(*b[:2])) / 2; n = n if inside(m + n * min(.4, ln / 4), street) else -n; taken = []; along = lambda p: float((V(*p[:2]) - V(*a)) @ u); off = lambda p: abs(float((V(*p[:2]) - V(*a)) @ n)); spot = lambda s: tuple(V(*a) + u * s)
@@ -394,6 +407,7 @@ def fare_line(room, high, zones, line, banks, tall, street, fancy=False):
             if off(m) < 1.2 and 0 < along(m) < ln: lanes = max(1, round(abs(along(h) - along(g)) / .95)); half = lanes * .475; c = min(ln - half - .12, max(half + .12, along(m))); gates(room, high, zones, spot(c), n, lanes); taken.append((c - half - .12, c + half + .12))
         for t in tall:
             if off(t) < 1.2 and 0 < along(t) < ln: c = min(ln - .68, max(.68, along(t))); tall_gate(room, high, zones, spot(c), n); taken.append((c - .67, c + .67))
+        if pair: c=pair; tall_pair(room,high,zones,spot(c),n); taken.append((c-2.32,c+1.73))
         s = 0.
         for g, h in [*sorted(taken), (ln, ln)]: (grille if fancy and g - s > .8 else bars)(room, spot(s), spot(max(s, g)), high, *(() if fancy and g - s > .8 else (zones,))); fancy and g - s > .8 and [PLAN.block(z, q.area(-.05, .05, s, g)) for z in zones]; s = max(s, h)
 
@@ -471,3 +485,61 @@ def services(p, x0, x1, d0, d1, h, across=False):
         p.tube((*q, h - .55), 'h', .016, .55, 'dark', 5, 8); p.box(q[0] - .13, q[0] + .13, q[1] - .09, q[1] + .09, h - .72, h - .55, 'dark', 1, '', 12)
         at = lo + (hi - lo) * .78; q = (a + 6, at) if across else (at, a + 6); p.tube((*q, h - .42), 'h', .014, .42, 'dark', 5, 8); p.box(q[0] - .09, q[0] + .09, q[1] - .09, q[1] + .09, h - .58, h - .42, 'cream', 1, '', 12)
     noted(p, _s)
+
+# ---- so that signs can be read
+class Sight:
+    """What can be seen from where, in the station as it stands so far.  Signs get hung where the most of them can be read."""
+    def __init__(self, rooms):
+        from mathutils import Vector; from mathutils.bvhtree import BVHTree
+        up = [(id(r), a, b) for r, a, b, _, spare in HANGING if spare > .06]; skip = {(i, k) for i, a, b in up for k in range(a, b)}; pts, faces = [], []   # lamps that can go up out of the way do not count
+        for r in rooms:
+            for k, (P, U, W, m, *_) in enumerate(r.q):
+                if (id(r), k) in skip: continue
+                n = len(pts); pts += [P, P + U, P + W] if m.endswith('*') else [P, P + U, P + U + W, P + W]; faces.append(tuple(range(n, len(pts))))
+        self.V = Vector; self.T = BVHTree.FromPolygons([tuple(p) for p in pts], faces); self.boards = []
+    def hit(self, a, b):
+        """Is anything between a and b?  Sheets are only solid from the front."""
+        a, b = self.V(a), self.V(b); way = (b - a).normalized(); left = (b - a).length - .004
+        for _ in range(9):
+            q, n, _, far = self.T.ray_cast(a, way, left)
+            if q is None: break
+            if n.dot(way) < 0: return True
+            a = q + way * .003; left -= far + .003
+            if left <= 0: break
+        return False
+    def past(self, a, b):
+        for c, u, n, w, z0, z1 in self.boards:   # the signs that hang already
+            p, q = float((a - c) @ n), float((b - c) @ n)
+            if p * q >= 0 or abs(p) > 12: continue
+            m = a + (b - a) * (p / (p - q))
+            if abs(float((m - c) @ u)) < w and z0 < m[2] < z1: return True
+        return False
+    def floor(self, x, d, z):
+        q = self.T.ray_cast(self.V((x, d, z)), self.V((0, 0, -1)), 4.6)[0]; return None if q is None else q.z
+    def read(self, c, u, n, w, enough=0.):
+        """How much of a sign people in front of it can read.  c is its middle, u runs along it, n is the way it looks."""
+        seen = total = 0
+        for back in (2.6, 4.4, 7.4):
+            for side in (-.8, 0, .8):
+                e = c + n * back + u * side; z = self.floor(e[0], e[1], c[2] - .45)
+                if z is None or not .8 < c[2] - z < 4.2: continue
+                e = V(e[0], e[1], z + 1.62)
+                for s in (-.42, 0, .42):
+                    for t in (-.13, .13): a = c + u * (w * s) + V(0, 0, t) + n * .02; total += 1; seen += not (self.hit(e, a) or self.past(e, a))
+        return seen / total if total >= 12 else None
+    def fits(self, c, u, w):
+        a, b = c - u * (w / 2 + .07), c + u * (w / 2 + .07); return not any(self.hit(p + V(0, 0, z), q + V(0, 0, z)) for z in (-.21, -.07, .07, .21) for p, q in ((a, b), (b, a))) and not any(abs(float((c - o) @ n)) < .5 and abs(float((c - o) @ u_)) < (w / 2 + w_) and abs(float(u @ u_)) > .7 or np.linalg.norm(c - o) < .5 for o, u_, n, w_, _, _ in self.boards)
+def clear_view(far=8.):
+    """Lamps go up against the ceiling where they would be in front of a sign."""
+    lifted = 0; boxes = []
+    for r, a, b, c, spare in HANGING: pts = np.array([v for q in r[a:b] for v in (q[0], q[0] + q[1], q[0] + q[2], q[0] + q[1] + q[2])]); boxes.append((pts.min(0), pts.max(0)))
+    for n, (r, a, b, c, spare) in enumerate(HANGING):
+        lo, hi = boxes[n]; m = (lo + hi) / 2; half = float(np.hypot(*(hi - lo)[:2])) / 2
+        for room, at_, along, face, w, z0, z1, zone in READABLE:
+            if spare <= .01 or room.q is not r and getattr(room, 'room', room).q is not r: continue
+            e = m - at_; u, v = float(e[:2] @ along[:2]) / float(np.hypot(*along[:2])), float(e[:2] @ face[:2]) / float(np.hypot(*face[:2]))
+            if abs(v) > far or abs(u) > w + half + .3 or lo[2] > z1 + .02 or hi[2] < z0: continue
+            for q in r[a:b]: q[0][2] += spare
+            for q in r[b:c]: q[0][2] += spare; q[2][2] = max(.002, q[2][2] - spare)
+            lifted += 1; break
+    print('lamps lifted out of the way of signs:', lifted, 'of', len(HANGING), flush=True)

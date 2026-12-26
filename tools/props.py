@@ -632,32 +632,7 @@ def turnstile_end():
     """The one that closes the row, with no lane of its own."""
     return turnstile_cabinet(False)
 
-IRON = {'green': reg(0, 0, 1024, 240), 'black': reg(0, 256, 240, 60), 'subway': reg(256, 256, 500, 62), 'stone': reg(770, 256, 250, 62), 'name': reg(0, 330, 1024, 500), 'board': reg(0, 840, 1024, 180)}
-def entrance():
-    """The green iron railing round the stairs down from the street.  The top step is at d 0 and the hole goes back to d -4.29.
-    Two globes at the mouth, and at the far end the name of the station, with a lit screen over it."""
-    m = Mesh(); G = IRON['green']; X, L = 1.68, 4.29; g = lambda *q, **k: m.box(*q, 'entrance', r=G, **k)
-    def run(p, q, signs):   # railing from p to q, seen from both sides
-        p, q = V3(p), V3(q); ln = np.linalg.norm(q - p); u = (q - p) / ln; n = max(1, round(ln / 1.07)); wide = lambda c, k, t: (min(c[0] - u[0] * k, c[0] + u[0] * k) - abs(u[1]) * t, max(c[0] - u[0] * k, c[0] + u[0] * k) + abs(u[1]) * t, min(c[1] - u[1] * k, c[1] + u[1] * k) - abs(u[0]) * t, max(c[1] - u[1] * k, c[1] + u[1] * k) + abs(u[0]) * t)
-        mid = (p + q) / 2; m.box(*wide(mid, ln / 2 + .10, .11), 0, .13, 'entrance', r=IRON['stone'], skip='h-')
-        for h0, h1, t in ((.17, .22, .025), (.86, .90, .022), (1.05, 1.11, .055)): g(*wide(mid, ln / 2, t), h0, h1)
-        for i in range(n):
-            c = p + u * ln * (i + .5) / n; half = ln / n / 2
-            for k in range(7): e = p + u * (ln * i / n + ln / n * (k + 1) / 8); g(*wide(e, .011, .011), .22, .86, skip='h+h-')
-            g(*wide(c, half - .09, .018), .24, .30); g(*wide(c, half - .09, .018), .78, .84)   # panelled iron, not bare bars
-            r = IRON['subway'] if signs and i == n // 2 else IRON['black']; w = wide(c, half - .06, .012)
-            if abs(u[1]) > .5: m.box(*w, .90, 1.05, 'entrance', r=IRON['black'], faces={'x+': r, 'x-': r})
-            else: m.box(*w, .90, 1.05, 'entrance', r=IRON['black'], faces={'d+': r, 'd-': r})
-        for i in range(n + 1): c = p + u * ln * i / n; g(c[0] - .062, c[0] + .062, c[1] - .062, c[1] + .062, 0, 1.16); g(c[0] - .080, c[0] + .080, c[1] - .080, c[1] + .080, 1.16, 1.20)
-    for x in (-X, X):
-        run((x, -L, 0), (x, 0, 0), True); tube(m, (x, 0, 1.20), 'h', .040, 1.25, 'entrance', 10, rr=G); tube(m, (x, 0, 2.42), 'h', .075, .06, 'entrance', 10, rr=G)
-        ball(m, (x, 0, 2.66), (.185, .185, .185), 'prop_glow', GLOWS['tube'], 14, 9); ball(m, (x, 0, 2.70), (.189, .189, .160), 'entrance', G, 14, 8, flat=.05)
-    run((-X, -L, 0), (X, -L, 0), False)
-    for x in (-1.12, 1.12): g(x - .05, x + .05, -L - .05, -L + .05, 1.2, 3.30)
-    m.box(-1.06, 1.06, -L - .04, -L + .05, .24, 1.30, 'entrance', r=G, faces={'d+': IRON['name']}); g(-1.12, 1.12, -L - .06, -L + .07, 1.30, 1.38)
-    m.box(-1.16, 1.16, -L - .10, -L + .08, 1.98, 3.26, 'entrance', r=IRON['black']); m.front(-L + .086, -1.10, 1.10, 2.04, 3.20, 'ads', (.75, 0, 1, .5), 1)
-    return m
-
+IRON = {k: reg(*v, (1024, 1536)) for k, v in {'green': (0, 0, 1024, 240), 'black': (0, 1230, 1024, 280), 'subway': (256, 256, 500, 62)}.items()}
 def cage():
     """The black bar gate beside the turnstiles, 1.2 wide, 2.5 tall and .1 deep, with a lock
     plate, heavy hinges and a caster that has worn a groove in the floor."""
@@ -906,7 +881,7 @@ def service_door(which):
 def cabinet():
     """An electrical cabinet with conduit leaving the top, the way the 4 5 6 columns carry them."""
     m = Mesh()
-    m.box(-.42, .42, -.18, 0, .38, 1.92, 'prop_paint', r=PAINT['galv'])
+    m.box(-.42, .42, -.18, 0, .38, 1.92, 'steel', scale=.7)
     m.front(-.186, -.40, .40, .40, 1.90, 'prop_hardware', HARD['cabinet'], -1)
     m.box(-.45, .45, -.20, .01, 1.92, 1.97, 'steel', scale=.5)
     for x in (-.28, -.16, .22): tube(m, (x, -.07, 1.95), 'h', .020 if x < 0 else .013, 1.54, 'steel', 8)
@@ -978,14 +953,14 @@ def canopy():
     pts = [(5.35 * math.cos(math.radians(15 + k * 30)), -2 + 5.35 * math.sin(math.radians(15 + k * 30))) for k in range(12)]
     for x, d in pts: tube(m, (x * .82, d, 0), 'h', .07, 3.1, 'entrance', 10, rr=G)
     for (x0, d0), (x1, d1) in zip(pts, pts[1:] + pts[:1]):
-        rod(m, (x0, d0, 3.55), (x1, d1, 3.55), .07, 'entrance', 6)
-        rod(m, (x0, d0, 2.75), (x1, d1, 2.75), .045, 'entrance', 6)
-        rod(m, (0, -2, 3.9), (x0, d0, 3.55), .04, 'entrance', 6)
+        rod(m, (x0, d0, 3.55), (x1, d1, 3.55), .07, 'entrance', 6, rr=G)
+        rod(m, (x0, d0, 2.75), (x1, d1, 2.75), .045, 'entrance', 6, rr=G)
+        rod(m, (0, -2, 3.9), (x0, d0, 3.55), .04, 'entrance', 6, rr=G)
         # sign band and roof panel as thin boxes along each side
         cx, cd = (x0 + x1) / 2, (d0 + d1) / 2; ln = math.hypot(x1 - x0, d1 - d0)
-        for t in np.arange(-.45, .5, .16): rod(m, (cx + (x1 - x0) * t, cd + (d1 - d0) * t, 2.78), (cx + (x1 - x0) * t, cd + (d1 - d0) * t, 3.5), .025, 'entrance', 5)
-        m.poly([(x0, d0, 3.52), (x1, d1, 3.52), (0, -2, 4.15)], 'entrance', [(0, 0), (1, 0), (.5, .2)])
-        m.poly([(x0, d0, 2.78), (x1, d1, 2.78), (x1, d1, 3.52), (x0, d0, 3.52)], 'entrance', [(0, 0), (1, 0), (1, .2), (0, .2)])
+        for t in np.arange(-.45, .5, .16): rod(m, (cx + (x1 - x0) * t, cd + (d1 - d0) * t, 2.78), (cx + (x1 - x0) * t, cd + (d1 - d0) * t, 3.5), .025, 'entrance', 5, rr=G)
+        m.poly([(x0, d0, 3.52), (x1, d1, 3.52), (0, -2, 4.15)], 'entrance', [(0, 0), (1, 0), (.5, .14)])
+        m.poly([(x0, d0, 2.78), (x1, d1, 2.78), (x1, d1, 3.52), (x0, d0, 3.52)], 'entrance', [(0, 0), (1, 0), (1, .14), (0, .14)])
     m.box(-2.4, 2.4, .95, 1.08, 2.78, 3.42, 'entrance', r=IRON['black'], faces={'d+': IRON['subway']})
     m.box(-2.4, 2.4, -5.08, -4.95, 2.78, 3.42, 'entrance', r=IRON['black'])
     ball(m, (0, -2, 3.72), (2.6, 1.9, .55), 'entrance', G, 16, 8, squash_top=.5)
@@ -1029,28 +1004,25 @@ def bike_rack():
         rod(m, (x, -.35, 0), (x, -.35, .8), .022, 'steel', 7); rod(m, (x, -.35, .8), (x, .35, .8), .022, 'steel', 7); rod(m, (x, .35, .8), (x, .35, 0), .022, 'steel', 7)
     return m
 
-def car(color='car_dark', tall=False):
-    """A parked car from its side profile: hood, windshield, roof, trunk, capped wheels."""
-    m = Mesh(); w = .92
-    prof = [(-2.35,.18),(-2.38,.55),(-2.2,.72),(-1.4,.80),(-.8,.88),(-.25,1.38 if tall else 1.36),(.55,1.68 if tall else 1.43),(1.15,1.66 if tall else 1.40),(1.75,.96),(2.25,.90),(2.38,.62),(2.35,.18)]
-    for x, rev in ((-w, True), (w, False)):
-        pts=[(x,d,h) for d,h in prof]; pts=pts[::-1] if rev else pts
-        for i in range(1,len(pts)-1): m.poly([pts[0],pts[i],pts[i+1]],color,[(0,0),(1,0),(1,1)])
-    for (d0,h0),(d1,h1) in zip(prof,prof[1:]):
-        w0, w1 = w * (1 - .22 * max(0, h0 - .85)), w * (1 - .22 * max(0, h1 - .85))
+def car(color='steel', tall=False, cab=False):
+    m=Mesh(); L=2.2 if cab else 2.35 if tall else 2.3; H=1.62 if cab else 1.72 if tall else 1.45
+    m.box(-.92,.92,-L,L,.18,.62,color,scale=1.2); m.box(-.88,.88,-L+.12,L-.12,.62,.80,color,scale=1.2)
+    # cabin as lofted sections
+    secs=[(-L+.55,.78,.86),(-.95,.92,.84),(-.45,H,.72),(.75,H,.72),(1.25,.95,.84),(L-.35,.84,.87)]
+    for (d0,h0,w0),(d1,h1,w1) in zip(secs,secs[1:]):
         m.poly([(-w0,d0,h0),(w0,d0,h0),(w1,d1,h1),(-w1,d1,h1)],color,[(0,0),(1,0),(1,1),(0,1)])
-    for x in (-w-.012,w+.012): # glasshouse and door lines on both sides
-        g=[(-.45,.88),(-.48,1.34),(.65,1.38 if not tall else 1.64),(1.25,1.36 if not tall else 1.62),(1.70,.90)]
-        pts=[(x,d,h) for d,h in g]; pts=pts[::-1] if x<0 else pts
-        for i in range(1,len(pts)-1): m.poly([pts[0],pts[i],pts[i+1]],'booth_glass',[(0,0),(1,0),(1,1)])
-        for d in (-.2,.75): m.box(x-.008,x+.008,d-.012,d+.012,.30,.86,'dark',scale=.3)
-        for d in (-1.55,1.55): # arches, capped wheels, hubs
-            ring=[(x,d+.335*math.cos(a),.335+.335*math.sin(a)) for a in [i*math.pi/8 for i in range(17)]]
-            m.capped(ring,'dark',(0,0,1,1),up=x>0)
-            ring=[(x+(.03 if x>0 else -.03),d+.18*math.cos(a),.335+.18*math.sin(a)) for a in [i*math.pi/8 for i in range(17)]]
-            m.capped(ring,'steel',(0,0,1,1),up=x>0)
-    if color == 'ochre': m.box(-.28,.28,.05,.45,1.45,1.62,'prop_glow',r=GLOWS['tube'])
-    m.box(-.86,.86,2.30,2.42,.22,.42,'dark',scale=.4); m.box(-.86,.86,-2.42,-2.30,.22,.42,'dark',scale=.4); m.box(-.78,.78,2.33,2.38,.52,.70,'prop_glow',r=GLOWS['tube']); m.box(-.78,.78,-2.38,-2.33,.55,.72,'red_steel',scale=.5)
+        for s in (-1,1): m.poly([(s*w0,d0,.78),(s*w1,d1,.78),(s*w1,d1,h1),(s*w0,d0,h0)] if s>0 else [(s*w0,d0,.78),(s*w0,d0,h0),(s*w1,d1,h1),(s*w1,d1,.78)],'booth_glass',[(0,0),(1,0),(1,1),(0,1)])
+    for s in (-1,1):
+        for d in (-.45,.15,.75): m.box(s*.76-.035,s*.76+.035,d-.035,d+.035,.78,H,color,scale=.4)
+        for d in (-1.5,1.5):
+            ring=[(s*.93,d+.40*math.cos(a),.33+.40*math.sin(a)) for a in [i*math.pi/10 for i in range(21)]]; m.capped(ring,'dark',(0,0,1,1),up=s>0)
+            ring=[(s*.95,d+.33*math.cos(a),.33+.33*math.sin(a)) for a in [i*math.pi/10 for i in range(21)]]; m.capped(ring,'car_dark',(0,0,1,1),up=s>0)
+            ring=[(s*.97,d+.18*math.cos(a),.33+.18*math.sin(a)) for a in [i*math.pi/10 for i in range(21)]]; m.capped(ring,'steel',(0,0,1,1),up=s>0)
+        m.box(s*.92-.02,s*.92+.12,-.85,-.65,.92,1.02,color,scale=.3)
+    m.box(-.88,.88,L-.02,L+.08,.25,.48,'dark',scale=.5); m.box(-.88,.88,-L-.08,-L+.02,.25,.48,'dark',scale=.5)
+    for x in (-.62,.62): m.box(x-.22,x+.22,L+.06,L+.10,.55,.72,'prop_glow',r=GLOWS['tube']); m.box(x-.22,x+.22,-L-.10,-L-.06,.58,.74,'red_steel',scale=.4)
+    m.quad((-.98,-L-.1,.012),(1.96,0,0),(0,2*L+.2,0),'dark',((0,0),(1,0),(0,1)))
+    if cab: m.box(-.32,.32,-.12,.28,H,H+.18,'taxi',r=(0,0,1,1))
     return m
 def traffic_light():
     m = Mesh(); tube(m, (0, 0, 0), 'h', .055, 4.6, 'grass', 10); rod(m, (0, 0, 4.6), (2.6, 0, 4.9), .04, 'grass', 7)
@@ -1155,11 +1127,44 @@ def bar_gate():
 def dome_cam():
     m=Mesh(); tube(m,(0,0,-.08),'h',.025,.08,'cream',8); tube(m,(0,0,-.14),'h',.11,.07,'cream',16); ball(m,(0,0,-.14),(.10,.10,.09),'car_dark',(0,0,1,1),16,8); return m
 
-BUILD = {'entrance': entrance, 'fan': fan, 'escalator': escalator, 'escalator_step': escalator_step, 'clock': clock, 'zebra': zebra, 'bin': bin_, 'bags': bags, 'barrier': barrier, 'wet_floor': wet_floor, 'machine': machine, 'help': help_point, 'booth': booth, 'plywood': plywood, 'newsstand': newsstand, 'rat': rat, 'turnstile': turnstile, 'turnstile_end': turnstile_end, 'cage': cage, 'ad_0': lambda: ad_panel('ad_0'), 'ad_1': lambda: ad_panel('ad_1'), 'ad_2': lambda: ad_panel('ad_2'), 'kiosk': kiosk, 'pillar': pillar, 'bench': bench, 'elevator': elevator, 'elevator_bway': lambda: elevator(3.08), 'ad_wide_0': lambda: ad_wide(0), 'ad_wide_1': lambda: ad_wide(1),
+def lintel():
+    m=Mesh(); m.front(-.03,-.5,.5,2.1,2.4,'lintel',(0,0,1,1),-1); return m
+def column_help():
+    m=Mesh(); m.box(-.175,.175,-.10,0,0,1.8,'steel',scale=.5); m.box(-.175,.175,-.11,0,1.8,2.2,'prop_glow',r=GLOWS['blue']); return m
+
+def high_turnstile_2():
+    m=Mesh()
+    for dx in (-1.55,0):
+        q=high_turnstile(); m.p += [([V3((a[0]+dx,a[1],a[2])) for a in pts],mat,uv,n) for pts,mat,uv,n in q.p]
+    for k in range(9): x=.82+k*.11; m.box(x-.02,x+.02,-.03,.03,0,2.1,'car_dark',scale=.5)
+    for h in (.05,1.0,2.03): m.box(.78,1.73,-.05,.05,h,h+.07,'car_dark',scale=.5)
+    return m
+
+def pier_face():
+    m=Mesh(); m.front(-.03,-.75,.75,0,2.6,'pier_face',(0,0,1,1),-1); return m
+def disc_unit():
+    m=Mesh(); m.box(-.45,.45,-.18,.18,-.18,0,'cream',scale=.6)
+    for x in (-.3,0,.3): tube(m,(x,0,-.22),'h',.09,.04,'cream',16)
+    return m
+def round_mirror():
+    m=Mesh(); rod(m,(0,0,2.2),(0,-.35,2.2),.025,'steel',7); ring=[(.275*math.cos(a),-.36,2.2+.275*math.sin(a)) for a in [i*math.pi/10 for i in range(21)]]; m.capped(ring,'cream',(0,0,1,1),up=False); m.capped(ring[::-1],'cream',(0,0,1,1),up=True); return m
+def kiosk_street():
+    m=Mesh(); m.box(-.5,.5,-.15,.15,0,2.9,'steel',scale=.7)
+    for s in (-1,1): m.front(s*.16,-.42,.42,.35,2.65,'ads',(0,0,.25,.5),s)
+    return m
+def bike():
+    m=Mesh()
+    for d in (-.62,.62):
+        pts=[(0,d+.34*math.cos(a),.34+.34*math.sin(a)) for a in [i*math.pi/10 for i in range(21)]]
+        for a,b in zip(pts,pts[1:]): rod(m,a,b,.018,'dark',5)
+    for a,b in (((0,-.62,.34),(0,-.1,.38)),((0,-.1,.38),(0,.45,.92)),((0,.45,.92),(0,.62,.34)),((0,-.1,.38),(0,-.35,.95)),((0,-.35,.95),(0,.45,.92)),((0,-.62,.34),(0,-.35,.95))): rod(m,a,b,.02,'navy',6)
+    m.box(-.09,.09,-.48,-.25,.95,1.02,'dark',scale=.3); rod(m,(-.28,.48,1.02),(.28,.48,1.02),.018,'dark',6); return m
+
+BUILD = {'fan': fan, 'escalator': escalator, 'escalator_step': escalator_step, 'clock': clock, 'zebra': zebra, 'bin': bin_, 'bags': bags, 'barrier': barrier, 'wet_floor': wet_floor, 'machine': machine, 'help': help_point, 'booth': booth, 'plywood': plywood, 'newsstand': newsstand, 'rat': rat, 'turnstile': turnstile, 'turnstile_end': turnstile_end, 'cage': cage, 'ad_0': lambda: ad_panel('ad_0'), 'ad_1': lambda: ad_panel('ad_1'), 'ad_2': lambda: ad_panel('ad_2'), 'kiosk': kiosk, 'pillar': pillar, 'bench': bench, 'elevator': elevator, 'elevator_bway': lambda: elevator(3.08), 'ad_wide_0': lambda: ad_wide(0), 'ad_wide_1': lambda: ad_wide(1),
          'column_wrap': column_wrap, 'high_turnstile': high_turnstile, 'shutter': shutter, 'storefront': storefront,
          'hoarding': hoarding, 'fence_circle': fence_circle, 'door_a': lambda: service_door('door_a'),
          'door_b': lambda: service_door('door_b'), 'cabinet': cabinet, 'cctv': cctv, 'emergency': emergency,
-         'boarding': boarding, 'do_not_enter': do_not_enter, 'drain': drain, 'cover': cover, 'red_recess': red_recess, 'eagle': eagle, 'tree': tree, 'canopy': canopy, 'bench_park': bench_park, 'building_front': building_front, 'street_lamp': street_lamp, 'planter': planter, 'hydrant': hydrant, 'bike_rack': bike_rack, 'car_dark2': lambda: car('steel'), 'car_red': lambda: car('red_steel'), 'car_taxi': lambda: car('ochre'), 'car_suv': lambda: car('cream', True), 'traffic_light': traffic_light, 'emergency_gate': emergency_gate, 'escalator_long': lambda: escalator(8.03), 'map_case': case_prop, 'notice_case': lambda: case_prop(1.6,1.9,'notice'), 'newspaper_rack': rack, 'plaque': plaque, 'mirror': lambda: case_prop(.7,1.6,'booth_glass'), 'police_window': police_window, 'police_barrier': police_barrier, 'newspaper_box': newspaper_box, 'plain_door': plain_door, 'red_strip': red_recess, 'info_totem': info_totem, 'stand_clear': lambda: sign_prop('stand_clear', .32, .56, 1.03), 'stand_clear_left': lambda: sign_prop('stand_clear_left', .32, .56, 1.03), 'glass_case': glass_case, 'tablet14': lambda: sign_prop('tablet14',.5,.38,2.25), 'bench_lex': bench_lex, 'bench_bway': bench_bway, 'low_door': low_door, 'old_exit': old_exit, 'folding_gate': folding_gate, 'sprinkler_case': sprinkler_case, 'bar_gate': bar_gate, 'dome_cam': dome_cam}
+         'boarding': boarding, 'do_not_enter': do_not_enter, 'drain': drain, 'cover': cover, 'red_recess': red_recess, 'eagle': eagle, 'tree': tree, 'canopy': canopy, 'bench_park': bench_park, 'building_front': building_front, 'street_lamp': street_lamp, 'planter': planter, 'hydrant': hydrant, 'bike_rack': bike_rack, 'car_dark2': lambda: car('steel'), 'car_red': lambda: car('red_steel'), 'car_taxi': lambda: car('ochre',cab=True), 'car_white': lambda: car('cream'), 'car_blue': lambda: car('navy'), 'car_suv': lambda: car('cream', True), 'traffic_light': traffic_light, 'emergency_gate': emergency_gate, 'escalator_long': lambda: escalator(8.03), 'map_case': case_prop, 'notice_case': lambda: case_prop(1.6,1.9,'notice'), 'newspaper_rack': rack, 'plaque': plaque, 'mirror': lambda: case_prop(.7,1.6,'booth_glass'), 'police_window': police_window, 'police_barrier': police_barrier, 'newspaper_box': newspaper_box, 'plain_door': plain_door, 'red_strip': red_recess, 'info_totem': info_totem, 'stand_clear': lambda: sign_prop('stand_clear', .32, .56, 1.03), 'glass_case': glass_case, 'tablet14': lambda: sign_prop('tablet14', .31, .27, 2.265), 'bench_lex': bench_lex, 'bench_bway': bench_bway, 'low_door': low_door, 'old_exit': old_exit, 'folding_gate': folding_gate, 'sprinkler_case': sprinkler_case, 'bar_gate': bar_gate, 'dome_cam': dome_cam, 'lintel': lintel, 'column_help': column_help, 'high_turnstile_2': high_turnstile_2, 'pier_face': pier_face, 'disc_unit': disc_unit, 'round_mirror': round_mirror, 'kiosk_street': kiosk_street, 'bike': bike}
 for name, fn in BUILD.items():
     if ONLY and name not in ONLY: continue
     got = fn(); mesh, floors = got if isinstance(got, tuple) else (got, None)
