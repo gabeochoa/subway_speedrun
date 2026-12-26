@@ -109,6 +109,7 @@ class Rooms {
     if (m == "tablets" || m == "map" || m == "plates") return {.3f, .04f, 0, 0, 0};
     if (m == "go") return {.4f, .03f, 1.6f, 0, 0};
     if (m == "sky" || m == "street_front") return {1, 0, m == "sky" ? 1.1f : .8f, 0, 0};
+    if (m == "lawn") return {1, 0, 0, 0, 0, .8f};
     if (m == "sidewalk" || m == "road") return {.8f, .015f, 0, 0, 0, .8f};
     if (m == "gate") return {.24f, .07f, 0, 0, .80f};
     if (m == "gate_screen") return {.15f, .05f, 1.6f, 0, 0};

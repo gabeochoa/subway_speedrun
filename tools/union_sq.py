@@ -49,7 +49,7 @@ def frame(n):
 PX = {n: frame(n) for n in WX}; LX = {n: S.ENDS[n][1] - S.ENDS[n][0] for n in WX}
 side_ring = lambda a, b, f, g: [tuple(SX.put(s, f(s))[:2]) for s in np.arange(a, b + .1, 2.)] + [tuple(SX.put(s, g(s))[:2]) for s in np.arange(a, b + .1, 2.)[::-1]]
 WEST, EAST = (lambda s: E['lex_down'][0](s) - TRACK), (lambda s: E['lex_up'][1](s) + TRACK)
-FOOT = side_ring(SOUTH, NORTH, WEST, EAST); CUT_N = 97. + 2 * int((SX.find(*at((513.7, 524)))[0] + 2.5 - 97) / 2); CUT = side_ring(97., CUT_N, lambda s: WEST(s) - .35, EAST)    # all of it, and the part with no roof until the mezzanine's
+FOOT = side_ring(SOUTH, NORTH, WEST, EAST); CUT_S = 98.; CUT_N = CUT_S + 2 * int((SX.find(*at((513.7, 524)))[0] + 2.5 - CUT_S) / 2); CUT = side_ring(CUT_S, CUT_N, lambda s: WEST(s) - .35, EAST)    # all of it, and the part with no roof until the mezzanine's
 ABOVE = [n for n in RING if PLAN.sheet[n] == 'M' and any(inside(p, FOOT) for p in RING[n]) or n in ('bridge_n', 'main')]
 lexh = lambda x, d: float(S.lex(*uv(x, d)))
 def over(x, d):
@@ -121,7 +121,7 @@ n_above = [RING[n] for n in ABOVE]; slab(lex, [FOOT, CUT, *n_above, *LOW_HOLES],
 slab(mezz, [CUT, *(RING[n] for n in ('main', 'cut', 'out_se') if n in RING)], lambda i: i[0] and not any(i[1:]), lambda x, d: over_lex(*uv(x, d)), 'iron', ALONG_LEX, True, 16)   # black steel over the open tracks
 for n in ABOVE: slab(lex, [RING[n], FOOT, *HOLES[n]], lambda i: i[0] and i[1] and not any(i[2:]), lambda x, d, n=n: HIGH[n](x, d) - SLAB, 'ceiling_us', ALONG_LEX, True, 24)
 for v, w in ((CUT, 1),):   # where the roof steps up at the two ends of the cut
-    for s, way in ((97., -1), (CUT_N, 1)):
+    for s, way in ((CUT_S, -1), (CUT_N, 1)):
         P = [tuple(SX.put(s, t)[:2]) for t in np.linspace(WEST(s) - .4, EAST(s), 12)]
         for a, b in zip(P, P[1:]):
             m = mid(a, b); q = SX.put(SX.find(*m)[0] - way * .3, SX.find(*m)[1])
@@ -206,7 +206,7 @@ def soffit(st, ends=(0, 0)):
     for x, way in ((x0, -1), (x1, 1)): a, b = (p.put(x, d)[:2] for d in (0, ln)[::way]); upright(low, a, b, lambda x, d: st.step(x, d) - .3, lambda x, d: st.step(x, d) + 2.6, 'wall_plain', 26)
 for n in ('b1b', 'b2b', 'k2'): soffit(STAIR[n])
 for n in ('b1b', 'b2b', 'k2', 'w3'):   # and between the roof of the platform and the bottom of the stairs
-    st = STAIR[n]; p = st.p; x0, x1 = st.x0 - .12, st.x1 + .12; top_ = lambda x, d, st=st: max(TL, st.step(x, d) - .28); [upright(low, p.put(*a)[:2], p.put(*b)[:2], TL - .01, top_, 'iron', 14) for a, b in (((x0, -.3), (x0, st.ln + .3)), ((x1, st.ln + .3), (x1, -.3)), ((x0, st.ln + .3), (x1, st.ln + .3)))]
+    st = STAIR[n]; p = st.p; x0, x1 = st.x0 - .12, st.x1 + .12; top_ = lambda x, d, st=st: max(TL, st.step(x, d) - .28); low_end = max(.05, (TL + .28 - st.h0) / st.k); [upright(low, p.put(*a)[:2], p.put(*b)[:2], TL - .01, top_, 'iron', 14) for a, b in (((x0, low_end), (x0, st.ln + .3)), ((x1, st.ln + .3), (x1, low_end)), ((x0, st.ln + .3), (x1, st.ln + .3)))]
 for n, z in (('west_landing', 2.79),):   # the landing hangs over the platform and the Brooklyn track
     r = RING[n]; slab(low, [r], lambda i: i[0], lambda x, d: z, 'ceiling_us', 0., True, 20); [upright(low, b, a, z, TL + .25, 'cream', 20) for a, b in pairs(r)]
 
@@ -405,7 +405,7 @@ def street(st, me, out, kind, to, roof_):
     q = Place(STREETS.setdefault(out, Room(.4)), *st.f, to, math.atan2(-st.u[0], st.u[1])); curb = ln + (9. if kind == 'park' else 3.6)      # its own piece, so shop signs don't show through the open cut
     plate(q, -wide, wide, -5, curb, 0, 'sidewalk', holes=[(x0, x1, mouth, ln)], den=9); plate(q, -wide, wide, curb, far, -.16, 'road', den=5); q.quad((-wide, curb, -.16), (2 * wide, 0, 0), (0, 0, .16), 'sidewalk', ((0, 0), (10, 0), (0, .04)), 6)
     if kind == 'park':
-        for a, b in ((-wide, -5.6), (5.6, wide)): plate(q, a, b, -5, curb, .025, 'grass', den=7)
+        for a, b in ((-wide, -5.6), (5.6, wide)): plate(q, a, b, -5, curb, .025, 'lawn', den=7)
         for x in (-13, -8.4, 8.8, 14): [prop(q, 'tree', x + (d % 3), d, out, int(x * 37 + d * 11) % 360) for d in (ln - 2, ln + 3.5, ln + 7.5)]
         for x, t in ((-6, 90), (6, 270), (-9, 0), (9, 180)): prop(q, 'bench_park', x, ln + 2.2, out, t)
         prop(q, 'canopy', 0, ln, out)

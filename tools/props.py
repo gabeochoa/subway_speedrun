@@ -1081,8 +1081,8 @@ def plaque():
 def police_window():
     m=Mesh()
     for c in (-1.05,1.05):
-        m.box(c-1,c+1,-.06,.04,.95,2.15,'grass',scale=.5); m.front(-.07,c-.92,c+.92,1.03,2.07,'police',(0,.5,1,1),-1)
-        m.box(c-.035,c+.035,-.09,-.05,.95,2.15,'grass',scale=.3); m.box(c-1,c+1,-.09,-.05,1.52,1.59,'grass',scale=.3)
+        m.box(c-1,c+1,-.06,.04,.95,2.15,'slate',scale=.5); m.front(-.07,c-.92,c+.92,1.03,2.07,'police',(0,.5,1,1),-1)
+        m.box(c-.035,c+.035,-.09,-.05,.95,2.15,'slate',scale=.3); m.box(c-1,c+1,-.09,-.05,1.52,1.59,'slate',scale=.3)
     return m
 def police_barrier():
     m=Mesh()
