@@ -67,8 +67,8 @@ int main() {
   check(outside == 0 && bad == 0, "nobody ends up inside a wall");
   check(touching < 60, "people do not walk through each other");
   check(walked / static_cast<double>(many.x.size()) > .6, "the crowd keeps moving");
-  // Friends stay level with each other, a shoulder apart, however busy it is around them.
-  const Crowd c = run(plan, 8, 3000, 7, 500);
+  // Friends stay level with each other, a shoulder apart, as long as there is room for it.
+  const Crowd c = run(plan, 8, 1200, 7, 500);
   int pairs = 0, level = 0;
   for (size_t i = 0; i < c.x.size(); i++)
     for (size_t j = i + 1; c.group[i] && j < c.x.size(); j++) {

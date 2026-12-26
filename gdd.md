@@ -39,7 +39,7 @@ It all happens in the New York subway, as close to the real one as we can get it
 
 ## Walking (decided)
 
-- You walk, with short bursts that tire you out.
+- You walk fast, 2.8 metres a second, with short bursts at 4 that tire you out. The quickest people around you do about 2.
 - Turning and stopping feel real.
 - Bumping into someone is a full stumble. You can give people a polite nudge.
 - You turn sideways by yourself to squeeze through a gap. Try it and see.
@@ -47,7 +47,7 @@ It all happens in the New York subway, as close to the real one as we can get it
 - You can skip the last few stairs and walk up escalators.
 - Turnstiles want a tap at the right moment. They are only at the street, because changing trains never takes you out.
 - You see your hands, your feet and your reflection. Your hands are empty. Carrying a coffee could be a harder mode later.
-- The camera is held low and tilted down, like a phone in one hand.
+- The camera is held low and tilted down, like a phone in one hand. Look down and you see yourself: hands, legs and shoes.
 - A hit throws you off for a few seconds, not just for a moment.
 - The good moves: split a gap, ride behind someone fast, wait and then go, hug the wall, go against the flow, take the stairs while everyone waits for the escalator.
 - The camera moves like a real one, and you can turn that off.
@@ -72,6 +72,8 @@ Everybody comes in somewhere and is trying to get somewhere: a train, or the str
 | Tourist | 0.85 to 1.15 | 40% | every 12 seconds, to look around | 45% |
 
 You can tell a tourist by the clothes: shorts, bright shirts, white sneakers. Suits and dark coats are locals. Friends stay together, so when one gets lost they all do.
+
+The busier it gets, the more everybody goes by the rules: keep right, single file, no stopping. That includes the tourists. On a crowded staircase 99 out of 100 people are on their right half, so there is always a lane for the people coming the other way, and for you.
 
 Every train takes people on, and lets people off out of every car. Most people waiting let the others off first. The ones on their phone do not.
 

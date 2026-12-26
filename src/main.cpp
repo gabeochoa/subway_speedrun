@@ -254,6 +254,8 @@ struct Game : Run {
     auto t = Clock::now();
     view.you_kind = 4;
     float bx = you.last_x + (you.x - you.last_x) * part, bz = you.last_z + (you.z - you.last_z) * part;
+    bx -= std::sin(you.yaw) * you.back, bz -= std::cos(you.yaw) * you.back;  // you are behind the camera
+    view.longer = you.stride() / view.kinds[static_cast<size_t>(view.you_kind)].stride - 1;
     view.you = {bx, floor->height(bx, bz), bz, you.yaw, (steps * .5f - std::floor(steps * .5f)) * 24, std::fmod(you.time, 8.f) * 3, you.stopped, static_cast<float>(view.you_kind) + .45f, real.x, real.z};
     view.prepare(crowd, v, (static_cast<float>((beat + 3) % 4) + part) / 4, 1080.f / static_cast<float>(std::max(720, film.out.h)), cores, carried, seen);
     prepare_ms = since(t);
@@ -356,7 +358,7 @@ static void keys(Game &g, float dt) {
   if ((forward != 0 || right != 0) && !g.watching) g.you.alone = false;
   if (graphics::is_key_pressed(raylib::KEY_P) && !g.watching) g.you.alone = !g.you.alone;
   if (!g.you.alone) {
-    g.you.yaw -= look.x * .0024f, g.you.pitch = std::clamp(g.you.pitch - look.y * .0020f, -.8f, .7f);
+    g.you.yaw -= look.x * .0024f, g.you.pitch = std::clamp(g.you.pitch - look.y * .0020f, -1.2f, .7f);
     g.you.keys = {std::clamp(forward, -1.f, 1.f), std::clamp(right, -1.f, 1.f), graphics::is_key_down(raylib::KEY_LEFT_SHIFT) || (raylib::IsGamepadAvailable(0) && raylib::IsGamepadButtonDown(0, raylib::GAMEPAD_BUTTON_RIGHT_TRIGGER_2)), g.you.keys.tap};
   }
   if (graphics::is_key_pressed(raylib::KEY_SPACE) || raylib::IsMouseButtonPressed(raylib::MOUSE_BUTTON_LEFT) || (raylib::IsGamepadAvailable(0) && raylib::IsGamepadButtonPressed(0, raylib::GAMEPAD_BUTTON_RIGHT_FACE_DOWN))) g.you.keys.tap = true;

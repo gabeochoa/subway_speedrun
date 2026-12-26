@@ -11,7 +11,6 @@ class Footage {
   std::vector<Face> faces;
 
 public:
-  static constexpr float NEAR = .07f, FAR = 160.f;
   gpu::Target scene, out;
   bool on = true;
   float bend1 = .30f, bend2 = .10f, zoom = .74f, shutter = .55f;
@@ -74,7 +73,7 @@ private:
     });
     if (faces.empty()) return;
     std::sort(faces.begin(), faces.end(), [](const Face &a, const Face &b) { return a.z > b.z; });
-    face.use(), common(face, v, time), face.set("near_far", NEAR, FAR);
+    face.use(), common(face, v, time), face.set("near_far", View::NEAR, View::FAR);
     glBindVertexArray(face_vao);
     glBindBuffer(GL_ARRAY_BUFFER, face_buffer);
     glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(faces.size() * sizeof(Face)), faces.data(), GL_STREAM_DRAW);

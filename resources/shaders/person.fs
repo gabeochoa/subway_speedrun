@@ -7,7 +7,7 @@ vec3 dress(vec3 a, float luck) {  // same clothes, other dye: skin stays skin
   return mix(mix(c, g * (.35 + dye * .9), step(.62, fract(luck * 11.3)) * .7), a, skin);
 }
 void main() {
-  if (distance(P, cam) < cut) discard;
+  if (cut > 0.0 && (uv.x > .3333 || distance(P, cam) < cut)) discard;
   vec3 a = texture(photos, vec3(uv, who.x)).rgb; if (uv.x < .6667) a = dress(a, who.y);
   float rim = pow(1.0 - max(dot(normalize(N), normalize(cam - P)), 0.0), 4.0); result = vec4(a * E + E * rim * .035, 1);
 }

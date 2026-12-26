@@ -5,7 +5,7 @@
 
 struct Trip {
   static constexpr float RIDE = 6.5f;   // seconds to read the sign before the doors open
-  static constexpr float PACE = 2.1f;   // a good walk, metres a second
+  static constexpr float PACE = 2.8f;   // a good walk, metres a second
   static constexpr float DWELL = 26;    // how long a train stands there
   static constexpr float SOONEST = .62f; // nobody gets anywhere in less of the time a good walk takes than this
   enum State { RIDING, WALKING, MADE_IT, WRONG_TRAIN, OUTSIDE };
@@ -42,7 +42,7 @@ struct Trip {
         if (came >= 0 && boards >= 0 && platform(f.trains[static_cast<size_t>(came)]) == platform(f.trains[static_cast<size_t>(boards)])) continue;
         const Spot door = first_step(f);
         const float takes = f.left(to * f.tastes, static_cast<size_t>(f.cell(door.x, door.z))) / PACE;
-        if (takes > 18 && takes < 200) ways.push_back({a, b, takes});
+        if (takes * PACE > 37.8f && takes * PACE < 420) ways.push_back({a, b, takes});
       }
     const Way &way = ways[rng() % ways.size()];
     set(f, way.from, way.to), best = way.best;

@@ -154,6 +154,7 @@ private:
 }  // namespace gpu
 
 struct View {
+  static constexpr float NEAR = .05f, FAR = 160;
   raylib::Camera3D cam{};
   raylib::Matrix vp{};
   float aspect = 16.f / 9.f;

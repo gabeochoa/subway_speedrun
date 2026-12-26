@@ -52,6 +52,7 @@ static void check_signs(const FloorPlan &plan, const std::string &file) {
 // Watches everybody for five minutes: do they get where they are going, and does each kind of person act like it?
 static void check_people(const FloorPlan &plan, Run r, Workers &cores) {
   struct Life { uint8_t who, goal; bool wrong; };
+  double busy_right = 0, busy = 0, quiet_right = 0, quiet = 0;  // on the stairs, on the right half of them
   struct Tally { double people = 0, made_it = 0, wrong_turns = 0, seconds = 0, still = 0, metres = 0, walking = 0; };
   std::array<Tally, PERSONAS.size()> by{};
   std::map<float, Life> life;  // luck is as good as a name
@@ -82,6 +83,14 @@ static void check_people(const FloorPlan &plan, Run r, Workers &cores) {
       const float speed = std::hypot(c.vx[i], c.vz[i]);
       q.seconds += Crowd::TICK, q.still += c.pause[i] > 0 ? Crowd::TICK : 0;
       if (speed > .3f && !plan.steep[static_cast<size_t>(plan.cell(c.x[i], c.z[i]))]) q.metres += speed, q.walking++;
+    }
+    for (size_t i = 0; t % 10 == 0 && i < c.x.size(); i++) {
+      const size_t cell = static_cast<size_t>(plan.cell(c.x[i], c.z[i]));
+      const int on = plan.lane[cell];
+      const float along = std::abs(on) == 1 ? -c.vz[i] * static_cast<float>(on) : c.vx[i] * static_cast<float>(on);
+      if (!plan.steep[cell] || !on || std::fabs(along) < .2f) continue;
+      if (c.packed[i] > .5f) busy++, busy_right += along > 0;
+      if (c.packed[i] < .15f) quiet++, quiet_right += along > 0;
     }
     for (size_t k = 0; k < plan.trains.size(); k++) {
       const Berth &b = plan.trains[k];
@@ -115,6 +124,8 @@ static void check_people(const FloorPlan &plan, Run r, Workers &cores) {
     all.people += q.people, all.made_it += q.made_it;
   }
   std::printf("      %d trains stopped. At the quietest one %d people got on and %d got off, and somebody got off %d of %d cars\n", visits, fewest_on, fewest_off, cars_off, cars);
+  std::printf("      on quiet stairs %.0f%% are on the right half, on busy ones %.0f%%\n", 100 * quiet_right / quiet, 100 * busy_right / busy);
+  check(busy_right > .98 * busy && busy_right / busy > quiet_right / quiet, "the busier the stairs, the more everybody keeps right");
   check(fewest_on >= 5 && fewest_off >= 5 && cars_off == cars, "people get on and off every train, and off every car");
   check(all.made_it > .97 * all.people, "people get where they are going");
   const Tally &local = by[LOCAL], &tourist = by[TOURIST];

@@ -16,6 +16,7 @@ public:
   struct Seat { float x, y, z, yaw, walk, idle, rest, who, sx, sz; };  // who: which model, plus luck after the point. sx, sz: from the plan to the real station, plus however far a train has carried them
   Seat you{};       // your own body, seen from where the camera is held
   int you_kind = 0;
+  float longer = 0;  // how much longer your steps are than the ones that were filmed
   long triangles = 0;
 
 private:
@@ -204,7 +205,7 @@ public:
       glUniform3fv(p->at("low"), static_cast<GLsizei>(kinds_n), lows.data()), glUniform3fv(p->at("size"), static_cast<GLsizei>(kinds_n), sizes.data());
       p->set("clips", static_cast<float>(walk_frames), static_cast<float>(idle_frames));
       GLint smooth = p->at("smooth_moves"), first = p->at("first_point");
-      p->set("cut", 0.f);
+      p->set("cut", 0.f), p->set("longer", 0.f);
       for (size_t l = 0; l < LODS; l++) {
         glUniform1i(smooth, l < 2 ? 1 : 0);
         for (size_t k = 0; k < kinds_n; k++) {
@@ -220,9 +221,9 @@ public:
           triangles += static_cast<long>(how_many / 3) * count;
         }
       }
-      if (p == &solid) {  // you: everything but what the camera is pressed up against
+      if (p == &solid) {  // you, without your head
         const Model &m = models[static_cast<size_t>(you_kind)];
-        p->set("cut", .40f), glUniform1i(smooth, 1), glUniform1i(first, m.first_point);
+        p->set("cut", .06f), p->set("longer", std::max(0.f, longer)), glUniform1i(smooth, 1), glUniform1i(first, m.first_point);
         seat_attributes(drawn, true);
         glDrawElementsInstancedBaseVertex(GL_TRIANGLES, static_cast<GLsizei>(m.lod[0].solid), GL_UNSIGNED_SHORT, reinterpret_cast<void *>((static_cast<size_t>(m.first_index) + m.lod[0].first) * 2), 1, m.first_point);
       }
