@@ -1,12 +1,12 @@
 # Written by the station tools. Metres, x east and d uptown, every floor on its own sheet.
 shine us_l 0 2.94 4.5 1000 0 0 .62 .07 0 996.45 2 .07 0 3.55 2 .07
 shine us_bway 4.94 2.5 12.79 4.5 3.975 3.75 .07 0.62 1.580 3.75 .07 2 6.370 3.75 .07 2
-shine us_lex 4.55 2.4899999999999998 15.7 4.5 3.050 0.25 .07 0.62 14.900 0.25 .07 2 6.900 0.25 .07 2
+shine us_lex 4.55 1.9899999999999998 15.7 4.5 3.050 0.25 .07 0.62 14.900 0.25 .07 2 6.900 0.25 .07 2
 shine us_mezz 8.05 2.84 3.918 4.5 1.385 0.75 .07 1.25
 piece us_l l train_l1 train_l2 w1 b1 b2 e1 e2 belt im
 piece us_bway bway_down bway_up train_down_local train_down_express train_up_local train_up_express d1 d2 d3 d4 d5 u1 u2 u3 u4 u5
 piece us_lex lex_down lex_up train_lex_down_local train_lex_down_express train_lex_up_local train_lex_up_express x1 x2 x3 y1 y2 y3
-piece us_mezz hall gallery north link corridor bridge_s bridge_n west s1 s2 out_sw out_se out_n out_lw out_15 out_zk out_pk st_sw st_se st_n st_lw st_15 st_zk st_pk up_sw up_se up_n up_lw up_15 up_zk up_pk
+piece us_mezz hall gallery north link corridor bridge_s bridge_n west s1 s2 out_sw out_se out_n out_lw out_15 out_zk out_pk out_pw st_sw st_se st_n st_lw st_15 st_zk st_pk st_pw up_sw up_se up_n up_lw up_15 up_zk up_pk up_pw
 car r160 18.75 1.5 2.3 6.9 11.5 16.1
 car r68 22.95 1.5 2.85 8.48 14.12 19.75
 car r142 15.6 1.33 2.55 7.625 12.7
@@ -193,12 +193,13 @@ zone out_lw -196.25 -21.00
 zone out_15 -196.25 -21.00
 zone out_zk -196.25 -21.00
 zone out_pk -196.25 -21.00
+zone out_pw -196.25 -21.00
 zone w1 -83.50 -335.25
 zone b1 -293.00 -300.50
 zone b2 -288.50 -300.50
 zone e1 2.00 -334.75
-zone e2 -52.25 -334.75
-zone belt -69.50 -333.00
+zone e2 -67.00 -334.75
+zone belt -84.25 -333.00
 zone s1 -174.50 -294.25
 zone s2 -18.50 -331.25
 zone d1 -350.25 -284.25
@@ -231,6 +232,8 @@ zone st_zk -138.00 -316.50
 zone up_zk -220.75 -338.75
 zone st_pk -73.75 -235.25
 zone up_pk -289.25 80.50
+zone st_pw -132.25 -195.25
+zone up_pw -351.50 120.50
 zone train_l1 -81.75 -306.50
 zone train_l2 -81.75 -306.50
 zone train_down_local -43.50 -99.75
@@ -248,8 +251,8 @@ sees lex_down bridge_n bridge_s corridor lex_up link out_15 out_se out_zk s2 tra
 sees lex_up bridge_n bridge_s corridor lex_down out_15 out_zk train_lex_up_express train_lex_up_local x1 x2 x3 y1 y2 y3
 sees im belt corridor e1 e2 l link s1 s2
 sees hall bway_down bway_up corridor d1 d2 d3 d4 gallery link north out_lw out_pk out_sw s1 st_sw u1 u2 u3 u4 w1 west
-sees gallery bway_down bway_up d1 d2 d3 d4 d5 hall link north out_n out_pk out_sw st_pk u1 u2 u3 u4 u5 west
-sees north bway_down bway_up d4 d5 gallery hall out_n out_pk st_n u4 u5
+sees gallery bway_down bway_up d1 d2 d3 d4 d5 hall link north out_n out_pk out_pw out_sw st_pk u1 u2 u3 u4 u5 west
+sees north bway_down bway_up d4 d5 gallery hall out_n out_pk out_pw st_n st_pw u4 u5
 sees link bridge_n bridge_s corridor d1 d2 d3 gallery hall im lex_down out_se out_sw s1 s2 u1 u2 u3 west
 sees corridor bridge_n bridge_s hall im lex_down lex_up link out_15 out_se out_zk s1 s2 st_se train_lex_down_express train_lex_down_local x1 x2 x3 y1 y2 y3
 sees bridge_s bridge_n corridor lex_down lex_up link out_15 out_se out_zk s2 st_zk train_lex_down_express train_lex_down_local train_lex_up_express train_lex_up_local x1 x2 x3 y1 y2 y3
@@ -257,11 +260,12 @@ sees bridge_n bridge_s corridor lex_down lex_up link out_15 out_se out_zk s2 st_
 sees west d1 d2 d3 gallery hall l link out_lw out_sw st_lw u1 u2 u3 w1
 sees out_sw d1 d2 d3 gallery hall link st_sw u1 u2 u3 up_sw west
 sees out_se bridge_n bridge_s corridor lex_down link s2 st_se up_se
-sees out_n d5 gallery north st_n u5 up_n
+sees out_n d5 gallery north out_pw st_n u5 up_n
 sees out_lw hall st_lw up_lw w1 west
 sees out_15 bridge_n bridge_s corridor lex_down lex_up st_15 up_15 x2 x3 y2
 sees out_zk bridge_n bridge_s corridor lex_down lex_up st_zk up_zk x1 y1 y3
 sees out_pk d4 gallery hall north st_pk u4 up_pk
+sees out_pw d5 gallery north out_n st_pw u5 up_pw
 sees w1 b1 b2 belt e1 e2 hall l out_lw train_l1 train_l2 west
 sees b1 b2 belt bway_down d1 d2 d3 d4 d5 e1 e2 l train_down_express train_down_local train_l1 train_l2 w1
 sees b2 b1 belt bway_up e1 e2 l train_l1 train_l2 train_up_express train_up_local u1 u2 u3 u4 u5 w1
@@ -274,12 +278,12 @@ sees d1 b1 bway_down d2 d3 d4 d5 gallery hall link out_sw train_down_express tra
 sees d2 b1 bway_down d1 d3 d4 d5 gallery hall link out_sw train_down_express train_down_local u1 u2 u3 west
 sees d3 b1 bway_down d1 d2 d4 d5 gallery hall link out_sw train_down_express train_down_local u1 u2 u3 west
 sees d4 b1 bway_down d1 d2 d3 d5 gallery hall north out_pk train_down_express train_down_local u4
-sees d5 b1 bway_down d1 d2 d3 d4 gallery north out_n train_down_express train_down_local u5
+sees d5 b1 bway_down d1 d2 d3 d4 gallery north out_n out_pw train_down_express train_down_local u5
 sees u1 b2 bway_up d1 d2 d3 gallery hall link out_sw train_up_express train_up_local u2 u3 u4 u5 west
 sees u2 b2 bway_up d1 d2 d3 gallery hall link out_sw train_up_express train_up_local u1 u3 u4 u5 west
 sees u3 b2 bway_up d1 d2 d3 gallery hall link out_sw train_up_express train_up_local u1 u2 u4 u5 west
 sees u4 b2 bway_up d4 gallery hall north out_pk train_up_express train_up_local u1 u2 u3 u5
-sees u5 b2 bway_up d5 gallery north out_n train_up_express train_up_local u1 u2 u3 u4
+sees u5 b2 bway_up d5 gallery north out_n out_pw train_up_express train_up_local u1 u2 u3 u4
 sees x1 bridge_n bridge_s corridor lex_down lex_up out_zk train_lex_down_express train_lex_down_local x2 x3 y1 y3
 sees x2 bridge_n bridge_s corridor lex_down lex_up out_15 train_lex_down_express train_lex_down_local x1 x3 y2
 sees x3 bridge_n bridge_s corridor lex_down lex_up out_15 train_lex_down_express train_lex_down_local x1 x2 y2
@@ -300,6 +304,8 @@ sees st_zk bridge_s out_zk up_zk
 sees up_zk out_zk st_zk
 sees st_pk gallery out_pk up_pk
 sees up_pk out_pk st_pk
+sees st_pw north out_pw up_pw
+sees up_pw out_pw st_pw
 sees train_l1 b1 b2 belt e1 e2 l train_l2 w1
 sees train_l2 b1 b2 belt e1 e2 l train_l1 w1
 sees train_down_local b1 bway_down d1 d2 d3 d4 d5 train_down_express
@@ -458,37 +464,37 @@ twin 166.700 303.650 170.200 306.850 -156.50 29.50
 block 108.950 304.630 118.050 304.750
 block 108.950 308.250 118.050 308.370
 block 108.830 304.630 116.930 308.370
-floor 87.600 333.050 88.550 334.650 0.000 0.000 x e2
-floor 80.400 333.050 87.600 334.650 4.200 0.000 x e2
-floor 79.450 333.050 80.400 334.650 4.200 4.200 x e2
+floor 102.350 333.050 103.300 334.650 0.000 0.000 x e2
+floor 95.150 333.050 102.350 334.650 4.200 0.000 x e2
+floor 94.200 333.050 95.150 334.650 4.200 4.200 x e2
 floor 117.050 304.800 118.050 306.400 0.010 0.000 x l
-hop 117.050 304.800 118.050 306.400 -29.50 28.25
-twin 117.050 304.800 120.550 306.400 -29.50 28.25
-floor 88.550 333.050 89.550 334.650 0.000 0.000 x e2
-hop 88.550 333.050 89.550 334.650 29.50 -28.25
-twin 86.050 333.050 89.550 334.650 29.50 -28.25
-floor 78.450 333.050 79.450 334.650 4.200 4.200 x e2
-hop 78.450 333.050 79.450 334.650 102.25 -29.50
-twin 78.450 333.050 81.950 334.650 102.25 -29.50
+hop 117.050 304.800 118.050 306.400 -14.75 28.25
+twin 117.050 304.800 120.550 306.400 -14.75 28.25
+floor 103.300 333.050 104.300 334.650 0.000 0.000 x e2
+hop 103.300 333.050 104.300 334.650 14.75 -28.25
+twin 100.800 333.050 104.300 334.650 14.75 -28.25
+floor 93.200 333.050 94.200 334.650 4.200 4.200 x e2
+hop 93.200 333.050 94.200 334.650 87.50 -29.50
+twin 93.200 333.050 96.700 334.650 87.50 -29.50
 floor 181.700 303.550 182.700 305.150 4.200 4.190 x im
-hop 181.700 303.550 182.700 305.150 -102.25 29.50
-twin 179.200 303.550 182.700 305.150 -102.25 29.50
-floor 104.900 333.300 105.800 334.300 0.000 0.000 x belt
-floor 97.600 333.300 104.900 334.300 4.200 0.000 x belt
-floor 96.700 333.300 97.600 334.300 4.200 4.200 x belt
+hop 181.700 303.550 182.700 305.150 -87.50 29.50
+twin 179.200 303.550 182.700 305.150 -87.50 29.50
+floor 119.650 333.300 120.550 334.300 0.000 0.000 x belt
+floor 112.350 333.300 119.650 334.300 4.200 0.000 x belt
+floor 111.450 333.300 112.350 334.300 4.200 4.200 x belt
 floor 117.050 306.800 118.050 307.800 0.010 0.000 x l
-hop 117.050 306.800 118.050 307.800 -12.25 26.50
-twin 117.050 306.800 120.550 307.800 -12.25 26.50
-floor 105.800 333.300 106.800 334.300 0.000 0.000 x belt
-hop 105.800 333.300 106.800 334.300 12.25 -26.50
-twin 103.300 333.300 106.800 334.300 12.25 -26.50
-floor 95.700 333.300 96.700 334.300 4.200 4.200 x belt
-hop 95.700 333.300 96.700 334.300 85.00 -27.75
-twin 95.700 333.300 99.200 334.300 85.00 -27.75
+hop 117.050 306.800 118.050 307.800 2.50 26.50
+twin 117.050 306.800 120.550 307.800 2.50 26.50
+floor 120.550 333.300 121.550 334.300 0.000 0.000 x belt
+hop 120.550 333.300 121.550 334.300 -2.50 -26.50
+twin 118.050 333.300 121.550 334.300 -2.50 -26.50
+floor 110.450 333.300 111.450 334.300 4.200 4.200 x belt
+hop 110.450 333.300 111.450 334.300 70.25 -27.75
+twin 110.450 333.300 113.950 334.300 70.25 -27.75
 floor 181.700 305.550 182.700 306.550 4.200 4.190 x im
-hop 181.700 305.550 182.700 306.550 -85.00 27.75
-twin 179.200 305.550 182.700 306.550 -85.00 27.75
-belt 97.000 333.300 105.500 334.300 -0.43 0.00
+hop 181.700 305.550 182.700 306.550 -70.25 27.75
+twin 179.200 305.550 182.700 306.550 -70.25 27.75
+belt 111.750 333.300 120.250 334.300 -0.43 0.00
 block 116.850 306.400 118.050 306.800
 block 116.850 307.800 118.050 308.250
 floor 167.700 299.250 181.700 311.250 4.200 4.200 d im
@@ -2095,6 +2101,38 @@ twin 184.550 119.500 188.050 122.500 -122.50 214.25
 floor 63.550 333.750 64.550 336.750 8.050 8.050 x st_pk
 hop 63.550 333.750 64.550 336.750 122.50 -214.25
 twin 63.550 333.750 67.050 336.750 122.50 -214.25
+floor 149.850 157.000 159.850 165.000 8.050 8.050 x out_pw
+block 155.100 161.585 156.600 161.815
+block 155.100 162.585 156.600 162.815
+block 155.100 163.585 156.600 163.815
+block 155.050 157.770 156.650 158.250
+block 155.050 158.850 156.650 159.330
+block 155.050 159.370 156.650 159.850
+block 155.050 160.450 156.650 160.930
+block 155.750 160.930 155.950 161.560
+block 155.750 157.000 155.950 157.630
+block 155.750 163.840 155.950 165.000
+lane 154.250 157.770 157.450 163.700 x
+block 158.490 158.610 158.810 158.990
+block 152.090 163.010 152.410 163.390
+block 157.200 162.350 158.900 164.950
+block 153.530 158.050 155.970 158.750
+block 153.120 157.090 153.580 157.410
+block 153.340 164.190 153.960 164.810
+floor 79.250 333.750 85.850 336.750 11.860 8.050 x st_pw
+floor 295.500 3.000 298.500 36.000 11.860 11.860 x up_pw
+floor 78.250 333.750 79.250 336.750 11.860 11.860 x st_pw
+hop 78.250 333.750 79.250 336.750 219.25 -315.75
+twin 78.250 333.750 81.750 336.750 219.25 -315.75
+floor 298.500 18.000 299.500 21.000 11.860 11.277 x up_pw
+hop 298.500 18.000 299.500 21.000 -219.25 315.75
+twin 296.000 18.000 299.500 21.000 -219.25 315.75
+floor 148.850 159.500 149.850 162.500 8.633 8.050 x out_pw
+hop 148.850 159.500 149.850 162.500 -64.00 174.25
+twin 148.850 159.500 152.350 162.500 -64.00 174.25
+floor 85.850 333.750 86.850 336.750 8.050 8.050 x st_pw
+hop 85.850 333.750 86.850 336.750 64.00 -174.25
+twin 83.350 333.750 86.850 336.750 64.00 -174.25
 floor 7.375 311.180 8.275 313.080 0.000 0.000 x train_l1
 floor 10.175 311.180 12.875 313.080 0.000 0.000 x train_l1
 floor 14.775 311.180 17.475 313.080 0.000 0.000 x train_l1
@@ -4320,6 +4358,8 @@ block 270.520 14.220 271.140 15.180
 block 270.520 13.020 271.140 13.980
 block 183.870 117.020 184.830 117.640
 block 185.070 117.020 186.030 117.640
+block 152.070 164.360 153.030 164.980
+block 150.870 164.360 151.830 164.980
 block 8.705 197.600 9.505 197.900
 block 8.705 239.600 9.505 239.900
 block 8.705 281.600 9.505 281.900
@@ -4343,7 +4383,28 @@ block 157.600 308.750 157.900 309.050
 block 131.640 15.770 131.960 16.230
 block 130.940 28.190 131.560 28.810
 block 275.400 22.950 277.900 26.050
-prop escalator 104.900 333.800 90 0.00 0.00 belt
+block 176.195 50.280 177.495 52.720
+prop door_a 33.550 304.860 0 0.00 0.00 l
+prop door_b 19.750 308.140 180 0.00 0.00 l
+prop red_recess 34.550 308.140 180 0.00 0.00 l
+prop door_b 17.420 305.900 270 0.00 0.00 l
+prop door_a 43.705 307.840 180 0.00 0.00 l
+prop door_b 46.205 305.160 0 0.00 0.00 l
+prop red_recess 42.705 305.160 0 0.00 0.00 l
+prop door_b 48.535 307.100 90 0.00 0.00 l
+prop door_a 63.795 305.160 0 0.00 0.00 l
+prop door_b 61.295 307.840 180 0.00 0.00 l
+prop red_recess 64.795 307.840 180 0.00 0.00 l
+prop door_b 58.965 305.900 270 0.00 0.00 l
+prop door_a 89.950 308.240 180 0.00 0.00 l
+prop door_b 92.750 304.760 0 0.00 0.00 l
+prop red_recess 88.950 304.760 0 0.00 0.00 l
+prop door_b 95.080 307.100 90 0.00 0.00 l
+prop door_a 115.850 304.610 0 0.00 0.00 l
+prop door_b 111.150 308.390 180 0.00 0.00 l
+prop red_recess 116.850 308.390 180 0.00 0.00 l
+prop door_b 108.820 305.900 270 0.00 0.00 l
+prop escalator 119.650 333.800 90 0.00 0.00 belt
 prop door_a 8.455 121.280 180 4.94 0.00 bway_down
 prop door_a 9.755 134.220 0 4.94 0.00 bway_down
 prop door_a 8.455 153.280 180 4.94 0.00 bway_down
@@ -4606,6 +4667,51 @@ away up_pk 287.950 35.000
 away up_pk 287.950 4.000
 prop entrance 286.650 19.500 270 11.86 0.00 up_pk
 goal street_pk 7 spot 69.750 335.250 15_St_&_Union_Sq up_pk
+prop turnstile 155.850 161.700 270 8.05 0.00 out_pw
+gate 155.850 162.200 -1 0
+prop turnstile 155.850 162.700 270 8.05 0.00 out_pw
+gate 155.850 163.200 -1 0
+prop turnstile_end 155.850 163.700 270 8.05 0.00 out_pw
+prop high_turnstile 155.850 158.550 90 8.05 0.00 out_pw
+gate 155.850 158.550 -1 0
+prop high_turnstile 155.850 160.150 90 8.05 0.00 out_pw
+gate 155.850 160.150 -1 0
+prop booth 158.050 163.650 270 8.05 0.00 out_pw
+prop bench 154.750 158.400 180 8.05 0.00 out_pw
+prop help 153.350 157.250 180 8.05 0.00 out_pw
+prop bin 153.650 164.500 90 8.05 0.00 out_pw
+prop ad_0 159.050 157.020 180 8.05 0.00 out_pw
+prop ad_1 157.870 157.020 180 8.05 0.00 out_pw
+prop ad_2 156.690 157.020 180 8.05 0.00 out_pw
+prop red_recess 151.250 164.980 0 8.05 0.00 out_pw
+prop door_b 151.050 157.020 180 8.05 0.00 out_pw
+prop tree 300.500 8.100 20 11.86 0.00 up_pw
+prop tree 295.000 7.600 81 11.86 0.00 up_pw
+prop tree 291.000 8.600 125 11.86 0.00 up_pw
+prop tree 300.500 13.100 205 11.86 0.00 up_pw
+prop tree 295.000 12.600 266 11.86 0.00 up_pw
+prop tree 291.000 13.600 310 11.86 0.00 up_pw
+prop tree 300.500 15.600 298 11.86 0.00 up_pw
+prop tree 295.000 15.100 358 11.86 0.00 up_pw
+prop tree 291.000 16.100 42 11.86 0.00 up_pw
+prop tree 300.500 26.600 344 11.86 0.00 up_pw
+prop tree 295.000 26.100 44 11.86 0.00 up_pw
+prop tree 291.000 27.100 88 11.86 0.00 up_pw
+prop tree 300.500 29.600 95 11.86 0.00 up_pw
+prop tree 295.000 29.100 155 11.86 0.00 up_pw
+prop tree 291.000 30.100 199 11.86 0.00 up_pw
+prop tree 300.500 35.100 298 11.86 0.00 up_pw
+prop tree 295.000 34.600 359 11.86 0.00 up_pw
+prop tree 291.000 35.600 43 11.86 0.00 up_pw
+prop bench_park 296.300 14.900 180 11.86 0.00 up_pw
+prop bench_park 296.300 24.100 0 11.86 0.00 up_pw
+prop bench_park 296.300 12.500 90 11.86 0.00 up_pw
+prop bench_park 296.300 26.500 270 11.86 0.00 up_pw
+prop canopy 298.500 19.500 90 11.86 0.00 up_pw
+away up_pw 297.200 4.000
+away up_pw 297.200 35.000
+prop entrance 298.500 19.500 90 11.86 0.00 up_pw
+goal street_pw 6 spot 80.650 335.250 16_St_&_Union_Sq_West up_pw
 train l/west 6.925 312.130 x 1 8 -1 train_l1 14_St-Union_Sq r160
 service l/west L #7C858C circle #FFFFFF 8_Av West_Side 0 r160
 seat l/west 7.825 312.130
@@ -5427,6 +5533,8 @@ prop machine 270.830 14.700 90 7.60 0.00 out_zk
 prop machine 270.830 13.500 90 7.60 0.00 out_zk
 prop machine 184.350 117.330 180 8.05 0.00 out_pk
 prop machine 185.550 117.330 180 8.05 0.00 out_pk
+prop machine 152.550 164.670 0 8.05 0.00 out_pw
+prop machine 151.350 164.670 0 8.05 0.00 out_pw
 prop ad_0 158.475 67.800 90 8.05 0.00 hall
 prop ad_1 158.475 68.980 90 8.05 0.00 hall
 prop ad_2 158.475 70.160 90 8.05 0.00 hall
@@ -5542,11 +5650,11 @@ prop drain 23.095 195.750 0 4.94 0.00 bway_up
 prop cover 20.695 213.750 0 4.94 0.00 bway_up
 prop drain 23.095 259.750 0 4.94 0.00 bway_up
 prop cover 20.695 277.750 0 4.94 0.00 bway_up
-prop cctv 95.059 98.184 4 4.55 2.49 lex_down
-prop cctv 95.615 131.521 358 4.55 2.49 lex_down
-prop cctv 92.397 164.707 351 4.55 2.49 lex_down
-prop cctv 85.446 197.316 345 4.55 2.49 lex_down
-prop cctv 74.852 228.930 338 4.55 2.49 lex_down
+prop cctv 95.059 98.184 4 4.55 1.99 lex_down
+prop cctv 95.615 131.521 358 4.55 1.99 lex_down
+prop cctv 92.397 164.707 351 4.55 1.99 lex_down
+prop cctv 85.446 197.316 345 4.55 1.99 lex_down
+prop cctv 74.852 228.930 338 4.55 1.99 lex_down
 prop cabinet 96.786 109.903 2 4.55 0.00 lex_down
 prop cabinet 90.247 127.452 178 4.55 0.00 lex_down
 prop cabinet 95.841 145.324 355 4.55 0.00 lex_down
@@ -5559,11 +5667,11 @@ prop do_not_enter 89.248 84.080 7 4.55 0.00 lex_down
 prop do_not_enter 69.677 229.986 338 4.55 0.00 lex_down
 prop door_a 89.077 81.197 188 4.55 0.00 lex_down
 prop emergency 72.622 234.357 337 4.55 0.00 lex_down
-prop cctv 95.484 21.238 19 4.55 2.49 lex_up
-prop cctv 104.738 55.117 12 4.55 2.49 lex_up
-prop cctv 110.103 89.825 6 4.55 2.49 lex_up
-prop cctv 111.507 124.917 359 4.55 2.49 lex_up
-prop cctv 108.934 159.943 353 4.55 2.49 lex_up
+prop cctv 95.484 21.238 19 4.55 1.99 lex_up
+prop cctv 104.738 55.117 12 4.55 1.99 lex_up
+prop cctv 110.103 89.825 6 4.55 1.99 lex_up
+prop cctv 111.507 124.917 359 4.55 1.99 lex_up
+prop cctv 108.934 159.943 353 4.55 1.99 lex_up
 prop cabinet 100.244 32.766 16 4.55 0.00 lex_up
 prop cabinet 98.486 52.298 193 4.55 0.00 lex_up
 prop cabinet 108.509 69.154 9 4.55 0.00 lex_up
@@ -5626,6 +5734,9 @@ prop drain 236.750 37.000 0 7.60 0.00 corridor
 prop cover 235.750 51.000 0 7.60 0.00 corridor
 prop elevator 276.650 24.500 270 7.60 0.00 bridge_s
 prop boarding 272.250 24.500 90 7.60 0.00 bridge_s
+prop storefront 178.025 45.500 270 8.05 0.00 hall
+prop storefront 178.025 48.800 270 8.05 0.00 hall
+prop bench 176.845 51.500 0 8.05 0.00 hall
 sign 40.635 306.500 1 0 up bway_down
 sign 66.865 306.500 -1 0 up bway_up
 sign 86.880 306.500 1 0 up lex_down,lex_up
