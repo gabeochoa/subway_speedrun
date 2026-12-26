@@ -800,3 +800,18 @@ d.text((256, 334), '14', font=ImageFont.truetype('/System/Library/Fonts/Suppleme
 for s in (-1, 1):
     for k in range(4): d.line((256 + s * 96, 330 + k * 14, 256 + s * 132, 338 + k * 14), fill=dark, width=7)   # talons
 q = dirt(ar(A.convert('RGB')), 602, .20, .25); save('prop_art', q)
+
+# ---- what people carry: nylon in white, to be dyed in the game, and a sheet of shopping bags
+n = noise(512, 512, [(110, 1), (34, .5), (8, .3)], 951); y, x = np.mgrid[0:512, 0:512]; weave = .94 + .06 * ((x // 2 + y // 2) % 2); C = np.stack([(.80 + .28 * n) * weave] * 3, -1); i = im(C); d = ImageDraw.Draw(i)
+def zip_(x0, y0, x1, y1): d.line((x0, y0, x1, y1), fill=(96, 96, 96), width=7); d.line((x0, y0, x1, y1), fill=(168, 168, 168), width=2)
+d.arc((26, 18, 230, 236), 180, 360, fill=(120, 120, 120), width=6); d.line((26, 127, 26, 268), fill=(120, 120, 120), width=6); d.line((230, 127, 230, 268), fill=(120, 120, 120), width=6); zip_(40, 150, 216, 150); d.rectangle((104, 60, 152, 84), fill=(232, 232, 232)); d.rectangle((0, 280, 256, 300), fill=(130, 130, 130))
+d.line((256, 40, 376, 40), fill=(130, 130, 130), width=5); d.line((256, 262, 376, 262), fill=(130, 130, 130), width=5); zip_(18, 322, 238, 322); d.rectangle((12, 334, 244, 470), outline=(140, 140, 140), width=4)
+for k in range(400, 440, 8): d.line((k, 0, k, 400), fill=(150, 150, 150), width=2)
+save('cloth', ar(i))
+i = Image.new('RGB', (512, 512), (226, 226, 222)); d = ImageDraw.Draw(i); r = np.random.default_rng(952)
+for k in range(4): d.text((128, 58 + k * 44), 'THANK YOU', font=F(38 - k), fill=(206, 34, 40), anchor='mm')
+d.text((128, 238), 'Have a nice day', font=F(22, 0), fill=(206, 34, 40), anchor='mm')
+for _ in range(60): a, b = r.uniform(0, 256), r.uniform(0, 300); d.line((a, b, a + r.uniform(-26, 26), b + r.uniform(10, 60)), fill=(204, 204, 202) if r.random() < .6 else (244, 244, 242), width=2)
+d.rectangle((0, 304, 300, 512), fill=(176, 136, 92)); d.ellipse((60, 350, 140, 430), outline=(70, 48, 30), width=5); d.text((100, 390), 'B', font=F(50), fill=(70, 48, 30), anchor='mm'); d.text((100, 462), 'BREAD', font=F(24), fill=(70, 48, 30), anchor='mm')
+d.rectangle((330, 0, 512, 160), fill=(92, 58, 36)); d.rectangle((300, 196, 512, 436), fill=(222, 214, 196)); d.text((400, 290), 'BOOKS', font=F(44), fill=(30, 40, 60), anchor='mm'); d.text((400, 334), 'for the train', font=F(20, 0), fill=(30, 40, 60), anchor='mm')
+save('carried', ar(i) * (.88 + .20 * noise(512, 512, [(120, 1), (30, .6), (7, .3)], 953))[..., None])

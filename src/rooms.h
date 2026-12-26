@@ -113,6 +113,8 @@ class Rooms {
     if (m == "prop_paint") return {.42f, .04f, 0, 0, 0};
     if (m == "prop_metal") return {.32f, .06f, 0, 0, .48f};
     if (m == "prop_hardware") return {.36f, .05f, 0, 0, .10f};
+    if (m == "cloth") return {.62f, .03f, 0, 0, 0};
+    if (m == "carried") return {.40f, .045f, 0, 0, 0};
     if (m == "prop_art") return {.45f, .04f, 0, 0, 0};
     if (m == "prop_bags") return {.40f, .035f, 0, 0, 0};
     if (m == "prop_glow") return {.18f, .05f, 1.1f, 0, 0};
@@ -330,7 +332,7 @@ private:
       program.set("metal", q.look.metal), program.set("dirt", q.look.dirt);
       const float rows = q.name == "car_sign" || q.name == "car_led" ? 18 : q.name == "screens" ? SCREENS : 1;
       program.set("sheet", 1 / rows, q.name == "signs" ? 1 / 16.f : q.name == "screens" ? -1 / rows : rows > 1 ? 1 / rows : 0.f);
-      program.set("tinted", q.name == "band" ? 1.f : q.name == "enamel" ? .22f : 0.f);
+      program.set("tinted", q.name == "band" || q.name == "cloth" ? 1.f : q.name == "enamel" ? .22f : 0.f);
       program.set("is_lamp", q.name == "lamp" ? 1 : 0);
       const bool holes = q.name.starts_with("frame_");  // smooth edges round what is left out
       program.set("holes", holes ? 1 : 0);

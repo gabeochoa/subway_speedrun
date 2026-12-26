@@ -18,6 +18,7 @@
 #include "clocks.h"
 #include "footage.h"
 #include "hud.h"
+#include "carried.h"
 #include "perfect.h"
 #include "sitters.h"
 #include "sound.h"
@@ -266,16 +267,16 @@ struct Game : Run {
     View v = you.eyes(static_cast<float>(film.out.w) / static_cast<float>(film.out.h), part, *floor, real, turned());
     if (fresh) before = v.vp, fresh = false;
     auto t = Clock::now();
-    view.you_kind = 4;
     float bx = you.last_x + (you.x - you.last_x) * part, bz = you.last_z + (you.z - you.last_z) * part;
     bx -= std::sin(you.yaw) * you.back, bz -= std::cos(you.yaw) * you.back;  // you are behind the camera
     view.longer = you.stride() / view.kinds[static_cast<size_t>(view.you_kind)].stride - 1;
-    view.you = {bx, floor->height(bx, bz), bz, you.yaw - turned(), (steps * .5f - std::floor(steps * .5f)) * 24, std::fmod(you.time, 8.f) * 3, you.stopped, static_cast<float>(view.you_kind) + .45f, real.x, real.z};
+    const CrowdView::Footing on = CrowdView::footing(*floor, bx, bz, you.yaw);
+    view.you = {bx, on.y, bz, you.yaw - turned(), (steps * .5f - std::floor(steps * .5f)) * 24, std::fmod(you.time, 8.f) * 3, you.stopped, static_cast<float>(view.you_kind) + .45f, real.x, real.z, on.slope};
     if (riding()) take_seats(*this, options.seed, view.kinds.size(), v.cam.position, seen, view.sitters);
     else view.sitters.clear();
     view.prepare(crowd, v, (static_cast<float>((beat + 3) % 4) + part) / 4, 1080.f / static_cast<float>(std::max(720, film.out.h)), cores, rides(), seen);
     prepare_ms = since(t);
-    if (riding()) place_trains(seen), run_escalators(), clocks->update(*floor, trip);
+    if (riding()) place_trains(seen), run_escalators(), clocks->update(*floor, trip), hand_out_bags(view, station->rooms), let_the_rats_out(*this, options.seed, seen, station->rooms);
     film.scene.begin();
     glEnable(GL_DEPTH_TEST), glDepthMask(GL_TRUE), glEnable(GL_CULL_FACE), glDisable(GL_BLEND);
     glClearColor(0, 0, 0, 1), glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);

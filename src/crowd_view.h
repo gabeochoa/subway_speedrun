@@ -14,7 +14,13 @@ public:
   static constexpr float FAR_EDGE[LODS] = {4.f, 9.f, 18.f, 34.f, 1e9f};
   std::vector<PersonKind> kinds;
   int drawn = 0;
-  struct Seat { float x, y, z, yaw, walk, idle, rest, who, sx, sz; };  // who: which model, plus luck after the point. sx, sz: from the plan to the real station, plus however far a train has carried them
+  struct Seat {
+    float x, y, z, yaw, walk, idle, rest;
+    float who;         // which model, plus luck after the point
+    float sx, sz;      // from the plan to the real station, plus however far a train has carried them
+    float slope = 0;   // how fast the floor rises the way they face
+  };
+  struct Hold { raylib::Vector3 at; float twist; };  // where a bag goes on a body, and how far that part of it has turned
   std::vector<Seat> sitters;  // whoever has a seat. They stay in it, so they are not part of the crowd
   Seat you{};       // your own body, seen from where the camera is held
   int you_kind = 0;
@@ -25,13 +31,18 @@ private:
   // Suits go to work. Shorts, bright shirts and white sneakers are here for the day.
   static uint8_t clothes(const std::string &name) {
     if (name.starts_with("Business")) return WORK;
-    for (const char *out : {"Female_Adult_02", "Female_Adult_05", "Female_Adult_12", "Male_Adult_06", "Male_Adult_08", "Male_Adult_10"})
+    for (const char *out : {"Female_Adult_02", "Female_Adult_05", "Female_Adult_12", "Female_Adult_17", "Male_Adult_05", "Male_Adult_06", "Male_Adult_08", "Male_Adult_10"})
       if (name == out) return DAY_OUT;
     return EVERYDAY;
   }
 
   struct Lod { uint32_t first, solid, hair; };
-  struct Model { int first_point = 0, first_index = 0; Lod lod[LODS]{}; std::vector<raylib::Vector3> head; };
+  struct Model {
+    int first_point = 0, first_index = 0;
+    Lod lod[LODS]{};
+    std::vector<raylib::Vector3> head;
+    std::vector<Hold> back, hand;  // for every frame of walking and standing
+  };
   std::vector<Model> models;
   std::vector<float> lows, sizes, sit_lows, sit_sizes;
   int walk_frames = 24, idle_frames = 24, sit_frames = 8;
@@ -57,6 +68,7 @@ public:
       auto h = gpu::take<uint32_t>(f, 6);
       auto g = gpu::take<float>(f, 9);
       int points = static_cast<int>(h[1]), frames = static_cast<int>(h[3] + h[4]);
+      if (path.stem() == "Delivery_Male_01") you_kind = static_cast<int>(kinds.size());
       kinds.push_back({g[0], g[1], g[2], clothes(path.stem().string())});
       lows.insert(lows.end(), &g[3], &g[3] + 3), sizes.insert(sizes.end(), &g[6], &g[6] + 3);
       Model m;
@@ -73,6 +85,7 @@ public:
       sit_lows.insert(sit_lows.end(), &box[0], &box[0] + 3), sit_sizes.insert(sit_sizes.end(), &box[3], &box[3] + 3);
       auto heads = gpu::take<raylib::Vector3>(sat, static_cast<size_t>(sit_frames));
       auto more = gpu::take<uint16_t>(sat, static_cast<size_t>(points) * static_cast<size_t>(sit_frames) * 4);
+      find_holds(m, moves.back().data, points, frames, &g[3], &g[6]);
       m.head.insert(m.head.end(), heads.begin(), heads.end()), moves.back().data.insert(moves.back().data.end(), more.begin(), more.end());
       widest = std::max(widest, points);
       models.push_back(std::move(m));
@@ -179,7 +192,7 @@ public:
     glBindBuffer(GL_ARRAY_BUFFER, seats);
     glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(drawn + 1) * static_cast<GLsizeiptr>(sizeof(Seat)), nullptr, GL_STREAM_DRAW);
     Seat *out = static_cast<Seat *>(glMapBufferRange(GL_ARRAY_BUFFER, 0, static_cast<GLsizeiptr>(drawn + 1) * static_cast<GLsizeiptr>(sizeof(Seat)), GL_MAP_WRITE_BIT | GL_MAP_INVALIDATE_BUFFER_BIT | GL_MAP_UNSYNCHRONIZED_BIT));
-    int near_end = starts[3 * models.size()];
+    int near_end = starts[4 * models.size()];
     near_seats.resize(static_cast<size_t>(near_end));
     cores.each(static_cast<int>(n), chunk, [&](int a, int b) {
       int *at = &counts[static_cast<size_t>(a / chunk) * groups];
@@ -191,8 +204,9 @@ public:
         float turn = std::remainder(c.yaw[i] - c.last_yaw[i], 2 * PI_F), idle = (c.time() + between * Crowd::TICK) / kinds[c.kind[i]].idle_time + c.luck[i] * 7;
         float px = c.last_x[i] + (c.x[i] - c.last_x[i]) * between, pz = c.last_z[i] + (c.z[i] - c.last_z[i]) * between;
         const Really real = really(static_cast<size_t>(f.cell(c.x[i], c.z[i])), px, pz);
-        Seat s{px, f.height(px, pz), pz, c.last_yaw[i] + turn * between - real.turn,
-               (p - std::floor(p)) * static_cast<float>(walk_frames), (idle - std::floor(idle)) * static_cast<float>(idle_frames), c.rest[i], static_cast<float>(c.kind[i]) + c.luck[i] * .99f, real.x, real.z};
+        const Footing on = footing(f, px, pz, c.last_yaw[i] + turn * between);
+        Seat s{px, on.y, pz, c.last_yaw[i] + turn * between - real.turn,
+               (p - std::floor(p)) * static_cast<float>(walk_frames), (idle - std::floor(idle)) * static_cast<float>(idle_frames), c.rest[i], static_cast<float>(c.kind[i]) + c.luck[i] * .99f, real.x, real.z, on.slope};
         int to = at[bucket[i]]++;
         out[to] = s;
         if (to < near_end) near_seats[static_cast<size_t>(to)] = s;
@@ -260,6 +274,30 @@ public:
     glBindVertexArray(0);
   }
 
+  // Where somebody's feet are. The plan's stairs are a ramp along the front edges of the steps, so on average a foot is half a step above it.
+  struct Footing { float y, slope; };
+  static Footing footing(const FloorPlan &f, float x, float z, float yaw) {
+    const float dx = std::sin(yaw) * .3f, dz = std::cos(yaw) * .3f;
+    auto stepped = [&](float px, float pz) { const size_t c = static_cast<size_t>(f.cell(px, pz)); return f.open[c] && f.steep[c] && !f.belt[c] ? 1.f : 0.f; };
+    const float steps = (stepped(x + dx, z + dz) + stepped(x - dx, z - dz)) / 2;
+    return {f.height(x, z) + .0875f * steps, steps > 0 ? std::clamp((f.height(x + dx, z + dz) - f.height(x - dx, z - dz)) / .6f, -.6f, .6f) : 0.f};
+  }
+
+  // Everybody near enough to see what they are carrying.
+  const std::vector<Seat> &close_up() const { return near_seats; }
+  // Where a bag goes on this body right now, before it is turned to face the way they do: on the back, or in one hand.
+  Hold hold(const Seat &s, bool in_hand) const {
+    const Model &m = models[static_cast<size_t>(s.who)];
+    const std::vector<Hold> &all = in_hand ? m.hand : m.back;
+    auto at = [&](int first, int n, float frame) {
+      const int a = static_cast<int>(frame) % n, b = (a + 1) % n;
+      return mix(all[static_cast<size_t>(first + a)], all[static_cast<size_t>(first + b)], frame - std::floor(frame));
+    };
+    const Hold h = mix(at(0, walk_frames, s.walk), at(walk_frames, idle_frames, s.idle), s.rest * s.rest * (3 - 2 * s.rest));
+    const float k = .95f + .1f * (s.who - std::floor(s.who));
+    return {{h.at.x * k, h.at.y * k + s.slope * h.at.z * std::clamp((1 - h.at.y) / .8f, 0.f, 1.f), h.at.z * k}, h.twist};
+  }
+
   // Heads that need blurring, nearest first.
   template <typename Fn> void heads(const View &v, float limit, Fn &&found) const {
     raylib::Vector3 e = v.cam.position;
@@ -277,11 +315,40 @@ public:
   }
 
 private:
+  static Hold mix(const Hold &a, const Hold &b, float t) { return {{a.at.x + (b.at.x - a.at.x) * t, a.at.y + (b.at.y - a.at.y) * t, a.at.z + (b.at.z - a.at.z) * t}, a.twist + (b.twist - a.twist) * t}; }
+
+  // Follows a few points of the body through every frame, so that a bag moves with whoever has it.
+  static void find_holds(Model &m, const std::vector<uint16_t> &moves, int points, int frames, const float *low, const float *size) {
+    auto at = [&](int frame, int i) {
+      const uint16_t *q = &moves[static_cast<size_t>(frame * points + i) * 4];
+      return raylib::Vector3{low[0] + static_cast<float>(q[0]) / 65535 * size[0], low[1] + static_cast<float>(q[1]) / 65535 * size[1], low[2] + static_cast<float>(q[2]) / 65535 * size[2]};
+    };
+    auto best = [&](auto &&cost) {
+      int pick = 0;
+      float least = 1e9f;
+      for (int i = 0; i < points; i++)
+        if (const float c = cost(at(0, i)); c < least) least = c, pick = i;
+      return pick;
+    };
+    auto back = [&](float x) { return best([=](raylib::Vector3 p) { return p.y > 1.14f && p.y < 1.30f ? p.z + 3 * std::fabs(p.x - x) : 1e9f; }); };
+    const int l = back(.10f), r = back(-.10f), hands[] = {best([](raylib::Vector3 p) { return p.y > .62f && p.y < .92f ? -p.x : 1e9f; }), best([](raylib::Vector3 p) { return p.y > .62f && p.y < .92f ? p.x : 1e9f; })};
+    // the hand that stays down when they stop to look at a phone
+    float highest[2]{};
+    for (int f = 0; f < frames; f++)
+      for (int k = 0; k < 2; k++) highest[k] = std::max(highest[k], at(f, hands[k]).y);
+    const int k = highest[0] <= highest[1] ? 0 : 1;
+    for (int f = 0; f < frames; f++) {
+      const raylib::Vector3 a = at(f, l), b = at(f, r), h = at(f, hands[k]);
+      m.back.push_back({{(a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2}, std::atan2(b.z - a.z, a.x - b.x)});
+      m.hand.push_back({{h.x + (k ? .03f : -.03f), h.y, h.z}, 0});
+    }
+  }
+
   void seat_attributes(int from, bool both) const {
     glBindBuffer(GL_ARRAY_BUFFER, seats);
     size_t o = static_cast<size_t>(from) * sizeof(Seat);
     glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, sizeof(Seat), reinterpret_cast<void *>(o));
     if (both) glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(Seat), reinterpret_cast<void *>(o + 16));
-    glVertexAttribPointer(3, 2, GL_FLOAT, GL_FALSE, sizeof(Seat), reinterpret_cast<void *>(o + 32));
+    glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, sizeof(Seat), reinterpret_cast<void *>(o + 32));
   }
 };
