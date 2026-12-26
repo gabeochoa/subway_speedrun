@@ -2,3 +2,5 @@ output/
 __pycache__/
 .DS_Store
 window.png
+.zig-cache/
+zig-out/

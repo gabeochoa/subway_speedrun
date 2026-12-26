@@ -1,6 +1,6 @@
-in vec3 P; in vec3 G; in vec3 N; in vec2 uv; in vec2 lm; flat in vec3 tint; flat in vec4 frame; flat in float base; uniform float inner;
+in vec3 P; in vec3 G; in vec3 N; in vec2 uv; in vec2 lm; flat in vec3 tint; flat in vec4 frame; flat in vec4 lifted; uniform float inner, dirt; uniform int is_glass;
 uniform sampler2D color, bumps, baked, hue; uniform float brightest; uniform vec3 cam; uniform vec4 look; uniform float metal, tinted; uniform int use_grid, is_lamp;
-uniform vec2 bay; uniform float ceiling, level; uniform vec4 walls; uniform vec3 floor_c, wall_c, roof_c, lamp_c; uniform vec4 lamps[6]; uniform int lamp_count;
+uniform vec2 bay; uniform float ceiling, level; uniform vec4 walls; uniform vec3 floor_c, wall_c, roof_c, lamp_c; uniform vec4 lamps[8]; uniform int lamp_count;
 out vec4 result;
 // What a shiny surface sees: a box with the bay's lamps repeated along it.
 vec3 mirror(vec3 p, vec3 r, float rough) {
@@ -19,22 +19,57 @@ vec3 light_here() {
   if (brightest == 0.0) return texture(baked, lm).rgb;
   float b = texture(baked, lm).r; vec2 h = texture(hue, lm).rg; return b * b * brightest * 3.0 * vec3(h.x, 1.0 - h.x - h.y, h.y);
 }
-// A subway car sees its own surroundings: turn everything round to face the way it does.  Inside, the lamps are closer.
-vec3 shine_at(vec3 p, vec3 r, float rough) {
-  if (inner == 0.0) return mirror(p - vec3(0, level + base, 0), r, rough);
-  float s = sin(frame.w), c = cos(frame.w); vec3 v = p - frame.xyz; v = vec3(c * v.x - s * v.z, v.y, s * v.x + c * v.z); r = vec3(c * r.x - s * r.z, r.y, s * r.x + c * r.z);
-  if (abs(v.x) < inner) { vec3 k = vec3(2.16, 1.29, 1); v *= k; r *= k; }
-  return mirror(v, r, rough);
+float dice(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float cloud(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(dice(i), dice(i + vec2(1, 0)), f.x), mix(dice(i + vec2(0, 1)), dice(i + vec2(1, 1)), f.x), f.y); }
+// Something at slope at, seen through a smear this tall.
+float above(float slope, float at, float smear) { return smoothstep(at - smear, at + smear, slope); }
+float glint(float slope, float at, float half_tall, float smear) { float w = half_tall + smear, o = (slope - at) / w; return exp(-o * o * 1.6) * half_tall / w; }
+// What the side of a car sees across the platform: the yellow edge, the floor, columns and people, and the lamps.
+// Steel is brushed along the car, so it smears all that up and down.  Glass does not.
+vec3 platform(vec3 p, vec3 r, float along, float way, float smear) {
+  float o = max(abs(r.x), .04), up = r.y / o, h = p.y + .02, s = smear;
+  vec3 c = mix(mix(vec3(.02), vec3(.50, .33, .07), above(up, -h / .15, s)), floor_c * 2.1, above(up, -h / .72, s));
+  c = mix(c, wall_c * .95, above(up, -h / 7.0, s)); c = mix(c, roof_c * .62, above(up, (2.5 - h) / 7.0, s));
+  c += lamp_c * (glint(up, (2.62 - h) / .60, .05, s) * .55 + glint(up, (2.62 - h) / 3.9, .02, s) * .30 + glint(up, (2.62 - h) / 7.2, .02, s) * .75);
+  float t = 1.13 / o, z = along + r.z * way * t, w = .17 + (.02 + smear * .16) * t, d = abs(mod(z + 2.25, 4.5) - 2.25), row = smoothstep(w + .10, w * .45, d) * min(1.0, .5 / w);
+  row *= above(up, -h / 1.13, s) * (1.0 - above(up, (2.7 - h) / 1.13, s)); 
+  float far = along + r.z * way * 3.2 / o, crowd = smoothstep(.52, .80, cloud(vec2(far * 1.15, 7.0))) * above(up, -h / 3.2, s) * (1.0 - above(up, (1.65 - h) / 3.2, s * .8));
+  c *= 1.0 - .55 * crowd * min(1.0, 3.0 * o); return mix(c, tint * .20 + .015, row * .88);
+}
+// And what the inside of a car sees: the other side of it.
+vec3 cabin(vec3 p, vec3 r, float along, float way, float smear) {
+  float o = max(abs(r.x), .06), up = r.y / o, h = p.y, d = 1.5 * inner, s = smear + .02; vec3 c = mix(vec3(.022, .022, .024), vec3(.13, .135, .17), above(up, (.40 - h) / d, s));
+  c = mix(c, vec3(.30, .30, .29), above(up, (.86 - h) / d, s)); c = mix(c, vec3(.44, .42, .39), above(up, (1.72 - h) / d, s)); c += lamp_c * .8 * glint(up, (2.06 - h) / d, .03, s);
+  float z = along + r.z * way * d / o; return c * (.62 + .60 * cloud(vec2(z * 1.7, 3.0)));
+}
+// A car turns everything round to face the way it does.  For a door leaf, lifted.w says which of its faces looks out.
+vec3 car_shine(vec3 n, vec3 r, float rough, bool sharp) {
+  float s = sin(frame.w), c = cos(frame.w); vec3 v = P - frame.xyz; v = vec3(c * v.x - s * v.z, v.y, s * v.x + c * v.z); n = vec3(c * n.x - s * n.z, n.y, s * n.x + c * n.z); r = vec3(c * r.x - s * r.z, r.y, s * r.x + c * r.z);
+  bool leaf = lifted.w < 0.0, outer = leaf || abs(v.x) > inner; float side = leaf ? lifted.w + 2.0 : sign(v.x), along = lifted.x - lifted.z * v.z;
+  if (abs(n.y) > .6 || abs(n.z) > .8) { if (!outer) { vec3 k = vec3(2.16, 1.29, 1); v *= k; r *= k; } return mirror(v, r, rough) * (abs(n.z) > .8 && outer ? .7 : 1.0); }
+  r.z += sharp ? 0.0 : .10 * (cloud(vec2(along * 2.3, 1.0)) - .5) * abs(r.x);
+  if (outer && n.x * side > 0.0) return platform(v, r, along, -lifted.z, sharp ? .015 : .42);
+  return cabin(v, r, along, -lifted.z, sharp ? .02 : .34);
+}
+vec3 shine_at(vec3 n, vec3 r, float rough, bool sharp) { return inner == 0.0 ? mirror(P - vec3(0, level + lifted.y, 0), r, rough) : car_shine(n, r, rough, sharp); }
+// Years of feet, leaks and steel dust.  It follows the station, so no two tiles of a picture look the same.
+float grime(vec3 n) {
+  if (abs(n.y) > .6) return .74 + .22 * cloud(G.xz * .47) + .20 * cloud(G.xz * 1.9 + 9.0) + .12 * cloud(G.xz * 7.3 + 5.0);
+  float u = abs(n.x) > abs(n.z) ? G.z : G.x; return .78 + .16 * cloud(vec2(u * .8, G.y * .7)) + .26 * cloud(vec2(u * 5.5 + 3.0, G.y * .45));
 }
 void main() {
   if (is_lamp == 1) { result = vec4(lamp_c * .62, 1); return; }
-  vec4 t = texture(color, uv); vec3 a = t.rgb * mix(vec3(1), tint, tinted), g = normalize(N), n = g;
+  if (is_glass == 1) {
+    vec3 n = normalize(N), v = normalize(cam - P), r = reflect(-v, n); float F = .07 + .93 * pow(1.0 - max(dot(n, v), 0.0), 4.0);
+    result = vec4(min(shine_at(n, r, .02, true), vec3(5)) * F, .16 + .84 * F); return;
+  }
+  vec4 t = texture(color, uv); vec3 a = t.rgb * mix(vec3(1), tint, tinted), g = normalize(N), n = g; a *= mix(1.0, grime(g), dirt);
   if (look.w > 0.0) {
     vec3 dp1 = dFdx(P), dp2 = dFdy(P); vec2 d1 = dFdx(uv), d2 = dFdy(uv); vec3 p2 = cross(dp2, n), p1 = cross(n, dp1), T = p2 * d1.x + p1 * d2.x, B = p2 * d1.y + p1 * d2.y; float k = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12));
     vec2 m = (texture(bumps, uv).rg * 2.0 - 1.0) * vec2(look.w, -look.w); n = normalize(T * k * m.x + B * k * m.y + n * sqrt(max(0.0, 1.0 - dot(m, m))));
   }
   vec3 L = light_here(), v = normalize(cam - P), r = reflect(-v, n);
   float nv = max(dot(n, v), 0.0), F = look.y + (1.0 - look.y) * pow(1.0 - nv, 5.0) * (1.0 - look.x * .8), lum = dot(L, vec3(.33));
-  vec3 c = a * L * (1.0 + .35 * (n.y - g.y)) * (1.0 - metal * .75) + shine_at(P, r, look.x) * (.25 + 1.2 * min(lum, 1.0)) * mix(vec3(F), a * 3.0 * (.7 + .3 * F), metal);
+  vec3 c = a * L * (1.0 + .35 * (n.y - g.y)) * (1.0 - metal * .75) + shine_at(g, r, look.x, false) * (.25 + 1.2 * min(lum, 1.0)) * mix(vec3(F), a * 3.0 * (.7 + .3 * F), metal);
   result = vec4(c + look.z * a * t.a, 1);
 }

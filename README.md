@@ -10,10 +10,10 @@ This is early. You can play one station, 14 St-Union Sq, laid out like the real 
 
 On a Mac with Homebrew:
 
-    brew install raylib
+    brew install raylib zig
     git clone --recursive https://github.com/gabeochoa/subway_speedrun
     cd subway_speedrun
-    make run
+    zig build run
 
 | Key | What it does |
 |---|---|
@@ -28,7 +28,7 @@ On a Mac with Homebrew:
 | C | Camera effects on or off |
 | Esc | Quit |
 
-`make bench` shows how the frame rate holds up as the crowd grows. `make test` checks the crowd, plays whole trips, and checks the map.
+`zig build bench` shows how the frame rate holds up as the crowd grows. `zig build test` checks the crowd, plays whole trips, and checks the map. `make` still works and does the same things.
 
 ## Where things are
 
@@ -36,7 +36,7 @@ On a Mac with Homebrew:
 - [concept_art](concept_art/README.md): how it should look
 - [map/nyc](map/nyc/README.md): the real subway, all 445 stations of it, built from public data. [Here is the picture](map/nyc/map.png)
 - [research](research/research.md): real subways, what makes them hard to walk, what to take from [Trackmania](research/trackmania.md), and [how competitive walkers walk](research/competitive_walking.md)
-- `src`: the game. `run.h` is one run, `trip.h` is the goal and the clock, `crowd.h` is how people move, `player.h` is you, `rooms.h` draws the station, `footage.h` is the camera
+- `src`: the game. `run.h` is one run, `trip.h` is the goal and the clock, `persona.h` is who is in the crowd, `crowd.h` is how they move, `player.h` is you, `rooms.h` draws the station, `footage.h` is the camera
 - `resources/rooms/union_sq.plan`: where people can walk, written by `tools/union_sq.py`
 - `tools/build_assets.sh`: rebuilds the art
 

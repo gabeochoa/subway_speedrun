@@ -1,0 +1,116 @@
+const std = @import("std");
+const builtin = @import("builtin");
+
+// zig build            build output/subway
+// zig build run        play. Anything after -- goes to the game: zig build run -- --seed 48
+// zig build test       check the crowd, whole trips, every sign, and the maps
+// zig build bench      how fast it is as the crowd grows
+//
+// Works with Zig 0.16 and 0.17. Zig keeps track of what changed. On a Mac the compiling is done by the system clang,
+// because the one inside Zig 0.16 cannot read the newest macOS headers.
+
+const Run = std.Build.Step.Run;
+
+const flags = [_][]const u8{
+    "-std=c++23",
+    "-O3",
+    "-ffast-math",
+    "-g",
+    "-Wall",
+    "-Wextra",
+    "-Wno-missing-field-initializers",
+    "-DAFTER_HOURS_USE_RAYLIB",
+    "-DFMT_HEADER_ONLY",
+};
+
+const frameworks = [_][]const u8{ "OpenGL", "CoreFoundation", "Cocoa", "IOKit", "CoreGraphics", "CoreVideo", "QuartzCore", "CoreAudio" };
+
+pub fn build(b: *std.Build) void {
+    const cxx = compiler(b);
+    const raylib = findRaylib(b);
+
+    const game = program(b, cxx, raylib, "subway", "src/main.cpp");
+    const saved = b.addUpdateSourceFiles();
+    saved.addCopyFileToSource(game, "output/subway");
+    b.getInstallStep().dependOn(&saved.step);
+
+    const play = launch(b, game, &.{});
+    passArgs(b, play);
+    play.step.dependOn(&saved.step);
+    b.step("run", "Play. Anything after -- goes to the game").dependOn(&play.step);
+
+    const checks = b.step("test", "Check the crowd, whole trips, every sign, and the maps");
+    for ([_][]const u8{ "crowd_test", "floors_test", "trip_test" }) |name|
+        checks.dependOn(&launch(b, program(b, cxx, raylib, name, b.fmt("tests/{s}.cpp", .{name})), &.{}).step);
+    checks.dependOn(&script(b, ".", "map/check_map.py").step);
+    checks.dependOn(&script(b, "map/nyc", "check.py").step);
+
+    const hall = launch(b, game, &.{ "--bench", "--room", "hall" });
+    const station = launch(b, game, &.{"--bench"});
+    station.step.dependOn(&hall.step);
+    b.step("bench", "How fast it is as the crowd grows").dependOn(&station.step);
+}
+
+fn compiler(b: *std.Build) []const []const u8 {
+    if (b.option([]const u8, "cxx", "C++ compiler")) |c| return b.dupeStrings(&.{c});
+    return if (builtin.os.tag == .macos) &.{ "xcrun", "--sdk", "macosx", "clang++" } else b.dupeStrings(&.{ b.graph.zig_exe, "c++", "-fno-sanitize=undefined" });
+}
+
+fn findRaylib(b: *std.Build) ?[]const u8 {
+    if (b.option([]const u8, "raylib", "Where raylib 5.5 is installed")) |p| return p;
+    const home = b.graph.environ_map.get("HOME") orelse "";
+    for ([_][]const u8{ b.fmt("{s}/homebrew/opt/raylib", .{home}), "/opt/homebrew/opt/raylib", "/usr/local/opt/raylib" }) |p|
+        if (std.Io.Dir.accessAbsolute(b.graph.io, b.fmt("{s}/lib/libraylib.a", .{p}), .{})) |_| return p else |_| {};
+    return null;
+}
+
+/// Compiles one file and links it. Every program here is a single file plus headers.
+fn program(b: *std.Build, cxx: []const []const u8, raylib: ?[]const u8, name: []const u8, source: []const u8) std.Build.LazyPath {
+    const compile = b.addSystemCommand(cxx);
+    compile.setName(b.fmt("compile {s}", .{name}));
+    compile.addArgs(&flags);
+    for ([_][]const u8{ "-I", "-isystem", "-isystem" }, [_][]const u8{ "src", "vendor/afterhours", "vendor/afterhours/vendor" }) |how, dir| {
+        compile.addArg(how);
+        compile.addDirectoryArg(b.path(dir));
+    }
+    if (raylib) |p| compile.addArgs(&.{ "-isystem", b.fmt("{s}/include", .{p}) });
+    compile.addArg("-c");
+    compile.addFileArg(b.path(source));
+    compile.addArg("-o");
+    const object = compile.addOutputFileArg(b.fmt("{s}.o", .{name}));
+    compile.addArgs(&.{ "-MD", "-MF" });
+    _ = compile.addDepFileOutputArg(b.fmt("{s}.d", .{name}));
+
+    const link = b.addSystemCommand(cxx);
+    link.setName(b.fmt("link {s}", .{name}));
+    link.addFileArg(object);
+    link.addArg(if (raylib) |p| b.fmt("{s}/lib/libraylib.a", .{p}) else "-lraylib");
+    if (builtin.os.tag == .macos) {
+        for (frameworks) |f| link.addArgs(&.{ "-framework", f });
+        link.addArg("-lobjc");
+    }
+    link.addArg("-o");
+    return link.addOutputFileArg(name);
+}
+
+/// Runs a program we built, from the top of the repo so it finds its resources.
+fn launch(b: *std.Build, exe: std.Build.LazyPath, args: []const []const u8) *Run {
+    const r = Run.create(b, "run");
+    r.addFileArg(exe);
+    r.addArgs(args);
+    r.setCwd(b.path("."));
+    r.has_side_effects = true;
+    r.stdio = .inherit;
+    return r;
+}
+
+fn script(b: *std.Build, dir: []const u8, file: []const u8) *Run {
+    const r = b.addSystemCommand(&.{ "python3", file });
+    r.setCwd(b.path(dir));
+    r.has_side_effects = true;
+    return r;
+}
+
+fn passArgs(b: *std.Build, r: *Run) void {
+    if (@hasDecl(Run, "addPassthruArgs")) r.addPassthruArgs() else if (b.args) |args| r.addArgs(args);
+}

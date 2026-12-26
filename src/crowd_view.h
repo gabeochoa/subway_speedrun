@@ -19,6 +19,14 @@ public:
   long triangles = 0;
 
 private:
+  // Suits go to work. Shorts, bright shirts and white sneakers are here for the day.
+  static uint8_t clothes(const std::string &name) {
+    if (name.starts_with("Business")) return WORK;
+    for (const char *out : {"Female_Adult_02", "Female_Adult_05", "Female_Adult_12", "Male_Adult_06", "Male_Adult_08", "Male_Adult_10"})
+      if (name == out) return DAY_OUT;
+    return EVERYDAY;
+  }
+
   struct Lod { uint32_t first, solid, hair; };
   struct Model { int first_point = 0, first_index = 0; Lod lod[LODS]{}; std::vector<raylib::Vector3> head; };
   std::vector<Model> models;
@@ -46,7 +54,7 @@ public:
       auto h = gpu::take<uint32_t>(f, 6);
       auto g = gpu::take<float>(f, 9);
       int points = static_cast<int>(h[1]), frames = static_cast<int>(h[3] + h[4]);
-      kinds.push_back({g[0], g[1], g[2]});
+      kinds.push_back({g[0], g[1], g[2], clothes(path.stem().string())});
       lows.insert(lows.end(), &g[3], &g[3] + 3), sizes.insert(sizes.end(), &g[6], &g[6] + 3);
       Model m;
       auto lods = gpu::take<Lod>(f, h[5]);

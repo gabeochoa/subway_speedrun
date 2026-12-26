@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <bit>
 #include <cmath>
 #include <cstdint>
 #include <fstream>
@@ -55,6 +56,7 @@ struct FloorPlan {
   static constexpr uint8_t STUCK = 255;
   static constexpr float STAIRS = .62f;  // how fast people climb, next to walking
   static constexpr float LOST = 1300;    // further than anything
+  static constexpr size_t LEFTIES = 2;   // of the tastes below, this many keep to the wrong side
   struct Hop { float x, z; int cells; };
 
   float x0 = 0, z0 = 0;
@@ -66,6 +68,7 @@ struct FloorPlan {
   std::vector<uint8_t> hop, twin, belt;   // steps over an edge, is felt across an edge, is carried by an escalator
   std::vector<float> rise;                // height of the floor
   std::vector<float> wall;                // metres to the nearest wall, up to 2
+  std::vector<int8_t> side_x, side_z;     // where this is between the walls, -127 to 127, going along x and along z
   std::vector<Hop> hops{1};               // hop and twin point in here, 0 is nowhere
   std::vector<Spot> belts{1};             // and belt in here, metres a second
   std::vector<Goal> goals;
@@ -76,10 +79,12 @@ struct FloorPlan {
   std::vector<std::string> zones;
   std::vector<uint64_t> sees;             // for each zone, the zones that can be seen from it
   std::vector<int8_t> car;                // for each zone, the train it is inside, or -1
+  std::vector<uint8_t> splits;            // for each zone, 1 if there is a choice of ways to go on
   std::vector<Spot> shift;                // for each zone, what to add to get to where it really is
   std::array<bool, 16> shut{};            // trains with their doors closed
+  std::array<float, 16> opened{};         // seconds since they opened
   std::array<int8_t, 16> showing{};       // and which of its services is in
-  size_t tastes = 1;                      // ways to each goal, because people do not agree on the best one. 0 is the shortest
+  size_t tastes = 1;                      // ways to each goal, because people do not agree on the best one. 0 is the shortest, the last few keep left
 
   FloorPlan(float x_min, float z_min, float x_max, float z_max)
       : x0(std::floor(x_min / CELL) * CELL), z0(std::floor(z_min / CELL) * CELL), w(static_cast<int>(std::ceil((x_max - x0) / CELL))), h(static_cast<int>(std::ceil((z_max - z0) / CELL))),
@@ -99,6 +104,32 @@ struct FloorPlan {
   // Which way to walk, 0 to 254 around the circle, and how far it still is, counting stairs as longer.
   uint8_t way(size_t route, size_t c) const { return slot[c] < 0 ? STUCK : ways[route][static_cast<size_t>(slot[c])]; }
   float left(size_t route, size_t c) const { return slot[c] < 0 ? LOST : static_cast<float>(lefts[route][static_cast<size_t>(slot[c])]) * FINE; }
+
+  // One of the tastes for somebody who keeps to this side. luck is 0 to 1.
+  size_t taste(float luck, bool left) const {
+    if (tastes <= LEFTIES + 1) return 0;
+    const size_t n = left ? LEFTIES : tastes - 1 - LEFTIES;
+    return (left ? tastes - LEFTIES : 1) + std::min(n - 1, static_cast<size_t>(luck * static_cast<float>(n)));
+  }
+
+  // Follows a route until this much of it is left, or something is in the way.
+  Spot follow(size_t route, Spot at, float stop) const {
+    for (int i = 0; i < 6000; i++) {
+      const size_t c = static_cast<size_t>(cell(at.x, at.z));
+      const uint8_t w = way(route, c);
+      if (w == STUCK || left(route, c) <= stop) break;
+      const float a = static_cast<float>(w) / 254 * 6.2831853f, nx = at.x + std::sin(a) * CELL, nz = at.z + std::cos(a) * CELL;
+      if (walkable(nx, nz)) at = {nx, nz};
+      else if (walkable(nx, at.z)) at.x = nx;
+      else if (walkable(at.x, nz)) at.z = nz;
+      else break;
+      if (const uint8_t k = hop[static_cast<size_t>(cell(at.x, at.z))]) at.x += hops[k].x, at.z += hops[k].z;
+    }
+    return at;
+  }
+
+  // How far over to the right somebody heading this way is, -1 to 1. People meet left shoulder to left shoulder.
+  float right_side(size_t c, float hx, float hz) const { return (static_cast<float>(side_z[c]) * hx - static_cast<float>(side_x[c]) * hz) / 127; }
 
   float height(float x, float z) const {
     size_t c = static_cast<size_t>(cell(x, z));
@@ -140,6 +171,7 @@ struct FloorPlan {
             if (!known[i] && was[static_cast<size_t>(n)]) rise[i] = rise[static_cast<size_t>(n)], known[i] = 1;
         }
     }
+    find_sides(), find_splits();
     slot.assign(open.size(), -1);
     int floor = 0;
     for (size_t i = 0; i < open.size(); i++)
@@ -160,9 +192,49 @@ private:
   std::vector<std::vector<uint8_t>> ways;     // one compass for each open cell, for each goal and taste
   std::vector<std::vector<uint16_t>> lefts;   // and how far it is, in steps of FINE
 
+  // The way splits in every part of the station that leads on to at least two others, besides the one you came from.
+  void find_splits() {
+    std::vector<uint64_t> joins(zones.size(), 0);
+    std::vector<uint8_t> climbs(zones.size(), 0);
+    auto join = [&](size_t a, size_t b) { joins[zone[a]] |= uint64_t{1} << zone[b], joins[zone[b]] |= uint64_t{1} << zone[a]; };
+    for (int z = 0; z < h; z++)
+      for (int x = 0; x < w; x++) {
+        const size_t i = static_cast<size_t>(z * w + x);
+        if (!open[i]) continue;
+        climbs[zone[i]] |= steep[i];
+        for (const size_t n : {static_cast<size_t>(at(x + 1, z)), static_cast<size_t>(at(x, z + 1))})
+          if (open[n] && zone[n] != zone[i]) join(i, n);
+        const size_t over = i + static_cast<size_t>(hops[hop[i]].cells);
+        if (hop[i] && over < open.size() && open[over]) join(i, over);
+      }
+    splits.assign(zones.size(), 0);
+    for (size_t i = 0; i < zones.size(); i++) splits[i] = !climbs[i] && car[i] < 0 && std::popcount(joins[i]) > 2;
+  }
+
+  // Columns and benches are not walls, and the sides of a big hall matter less.
+  void find_sides() {
+    side_x.assign(open.size(), 0), side_z.assign(open.size(), 0);
+    auto sweep = [&](int lines, int length, auto index, std::vector<int8_t> &to) {
+      for (int l = 0; l < lines; l++)
+        for (int a = 0; a < length; a++) {
+          if (!open[index(l, a)]) continue;
+          int b = a, gap = 0;
+          for (int k = a; k < length && gap <= 3; k++) gap = open[index(l, k)] ? 0 : gap + 1, b = gap ? b : k + 1;
+          const float half = static_cast<float>(b - a) / 2, much = std::min(1.f, 6 / (half * CELL));
+          for (int k = a; k < b; k++)
+            if (const size_t c = index(l, k); !lane[c] && !door[c] && car[zone[c]] < 0) to[c] = static_cast<int8_t>((static_cast<float>(k - a) + .5f - half) / half * much * 127);
+          a = b;
+        }
+    };
+    sweep(h, w, [&](int l, int a) { return static_cast<size_t>(l * w + a); }, side_x);
+    sweep(w, h, [&](int l, int a) { return static_cast<size_t>(a * w + l); }, side_z);
+  }
+
   // Walks outward from a set of cells, longer on diagonals and stairs, and leaves the distance in every open cell.
   // People keep right on stairs and in tunnels, so the left half counts as further. Nobody walks down an up escalator.
-  std::vector<float> spread(const std::vector<int> &from, bool through_walls, const std::vector<float> *dislike = nullptr) const {
+  // Unless they are the kind who keeps left.
+  std::vector<float> spread(const std::vector<int> &from, bool through_walls, const std::vector<float> *dislike = nullptr, bool left = false) const {
+    const float hand = left ? -1.f : 1.f;
     std::vector<float> d(open.size(), 1e9f);
     using Item = std::pair<float, int>;
     std::priority_queue<Item, std::vector<Item>, std::greater<>> q;
@@ -190,7 +262,9 @@ private:
           if (carry.x * static_cast<float>(DX[k]) + carry.z * static_cast<float>(DZ[k]) > 0) continue;
           int on = lane[n], right = on == 0 ? 0 : std::abs(on) == 1 ? DZ[k] : -DX[k];
           float hug = 1 + std::max(0.f, .8f - wall[n]) * 1.2f;  // stay off the walls a little
-          s = t + (s - t) * hug * (steep[n] && !belt[n] ? 1 / STAIRS : 1.f) * (on * right < 0 ? 1.7f : 1.f) * (dislike ? (*dislike)[n] : 1.f);
+          float wrong = 1;
+          if (dislike) wrong += 3 * std::max(0.f, .1f - hand * right_side(n, static_cast<float>(-DX[k]) * (k > 3 ? .7071f : 1.f), static_cast<float>(-DZ[k]) * (k > 3 ? .7071f : 1.f)));
+          s = t + (s - t) * hug * (steep[n] && !belt[n] ? 1 / STAIRS : 1.f) * (static_cast<float>(on * right) * hand < 0 ? 1.7f : 1.f) * (dislike ? (*dislike)[n] * wrong : 1.f);
         }
         if (s < d[n]) d[n] = s, q.push({s, static_cast<int>(n)});
       }
@@ -222,13 +296,15 @@ private:
   void find_ways(size_t k, size_t floor) {
     const Goal &g = goals[k / tastes];
     const size_t taste = k % tastes;
+    const bool left = taste && taste >= tastes - LEFTIES;
+    const size_t parts = left ? LEFTIES : tastes - 1 - LEFTIES, part = left ? taste - (tastes - LEFTIES) : taste - 1;
     std::vector<int> from;
     for (size_t i = 0; i < g.spots.size(); i++) {
       // Each taste heads for its own part of the train, or everyone would squeeze in at the first door.
-      if (taste && g.train >= 0 && i * (tastes - 1) / g.spots.size() != taste - 1) continue;
+      if (taste && g.train >= 0 && i * parts / g.spots.size() != part) continue;
       from.push_back(cell(g.spots[i].x, g.spots[i].z));
     }
-    std::vector<float> mind = taste ? dislikes(taste) : std::vector<float>{}, d = spread(from, false, taste ? &mind : nullptr);
+    std::vector<float> mind = taste ? dislikes(taste) : std::vector<float>{}, d = spread(from, false, taste ? &mind : nullptr, left);
     std::vector<uint8_t> dir(floor, STUCK);
     std::vector<uint16_t> far(floor, 65535);
     for (int z = 0; z < h; z++)
@@ -345,7 +421,7 @@ inline FloorPlan FloorPlan::read(const std::string &path) {
     }
     p.goals.push_back(std::move(g));
   }
-  p.tastes = 6;
+  p.tastes = 1 + 8 + LEFTIES;  // the shortest, and about one for each car of a train
   p.finish();
   return p;
 }

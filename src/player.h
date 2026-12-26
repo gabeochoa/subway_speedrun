@@ -125,7 +125,8 @@ private:
         for (float t : {.3f, .7f, 1.2f}) {
           float px = x + hx * t, pz = z + hz * t;
           if (edge && !f.walkable(px, pz)) px += f.hops[edge].x, pz += f.hops[edge].z;  // over the edge ahead
-          cost += !f.walkable(px, pz) ? 5.f : std::max(0.f, .55f - f.wall[static_cast<size_t>(f.cell(px, pz))]) * 3 * snug;
+          const size_t there = static_cast<size_t>(f.cell(px, pz));
+          cost += !f.walkable(px, pz) ? 5.f : std::max(0.f, .55f - f.wall[there]) * 3 * snug + std::max(0.f, -f.right_side(there, std::sin(to), std::cos(to))) * .25f;
         }
         for (const Near &i : seen) {
           size_t j = i.who;

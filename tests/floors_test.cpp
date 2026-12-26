@@ -58,6 +58,10 @@ hop 53 16.25 55 17.25 60 0
 twin 53 16.25 55 19.75 60 0
 block 3 11 7 17.25
 block 13 11 15 17.25
+block 2.5 9.75 3 11
+block 7 9.75 7.5 11
+block 12.5 9.75 13 11
+block 15 9.75 15.5 11
 goal low 1 spot 10 2
 goal high 1 spot 50 28
 )";
@@ -77,7 +81,7 @@ goal high 1 spot 50 28
     c.plan = &plan;
     c.kinds.assign(8, {1.1f, 20.f, 1.4f});
     c.rng.seed(4);
-    c.add(260, .08f);
+    c.add(260);
     for (int i = 0; i < steps; i++) {
       c.step(w);
       if (!swaps) continue;
@@ -109,7 +113,7 @@ goal high 1 spot 50 28
   // And you, on your own.
   Workers w(0);
   Crowd none;
-  none.plan = &plan, none.kinds.assign(8, {1.1f, 20.f, 1.4f}), none.rng.seed(1), none.add(1, 0);
+  none.plan = &plan, none.kinds.assign(8, {1.1f, 20.f, 1.4f}), none.rng.seed(1), none.add(1);
   Player you;
   you.x = you.last_x = 10, you.z = you.last_z = -4, you.goal = 1;
   float highest = 0, jump = 0;

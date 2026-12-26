@@ -33,7 +33,7 @@ struct Options {
   std::string room = "union_sq", record, shot;
   int frames = 0, people = 0, width = 1920, height = 1080, fps = 60, samples = 4;
   unsigned seed = 1;
-  float seconds = 12, at = 4, scale = 1.25f, standing = .16f;
+  float seconds = 12, at = 4, scale = 1.25f;
   bool bench = false, clean = false, words = true, mute = false;
 };
 
@@ -49,7 +49,6 @@ static Options read_options(int argc, char **argv) {
     else if (a == "--fps") o.fps = std::stoi(next());
     else if (a == "--samples") o.samples = std::stoi(next());
     else if (a == "--scale") o.scale = std::stof(next());
-    else if (a == "--standing") o.standing = std::stof(next());
     else if (a == "--record") o.record = next();
     else if (a == "--seconds") o.seconds = std::stof(next());
     else if (a == "--shot") o.shot = next();
@@ -103,8 +102,8 @@ struct Game : Run {
 
   void people(int n) {
     options.people = std::clamp(n, 0, 100000);
-    const int crowd_size = n > 0 ? options.people : 1300 + static_cast<int>(options.seed * 2654435761u >> 22) % 801;  // how packed it is depends on the trip
-    begin(*station->plan, view.kinds, options.seed, crowd_size, options.standing, station->start, cores);
+    const int crowd_size = n > 0 ? options.people : 900 + static_cast<int>(options.seed * 2654435761u >> 22) % 601;  // how packed it is depends on the trip
+    begin(*station->plan, view.kinds, options.seed, crowd_size, station->start, cores);
     opening = *this;
     fresh = true, over = false;
   }
@@ -149,8 +148,11 @@ struct Game : Run {
       const float open = trip.trains[t].doors(trip.clock) * .63f, y = floor->rise[static_cast<size_t>(floor->cell(b.doors[0].x, b.doors[0].z))];
       const Spot across{-b.along.z, b.along.x};  // from the left of a car to its right
       const float row = static_cast<float>(b.services[static_cast<size_t>(floor->showing[t])].row);
-      auto put = [&](const char *part, float right, float ahead, float turn) {
-        rooms.piece(car.name + part).placed.push_back({b.x + s.x + away.x + across.x * right + b.along.x * ahead, y, b.z + s.z + away.z + across.z * right + b.along.z * ahead, b.turn + turn, 1, 1, 1, row, 0, y});
+      // The steel shows the platform's columns, so it has to know what color they are and where, even while it moves.
+      const raylib::Vector3 paint = b.name[0] == 'l' && b.name[1] == '/' ? raylib::Vector3{1.f, .62f, .10f} : b.name[0] == 'b' ? raylib::Vector3{.16f, .42f, .22f} : raylib::Vector3{.10f, .16f, .30f};
+      const float start = (157.85f - static_cast<float>(b.cars) * car.pitch) / 2 + away.x * b.along.x + away.z * b.along.z;
+      auto put = [&](const char *part, float right, float ahead, float turn, float looks_out = 0) {
+        rooms.piece(car.name + part).placed.push_back({b.x + s.x + away.x + across.x * right + b.along.x * ahead, y, b.z + s.z + away.z + across.z * right + b.along.z * ahead, b.turn + turn, paint.x, paint.y, paint.z, row, start + ahead, y, turn > 0 ? -1.f : 1.f, looks_out});
       };
       for (int k = 0; k < b.cars; k++) {
         const float at = static_cast<float>(k) * car.pitch;
@@ -158,7 +160,7 @@ struct Game : Run {
         for (float d : car.doors)
           for (float side : {-1.f, 1.f}) {
             const float o = side == b.side ? open : 0.f, x = side * (car.half - .045f);
-            put("_leaf", x, at + d - .65f - o, 0), put("_leaf", x, at + d + .65f + o, PI_F);
+            put("_leaf", x, at + d - .65f - o, 0, side - 2), put("_leaf", x, at + d + .65f + o, PI_F, -side - 2);
           }
       }
       const float far = static_cast<float>(b.cars) * car.pitch - .35f;
@@ -228,6 +230,7 @@ struct Game : Run {
     glClearColor(0, 0, 0, 1), glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     station->rooms.draw(v, station->light, seen);
     view.draw(v, station->light);
+    station->rooms.draw_glass(v, station->light);
     film.develop(v, before, view, you.time);
     before = v.vp;
     if (riding() && options.words) hud.draw(film.out, trip, *floor, options.seed, before_best, you.gate >= 0 && !you.paid && !you.alone);

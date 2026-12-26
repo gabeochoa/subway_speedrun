@@ -49,6 +49,95 @@ static void check_signs(const FloorPlan &plan, const std::string &file) {
   check(signs > 40 && lies == 0, std::format("all {} arrows lead to the trains they promise", signs));
 }
 
+// Watches everybody for five minutes: do they get where they are going, and does each kind of person act like it?
+static void check_people(const FloorPlan &plan, Run r, Workers &cores) {
+  struct Life { uint8_t who, goal; bool wrong; };
+  struct Tally { double people = 0, made_it = 0, wrong_turns = 0, seconds = 0, still = 0, metres = 0, walking = 0; };
+  std::array<Tally, PERSONAS.size()> by{};
+  std::map<float, Life> life;  // luck is as good as a name
+  auto riding = [&](size_t i) { return static_cast<int>(plan.car[plan.zone[static_cast<size_t>(plan.cell(r.crowd.x[i], r.crowd.z[i]))]]); };
+  struct Stop { std::map<float, int> then; std::vector<int> off; int on = 0; bool open = false; };
+  std::vector<Stop> stops(plan.trains.size());
+  int visits = 0, fewest_on = 999, fewest_off = 999, cars = 0, cars_off = 0;
+  r.you.alone = false;
+  for (const Goal &g : plan.goals)  // you stay out of it, up on the street
+    if (g.train < 0) r.you.x = r.you.last_x = g.spots[0].x, r.you.z = r.you.last_z = g.spots[0].z;
+  for (int t = 0; t < 300 * 30; t++) {
+    r.trip.state = Trip::WALKING;
+    r.tick(Crowd::TICK, cores);
+    const Crowd &c = r.crowd;
+    if (t == 0)
+      for (size_t i = 0; i < c.x.size(); i++)
+        if (riding(i) < 0) life[c.luck[i]] = {c.who[i], c.goal[i], false}, by[c.who[i]].people++;
+    for (size_t i = 0; i < c.x.size(); i++) {
+      auto it = life.find(c.luck[i]);
+      if (it == life.end()) continue;
+      Tally &q = by[c.who[i]];
+      if (plan.goals[c.goal[i]].train >= 0 && riding(i) == plan.goals[c.goal[i]].train && !plan.door[static_cast<size_t>(plan.cell(c.x[i], c.z[i]))]) {
+        q.made_it++, life.erase(it);
+        continue;
+      }
+      const bool wrong = c.heading[i] != c.goal[i];
+      q.wrong_turns += wrong && !it->second.wrong, it->second.wrong = wrong;
+      const float speed = std::hypot(c.vx[i], c.vz[i]);
+      q.seconds += Crowd::TICK, q.still += c.pause[i] > 0 ? Crowd::TICK : 0;
+      if (speed > .3f && !plan.steep[static_cast<size_t>(plan.cell(c.x[i], c.z[i]))]) q.metres += speed, q.walking++;
+    }
+    for (size_t k = 0; k < plan.trains.size(); k++) {
+      const Berth &b = plan.trains[k];
+      Stop &s = stops[k];
+      auto car_of = [&](size_t i) { return static_cast<size_t>(std::clamp(static_cast<int>(((c.x[i] - b.x) * b.along.x + (c.z[i] - b.z) * b.along.z) / plan.cars[static_cast<size_t>(b.car)].pitch), 0, b.cars - 1)); };
+      if (t == 0) {
+        s.open = !plan.shut[k];  // half way through a stop, so it does not count
+      } else if (!plan.shut[k] && !s.open) {
+        s = {{}, std::vector<int>(static_cast<size_t>(b.cars)), 0, true};
+        for (size_t i = 0; i < c.x.size(); i++)
+          if (riding(i) == static_cast<int>(k)) s.then[c.luck[i]] = static_cast<int>(car_of(i));
+      } else if (plan.shut[k] && s.open) {
+        s.open = false;
+        if (s.off.empty()) continue;
+        for (size_t i = 0; i < c.x.size(); i++)
+          if (riding(i) == static_cast<int>(k) && !s.then.erase(c.luck[i])) s.on++;
+        for (auto &[name, car] : s.then) s.off[static_cast<size_t>(car)]++;
+        visits++, fewest_on = std::min(fewest_on, s.on), fewest_off = std::min(fewest_off, static_cast<int>(s.then.size())), cars += b.cars;
+        for (int off : s.off) cars_off += off > 0;
+      }
+    }
+    if (t % 30) continue;  // whoever is nowhere to be found went up to the street
+    std::map<float, bool> here;
+    for (float name : c.luck) here[name] = true;
+    std::erase_if(life, [&](auto &l) { return !here.contains(l.first) && (by[l.second.who].made_it++, true); });
+  }
+  Tally all;
+  for (size_t w = 0; w < by.size(); w++) {
+    const Tally &q = by[w];
+    std::printf("      %-15s %4.0f people, %3.0f%% got there, %.2f wrong turns each, standing around %2.0f%% of the time, %.2f m/s\n", PERSONAS[w].name, q.people, 100 * q.made_it / q.people, q.wrong_turns / q.people, 100 * q.still / q.seconds, q.metres / q.walking);
+    all.people += q.people, all.made_it += q.made_it;
+  }
+  std::printf("      %d trains stopped. At the quietest one %d people got on and %d got off, and somebody got off %d of %d cars\n", visits, fewest_on, fewest_off, cars_off, cars);
+  check(fewest_on >= 5 && fewest_off >= 5 && cars_off == cars, "people get on and off every train, and off every car");
+  check(all.made_it > .97 * all.people, "people get where they are going");
+  const Tally &local = by[LOCAL], &tourist = by[TOURIST];
+  check(tourist.wrong_turns / tourist.people > 5 * local.wrong_turns / local.people && tourist.still / tourist.seconds > 3 * local.still / local.seconds && tourist.metres / tourist.walking < .85 * local.metres / local.walking, "tourists get lost, stop and dawdle. Locals do not");
+}
+
+// Of all the people walking past each other in opposite directions, how many go by on each other's left. On stairs, on
+// the flat, and for two locals on the flat.
+static std::array<double, 3> on_the_right(const FloorPlan &plan, const Crowd &c) {
+  std::array<double, 3> right{}, all{};
+  for (size_t i = 0; i < c.x.size(); i++)
+    for (size_t j = 0; j < c.x.size(); j++) {
+      const float s = std::hypot(c.vx[i], c.vz[i]), t = std::hypot(c.vx[j], c.vz[j]), dx = c.x[j] - c.x[i], dz = c.z[j] - c.z[i];
+      if (std::hypot(dx, dz) > 1.6f || s < .5f || t < .5f || c.vx[i] * c.vx[j] + c.vz[i] * c.vz[j] > -.7f * s * t) continue;
+      const size_t cell = static_cast<size_t>(plan.cell(c.x[i], c.z[i]));
+      const float front = (dx * c.vx[i] + dz * c.vz[i]) / s, left = (dx * c.vz[i] - dz * c.vx[i]) / s;
+      if (std::fabs(front) > .5f || std::fabs(left) < .2f || plan.car[plan.zone[cell]] >= 0) continue;
+      right[plan.steep[cell]] += left > 0, all[plan.steep[cell]]++;
+      if (!plan.steep[cell] && c.who[i] <= HURRIED && c.who[j] <= HURRIED) right[2] += left > 0, all[2]++;
+    }
+  return {right[1] / all[1], right[0] / all[0], right[2] / all[2]};
+}
+
 int main() {
   const std::string file = "resources/rooms/union_sq.plan";
   auto t = std::chrono::steady_clock::now();
@@ -58,7 +147,7 @@ int main() {
   Workers seven(7), none(0);
   auto start = [&](unsigned seed, Workers &w) {
     Run r;
-    r.begin(plan, kinds, seed, 1700, .16f, {}, w);
+    r.begin(plan, kinds, seed, 1200, {}, w);
     return r;
   };
   auto play = [&](Run &r, Workers &w, float seconds) {
@@ -101,6 +190,18 @@ int main() {
   std::printf("      %.1f people close ahead going your way (it was 7.3 in the first version), %.1f coming at you, held up %.0f%% of the time\n", same / n, other / n, 100 * held / n);
   check(made == 16, "every trip can be finished");
   check(same / n < 5.9, "a fifth fewer people going your way");
+
+  check_people(plan, start(4, seven), seven);
+
+  Run busy = start(3, seven);
+  std::array<double, 3> sides{};
+  for (int i = 0; i < 8; i++) {
+    play(busy, seven, 4 + 4 * static_cast<float>(i));
+    const auto now = on_the_right(plan, busy.crowd);
+    for (size_t k = 0; k < 3; k++) sides[k] += now[k] / 8;
+  }
+  std::printf("      people meet on the correct side %.0f%% of the time on stairs, %.0f%% on the flat, %.0f%% when both are locals\n", 100 * sides[0], 100 * sides[1], 100 * sides[2]);
+  check(sides[0] > .88 && sides[1] > .68 && sides[2] > .82, "New Yorkers keep right");
 
   Run one = start(5, seven), two = start(5, none);
   Run again = one;

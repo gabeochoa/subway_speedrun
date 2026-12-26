@@ -61,6 +61,22 @@ It all happens in the New York subway, as close to the real one as we can get it
 - You get no warning before someone turns, but they turn for a reason you can see, like a trash can, a map or the stairs.
 - Nobody is racing you.
 
+Everybody comes in somewhere and is trying to get somewhere: a train, or the street. Every time the way splits there is a chance they have forgotten which way is theirs. They take another one, notice after a while, stop, look around, and turn back. How likely that is depends on who they are.
+
+| Who | Walks at | Forgets the way | Stops | Keeps left |
+|---|---|---|---|---|
+| Local | 1.35 to 1.75 m/s | 2% | almost never | 1% |
+| In a hurry | 1.8 to 2.1 | never | never | never |
+| On their phone | 0.85 to 1.15, weaving about | 6% | now and then | 10% |
+| Visitor | 1.1 to 1.4 | 15% | now and then | 10% |
+| Tourist | 0.85 to 1.15 | 40% | every 12 seconds, to look around | 45% |
+
+You can tell a tourist by the clothes: shorts, bright shirts, white sneakers. Suits and dark coats are locals. Friends stay together, so when one gets lost they all do.
+
+Every train lets people off and takes people on, at every car. Most people waiting let the others off first. The ones on their phone do not.
+
+These are the walkers still to come, and the ones that are in already:
+
 | Walker | What they do |
 |---|---|
 | Phone walker | Drifts and never looks up |
@@ -156,7 +172,7 @@ Footage, picked from six styles. This is the game running in Afterhours, not a s
 
 Measured on a 2021 MacBook Pro (M1 Pro) that was busy with other work, so expect some wobble between rows. 4K is drawn with a little less smoothing. The first test managed 156 fps with 800 people.
 
-The same seed and the same keys give exactly the same run every time, which ghosts, restarts and the daily all need. `make test` checks that.
+The same seed and the same keys give exactly the same run every time, which ghosts, restarts and the daily all need. `zig build test` checks that.
 
 Still to solve:
 
@@ -214,7 +230,7 @@ You can play 14 St-Union Sq, laid out like the real one, with all ten tracks. Th
 - Uptown and downtown are different platforms, and locals and expresses share them. The 4 and the 5 stop on the same track, so read the letter before you get on. Wrong train, no time.
 - The clocks over the platforms show which train is next. Before the doors open you see which train you are on, and it stays in the corner while you walk.
 - Trains run to a timetable. Miss yours and you wait for the next one with that letter, with a worse time.
-- Between 1,300 and 2,100 people, depending on the seed.
+- Between 900 and 1,500 people, depending on the seed, and more in the trains. Nobody just stands there: they are all on the way somewhere.
 - Tap in within the last couple of steps before the bar and you never break stride. Too early and it refuses you.
 - Your ticket shows your time, your medal and the next one up. R starts the same trip again in an instant.
 - Every arrow in the station is checked: follow it and the train it promises gets closer.
@@ -240,6 +256,6 @@ What is not like the real one yet: the 4 5 6 platforms are straight, and the rea
 
 These are first guesses. A computer walker that never hurries usually gets bronze.
 
-Next: people who turn for a reason, things that go wrong (a closed stair, a dead escalator), ghosts, and a second station to ride to.
+Next: suitcases and photo stops, things that go wrong (a closed stair, a dead escalator), ghosts, and a second station to ride to.
 
 The city, style and camera pictures are AI-generated sketches, so small details drift.

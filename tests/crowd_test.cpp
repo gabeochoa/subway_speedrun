@@ -18,7 +18,7 @@ static Crowd run(const FloorPlan &plan, int cores, int people, unsigned seed, in
   c.plan = &plan;
   c.kinds.assign(8, {1.1f, 20.f, 1.4f});
   c.rng.seed(seed);
-  c.add(people, .15f);
+  c.add(people);
   for (int i = 0; i < steps; i++) {
     c.player = {45.f + static_cast<float>(i) * .02f, -30.f, .6f, 0, true};
     c.step(w);
@@ -67,14 +67,14 @@ int main() {
   check(outside == 0 && bad == 0, "nobody ends up inside a wall");
   check(touching < 60, "people do not walk through each other");
   check(walked / static_cast<double>(many.x.size()) > .6, "the crowd keeps moving");
-  // Friends stay level with each other, a shoulder apart.
+  // Friends stay level with each other, a shoulder apart, however busy it is around them.
+  const Crowd c = run(plan, 8, 3000, 7, 500);
   int pairs = 0, level = 0;
-  for (size_t i = 0; i < many.x.size(); i++)
-    for (size_t j = i + 1; many.group[i] && j < many.x.size(); j++) {
-      if (many.group[i] != many.group[j]) continue;
-      float dx = many.x[j] - many.x[i], dz = many.z[j] - many.z[i], s = std::sin(many.yaw[i]), c = std::cos(many.yaw[i]);
-      if (std::hypot(dx, dz) > 6) continue;
-      pairs++, level += std::fabs(dx * s + dz * c) < .4f && std::fabs(dx * c - dz * s) < 1.7f;
+  for (size_t i = 0; i < c.x.size(); i++)
+    for (size_t j = i + 1; c.group[i] && j < c.x.size(); j++) {
+      if (c.group[i] != c.group[j]) continue;
+      const float a = static_cast<float>(plan.way(c.route(i, c.goal[i]), static_cast<size_t>(plan.cell(c.x[i], c.z[i])))) / 254 * 2 * PI_F, dx = c.x[j] - c.x[i], dz = c.z[j] - c.z[i];
+      pairs++, level += std::fabs(dx * std::sin(a) + dz * std::cos(a)) < .5f && std::fabs(dx * std::cos(a) - dz * std::sin(a)) < 1.8f;
     }
   std::printf("      %d of %d pairs of friends are side by side\n", level, pairs);
   check(level * 2 > pairs, "most friends walk side by side");
