@@ -1,9 +1,9 @@
-# Says which points of a body are its top, its trousers and its shoes, so that the game can dye them.
+# Says which points of a body are its top, its trousers, its shoes and its hair, so that the game can dye them.
 #   python3 tools/people_clothes.py PHOTOS PEOPLE NAME...      after pack_people.  Reads PEOPLE/NAME.person and PHOTOS/NAME, writes PEOPLE/NAME.clothes
 # Pieces of a photo that hang together are one piece of cloth, and the face says what color this person's skin is.
 import glob, os, struct, sys
 import numpy as np
-KEEP, TOP, BOTTOM, SHOES, SUIT, SKIN_TOO = 0, 1, 2, 3, 4, 8   # SKIN_TOO is added when there is skin in the same piece
+KEEP, TOP, BOTTOM, SHOES, SUIT, HAIR, SKIN_TOO = 0, 1, 2, 3, 4, 5, 8   # SKIN_TOO is added when there is skin in the same piece
 DRESSES = {'Female_Adult_06', 'Female_Adult_11'}         # one piece from the shoulders down
 BOOTS = {'Female_Adult_04': .345, 'Female_Adult_05': .13, 'Female_Adult_07': .33, 'Female_Adult_11': 1, 'Female_Adult_14': .21, 'Female_Adult_15': .38}   # leather up to here, which never gets dyed
 SKIN_COLORED = {'Male_Adult_02', 'Female_Adult_06'}      # clothes as light and warm as skin, but clothes
@@ -32,7 +32,7 @@ def clothes(name, photos, people):
     for p in np.unique(mine):
         t = mine == p; v = np.unique(body[t]); found.append((len(v), p, v, (color[t].mean(1) * size[t, None]).sum(0) / (size[t].sum() + 1e-12), t))
     head = np.flatnonzero((skin[:, 3] > .2) & (skin[:, 3] < .5)); h = stand[head]; face = head[(h[:, 1] > h[:, 1].max() - .20) & (h[:, 1] < h[:, 1].max() - .13) & (h[:, 2] > np.median(h[:, 2]) + .03)]
-    q = np.clip(((skin[face, :2] - (2 / 3, 0)) * (3, 2) * 512).astype(int), 0, 511); tone = np.median(photo_of(f'{photos}/{name}', 'head', 512)[q[:, 1], q[:, 0]], 0); light = {TOP: [], BOTTOM: [], SHOES: []}
+    q = np.clip(((skin[head, :2] - (2 / 3, 0)) * (3, 2) * 128).astype(int), 0, 127); looks = photo_of(f'{photos}/{name}', 'head', 128)[q[:, 1], q[:, 0]]; tone = np.median(looks[np.isin(head, face)], 0); light = {TOP: [], BOTTOM: [], SHOES: []}
     for n, p, v, c, t in found:
         y = stand[v, 1]; bare = (like_skin(color[t], tone).mean(1) * size[t]).sum() / (size[t].sum() + 1e-12); small = np.ptp(stand[v], 0).max() < .3
         bare = 0 if name in SKIN_COLORED and not (small and n > 100) else bare
@@ -41,8 +41,11 @@ def clothes(name, photos, people):
         if name.startswith('Business') and name != 'Business_Male_07': kind = SUIT if kind in (TOP, BOTTOM) and c.mean() < .12 else KEEP
         if kind: light[TOP if kind == SUIT else kind].append((c.mean(), size[t].sum()))
         out[v] = np.where(y < BOOTS.get(name, 0), KEEP, kind + (SKIN_TOO if kind and bare > .03 else 0))
-    mean = [float(np.average([a for a, _ in light[k]], weights=[b for _, b in light[k]])) if light[k] else .1 for k in (TOP, BOTTOM, SHOES)]
-    with open(f'{people}/{name}.clothes', 'wb') as f: f.write(struct.pack('<2I6f', 0x31444c43, len(skin), *tone, *mean)); f.write(out.tobytes())
+    # whatever on the head is closer to the color on top of it than to the face is hair, or a hat
+    crown = np.median(looks[h[:, 1] > h[:, 1].max() - .05], 0); far = lambda a: np.abs(np.log(looks + .004) - np.log(a + .004)).sum(1); cards = skin[:, 3] > .5
+    if np.abs(np.log(crown + .004) - np.log(tone + .004)).sum() > 1: out[head[far(crown) < far(tone)]] = HAIR; out[cards] = HAIR
+    mean = [float(np.average([a for a, _ in light[k]], weights=[b for _, b in light[k]])) if light[k] else .1 for k in (TOP, BOTTOM, SHOES)] + [float(crown.mean())]
+    with open(f'{people}/{name}.clothes', 'wb') as f: f.write(struct.pack('<2I7f', 0x31444c43, len(skin), *tone, *mean)); f.write(out.tobytes())
     return out, tone, mean, skin, tri, pos, walk, photo
 if __name__ == '__main__':
-    for n in sys.argv[3:]: out, tone, mean, *_ = clothes(n, sys.argv[1], sys.argv[2]); print(f'{n:20} skin {tone.round(2)}  top, trousers and shoes {np.round(mean, 3)}  points {[int((out % 8 == k).sum()) for k in range(5)]}')
+    for n in sys.argv[3:]: out, tone, mean, *_ = clothes(n, sys.argv[1], sys.argv[2]); print(f'{n:20} skin {tone.round(2)}  top, trousers, shoes and hair {np.round(mean, 3)}  points {[int((out % 8 == k).sum()) for k in range(6)]}')

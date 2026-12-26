@@ -4,6 +4,7 @@
 #include "gpu.h"
 #include "rooms.h"
 #include <filesystem>
+#include <optional>
 
 struct Face { float x, y, half, z; };
 
@@ -42,9 +43,10 @@ private:
     Lod lod[LODS]{};
     std::vector<raylib::Vector3> head;
     std::vector<Hold> back, hand;  // for every frame of walking and standing
+    std::vector<Hold> phone;       // for every frame of standing, if they take one out
   };
   std::vector<Model> models;
-  std::vector<float> lows, sizes, sit_lows, sit_sizes, tones, plain;  // tones: skin. plain: how light their top, trousers and shoes are
+  std::vector<float> lows, sizes, sit_lows, sit_sizes, tones, plain;  // tones: skin. plain: how light their top, trousers, shoes and hair are
   int walk_frames = 24, idle_frames = 24, sit_frames = 8;
   GLuint vao = 0, seats = 0, motion = 0, photos = 0, blob_vao = 0;
   gpu::Program solid, hair, blob;
@@ -79,7 +81,7 @@ public:
       auto s = gpu::take<uint16_t>(f, static_cast<size_t>(points) * 4), o = gpu::take<uint16_t>(f, h[2]);
       std::ifstream worn(std::filesystem::path(path).replace_extension(".clothes"), std::ios::binary);
       gpu::take<uint32_t>(worn, 2);
-      auto colors = gpu::take<float>(worn, 6);
+      auto colors = gpu::take<float>(worn, 7);
       tones.insert(tones.end(), colors.begin(), colors.begin() + 3), plain.insert(plain.end(), colors.begin() + 3, colors.end());
       auto wears = gpu::take<uint8_t>(worn, static_cast<size_t>(points));
       for (size_t i = 0; i < wears.size(); i++) s[i * 4 + 3] = static_cast<uint16_t>(wears[i] * 4096);
@@ -91,7 +93,7 @@ public:
       sit_lows.insert(sit_lows.end(), &box[0], &box[0] + 3), sit_sizes.insert(sit_sizes.end(), &box[3], &box[3] + 3);
       auto heads = gpu::take<raylib::Vector3>(sat, static_cast<size_t>(sit_frames));
       auto more = gpu::take<uint16_t>(sat, static_cast<size_t>(points) * static_cast<size_t>(sit_frames) * 4);
-      find_holds(m, moves.back().data, points, frames, &g[3], &g[6]);
+      find_holds(m, moves.back().data, points, static_cast<int>(h[3]), frames, &g[3], &g[6]);
       m.head.insert(m.head.end(), heads.begin(), heads.end()), moves.back().data.insert(moves.back().data.end(), more.begin(), more.end());
       widest = std::max(widest, points);
       models.push_back(std::move(m));
@@ -251,7 +253,7 @@ public:
       grid.apply(*p, 2);
       glUniform3fv(p->at("low"), static_cast<GLsizei>(kinds_n), lows.data()), glUniform3fv(p->at("size"), static_cast<GLsizei>(kinds_n), sizes.data());
       glUniform3fv(p->at("sit_low"), static_cast<GLsizei>(kinds_n), sit_lows.data()), glUniform3fv(p->at("sit_size"), static_cast<GLsizei>(kinds_n), sit_sizes.data());
-      glUniform3fv(p->at("tones"), static_cast<GLsizei>(kinds_n), tones.data()), glUniform3fv(p->at("plain"), static_cast<GLsizei>(kinds_n), plain.data());
+      glUniform3fv(p->at("tones"), static_cast<GLsizei>(kinds_n), tones.data()), glUniform4fv(p->at("plain"), static_cast<GLsizei>(kinds_n), plain.data());
       p->set("dyed", 1.f);
       p->set("clips", static_cast<float>(walk_frames), static_cast<float>(idle_frames), static_cast<float>(sit_frames));
       GLint smooth = p->at("smooth_moves"), first = p->at("first_point");
@@ -307,6 +309,17 @@ public:
     return {{h.at.x * k, h.at.y * k + s.slope * h.at.z * std::clamp((1 - h.at.y) / .8f, 0.f, 1.f), h.at.z * k}, h.twist};
   }
 
+  // Where their phone is, while they stand there looking at it.
+  std::optional<Hold> phone(const Seat &s) const {
+    const std::vector<Hold> &all = models[static_cast<size_t>(s.who)].phone;
+    if (all.empty() || s.rest == SITTING || s.rest < .7f) return {};
+    const size_t a = static_cast<size_t>(s.idle) % all.size();
+    Hold h = mix(all[a], all[(a + 1) % all.size()], s.idle - std::floor(s.idle));
+    const float k = .95f + .1f * (s.who - std::floor(s.who));
+    h.at = {h.at.x * k, h.at.y * k, h.at.z * k};
+    return h.at.y > 1.08f ? std::optional(h) : std::nullopt;
+  }
+
   // Heads that need blurring, nearest first.
   template <typename Fn> void heads(const View &v, float limit, Fn &&found) const {
     raylib::Vector3 e = v.cam.position;
@@ -327,7 +340,7 @@ private:
   static Hold mix(const Hold &a, const Hold &b, float t) { return {{a.at.x + (b.at.x - a.at.x) * t, a.at.y + (b.at.y - a.at.y) * t, a.at.z + (b.at.z - a.at.z) * t}, a.twist + (b.twist - a.twist) * t}; }
 
   // Follows a few points of the body through every frame, so that a bag moves with whoever has it.
-  static void find_holds(Model &m, const std::vector<uint16_t> &moves, int points, int frames, const float *low, const float *size) {
+  static void find_holds(Model &m, const std::vector<uint16_t> &moves, int points, int walking, int frames, const float *low, const float *size) {
     auto at = [&](int frame, int i) {
       const uint16_t *q = &moves[static_cast<size_t>(frame * points + i) * 4];
       return raylib::Vector3{low[0] + static_cast<float>(q[0]) / 65535 * size[0], low[1] + static_cast<float>(q[1]) / 65535 * size[1], low[2] + static_cast<float>(q[2]) / 65535 * size[2]};
@@ -351,6 +364,19 @@ private:
       m.back.push_back({{(a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2}, std::atan2(b.z - a.z, a.x - b.x)});
       m.hand.push_back({{h.x + (k ? .03f : -.03f), h.y, h.z}, 0});
     }
+    // The other hand may come up with a phone in it. A hand is whatever stays close to the same knuckle all the way through a step.
+    auto close = [&](int f, int i, int j) { const raylib::Vector3 a = at(f, i), b = at(f, j); return std::hypot(a.x - b.x, a.y - b.y, a.z - b.z) < .09f; };
+    std::vector<int> palm;
+    for (int i = 0; i < points; i++)
+      if (close(0, i, hands[1 - k]) && close(walking / 2, i, hands[1 - k])) palm.push_back(i);
+    float top = 0;
+    for (int f = walking; f < frames; f++) {
+      raylib::Vector3 c{0, 0, 0};
+      for (int i : palm) { const raylib::Vector3 p = at(f, i); c = {c.x + p.x, c.y + p.y, c.z + p.z}; }
+      const float n = static_cast<float>(palm.size());
+      m.phone.push_back({{c.x / n, c.y / n, c.z / n}, 0}), top = std::max(top, c.y / n);
+    }
+    if (top < 1.1f) m.phone.clear();
   }
 
   void seat_attributes(int from, bool both) const {

@@ -114,6 +114,7 @@ class Rooms {
     if (m == "prop_metal") return {.32f, .06f, 0, 0, .48f};
     if (m == "prop_hardware") return {.36f, .05f, 0, 0, .10f};
     if (m == "cloth") return {.62f, .03f, 0, 0, 0};
+    if (m == "phone") return {.12f, .05f, 1.5f, 0, 0};
     if (m == "carried") return {.40f, .045f, 0, 0, 0};
     if (m == "prop_art") return {.45f, .04f, 0, 0, 0};
     if (m == "prop_bags") return {.40f, .035f, 0, 0, 0};

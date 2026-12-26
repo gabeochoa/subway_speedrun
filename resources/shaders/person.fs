@@ -3,7 +3,8 @@ uniform sampler2DArray photos; uniform vec3 cam; uniform float cut;
 out vec4 result;
 // Same clothes, other dye. Folds and shadows stay, so do prints, white shirts under a jacket, and skin.
 vec3 dress(vec3 a) {
-  float g = dot(a, vec3(.3333)), r = (g + .02) / (cloth.y + .02), much = 1.0 - smoothstep(3.0, 5.0, r); if (cloth.y > .18) much *= smoothstep(.12, .35, r);
+  float g = dot(a, vec3(.3333)), r = (g + .02) / (cloth.y + .02); if (uv.x > .6667) return dye * pow(clamp((g + .01) / (cloth.y + .01), .3, 3.0), .8);  // hair
+  float much = 1.0 - smoothstep(3.0, 5.0, r); if (cloth.y > .18) much *= smoothstep(.12, .35, r);
   if (cloth.z > 0.0) much *= 1.0 - smoothstep(.95, .98, dot(normalize(a + 1e-5), normalize(tone))) * smoothstep(.18, .4, g / dot(tone, vec3(.3333)));
   return mix(a, dye * pow(clamp(r, .25, 2.2), .8), much);
 }

@@ -815,3 +815,6 @@ for _ in range(60): a, b = r.uniform(0, 256), r.uniform(0, 300); d.line((a, b, a
 d.rectangle((0, 304, 300, 512), fill=(176, 136, 92)); d.ellipse((60, 350, 140, 430), outline=(70, 48, 30), width=5); d.text((100, 390), 'B', font=F(50), fill=(70, 48, 30), anchor='mm'); d.text((100, 462), 'BREAD', font=F(24), fill=(70, 48, 30), anchor='mm')
 d.rectangle((330, 0, 512, 160), fill=(92, 58, 36)); d.rectangle((300, 196, 512, 436), fill=(222, 214, 196)); d.text((400, 290), 'BOOKS', font=F(44), fill=(30, 40, 60), anchor='mm'); d.text((400, 334), 'for the train', font=F(20, 0), fill=(30, 40, 60), anchor='mm')
 save('carried', ar(i) * (.88 + .20 * noise(512, 512, [(120, 1), (30, .6), (7, .3)], 953))[..., None])
+i = Image.new('RGB', (128, 256), (8, 8, 9)); d = ImageDraw.Draw(i); d.rounded_rectangle((8, 8, 112, 240), 10, fill=(238, 240, 244)); d.rectangle((8, 26, 112, 44), fill=(250, 250, 252)); d.text((60, 35), 'Mom', font=F(12), fill=(30, 30, 34), anchor='mm')   # a phone, with a chat on it
+for y, w, mine in ((54, 62, 0), (74, 48, 1), (94, 70, 0), (114, 34, 0), (134, 66, 1), (154, 40, 1), (174, 56, 0)): x = 106 - w if mine else 14; d.rounded_rectangle((x, y, x + w, y + 14), 6, fill=(38, 128, 250) if mine else (212, 214, 220))
+d.rounded_rectangle((14, 214, 106, 230), 7, fill=(255, 255, 255), outline=(190, 192, 198)); save('phone', ar(i))

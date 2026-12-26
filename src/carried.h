@@ -7,19 +7,23 @@ inline void hand_out_bags(const CrowdView &view, Rooms &rooms) {
   struct Kind { const char *name; bool in_hand; float share; };
   static constexpr Kind BAGS[] = {{"backpack", false, .30f}, {"messenger", false, .16f}, {"tote", true, .10f}, {"thank_you", true, .06f}, {"paper_bag", true, .05f}};
   static constexpr raylib::Vector3 DYES[] = {{.055f, .055f, .06f}, {.05f, .06f, .10f}, {.10f, .105f, .11f}, {.055f, .055f, .06f}, {.16f, .05f, .05f}, {.10f, .12f, .07f}, {.13f, .08f, .045f}, {.30f, .29f, .27f}};
+  Piece &phones = rooms.piece("phone");
+  phones.placed.clear();
   for (const Kind &k : BAGS) rooms.piece(k.name).placed.clear();
   for (const CrowdView::Seat &s : view.close_up()) {
     if (s.rest == CrowdView::SITTING) continue;
+    auto place = [&](Piece &what, const CrowdView::Hold &h, raylib::Vector3 dye) {
+      const float si = std::sin(s.yaw), co = std::cos(s.yaw);
+      Placed p{s.x + s.sx + h.at.x * co + h.at.z * si, s.y + h.at.y, s.z + s.sz - h.at.x * si + h.at.z * co, s.yaw + h.twist, dye.x, dye.y, dye.z};
+      p.sx = s.sx, p.floor = s.y, p.sz = s.sz;
+      what.placed.push_back(p);
+    };
+    if (const auto h = view.phone(s)) place(phones, *h, {1, 1, 1});
     const uint32_t dice = Crowd::scramble(std::bit_cast<uint32_t>(s.who));
     float pick = Crowd::share(dice, 0);
     for (const Kind &k : BAGS) {
       if ((pick -= k.share) > 0) continue;
-      const CrowdView::Hold h = view.hold(s, k.in_hand);
-      const float si = std::sin(s.yaw), co = std::cos(s.yaw);
-      const raylib::Vector3 &dye = DYES[Crowd::scramble(dice) % std::size(DYES)];
-      Placed p{s.x + s.sx + h.at.x * co + h.at.z * si, s.y + h.at.y, s.z + s.sz - h.at.x * si + h.at.z * co, s.yaw + h.twist, dye.x, dye.y, dye.z};
-      p.sx = s.sx, p.floor = s.y, p.sz = s.sz;
-      rooms.piece(k.name).placed.push_back(p);
+      place(rooms.piece(k.name), view.hold(s, k.in_hand), DYES[Crowd::scramble(dice) % std::size(DYES)]);
       break;
     }
   }

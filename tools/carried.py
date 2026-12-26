@@ -39,4 +39,8 @@ def thank_you():
     m = Mesh(); P = PICTURE; soft(m, -.075, .075, -.14, .14, -.47, -.15, 'carried', P['plastic'], P['plastic'], P['thanks'], .05, .025); [ribbon(m, [(x, d, -.155), (x * .3, d * .3, -.008)], .05, 'carried', P['plastic'], (0, 1, 0)) for x in (-.03, .03) for d in (-.09, .09)]; return m
 def paper_bag():
     m = Mesh(); P = PICTURE; m.box(-.065, .065, -.13, .13, -.46, -.12, 'carried', r=P['kraft'], faces={'x+': P['paper'], 'x-': P['paper']}); [ribbon(m, [(x, -.06, -.12), (x * .4, -.03, -.01), (x * .4, .03, -.01), (x, .06, -.12)], .012, 'carried', P['kraft']) for x in (-.05, .05)]; return m
-for name, make in (('backpack', backpack), ('messenger', messenger), ('tote', tote), ('thank_you', thank_you), ('paper_bag', paper_bag)): write_prop(name, make(), [(-1, 1, -1, 1, -9)])
+def phone():
+    m = Mesh(); P = {'screen': reg(4, 4, 112, 240, (128, 256)), 'case': reg(118, 100, 8, 60, (128, 256))}; t = math.radians(38); up, out = V3((0, -math.cos(t), math.sin(t))), V3((0, math.sin(t), math.cos(t)))   # its top is further away and higher, and it looks back at the face
+    face = [V3((x, 0, 0)) + up * u + out * .022 for x, u in ((.036, -.045), (-.036, -.045), (-.036, .105), (.036, .105))]; back = [p - out * .009 for p in face]
+    m.poly(face, 'phone', corners_uv(P['screen'])); m.poly(back[::-1], 'phone', corners_uv(P['case'])); [m.poly([face[i], back[i], back[(i + 1) % 4], face[(i + 1) % 4]], 'phone', corners_uv(P['case'])) for i in range(4)]; return m
+for name, make in (('phone', phone), ('backpack', backpack), ('messenger', messenger), ('tote', tote), ('thank_you', thank_you), ('paper_bag', paper_bag)): write_prop(name, make(), [(-1, 1, -1, 1, -9)])

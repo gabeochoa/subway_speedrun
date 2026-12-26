@@ -1,6 +1,6 @@
 layout(location = 0) in vec4 skin; layout(location = 1) in vec4 place; layout(location = 2) in vec4 act; layout(location = 3) in vec3 slide;
 uniform mat4 vp; uniform usampler2DArray motion; uniform vec3 low[40]; uniform vec3 size[40]; uniform vec3 sit_low[40]; uniform vec3 sit_size[40]; uniform vec3 clips; uniform int first_point, smooth_moves; uniform float longer, dyed;
-uniform vec3 tones[40]; uniform vec3 plain[40];  // everybody's skin, and how light their top, trousers and shoes were before they were dyed
+uniform vec3 tones[40]; uniform vec4 plain[40];  // everybody's skin, and how light their top, trousers, shoes and hair were before they were dyed
 out vec2 uv; out vec3 P; out vec3 N; out vec3 E; out float shade; flat out vec4 who; flat out vec3 dye; flat out vec3 cloth; flat out vec3 tone;
 vec3 unfold(uint v) { vec2 f = vec2(float(v & 255u), float(v >> 8)) / 255.0 * 2.0 - 1.0; vec3 n = vec3(f, 1.0 - abs(f.x) - abs(f.y)); float t = max(-n.z, 0.0); n.xy += mix(vec2(t), vec2(-t), vec2(greaterThanEqual(n.xy, vec2(0.0)))); return n; }
 // Every frame of moving is a row of numbers, every point on the body a column.
@@ -16,13 +16,15 @@ const vec3 TOPS[20] = vec3[](vec3(.016), vec3(.016, .016, .018), vec3(.018), vec
 const vec3 TROUSERS[12] = vec3[](vec3(.016), vec3(.018), vec3(.022), vec3(.05, .05, .055), vec3(.03, .045, .09), vec3(.05, .075, .14), vec3(.11, .16, .26), vec3(.25, .33, .44), vec3(.29, .23, .14), vec3(.19, .19, .20), vec3(.46, .43, .36), vec3(.07, .07, .04));
 const vec3 FEET[8] = vec3[](vec3(.62), vec3(.60, .60, .57), vec3(.62, .61, .60), vec3(.015), vec3(.02), vec3(.22), vec3(.28, .17, .08), vec3(.35, .05, .05));
 const vec3 SUITS[7] = vec3[](vec3(.012, .016, .036), vec3(.04, .04, .045), vec3(.010), vec3(.014), vec3(.09, .09, .095), vec3(.02, .035, .08), vec3(.055, .042, .028));
+const vec3 HAIR[16] = vec3[](vec3(.011, .010, .009), vec3(.012, .010, .009), vec3(.010, .009, .009), vec3(.014, .011, .009), vec3(.012, .010, .010), vec3(.016, .012, .010), vec3(.024, .015, .010), vec3(.028, .017, .010),
+  vec3(.034, .020, .012), vec3(.055, .030, .016), vec3(.080, .046, .022), vec3(.22, .14, .065), vec3(.30, .29, .27), vec3(.17, .17, .17), vec3(.17, .035, .014), vec3(.10, .03, .17));
 float dice(float luck, float n) { return fract(sin(luck * 91.7 + n * 7.13) * 43758.5453); }
 void wear(int k, float luck) {
   int part = int(skin.w * 16.0 + .5), what = part & 7; dye = vec3(0); cloth = vec3(0, 1, 0); tone = tones[k];
   if (what == 0 || dyed == 0.0) return;
-  float n = what == 4 ? 1.0 : float(what), d = dice(luck, n), keep = what == 1 ? .22 : what == 2 ? .35 : .30; if (dice(luck, n + 10.0) < keep) return;
-  dye = (what == 1 ? TOPS[int(d * 20.0)] : what == 2 ? TROUSERS[int(d * 12.0)] : what == 3 ? FEET[int(d * 8.0)] : SUITS[int(d * 7.0)]) * (.8 + .4 * dice(luck, n + 20.0));
-  cloth = vec3(1, plain[k][what == 4 ? 0 : what - 1], part > 7 ? 1 : 0);
+  float n = what == 4 ? 1.0 : float(what), d = dice(luck, n), keep = what == 1 ? .22 : what == 2 ? .35 : what == 5 ? .45 : .30; if (dice(luck, n + 10.0) < keep) return;
+  dye = (what == 1 ? TOPS[int(d * 20.0)] : what == 2 ? TROUSERS[int(d * 12.0)] : what == 3 ? FEET[int(d * 8.0)] : what == 5 ? HAIR[int(d * 16.0)] : SUITS[int(d * 7.0)]) * (.8 + .4 * dice(luck, n + 20.0));
+  cloth = vec3(1, plain[k][what == 4 ? 0 : what == 5 ? 3 : what - 1], part > 7 ? 1 : 0);
 }
 void main() {
   int k = int(act.w); float luck = fract(act.w), rest = smooth_moves == 1 ? smoothstep(0.0, 1.0, act.z) : step(.5, act.z); vec3 p = vec3(0), g = vec3(0), p2, g2;
