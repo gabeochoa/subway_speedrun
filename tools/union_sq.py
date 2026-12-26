@@ -22,6 +22,7 @@ def near(a, *b): NEXT.extend((a, c) for c in b)
 P = Part(low, -LEN / 2, 0, 0, 3); at = lambda x: x + LEN / 2      # along the platform is east
 W1 = Part(low, -46, 0, 0, 1); B1 = Part(low, BX - BO0 - 3.75, 0, 0, 3); B2 = Part(low, BX + BO0 + 7.95, 0, 0, 1); E1 = Part(low, 6, 0, 0, 3); E2 = Part(low, 36.3, 0, 0, 1)
 feet = [(-1.5, 1.5, at(-64.2), at(-46)), (-1.2, 1.2, at(BX - BO0 - 3.75), at(BX - BO0 + 3.15)), (-1.2, 1.2, at(BX + BO0 + 1.05), at(BX + BO0 + 7.95)), (-1.6, 1.6, at(6), at(13.2)), (-1.75, 1.75, at(27.2), at(36.3))]
+feet += [(-4., -1.2, at(x - 1.2), at(x + 1.2)) for x in (BX - BO0 + 2.1, BX + BO0 + 2.1)]   # their second flights climb through the L roof
 island(P, 8., NB, 'l', feet, True, 'ochre', thick=.18, dark=True); track(P, -4., -1, LEN, 4.1, 'wall_l', 0, holes=[(at(x - 1.4), at(x + 1.4)) for x in (BX - BO0 + 2.1, BX + BO0 + 2.1)]); track(P, 4., 1, LEN, 4.1, 'wall_l', 0)
 for p, a, b, ln, z in ((W1, -1.5, 1.5, 18.2, 'w1'), (B1, -1.2, 1.2, 6.9, 'b1'), (B2, -1.2, 1.2, 6.9, 'b2'), (E1, -1.6, 1.6, 7.2, 'e1')): PLAN.zone(z); housing(p, a, b, 0, ln, TOP, 'l', 'wall_plain'); foot(p, a, b, 'l', z)
 shaft(W1, -1.5, 1.5, ((0, 4.6), (4.4, 0), (0, 3.45)), 'w1', middle=True); top(W1, -1.5, 1.5, 18.2, MZ, 'w1', 'west')
@@ -240,10 +241,12 @@ keep = cars.q; cars.q = [q for i, q in enumerate(keep) if any(a <= i < b for a, 
 cars.q = [q for i, q in enumerate(keep) if not any(a <= i < b for a, b in ARC_CARS)] + bent_cars
 curved = {'lex_down', 'lex_up'} | {z for z in PLAN.names if z.startswith('train_lex')}
 def quad_rows(pts):
-    """A four-sided plan shape, cut into quarter-metre rows the plan can hold."""
-    out = []
-    for d in np.arange(min(q[1] for q in pts), max(q[1] for q in pts) - 1e-6, .25):
+    """A four-sided plan shape, cut into quarter-metre rows the plan can hold. Rows sit
+    on the plan's own grid, so shapes that share an edge fill every cell between them."""
+    out = []; lo, hi = min(q[1] for q in pts), max(q[1] for q in pts)
+    for d in np.arange(math.floor(lo / .25) * .25, hi, .25):
         y = d + .125; xs = []
+        if not lo < y < hi: continue
         for p, q in zip(pts, pts[1:] + pts[:1]):
             if (p[1] - y) * (q[1] - y) < 0: xs.append(p[0] + (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1]))
         if len(xs) >= 2: out.append((min(xs), d, max(xs), d + .25))
@@ -251,9 +254,8 @@ def quad_rows(pts):
 def bent_rects(a):
     """A plan rectangle on the curve, as short axis-aligned slices the plan can hold."""
     x0, d0, x1, d1 = a; out = []
-    for d in np.arange(d0, d1 - 1e-6, .5):
-        e = min(d1, d + .5); pts = [on_curve((x, y)) for x in (x0, x1) for y in (d, e)]
-        out.append((min(q[0] for q in pts), min(q[1] for q in pts), max(q[0] for q in pts), max(q[1] for q in pts)))
+    for d in np.arange(d0, d1 - 1e-6, 2.):
+        e = min(d1, d + 2.); out += quad_rows([on_curve((x, y)) for x, y in ((x0, d), (x1, d), (x1, e), (x0, e))])
     return out or [a]
 rows, floors = [], []
 for kind, z, a, rest in PLAN.rows:
@@ -327,6 +329,18 @@ for text, z, x, d in PLAN.after:
     after.append((text, z, x, d))
 PLAN.after = after
 for name, _ in BWAY_TRAINS: PLAN.after.append((f"arc {name} 0 -12", 'bway_down', 0, 0))
+
+# A stair has to be open across its width on every row of cells. A notch where two
+# turned shapes meet squeezes everybody through one side, and no render shows it.
+for z in [f'{t}{i}' for t, n in (('d', 5), ('u', 5), ('x', 3), ('y', 3)) for i in range(1, n + 1)]:
+    rects = [a for kind, q, a, _ in PLAN.rows if kind == 'floor' and q == z]
+    lo, hi = min(a[1] for a in rects), max(a[3] for a in rects)
+    for d in np.arange(math.floor(lo / .25) * .25, hi, .25):
+        y = d + .125
+        if y < lo + .75 or y > hi - .75: continue
+        cells = sorted({k for a in rects if a[1] <= y < a[3] for k in range(math.ceil(a[0] / .25 - .5), math.ceil(a[2] / .25 - .5))})
+        runs = [len(list(g)) for _, g in __import__('itertools').groupby(enumerate(cells), lambda t: t[1] - t[0])] if cells else [0]
+        if max(runs) * .25 < 2 * SW - .25: raise SystemExit(f'stair {z} is pinched at d {y:.2f}: {max(runs)} cells open, {cells}')
 
 # ---- write it all down
 zones = PLAN.names; link = {z: {z} for z in zones}

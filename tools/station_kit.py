@@ -218,7 +218,7 @@ def shaft(p, x0, x1, runs, me, m='wall_plain', head=2.5, middle=False):
         for x, s in ((x0, 1), (x1, -1)):
             a, b = (d, d + ln) if s > 0 else (d + ln, d); za, zb = (h, h + up) if s > 0 else (h + up, h); p.quad((x, a, za - .3), (0, b - a, zb - za), (0, 0, head + .3), m, ((a / BAY, 1 - (za - .3) / TILE), ((b - a) / BAY, -(zb - za) / TILE), (0, -(head + .3) / TILE)), 32)
         p.quad((x0, d + ln, h + up + head), (x1 - x0, 0, 0), (0, -ln, -up), 'ceiling_us', ((0, 0), ((x1 - x0) / 3, 0), (0, ln / 3)), 28)
-        for i in range(max(1, round(ln / 2.6))): t = (i + .5) / max(1, round(ln / 2.6)); lamp(p, (x0 + x1) / 2, d + ln * t, h + up * t + head - .13, h + up * t + head, True)
+        for i in range(max(1, round(ln / 1.4))): t = (i + .5) / max(1, round(ln / 1.4)); lamp(p, (x0 + x1) / 2, d + ln * t, h + up * t + head - .38, h + up * t + head, True)
         d += ln; h += up
     return d, h
 def housing(p, x0, x1, d0, d1, h, zone, m, front=2.35):
@@ -316,7 +316,9 @@ def island(p, wide, nb, zone, holes, columns, paint, skip=(), T=TOP, inset=1.0, 
             if columns and 1 < d < L - 1: column(p, x, d, cut_h if cut_h and over(x - .3, x + .3, d - .3, d + .3, skip) else T if flat else T - .15, zone, m=paint, name=b // 2 % 2 if b % 2 else None, wide=thick, foot=foot, notice=b if b % 6 == (2 if x < 0 else 4) else None)
         if dark and d + 2.25 < L:
             plate(p, X0 + .25, X1 - .25, d + .25, min(L, d + BAY - .25), T - .035, 'iron', True, holes=holes, den=12)
-            lamp(p, 0, d + 2.25, T - .42, T, True, 5.6)
+            if over(-1, 1, d + 2, d + 2.5, holes):
+                for x in (-2.7, 2.7): lamp(p, x, d + 2.25, T - .42, T, True, 2.0)
+            else: lamp(p, 0, d + 2.25, T - .42, T, True, 5.6)
         for x, n in ((X0 + .45, 4.0), (0, 1.24), (X1 - .45, 4.0)):
             if d + 2.25 < L and not dark: lamp(p, x, d + 2.25, T - (.22 if flat else .56), T, ln=n, holes=holes)
     for d in (1.0, L - 1.0): lamp(p, 0, d, T - .42, T, True, min(5.6, wide - 1))

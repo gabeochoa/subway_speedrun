@@ -30,7 +30,7 @@ prop(Q, 'help', x1 - .25, 58, 'hall', 270, HELP); prop(Q, 'help', 2 * BX - wall_
 for x, d, z in ((x1 - .5, 62, 'hall'), (x0 + .5, 60, 'hall'), (2 * BX - wall_x(97) + .5, 97, 'gallery'), (wall_x(122) - .5, 122, 'gallery'), (2 * BX - wall_x(150) + .5, 150, 'north')): prop(Q, 'bin', x, d, z, 0, BIN)
 prop(Q, 'bin', 20.2, L1 - .5, 'link', 0, BIN, LINK_Z(20.2)); prop(QX, 'bin', c0 + .5, -4.6, 'corridor', 0, BIN); prop(QX, 'bin', c0 + .5, 41, 'corridor', 0, BIN)
 prop(I, 'bin', X0 + .5, -5.4, 'im', 0, BIN); prop(I, 'help', X1 - .25, -4.5, 'im', 270, HELP)
-prop(I, 'red_recess', 24.5, D1 - .02, 'im', 0); prop(I, 'door_a', 15., D0 + .02, 'im', 180); prop(I, 'bench', 20.2, -4.6, 'im', 90, BENCH); prop(I, 'clock', 20.2, 0, 'l')
+prop(I, 'red_recess', 24.5, D1 - .02, 'im', 0); prop(I, 'door_a', 15., D0 + .02, 'im', 180); prop(I, 'bench', 20.2, -5.2, 'im', 90, BENCH); prop(I, 'clock', 20.2, 0, 'l')
 for x, d in ((BX - 3.6, 61.5), (BX + 3.6, 75.), (BX - 3.6, 88.5), (BX + 3.6, 111.), (BX - 3.6, 133.5), (BX + 3.6, 147.)): prop(Q, 'column_wrap', x, d, zone_d(d))
 # shuttered shops by the Lexington stairs, and glass ones further north
 for d in (9.5, 13.2): prop(QX, 'shutter', c0 + .02, d, 'corridor', 90)
@@ -88,7 +88,7 @@ prop(QX, 'door_b', c0 + .02, -4, 'corridor', 90); prop(Q, 'door_b', w1 - .02, 8,
 for x, d, z in ((BX, 24, 'hall'), (BX - 5, 58, 'hall'), (BX + 5, 96, 'gallery'), (BX, 130, 'gallery'), (BX - 5, 150, 'north'), (4, 21, 'link')):
     prop(Q, 'cctv', x, d, z, h=CEIL - .56 + (LINK_Z(x) if z == 'link' else 0)); prop(Q, 'drain', x + 1.5, d + 3, z, h=LINK_Z(x + 1.5) if z == 'link' else 0); prop(Q, 'cover', x - 1.5, d - 4, z, h=LINK_Z(x - 1.5) if z == 'link' else 0)
 prop(QX, 'cctv', 40, 20, 'corridor', h=CEIL - .56); prop(QX, 'drain', 40.5, 16, 'corridor'); prop(QX, 'cover', 39.5, 30, 'corridor')
-prop(QX, 'elevator', 80.4, 3.5, 'bridge_s', 270, (3.1, 2.5)); prop(QX, 'boarding', 76, 3.5, 'bridge_s', 90)
+prop(QX, 'elevator', 81.0, 3.5, 'bridge_s', 270, (3.1, 2.5)); prop(QX, 'boarding', 76, 3.5, 'bridge_s', 90)
 for d in (24.5, 27.8): prop(Q, 'storefront', x1 - .02, d, 'hall', 270)
 prop(Q, 'bench', x1 - 1.2, 30.5, 'hall', 0, BENCH)
 for d in (18, 38, 58, 78, 98, 122, 146):
