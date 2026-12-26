@@ -14,7 +14,7 @@ NB = 35; LEN = NB * BAY; LEN_B, LEN_X = 187.5, 160.   # the L, Broadway, and Lex
 CEIL, TOP_B, TOP_X = 3.0, 2.72, 3.05                  # mezzanine ceiling, then the two platform ceilings under it
 Y, G, SL = 'F6BC26', '009952', '7C858C'
 NQRW, LEXI, ELL = ('N', 'Q', 'R', 'W'), ('4', '5', '6'), ('L',)
-for z, s in (('l', 'L'), ('bway_down', 'P'), ('bway_up', 'P'), ('lex_down', 'P'), ('lex_up', 'P'), ('im', 'im'), ('hall', 'M'), ('gallery', 'M'), ('north', 'M'), ('link', 'M'), ('corridor', 'M'), ('bridge_s', 'M'), ('bridge_n', 'M'), ('west', 'M'), ('out_sw', 'M'), ('out_se', 'M'), ('out_n', 'M')): PLAN.zone(z, s)
+for z, s in (('l', 'L'), ('bway_down', 'P'), ('bway_up', 'P'), ('lex_down', 'P'), ('lex_up', 'P'), ('im', 'im'), ('hall', 'M'), ('gallery', 'M'), ('north', 'M'), ('link', 'M'), ('corridor', 'M'), ('bridge_s', 'M'), ('bridge_n', 'M'), ('west', 'M'), ('out_sw', 'M'), ('out_se', 'M'), ('out_n', 'M'), ('out_lw', 'M')): PLAN.zone(z, s)
 NEXT = []
 def near(a, *b): NEXT.extend((a, c) for c in b)
 
@@ -75,7 +75,7 @@ for i in range(round(LEN_B / 1.5) + 1): M.box(-.12, .12, i * 1.5 - .1, i * 1.5 +
 DN, UP = -20., -95.; LEX_SPOTS = {'lex_down': ((12., -1), (27., 1), (44., -1)), 'lex_up': ((12., -1), (27., 1), (-5., 1))}; VOID = (LX - LO - WL / 2 - 4.1, LX + LO + WL / 2 + 4.1, -10., 50.)    # over this part the roof is up at the mezzanine's
 for x, d0, name, side, spots, tag in ((LX - LO, DN, 'lex_down', -1, LEX_SPOTS['lex_down'], 'x'), (LX + LO, UP, 'lex_up', 1, LEX_SPOTS['lex_up'], 'y')):
     ups = ('bridge_s', 'bridge_n', 'bridge_n' if name == 'lex_down' else 'bridge_s'); stair_set(lex, x, PX, spots, name, tag, 'wall_plain', ups, cut=False, ceil=TOP_X); p = Part(lex, x, d0, PX); near(name, *(f'train_{name}_{t}' for t in ('local', 'express')))
-    island(p, WL, 36, name, [], True, 'navy', floor='floor_lex', T=TOP_X, length=LEN_X, cut_h=MZ - PX + CEIL - .15, skip=[(-WL / 2, WL / 2, VOID[2] - d0, VOID[3] - d0)]); track(p, side * WL / 2, side, LEN_X, 4.1, 'wall_lex', None, half=1.33, T=TOP_X); track(p, -side * WL / 2, -side, LEN_X, 3.55, half=1.33, T=TOP_X)
+    island(p, WL, 36, name, [], True, 'navy', floor='floor_lex', T=TOP_X, length=LEN_X, cut_h=MZ - PX + CEIL - .15, skip=[(-WL / 2, WL / 2, VOID[2] - d0, VOID[3] - d0)]); track(p, side * WL / 2, side, LEN_X, 4.1, 'wall_lex', None, half=1.33, T=TOP_X, abandoned=True); track(p, -side * WL / 2, -side, LEN_X, 3.55, half=1.33, T=TOP_X)
     for d in (0., LEN_X): wall(p, *(((-WL / 2, d), (WL / 2, d)) if d else ((WL / 2, d), (-WL / 2, d))), TOP_X, 'wall_plain')
     for a, b in (((UP - BORE, DN - BORE),) if name == 'lex_up' else ((UP + LEN_X + BORE, DN + LEN_X + BORE),)): wall(Part(lex, LX, 0, PX), *(((0, a), (0, b)) if name == 'lex_up' else ((0, b), (0, a))), TOP_X + .3, 'stair', low=-1.15, den=12)
 M = Part(lex, LX, 0, PX)
@@ -118,22 +118,34 @@ v0, v1 = VOID[2], VOID[3]; V7 = Part(mezz, 0, 0, PX); H7 = MZ - PX + CEIL
 roof(V7, c1, e1, v0, v1, H7); wall(V7, (e1, v1), (e1, v0), H7, 'wall_old', low=TOP_X, lift=.4); wall(V7, (e1, v0), (c1, v0), H7, 'wall_old', low=TOP_X, lift=.4); wall(V7, (c1, v1), (e1, v1), H7, 'wall_old', low=TOP_X, lift=.4); wall(V7, (c1, 44), (c1, v1), H7, 'wall_old', low=TOP_X, lift=.4); wall(V7, (c1, v0), (c1, -7), H7, 'wall_old', low=TOP_X, lift=.4); wall(V7, (c1, -7), (c1, 44), MZ - PX, 'cream', low=TOP_X)
 for x in (LX - 10, LX - 3.4, LX + 3.4, LX + 10):
     for d in np.arange(v0 + 2.5, v1, 4.5): lamp(V7, x, d, H7 - .45, H7, ln=3.4)
-# the quiet way round from the west end of the L
-w0, w1 = -68., -64.2; ground(Q, w0, w1, -3, 32, 'west', 'floor_tile'); ground(Q, w1, x0, 28.4, 32, 'west', 'floor_tile'); roof(Q, w0, w1, -3, 32, 2.4, 'ceiling_mezz'); roof(Q, w1, x0, 28.4, 32, 2.4, 'ceiling_mezz')
-wall(Q, (w1, -3), (w0, -3), 2.4, 'wall_plain'); wall(Q, (w0, -3), (w0, 32), 2.4, 'wall_plain'); wall(Q, (w0, 32), (x0, 32), 2.4, 'wall_plain'); wall(Q, (x0, 28.4), (w1, 28.4), 2.4, 'wall_plain'); wall(Q, (w1, 28.4), (w1, -3), 2.4, 'wall_plain', [(26.9, 29.9, 2.4)])
-for d in np.arange(1, 32, 3.2):
+# the L's own mezzanine at the west end, and the quiet way round from it
+w0, w1 = -68., -64.2; ground(Q, -74, w1, -7, 9, 'west', 'floor_tile'); ground(Q, w0, w1, 9, 32, 'west', 'floor_tile'); ground(Q, w1, x0, 28.4, 32, 'west', 'floor_tile')
+roof(Q, -74, w1, -7, 9, CEIL, 'ceiling_mezz'); roof(Q, w0, w1, 9, 32, 2.4, 'ceiling_mezz'); roof(Q, w1, x0, 28.4, 32, 2.4, 'ceiling_mezz')
+wall(Q, (w1, -7), (-74, -7), CEIL, 'wall_plain', [(2.8, 7.8, 2.6)]); wall(Q, (-74, -7), (-74, 9), CEIL, 'wall_plain'); wall(Q, (-74, 9), (w0, 9), CEIL, 'wall_plain'); wall(Q, (w0, 9), (w0, 32), 2.4, 'wall_plain'); wall(Q, (w0, 32), (x0, 32), 2.4, 'wall_plain'); wall(Q, (x0, 28.4), (w1, 28.4), 2.4, 'wall_plain'); wall(Q, (w1, 28.4), (w1, -7), CEIL, 'wall_plain', [(26.9, 29.9, 2.4)])
+for cx in (-71.5, -67.):
+    for d in (-3.5, 5.5): column(Q, cx, d, CEIL, 'west', m='ochre', wide=.18)
+for d in (-5, 0, 5, 8):
+    for cx in (-71.5, -66.5): lamp(Q, cx, d, CEIL - .16, CEIL, ln=2.2)
+for cx in (-73.4, -69., -65.): conduits(Q, cx, -7, 9, CEIL - .05)
+for d in np.arange(10, 32, 3.2):
     for x in (w0 + .38, w1 - .38): lamp(Q, x, d, 2.28, 2.4, ln=2.4)
 for x in np.arange(w1 + 2, x0, 3.2):
     for d in (28.8, 31.6): lamp(Q, x, d, 2.28, 2.4, True, 2.4)
-for x in (w0 + .18, w1 - .42): conduits(Q, x, -3, 32, 2.38, sizes=(.03, .03))
+for x in (w0 + .18, w1 - .42): conduits(Q, x, 9, 32, 2.38, sizes=(.03, .03))
 # ways out to the street
-def way_out(x, w, d, way, z, frm, name, busy, label, paint='grass', main=False):
+def way_out(x, w, d, way, z, frm, name, busy, label, paint='grass', main=False, high=False):
     """A fare hall of its own, then stairs up to the street. The main one has seven readers
     split by a column, the ornate fence, a booth and a countdown you can read before paying."""
     p = Part(mezz, x, d, MZ, 0 if way > 0 else 2); ground(p, -w / 2, w / 2, 0, 10, z, 'floor_mezz'); roof(p, -w / 2, w / 2, 0, 10, CEIL, 'ceiling_mezz'); wall(p, (-w / 2, 0), (-w / 2, 10), CEIL, W); wall(p, (w / 2, 10), (w / 2, 0), CEIL, W); wall(p, (-w / 2, 10), (w / 2, 10), CEIL, W, [(w / 2 - 1.5, w / 2 + 1.5, 2.5)])
-    groups = ((-3.9, 3), (.1, 4)) if main else ((-2.5, 5),)
+    groups = ((-3.9, 3), (.1, 4)) if main else ((.7, 2),) if high else ((-2.5, 5),)
     for a, n in groups: turnstiles(p, 4, a, n, z, way)
     lo, hi = groups[0][0], groups[-1][0] + groups[-1][1]
+    if high:
+        for cx in (-2.45, -.85):
+            prop(p, 'high_turnstile', cx, 4, z, 180 if way < 0 else 0)
+            for a, b in ((cx - .78, cx - .30), (cx + .30, cx + .78)): block(p, a, b, 3.2, 4.8, z)
+            PLAN.spot(f'gate @ {way}', z, *(p.o + p.spin((cx, 4, 0)))[:2])
+        lo = -3.23; fence(p, -.07, .56, 4, z)
     for a, b in ((-w / 2, lo - .14), (hi + .14, w / 2)):
         fence(p, a, b, 4, z)
         for c in np.arange(a + 1.35, b, 2.7): prop(p, 'fence_circle', c, 4, z)
@@ -154,6 +166,7 @@ def way_out(x, w, d, way, z, frm, name, busy, label, paint='grass', main=False):
     PLAN.spot(f'goal {name} {busy} spot @ {label.replace(" ", "_")} {u}', s, *(q.o + q.spin((0, ln - 1.4, 0)))[:2]); near(frm, z); near(z, s); near(s, u); return p
 OUT_SW = way_out(BX, 10., 12, -1, 'out_sw', 'hall', 'street_sw', 14, '14 St & Broadway'); OUT_SE = way_out((c0 + c1) / 2, 12., -7, -1, 'out_se', 'corridor', 'street_se', 20, '14 St & 4 Av', 'navy', True); OUT_N = way_out(BX, 10., MEZZ_N, 1, 'out_n', 'north', 'street_n', 9, '16 St')
 wall(Q, (c1, -7), (c0, -7), CEIL, W, [(0, c1 - c0, 2.6)])
+OUT_LW = way_out(-69.5, 9., -7, -1, 'out_lw', 'west', 'street_lw', 8, '14 St & Broadway', 'ochre', high=True)
 near('hall', 'gallery', 'link', 'west'); near('gallery', 'north'); near('link', 'corridor'); near('corridor', 'bridge_s', 'bridge_n'); near('bridge_s', 'bridge_n', 'lex_down', 'lex_up'); near('bridge_n', 'lex_down', 'lex_up'); near('corridor', 'lex_down')
 
 # ---- trains.  letter, color, ring, ink, where it goes, which way, its row on the sheet of train signs, seats
@@ -185,6 +198,6 @@ for a, b in NEXT: link[a].add(b); link[b].add(a)
 for z in zones: PLAN.sees.append([z, *sorted(set().union(*(link[y] for y in link[z])) - {z})])
 stairs = lambda t, n: [f'{t}{i + 1}' for i in range(n)]
 PIECES = {'us_l': (low, ['l', 'train_l1', 'train_l2', 'w1', 'b1', 'b2', 'e1', 'e2', 'belt', 'im']), 'us_bway': (bway, ['bway_down', 'bway_up', *(z for z in zones if z.startswith(('train_down', 'train_up'))), *stairs('d', 5), *stairs('u', 5)]),
-          'us_lex': (lex, ['lex_down', 'lex_up', *(z for z in zones if z.startswith('train_lex')), *stairs('x', 3), *stairs('y', 3)]), 'us_mezz': (mezz, ['hall', 'gallery', 'north', 'link', 'corridor', 'bridge_s', 'bridge_n', 'west', 's1', 's2', 'out_sw', 'out_se', 'out_n', 'st_sw', 'st_se', 'st_n', 'up_sw', 'up_se', 'up_n'])}
+          'us_lex': (lex, ['lex_down', 'lex_up', *(z for z in zones if z.startswith('train_lex')), *stairs('x', 3), *stairs('y', 3)]), 'us_mezz': (mezz, ['hall', 'gallery', 'north', 'link', 'corridor', 'bridge_s', 'bridge_n', 'west', 's1', 's2', 'out_sw', 'out_se', 'out_n', 'out_lw', 'st_sw', 'st_se', 'st_n', 'st_lw', 'up_sw', 'up_se', 'up_n', 'up_lw'])}
 os.makedirs(OUT, exist_ok=True); PLAN.pack(); PLAN.write(OUT + '/union_sq.plan', [f'piece {n} {" ".join(z)}' for n, (_, z) in PIECES.items()] + [f'car {n} {c[0]} {c[1]} ' + ' '.join(map(str, c[2])) for n, c in CARS.items()] + [f'chair {n} {x:.3f} {d:.3f} {a} {b}' for n in CARS for x, d, a, b in chairs(n)]); json.dump(BOARDS, open(OUT + '/boards.json', 'w')); print(len(BOARDS), 'boards', len(zones), 'zones', {n: len(r.q) for n, (r, _) in PIECES.items()}, flush=True)
 if SPP: exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'union_sq_light.py')).read())

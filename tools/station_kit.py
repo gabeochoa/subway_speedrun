@@ -252,7 +252,7 @@ def open_stairs(p, x0, x1, up, lower, upper, me, m, ceil=TOP, cut=True):
     return hole
 
 BORE = 15.75     # the tunnel carries on this far past each end of a platform, so trains stick out into the dark
-def track(p, x, side, L, wide, wallname=None, tab=None, post='cream', half=1.5, T=TOP):
+def track(p, x, side, L, wide, wallname=None, tab=None, post='cream', half=1.5, T=TOP, abandoned=False):
     """Rails and bed beside a platform edge at x.  With a wall name it has a tiled wall on its far side."""
     far = x + side * wide; lo, hi = min(x, far), max(x, far); A0, A1 = -BORE, L + BORE; UP = T + .3; along = lambda a, b: ((far, a), (far, b)) if side < 0 else ((far, b), (far, a))
     for a, b in cuts(A0, A1): p.quad((lo, a, -1.15), (hi - lo, 0, 0), (0, b - a, 0), 'bed', ((0, 0), ((hi - lo) / 3, 0), (0, (b - a) / 4.5)), 14); p.quad((lo, b, UP), (hi - lo, 0, 0), (0, a - b, 0), 'iron', ((0, 0), (1.3, 0), (0, 1.5)), 12)
@@ -260,9 +260,27 @@ def track(p, x, side, L, wide, wallname=None, tab=None, post='cream', half=1.5, 
     p.quad(*(((x, L, -1.15), (0, -L, 0)) if side < 0 else ((x, 0, -1.15), (0, L, 0))), (0, 0, 1.15), 'dark', ((0, .5), (L / 2, 0), (0, -.5)), 12)
     for s, t in ((A0, 0), (L, A1)): wall(p, *(((x, t), (x, s)) if side < 0 else ((x, s), (x, t))), UP, 'stair', low=-1.15, den=12)
     if wallname:
-        wall(p, *along(0, L), 3.05, wallname, low=0, den=26); wall(p, *along(0, L), 0, 'stair', low=-1.15, den=12); wall(p, *along(0, L), UP, 'iron', low=3.05, den=10)
+        if abandoned:
+            # the side platform nobody has used since the islands opened, walled up with
+            # wide windows in bright red frames and full of whatever the station is storing
+            gaps = [(4.5 * i + 1.0, 4.5 * i + 4.0, 2.35) for i in range(int(L / 4.5))]
+            wall(p, *along(0, L), 3.05, wallname, gaps, den=26); wall(p, *along(0, L), .92, wallname, den=26)
+            back = far + side * 2.4; a, b = min(far, back), max(far, back)
+            plate(p, a, b, 0, L, 0, 'floor_lex', den=18); plate(p, a, b, 0, L, T, 'iron', True, den=10)
+            wall(p, *((back, 0), (back, L)) if side < 0 else ((back, L), (back, 0)), T, 'wall_old', den=18)
+            for i in range(int(L / 4.5)):
+                d0, d1 = 4.5 * i + 1.0, 4.5 * i + 4.0
+                for d in (d0, d1): p.box(min(far, far - side * .14), max(far, far - side * .14), d - .07, d + .07, .85, 2.42, 'red_steel', 1, 'h+h-', 16)
+                for h in (.85, 2.35): p.box(min(far, far - side * .14), max(far, far - side * .14), d0, d1, h, h + .07, 'red_steel', 1, 'x+x-', 16)
+                p.box(min(far, far - side * .10), max(far, far - side * .10), (d0 + d1) / 2 - .035, (d0 + d1) / 2 + .035, .92, 2.35, 'red_steel', 1, 'h+h-', 14)
+                if i % 3 != 2:   # crates, cable reels and sheeted piles in the dark
+                    c = far + side * 1.5; p.box(c - .55, c + .55, d0 + .3, d0 + 1.5, 0, 1.05 + (i % 4) * .12, 'wood', 1, '', 12); p.box(c - .42, c + .42, d0 + 1.7, d1 - .25, 0, .78, 'dark', 1, '', 12)
+                if i % 5 == 1: lamp(p, far + side * 1.2, (d0 + d1) / 2, T - .35, T, ln=1.2)
+        else: wall(p, *along(0, L), 3.05, wallname, low=0, den=26)
+        wall(p, *along(0, L), 0, 'stair', low=-1.15, den=12); wall(p, *along(0, L), UP, 'iron', low=3.05, den=10)
         for s, t in ((A0, 0), (L, A1)): wall(p, *along(s, t), UP, 'stair', low=-1.15, den=12); lamp(p, far - side * .25, (s + t) / 2, 2.3, 2.42)
         for i in range(round(L / 1.5) + 1):   # steel between the panels, with a black knee up to the roof
+            if abandoned and i % 3: continue
             d = i * 1.5; w = far - side * .10; p.box(min(far, w), max(far, w), d - .05, d + .05, -1.15, 3.05, post, 1, 'h+h-' + ('x-' if side < 0 else 'x+'), 14); p.box(min(far, w), max(far, w), d - .05, d + .05, 3.05, UP, 'iron', 1, 'h+h-' + ('x-' if side < 0 else 'x+'), 10); p.rod((far - side * .06, d, 3.0), (far - side * .62, d, UP), .035, 'iron', 4, 8)
         for b in range(1, int(L / BAY), 3): tab is None or tablet(p, (far - side * .108, (b + .5) * BAY), (0, 1) if side < 0 else (0, -1), tab)
     c = x + side * (half + GAP)

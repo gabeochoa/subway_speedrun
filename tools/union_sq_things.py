@@ -44,8 +44,8 @@ for d in (20, 60, 100, 140): tablet(Q, (x1 - .01, d), (0, -1), 3, 1.55)
 for d in (50, 82, 116, 152): tablet(Q, (x0 + .01, d), (0, 1), 3, 1.55)
 framed(Q, (x0, 53), (x0, 54.6), 'map', .75, 1.6); framed(Q, (x1, 140.6), (x1, 139), 'map', .75, 1.6)
 for i, d in enumerate((105, 112.5, 130)): framed(Q, (x1, d + .52), (x1, d - .53), f'poster_{i}')
-for p, s in ((OUT_SW, 5.), (OUT_N, 5.), (OUT_SE, 6.)):
-    for d in (7.3, 8.5): prop(p, 'machine', s - .33, d, {id(OUT_SW): 'out_sw', id(OUT_N): 'out_n', id(OUT_SE): 'out_se'}[id(p)], 270, (.96, .62))
+for p, s in ((OUT_SW, 5.), (OUT_N, 5.), (OUT_SE, 6.), (OUT_LW, 4.5)):
+    for d in (7.3, 8.5): prop(p, 'machine', s - .33, d, {id(OUT_SW): 'out_sw', id(OUT_N): 'out_n', id(OUT_SE): 'out_se', id(OUT_LW): 'out_lw'}[id(p)], 270, (.96, .62))
 # lit screens on the walls, and the ones that stand on the platforms. The corridor west is
 # a row of the wide ones, all the same campaign, the way it is in the footage.
 def ads(p, x, d, zone, turn, order=(0, 1, 2)):
@@ -79,7 +79,9 @@ for d in (-66, -36, -6, 38, 68): prop(P, 'cctv', 2.6, at(d), 'l', h=TOP - .56)
 for d in (-76, 76): prop(P, 'do_not_enter', -2.4, at(d), 'l', 0, (.3, .3)); prop(P, 'emergency', 2.8, at(d + (2 if d < 0 else -2)), 'l', 90)
 for x, d, t, z in ((x0 + .02, 36, 90, 'hall'), (x1 - .02, 68, 270, 'gallery'), (x0 + .02, 124, 90, 'gallery'), (x1 - .02, 154, 270, 'north'), (c0 + .02, -4, 90, 'corridor')):
     prop(Q, 'door_a' if d % 2 else 'door_b', x, d, z, t)
-for d in (4, 18, 27): prop(Q, 'red_recess', w0 + .02, d, 'west', 90)
+prop(Q, 'shutter', -73.98, 2, 'west', 90); prop(Q, 'door_a', -73.98, -4.5, 'west', 90); prop(Q, 'help', -64.45, -5, 'west', 270, HELP); prop(Q, 'bin', -65, 7.5, 'west', 0, BIN); prop(Q, 'red_recess', -66, 8.98, 'west', 0)
+ads(Q, w1 - .02, 3.5, 'west', 270, (1, 0))
+for d in (18, 27): prop(Q, 'red_recess', w0 + .02, d, 'west', 90)
 for x in (-58, -44): prop(Q, 'red_recess', x, 31.98, 'west', 0)
 prop(Q, 'door_b', w1 - .02, 8, 'west', 270); prop(Q, 'red_recess', c0 + .02, 33.5, 'corridor', 90)
 for x, d, z in ((BX, 24, 'hall'), (BX - 5, 58, 'hall'), (BX + 5, 96, 'gallery'), (BX, 130, 'gallery'), (BX - 5, 150, 'north'), (4, 21, 'link'), (41, 20, 'corridor')):
