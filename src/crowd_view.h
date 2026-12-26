@@ -44,7 +44,7 @@ private:
     std::vector<Hold> back, hand;  // for every frame of walking and standing
   };
   std::vector<Model> models;
-  std::vector<float> lows, sizes, sit_lows, sit_sizes;
+  std::vector<float> lows, sizes, sit_lows, sit_sizes, tones, plain;  // tones: skin. plain: how light their top, trousers and shoes are
   int walk_frames = 24, idle_frames = 24, sit_frames = 8;
   GLuint vao = 0, seats = 0, motion = 0, photos = 0, blob_vao = 0;
   gpu::Program solid, hair, blob;
@@ -77,6 +77,12 @@ public:
       m.head = gpu::take<raylib::Vector3>(f, static_cast<size_t>(frames));
       m.first_point = static_cast<int>(skin.size() / 4), m.first_index = static_cast<int>(order.size());
       auto s = gpu::take<uint16_t>(f, static_cast<size_t>(points) * 4), o = gpu::take<uint16_t>(f, h[2]);
+      std::ifstream worn(std::filesystem::path(path).replace_extension(".clothes"), std::ios::binary);
+      gpu::take<uint32_t>(worn, 2);
+      auto colors = gpu::take<float>(worn, 6);
+      tones.insert(tones.end(), colors.begin(), colors.begin() + 3), plain.insert(plain.end(), colors.begin() + 3, colors.end());
+      auto wears = gpu::take<uint8_t>(worn, static_cast<size_t>(points));
+      for (size_t i = 0; i < wears.size(); i++) s[i * 4 + 3] = static_cast<uint16_t>(wears[i] * 4096);
       skin.insert(skin.end(), s.begin(), s.end()), order.insert(order.end(), o.begin(), o.end());
       moves.push_back({points, gpu::take<uint16_t>(f, static_cast<size_t>(points) * static_cast<size_t>(frames) * 4)});
       std::ifstream sat(std::filesystem::path(path).replace_extension(".sitting"), std::ios::binary);
@@ -245,6 +251,8 @@ public:
       grid.apply(*p, 2);
       glUniform3fv(p->at("low"), static_cast<GLsizei>(kinds_n), lows.data()), glUniform3fv(p->at("size"), static_cast<GLsizei>(kinds_n), sizes.data());
       glUniform3fv(p->at("sit_low"), static_cast<GLsizei>(kinds_n), sit_lows.data()), glUniform3fv(p->at("sit_size"), static_cast<GLsizei>(kinds_n), sit_sizes.data());
+      glUniform3fv(p->at("tones"), static_cast<GLsizei>(kinds_n), tones.data()), glUniform3fv(p->at("plain"), static_cast<GLsizei>(kinds_n), plain.data());
+      p->set("dyed", 1.f);
       p->set("clips", static_cast<float>(walk_frames), static_cast<float>(idle_frames), static_cast<float>(sit_frames));
       GLint smooth = p->at("smooth_moves"), first = p->at("first_point");
       p->set("cut", 0.f), p->set("longer", 0.f);
@@ -264,6 +272,7 @@ public:
         }
       }
       if (p == &solid) {  // you, without your head
+        p->set("dyed", 0.f);
         const Model &m = models[static_cast<size_t>(you_kind)];
         p->set("cut", .06f), p->set("longer", std::max(0.f, longer)), glUniform1i(smooth, 1), glUniform1i(first, m.first_point);
         seat_attributes(drawn, true);

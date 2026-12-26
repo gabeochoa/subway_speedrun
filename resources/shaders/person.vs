@@ -1,6 +1,7 @@
 layout(location = 0) in vec4 skin; layout(location = 1) in vec4 place; layout(location = 2) in vec4 act; layout(location = 3) in vec3 slide;
-uniform mat4 vp; uniform usampler2DArray motion; uniform vec3 low[40]; uniform vec3 size[40]; uniform vec3 sit_low[40]; uniform vec3 sit_size[40]; uniform vec3 clips; uniform int first_point, smooth_moves; uniform float longer;
-out vec2 uv; out vec3 P; out vec3 N; out vec3 E; out float shade; flat out vec4 who;
+uniform mat4 vp; uniform usampler2DArray motion; uniform vec3 low[40]; uniform vec3 size[40]; uniform vec3 sit_low[40]; uniform vec3 sit_size[40]; uniform vec3 clips; uniform int first_point, smooth_moves; uniform float longer, dyed;
+uniform vec3 tones[40]; uniform vec3 plain[40];  // everybody's skin, and how light their top, trousers and shoes were before they were dyed
+out vec2 uv; out vec3 P; out vec3 N; out vec3 E; out float shade; flat out vec4 who; flat out vec3 dye; flat out vec3 cloth; flat out vec3 tone;
 vec3 unfold(uint v) { vec2 f = vec2(float(v & 255u), float(v >> 8)) / 255.0 * 2.0 - 1.0; vec3 n = vec3(f, 1.0 - abs(f.x) - abs(f.y)); float t = max(-n.z, 0.0); n.xy += mix(vec2(t), vec2(-t), vec2(greaterThanEqual(n.xy, vec2(0.0)))); return n; }
 // Every frame of moving is a row of numbers, every point on the body a column.
 void pose(int k, int base, float n, float f, out vec3 p, out vec3 g) {
@@ -8,6 +9,20 @@ void pose(int k, int base, float n, float f, out vec3 p, out vec3 g) {
   int a = int(mod(f, n)), b = int(mod(float(a) + 1.0, n)); float m = fract(f);
   uvec4 q = texelFetch(motion, ivec3(i, base + a, k), 0); p = vec3(q.xyz); g = unfold(q.w);
   if (smooth_moves == 1) { uvec4 r = texelFetch(motion, ivec3(i, base + b, k), 0); p = mix(p, vec3(r.xyz), m); g = mix(g, unfold(r.w), m); }
+}
+// What New Yorkers wear, counted off the footage: a lot of black, plain colors, blue jeans, white sneakers.
+const vec3 TOPS[20] = vec3[](vec3(.016), vec3(.016, .016, .018), vec3(.018), vec3(.022), vec3(.05, .05, .055), vec3(.60, .59, .56), vec3(.55, .54, .52), vec3(.31, .31, .32), vec3(.018, .028, .075), vec3(.03, .08, .42),
+  vec3(.19, .24, .14), vec3(.07, .075, .035), vec3(.48, .42, .31), vec3(.58, .43, .11), vec3(.56, .28, .30), vec3(.36, .03, .03), vec3(.11, .015, .025), vec3(.26, .36, .52), vec3(.03, .09, .05), vec3(.31, .22, .13));
+const vec3 TROUSERS[12] = vec3[](vec3(.016), vec3(.018), vec3(.022), vec3(.05, .05, .055), vec3(.03, .045, .09), vec3(.05, .075, .14), vec3(.11, .16, .26), vec3(.25, .33, .44), vec3(.29, .23, .14), vec3(.19, .19, .20), vec3(.46, .43, .36), vec3(.07, .07, .04));
+const vec3 FEET[8] = vec3[](vec3(.62), vec3(.60, .60, .57), vec3(.62, .61, .60), vec3(.015), vec3(.02), vec3(.22), vec3(.28, .17, .08), vec3(.35, .05, .05));
+const vec3 SUITS[7] = vec3[](vec3(.012, .016, .036), vec3(.04, .04, .045), vec3(.010), vec3(.014), vec3(.09, .09, .095), vec3(.02, .035, .08), vec3(.055, .042, .028));
+float dice(float luck, float n) { return fract(sin(luck * 91.7 + n * 7.13) * 43758.5453); }
+void wear(int k, float luck) {
+  int part = int(skin.w * 16.0 + .5), what = part & 7; dye = vec3(0); cloth = vec3(0, 1, 0); tone = tones[k];
+  if (what == 0 || dyed == 0.0) return;
+  float n = what == 4 ? 1.0 : float(what), d = dice(luck, n), keep = what == 1 ? .22 : what == 2 ? .35 : .30; if (dice(luck, n + 10.0) < keep) return;
+  dye = (what == 1 ? TOPS[int(d * 20.0)] : what == 2 ? TROUSERS[int(d * 12.0)] : what == 3 ? FEET[int(d * 8.0)] : SUITS[int(d * 7.0)]) * (.8 + .4 * dice(luck, n + 20.0));
+  cloth = vec3(1, plain[k][what == 4 ? 0 : what - 1], part > 7 ? 1 : 0);
 }
 void main() {
   int k = int(act.w); float luck = fract(act.w), rest = smooth_moves == 1 ? smoothstep(0.0, 1.0, act.z) : step(.5, act.z); vec3 p = vec3(0), g = vec3(0), p2, g2;
@@ -20,7 +35,7 @@ void main() {
     p.y += slide.z * p.z * smoothstep(1.0, .2, p.y);  // on stairs, the foot in front lands higher or lower than the one behind
   }
   float s = sin(place.w), c = cos(place.w); mat3 turn = mat3(c, 0, -s, 0, 1, 0, s, 0, c);
-  P = turn * p + place.xyz + vec3(slide.x, 0, slide.y); N = normalize(turn * g); uv = skin.xy; shade = clamp(.18 + skin.z * 1.05, 0.0, 1.0); who = vec4(k, luck, skin.w, 0);
+  P = turn * p + place.xyz + vec3(slide.x, 0, slide.y); N = normalize(turn * g); uv = skin.xy; shade = clamp(.18 + skin.z * 1.05, 0.0, 1.0); who = vec4(k, luck, 0, 0); wear(k, luck);
   E = grid_light(P - vec3(slide.x, place.y, slide.y), N) * shade;  // light is measured from the floor, and inside a train it travels along
   gl_Position = vp * vec4(P, 1);
 }
