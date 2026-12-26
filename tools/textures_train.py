@@ -1,166 +1,131 @@
-# Surfaces for the subway car: fluted stainless, laminate, bucket seats, ads and signs.   python3 tools/textures_train.py OUT_DIR
-import sys, numpy as np
+# Surfaces for the subway cars: brushed stainless, white and cream walls, benches, bucket seats, ads and the three fronts.
+#   python3 tools/textures_train.py OUT_DIR [names]
+import sys, math, numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-O = sys.argv[1] + '/'; R = np.random.default_rng(41)
-EN = '/System/Library/Fonts/HelveticaNeue.ttc'
-F = lambda s, i=1: ImageFont.truetype(EN, s, index=i)
-
+O = sys.argv[1] + '/'; ONLY = set(sys.argv[2:]); R = np.random.default_rng(41); EN = '/System/Library/Fonts/HelveticaNeue.ttc'
+F = lambda s, i=1: ImageFont.truetype(EN, int(s), index=i)
+want = lambda *n: not ONLY or ONLY & set(n)
 def noise(h, w, scales, seed):
     r = np.random.default_rng(seed); o = np.zeros((h, w), 'f4')
     for s, a in scales:
-        n = r.random((max(2, h // s), max(2, w // s))).astype('f4'); n = np.pad(n, ((0, 1), (0, 1)), 'wrap')
-        o += a * np.asarray(Image.fromarray(n).resize((w, h), Image.BICUBIC))
+        n = r.random((max(2, h // s), max(2, w // s))).astype('f4'); n = np.pad(n, ((0, 1), (0, 1)), 'wrap'); o += a * np.asarray(Image.fromarray(n).resize((w, h), Image.BICUBIC))
     o -= o.min(); return o / o.max()
 def blur(a, k):
     a = a.astype('f4')
     for ax in (0, 1):
         for _ in range(3): a = sum(np.roll(a, i, ax) for i in range(-k, k + 1)) / (2 * k + 1)
     return a
-def save(n, c): Image.fromarray((np.clip(c, 0, 1) * 255 + R.uniform(0, .99, c.shape)).clip(0, 255).astype('u1')).save(O + n + '.png', compress_level=1)
-def save_im(n, im): save(n, np.asarray(im).astype('f4') / 255)
+def save(n, c): Image.fromarray((np.clip(c, 0, 1) * 255 + R.uniform(0, .99, c.shape)).clip(0, 255).astype('u1')).save(O + n + '.png', compress_level=1); print(n, flush=True)
 def normal(n, h, k):
-    gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * k; gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * k
-    v = np.stack([-gx, gy, np.ones_like(h)], -1); v /= np.linalg.norm(v, axis=-1, keepdims=True); Image.fromarray(((v * .5 + .5) * 255).astype('u1')).save(O + n + '_n.png', compress_level=1)
-def scuffs(c, n, lo, hi, dark=.35, seed=0):   # scratches and shoe marks, worst low down
+    gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * k; gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * k; v = np.stack([-gx, gy, np.ones_like(h)], -1); v /= np.linalg.norm(v, axis=-1, keepdims=True); Image.fromarray(((v * .5 + .5) * 255).astype('u1')).save(O + n + '_n.png', compress_level=1)
+def scuffs(c, n, lo, hi, dark=.35, seed=0):
     H, W = c.shape[:2]; im = Image.new('L', (W, H), 0); d = ImageDraw.Draw(im); r = np.random.default_rng(seed)
-    for _ in range(n):
-        x, y = r.random() * W, (lo + (hi - lo) * r.random() ** 1.6) * H; a = r.normal(0, .5); ln = r.uniform(6, 90)
-        d.line((x, y, x + ln * np.cos(a), y + ln * np.sin(a) * .3), fill=int(r.uniform(40, 190)), width=1 if r.random() < .8 else 2)
+    for _ in range(n): x, y = r.random() * W, (lo + (hi - lo) * r.random() ** 1.6) * H; a = r.normal(0, .5); ln = r.uniform(6, 90); d.line((x, y, x + ln * np.cos(a), y + ln * np.sin(a) * .3), fill=int(r.uniform(40, 190)), width=1 if r.random() < .8 else 2)
     return c * (1 - dark * (np.asarray(im.filter(ImageFilter.GaussianBlur(.7))) / 255.)[..., None])
+line = lambda a, at, w: np.exp(-((a - at) / w) ** 2)
 
-# ---- outside: 2.3 m of car side, from h -0.12 to 2.08, so the fluting, sash rail and stripe line up on every panel and door leaf
-S = 1024; y, x = np.mgrid[0:S, 0:S].astype('f4'); z = -.12 + (1 - y / S) * 2.20; n = noise(S, S, [(420, 1), (110, .6), (28, .3)], 1)
-st = noise(S, 16, [(4, 1), (2, .7)], 2).repeat(64, 1); st = blur(st, 1)      # brushed along the car
-hgt = np.zeros((S, S), 'f4')
-for a, b, p, k in ((.045, .80, .040, 1.0), (1.80, 2.08, .034, .55)):          # fluted bands below the windows and up by the roof
-    m = (z > a) & (z < b); hgt += m * k * (.5 + .5 * np.sin(6.283 * (z - a) / p)) ** 1.4
-hgt += ((z > .80) & (z < .865)) * .55                                          # the sash rail stands proud
-base = np.stack([.645, .655, .66], -1)[None, None] * (.79 + .20 * n + .09 * st)[..., None]
-c = base * (.83 + .23 * blur(hgt, 1))[..., None]                              # light caught on each flute
-c *= (1 - .5 * np.clip(.06 - z, 0, 1) * 4 * (.4 + .6 * n))[..., None]         # road grime along the bottom edge
-c *= (1 - .18 * np.clip(n * 1.35 - .55, 0, 1) * (z < 1.7))[..., None]
-for h in (.045, .80, .865, 1.69, 1.80): c *= (1 - .55 * np.exp(-((z - h) / .004) ** 2))[..., None]; hgt -= .8 * np.exp(-((z - h) / .004) ** 2)
-for u in (0., .25, .5, .75):                                                  # panel seams, with a rain streak under each
-    e = np.minimum(np.abs(x / S - u), 1 - np.abs(x / S - u)) * S; c *= (1 - .5 * np.exp(-(e / 1.4) ** 2))[..., None]; hgt -= .7 * np.exp(-(e / 1.4) ** 2)
-    c *= (1 - .16 * np.exp(-(e / 9) ** 2) * np.clip(1.68 - z, 0, 1) * n)[..., None]
-im = Image.fromarray((np.clip(c, 0, 1) * 255).astype('u1')); d = ImageDraw.Draw(im)
-for u in (0, 256, 512, 768, 1024):
-    for yy in range(30, S, 34): d.ellipse((u - 13, yy - 2, u - 9, yy + 2), fill=(96, 98, 100)); d.ellipse((u + 9, yy - 2, u + 13, yy + 2), fill=(150, 152, 154))
-for h in (.83, 1.66):
-    yy = (1 - (h + .12) / 2.20) * S
-    for xx in range(12, S, 26): d.ellipse((xx - 2, yy - 2, xx + 2, yy + 2), fill=(102, 104, 106))
-c = scuffs(np.asarray(im).astype('f4') / 255, 260, .55, 1.0, .22, 3); save('car_steel', c); normal('car_steel', blur(hgt, 1), 1.7)
+# ---- the outside, 2.3 m of car side from h -0.12 to 2.08.  Stainless reflects the platform in soft upright bands
+S = 1024; y, x = np.mgrid[0:S, 0:S].astype('f4'); z = -.12 + (1 - y / S) * 2.20
+def steel(name, seed, ribs):
+    n = noise(S, S, [(420, 1), (110, .6), (28, .3)], seed); st = blur(noise(S, 16, [(3, 1), (2, .7)], seed + 1).repeat(64, 1), 1); band = noise(4, S, [(230, 1), (96, .7), (40, .3)], seed + 2)[:1].repeat(S, 0); h = np.zeros((S, S), 'f4')
+    c = np.stack([.70, .672, .625], -1)[None, None] * (.70 + .16 * n + .06 * st + .24 * band)[..., None]
+    for a in ribs: h += line(z, a, .012); c *= (1 + .20 * line(z, a + .008, .008) - .32 * line(z, a - .014, .008))[..., None]
+    for a in (.02, 1.92): c *= (1 - .30 * line(z, a, .004))[..., None]; h -= .6 * line(z, a, .004)
+    c *= (1 - .42 * np.clip(.16 - z, 0, 1) * 3.2 * (.4 + .6 * n))[..., None]
+    for u in (0., .5): e = np.minimum(np.abs(x / S - u), 1 - np.abs(x / S - u)) * S; c *= (1 - .34 * np.exp(-(e / 1.3) ** 2))[..., None]; h -= .6 * np.exp(-(e / 1.3) ** 2)
+    im = Image.fromarray((np.clip(c, 0, 1) * 255).astype('u1')); d = ImageDraw.Draw(im); yy = (1 - (2.00 + .12) / 2.20) * S
+    for xx in range(10, S, 30): d.ellipse((xx - 2, yy - 2, xx + 2, yy + 2), fill=(118, 112, 104)); d.point((xx - 1, yy - 1), (214, 208, 198))
+    save(name, scuffs(np.asarray(im).astype('f4') / 255, 220, .5, 1.0, .16, seed)); normal(name, blur(h, 1), 1.5)
+if want('car_steel'): steel('car_steel', 1, (.36,))
+if want('car_steel_r68'): steel('car_steel_r68', 21, (.30, .39, .48, .57, .80))
 
-# ---- inside walls: 2.3 m of warm laminate, h 0 to 2.12
-y, x = np.mgrid[0:S, 0:S].astype('f4'); z = (1 - y / S) * 2.12; n = noise(S, S, [(500, 1), (130, .55), (34, .25)], 4); sp = np.random.default_rng(5).random((S, S))
-c = np.stack([.795, .765, .695], -1)[None, None] * (.92 + .10 * n)[..., None]; c += ((sp > .986) * .05 - (sp < .012) * .07)[..., None]
-c *= (1 - .30 * np.clip(.5 - z, 0, 1) * np.clip(n * 1.4 - .45, 0, 1))[..., None]
-hgt = np.ones((S, S), 'f4')
-for u in (0., .25, .5, .75):
-    e = np.minimum(np.abs(x / S - u), 1 - np.abs(x / S - u)) * S; c *= (1 - .38 * np.exp(-(e / 1.3) ** 2))[..., None]; hgt -= np.exp(-(e / 1.3) ** 2)
-for h in (.12, .855, 1.685): c *= (1 - .34 * np.exp(-((z - h) / .0035) ** 2))[..., None]; hgt -= np.exp(-((z - h) / .0035) ** 2)
-c = np.where((z < .12)[..., None], np.array([.23, .23, .225]) * (.8 + .3 * n)[..., None], c)   # kick plate
-c = scuffs(c, 320, .55, 1.0, .16, 6); save('car_wall', c); normal('car_wall', blur(hgt, 1), 1.2)
+# ---- inside walls, 2.3 m wide, h 0 to 2.12: white in the newer cars, cream in the R68
+def lining(name, base, seed, kick):
+    y, x = np.mgrid[0:S, 0:S].astype('f4'); z = (1 - y / S) * 2.12; n = noise(S, S, [(500, 1), (130, .55), (34, .25)], seed); c = np.stack(base, -1)[None, None] * (.93 + .09 * n)[..., None]; h = np.ones((S, S), 'f4')
+    c *= (1 - .24 * np.clip(.5 - z, 0, 1) * np.clip(n * 1.4 - .45, 0, 1))[..., None]
+    for u in (0., .5): e = np.minimum(np.abs(x / S - u), 1 - np.abs(x / S - u)) * S; c *= (1 - .34 * np.exp(-(e / 1.3) ** 2))[..., None]; h -= np.exp(-(e / 1.3) ** 2)
+    for a in (.12, .78): c *= (1 - .3 * line(z, a, .0035))[..., None]; h -= line(z, a, .0035)
+    c = np.where((z < .12)[..., None], np.array(kick) * (.8 + .3 * n)[..., None], c); save(name, scuffs(c, 260, .55, 1.0, .13, seed)); return h
+if want('car_wall'): normal('car_wall', blur(lining('car_wall', [.755, .715, .625], 4, (.20, .20, .195)), 1), 1.2)
+if want('car_white'): lining('car_white', [.80, .80, .785], 34, (.22, .22, .22))
 
-# ---- floor: the full 2.82 m width by 2.3 m, dark speckled, worn pale where people stand
-H, W = 1024, 1024; y, x = np.mgrid[0:H, 0:W].astype('f4'); n = noise(H, W, [(600, 1), (170, .65), (46, .3)], 7)
-c = np.stack([.145, .145, .15], -1)[None, None] * (.75 + .55 * n)[..., None]
-c += (np.exp(-((x / W - .5) / .20) ** 2) * .045 + np.exp(-((np.abs(x / W - .5) - .30) / .07) ** 2) * .02)[..., None] * np.array([1, .98, .92])
-c *= (1 - .5 * np.exp(-(np.minimum(y, H - y) / 2.0) ** 2))[..., None]
-im = Image.fromarray((np.clip(c, 0, 1) * 255).astype('u1')); d = ImageDraw.Draw(im); r = np.random.default_rng(8)
-for _ in range(6000):
-    a, b = r.random(2); k = r.random(); col = (168, 168, 162) if k < .34 else (105, 108, 114) if k < .72 else (62, 76, 104) if k < .86 else (128, 88, 58) if k < .94 else (58, 58, 62)
-    s = r.uniform(.6, 1.8); d.ellipse((a * W - s, b * H - s * .7, a * W + s, b * H + s * .7), fill=tuple(int(v * r.uniform(.55, 1)) for v in col))
-for _ in range(240):   # gum, flattened and dark
-    a, b = (r.random(), r.random()); s = r.uniform(3, 8); d.ellipse((a * W - s, b * H - s, a * W + s, b * H + s), fill=(24, 23, 22))
-c = scuffs(np.asarray(im).astype('f4') / 255, 500, 0, 1.0, -.18, 9); save('car_floor', c)
+# ---- floor: black with a fine pale speckle, polished down the middle
+if want('car_floor'):
+    H = W = 1024; y, x = np.mgrid[0:H, 0:W].astype('f4'); n = noise(H, W, [(600, 1), (170, .65), (46, .3)], 7); c = np.stack([.082, .082, .086], -1)[None, None] * (.75 + .5 * n)[..., None] + (np.exp(-((x / W - .5) / .22) ** 2) * .022)[..., None]
+    c *= (1 - .4 * np.exp(-(np.minimum(y, H - y) / 2.0) ** 2))[..., None]; im = Image.fromarray((np.clip(c, 0, 1) * 255).astype('u1')); d = ImageDraw.Draw(im); r = np.random.default_rng(8)
+    for _ in range(5200): a, b = r.random(2); s = r.uniform(.5, 1.4); k = r.random(); col = (138, 138, 134) if k < .5 else (92, 96, 104) if k < .85 else (70, 78, 98); d.ellipse((a * W - s, b * H - s * .7, a * W + s, b * H + s * .7), fill=tuple(int(v * r.uniform(.45, .9)) for v in col))
+    for _ in range(120): a, b = r.random(2); s = r.uniform(3, 7); d.ellipse((a * W - s, b * H - s, a * W + s, b * H + s), fill=(14, 14, 14))
+    save('car_floor', scuffs(np.asarray(im).astype('f4') / 255, 420, 0, 1.0, -.20, 9))
 
-# ---- one bucket seat each way: orange and yellow, back above cushion. The shading is the moulding.
-W, H = 1024, 512; px = np.zeros((H, W, 3), 'f4')
-for i, col in enumerate((np.array([.63, .24, .065]), np.array([.74, .46, .11]))):
-    for (y0, y1, deep) in ((0, 320, 1.0), (320, 512, .8)):
-        h, w = y1 - y0, 512; yy, xx = np.mgrid[0:h, 0:w].astype('f4'); u, v = xx / w, yy / h
-        bowl = np.exp(-(((u - .5) / .31) ** 2 + ((v - (.58 if deep == 1 else .45)) / .36) ** 2))
-        ribs = .5 + .5 * np.sin(6.283 * u * 9); ribs = ribs * np.exp(-((u - .5) / .26) ** 2) * (1 - v * .25)
-        edge = np.clip(np.minimum(u, 1 - u) / .055, 0, 1); lip = np.exp(-(v / .09) ** 2) if deep == 1 else np.exp(-((1 - v) / .12) ** 2)
-        n = noise(h, w, [(160, 1), (42, .5), (10, .25)], 10 + i + int(y0)); sp = np.random.default_rng(20 + i + int(y0)).random((h, w))
-        e = np.sqrt(((u - .5) / .345) ** 2 + ((v - (.58 if deep == 1 else .45)) / .40) ** 2); rim = np.exp(-((e - 1) / .10) ** 2); low = np.exp(-((e - 1.08) / .09) ** 2) * np.clip(v - .35, 0, 1)
-        gr = sum(np.exp(-((u - q) / .007) ** 2) for q in (.32, .41, .5, .59, .68)) * np.exp(-((v - .5) / .42) ** 2)
-        k = (.74 + .26 * edge) * (1 - .09 * deep * bowl - .16 * gr + .08 * lip) * (.92 + .12 * n) + (sp > .994) * .06 - (sp < .006) * .05
-        sheen = np.exp(-(((u - .30 - v * .25) / .13) ** 2)) * .05 * edge
-        px[y0:y1, i * 512:(i + 1) * 512] = col * k[..., None] + sheen[..., None]
-px = scuffs(px, 420, 0, 1.0, .18, 11); save('car_seat', px)
+# ---- seats.  Both pictures hold two seats side by side, back above cushion
+def seats(name, cols, dish, ribs, seam, seed):
+    W, H = 1024, 512; px = np.zeros((H, W, 3), 'f4')
+    for i, col in enumerate(cols):
+        for y0, y1, back in ((0, 320, True), (320, 512, False)):
+            h, w = y1 - y0, 512; yy, xx = np.mgrid[0:h, 0:w].astype('f4'); u, v = xx / w, yy / h; bowl = np.exp(-(((u - .5) / .33) ** 2 + ((v - (.58 if back else .45)) / .40) ** 2)); edge = np.clip(np.minimum(u, 1 - u) / .05, 0, 1); n = noise(h, w, [(160, 1), (42, .5), (10, .25)], seed + i + y0); sp = np.random.default_rng(seed + 20 + i + y0).random((h, w))
+            gr = sum(np.exp(-((u - q) / .007) ** 2) for q in (.32, .41, .5, .59, .68)) * np.exp(-((v - .5) / .42) ** 2) * ribs; lip = np.exp(-(v / .09) ** 2) if back else np.exp(-((1 - v) / .12) ** 2)
+            k = (1 - seam + seam * edge) * (1 - dish * bowl - .16 * gr + .08 * lip) * (.93 + .11 * n); px[y0:y1, i * 512:(i + 1) * 512] = np.array(col) * k[..., None] + (np.exp(-(((u - .30 - v * .25) / .13) ** 2)) * .05 * edge)[..., None] + ((sp > .99) * .04)[..., None]
+    save(name, scuffs(px, 320, 0, 1.0, .15, seed))
+if want('car_seat'): seats('car_seat', ((.76, .27, .045), (.86, .56, .13)), .09, 1, .26, 10)
+if want('car_bench'): seats('car_bench', ((.335, .375, .54), (.335, .375, .54)), .05, 0, .07, 60)
 
-# ---- ceiling: full width by 2.3 m, panels, vent slots, speakers, and the channels the lamps sit in
-S = 1024; y, x = np.mgrid[0:S, 0:S].astype('f4'); n = noise(S, S, [(460, 1), (120, .5), (30, .2)], 12)
-c = np.stack([.85, .84, .80], -1)[None, None] * (.91 + .11 * n)[..., None]
-for u in (.06, .5, .94): c *= (1 - .35 * np.exp(-(((x / S - u) * S) / 1.4) ** 2))[..., None]
-for v in (0., .5): e = np.minimum(np.abs(y / S - v), 1 - np.abs(y / S - v)) * S; c *= (1 - .35 * np.exp(-(e / 1.4) ** 2))[..., None]
-im = Image.fromarray((np.clip(c, 0, 1) * 255).astype('u1')); d = ImageDraw.Draw(im)
-for cx in (228, 796): d.rectangle((cx - 52, 0, cx + 52, S), fill=(168, 166, 158)); d.rectangle((cx - 46, 0, cx + 46, S), fill=(196, 194, 186))
-for cy in (128, 640):   # vent grille down the middle
-    d.rounded_rectangle((402, cy, 622, cy + 256), 18, fill=(178, 176, 168))
-    for yy in range(cy + 16, cy + 248, 13): d.line((418, yy, 606, yy), fill=(112, 112, 108), width=4)
-for cy in (512,):
-    d.ellipse((462, cy - 50, 562, cy + 50), fill=(172, 170, 162))
-    for a in range(0, 360, 24):
-        for rr in (14, 26, 38): xx, yy = 512 + rr * np.cos(np.radians(a + rr)), cy + rr * np.sin(np.radians(a + rr)); d.ellipse((xx - 3, yy - 3, xx + 3, yy + 3), fill=(80, 80, 78))
-save('car_ceiling', scuffs(np.asarray(im).astype('f4') / 255, 90, 0, 1, .08, 13))
+# ---- ceiling, ribbed lengthways
+if want('car_ceiling'):
+    y, x = np.mgrid[0:S, 0:S].astype('f4'); n = noise(S, S, [(460, 1), (120, .5), (30, .2)], 12); c = np.stack([.70, .695, .67], -1)[None, None] * (.92 + .10 * n)[..., None]; c *= (1 - .13 * (np.sin(x / S * 2 * math.pi * 40) > .55) * (np.abs(x / S - .5) < .30))[..., None]
+    for u in (.12, .5, .88): c *= (1 - .32 * np.exp(-(((x / S - u) * S) / 1.4) ** 2))[..., None]
+    for v in (0., .5): e = np.minimum(np.abs(y / S - v), 1 - np.abs(y / S - v)) * S; c *= (1 - .32 * np.exp(-(e / 1.4) ** 2))[..., None]
+    save('car_ceiling', scuffs(c, 60, 0, 1, .06, 13))
 
-# ---- roof and underframe
-S = 512; y, x = np.mgrid[0:S, 0:S].astype('f4'); n = noise(S, S, [(300, 1), (80, .6), (22, .3)], 14)
-c = np.stack([.43, .43, .42], -1)[None, None] * (.78 + .34 * n)[..., None]
-for v in (0., .5): e = np.minimum(np.abs(y / S - v), 1 - np.abs(y / S - v)) * S; c *= (1 - .45 * np.exp(-(e / 1.6) ** 2))[..., None]
-for u in (.25, .75): c *= (1 - .35 * np.exp(-(((x / S - u) * S) / 1.6) ** 2))[..., None]
-save('car_roof', scuffs(c, 200, 0, 1, .25, 15))
-n = noise(S, S, [(260, 1), (70, .7), (18, .4)], 16); c = np.stack([.085, .080, .075], -1)[None, None] * (.6 + .8 * n)[..., None]
-c += (np.clip(n * 1.5 - .8, 0, 1) * .03)[..., None] * np.array([1, .6, .4]); save('car_dark', c)
+# ---- roof, underneath, and a door leaf
+if want('car_roof'):
+    q = 512; y, x = np.mgrid[0:q, 0:q].astype('f4'); n = noise(q, q, [(300, 1), (80, .6), (22, .3)], 14); c = np.stack([.40, .395, .38], -1)[None, None] * (.74 + .36 * n)[..., None]
+    for v in np.arange(0, 1, .125): e = np.minimum(np.abs(x / q - v), 1 - np.abs(x / q - v)) * q; c *= (1 - .30 * np.exp(-(e / 1.6) ** 2))[..., None]
+    save('car_roof', scuffs(c, 200, 0, 1, .25, 15)); n = noise(q, q, [(260, 1), (70, .7), (18, .4)], 16); save('car_dark', np.stack([.060, .058, .056], -1)[None, None] * (.6 + .8 * n)[..., None])
+if want('car_door'):   # 0.65 m by 1.98 m
+    W, H = 512, 1024; y, x = np.mgrid[0:H, 0:W].astype('f4'); z = (1 - y / H) * 1.98; n = noise(H, W, [(400, 1), (100, .55), (26, .25)], 17); st = noise(16, W, [(4, 1), (2, .7)], 18).repeat(64, 0); c = np.stack([.665, .645, .61], -1)[None, None] * (.80 + .16 * n + .08 * blur(st, 1))[..., None]; c *= (1 - .30 * np.clip(.28 - z, 0, 1) * (1.2 + n))[..., None]
+    for h in (.06,): c *= (1 - .4 * line(z, h, .004))[..., None]
+    save('car_door', scuffs(scuffs(c, 200, .35, 1.0, .16, 19), 140, .8, 1.0, .24, 20))
 
-# ---- a door leaf: smooth stainless, brushed upright, scuffed where bags and boots hit it. 0.65 m by 1.98 m, stripe in the same place as the side.
-W, H = 512, 1024; y, x = np.mgrid[0:H, 0:W].astype('f4'); z = (1 - y / H) * 1.98; n = noise(H, W, [(400, 1), (100, .55), (26, .25)], 17)
-st = noise(16, W, [(4, 1), (2, .7)], 18).repeat(64, 0); c = np.stack([.575, .585, .59], -1)[None, None] * (.82 + .16 * n + .08 * blur(st, 1))[..., None]
-c *= (1 - .35 * np.clip(.28 - z, 0, 1) * (1.2 + n))[..., None]; c *= (1 - .14 * np.clip(n * 1.4 - .6, 0, 1))[..., None]
-for h in (.06, .86, 1.69, 1.80): c *= (1 - .45 * np.exp(-((z - h) / .004) ** 2))[..., None]
-for u in (.015, .985): c *= (1 - .5 * np.exp(-(((x / W - u) * W) / 1.6) ** 2))[..., None]
-save('car_door', scuffs(scuffs(c, 240, .35, 1.0, .20, 19), 160, .8, 1.0, .28, 20))
-
-# ---- ad cards. Three rows for the stretches between doors (3.3 m), one for the ends (1.55 m).
-CARDS = [('HOT SLICE', 'open until the last train', (188, 42, 34), (250, 198, 70), 0), ('GO UPSTATE', 'two hours from here', (26, 66, 98), (126, 196, 208), 1),
- ('TRAIN POEM', 'the river keeps its own time', (238, 232, 216), (40, 46, 70), 2), ('PLUM', 'fizzy, cold, loud', (118, 38, 116), (255, 192, 216), 3),
- ('QUIET HOURS', 'a play in three stops', (232, 222, 196), (38, 88, 68), 1), ('NEW LEGS', 'shoes for tunnels', (14, 124, 112), (238, 244, 230), 3),
- ('RADIO 9', 'music for corridors', (30, 30, 36), (242, 74, 62), 0), ('SOUP', 'floor three, all night', (202, 60, 30), (255, 228, 172), 3),
- ('SLEEP', 'on the last train', (20, 30, 78), (246, 198, 90), 0), ('LOST?', 'so is everyone', (242, 204, 34), (28, 28, 32), 2),
- ('BREAD', 'before your train', (230, 210, 176), (122, 64, 28), 1), ('DENTIST', 'two stops, no lectures', (222, 238, 240), (24, 110, 140), 2)]
+# ---- ad cards, made up
+CARDS = [('HOT SLICE', 'open until the last train', (188, 42, 34), (250, 198, 70), 0), ('GO UPSTATE', 'two hours from here', (26, 66, 98), (126, 196, 208), 1), ('TRAIN POEM', 'the river keeps its own time', (238, 232, 216), (40, 46, 70), 2), ('PLUM', 'fizzy, cold, loud', (118, 38, 116), (255, 192, 216), 3),
+ ('QUIET HOURS', 'a play in three stops', (232, 222, 196), (38, 88, 68), 1), ('NEW LEGS', 'shoes for tunnels', (14, 124, 112), (238, 244, 230), 3), ('RADIO 9', 'music for corridors', (30, 30, 36), (242, 74, 62), 0), ('SOUP', 'corner of 14th, all night', (202, 60, 30), (255, 228, 172), 3),
+ ('SLEEP', 'on the last train', (20, 30, 78), (246, 198, 90), 0), ('LOST?', 'so is everyone', (242, 204, 34), (28, 28, 32), 2), ('BREAD', 'before your train', (230, 210, 176), (122, 64, 28), 1), ('DENTIST', 'two stops, no lectures', (222, 238, 240), (24, 110, 140), 2)]
 def card(d, x0, y0, w, h, t):
-    big, small, bg, fg, k = t; d.rectangle((x0, y0, x0 + w, y0 + h), fill=(240, 238, 232)); d.rectangle((x0 + 7, y0 + 7, x0 + w - 7, y0 + h - 7), fill=bg)
-    x1, y1 = x0 + w - 7, y0 + h - 7; light = sum(bg) > 470
-    if k == 0: d.ellipse((x1 - h * .78, y0 + 14, x1 - 8, y1 - 14), fill=fg); d.ellipse((x1 - h * .92, y0 + 4, x1 - h * .22, y1 - 34), fill=bg)
+    big, small, bg, fg, k = t; x1, y1 = x0 + w, y0 + h; light = sum(bg) > 470; d.rectangle((x0, y0, x1, y1), fill=bg)
+    if k == 0: d.ellipse((x1 - h * .82, y0 + 10, x1 - 8, y1 - 10), fill=fg); d.ellipse((x1 - h * .96, y0 + 2, x1 - h * .26, y1 - 32), fill=bg)
     elif k == 1:
         for i in range(6): d.polygon([(x0 + w * .52 + i * w * .085, y1), (x0 + w * .60 + i * w * .085, y0 + h * (.30 + .07 * ((i * 37) % 5))), (x0 + w * .68 + i * w * .085, y1)], fill=tuple(int(v * (.55 + .08 * i)) for v in fg))
     elif k == 3:
         for i in range(5): d.rectangle((x0 + w * .60 + i * w * .078, y1 - h * (.35 + .11 * ((i * 29) % 5)), x0 + w * .665 + i * w * .078, y1), fill=fg if i % 2 else tuple(int(v * .65) for v in fg))
     else:
         for i in range(5): d.rectangle((x0 + w * .58, y0 + 26 + i * (h - 44) / 5, x0 + w * (.94 - .05 * ((i * 13) % 3)), y0 + 32 + i * (h - 44) / 5), fill=tuple(int(v * .55 + 90) for v in fg))
-    f = F(int(h * .34) if len(big) < 9 else int(h * .26)); d.text((x0 + 22, y0 + h * .13), big, font=f, fill=(24, 24, 28) if light else fg)
-    d.text((x0 + 24, y0 + h * .58), small, font=F(int(h * .135), 0), fill=(50, 50, 54) if light else (240, 240, 236))
-    d.rectangle((x0 + 22, y1 - 14, x0 + 90, y1 - 8), fill=fg)
-def line_map(d, x0, y0, w, h):
-    d.rectangle((x0, y0, x0 + w, y0 + h), fill=(238, 236, 228)); d.rectangle((x0 + 7, y0 + 7, x0 + w - 7, y0 + h - 7), fill=(246, 244, 238))
-    d.rectangle((x0 + 7, y0 + 7, x0 + w - 7, y0 + 34), fill=(18, 18, 22)); d.text((x0 + 16, y0 + 10), 'The underground', font=F(19), fill='white')
-    cols = [(0, 57, 166), (238, 60, 44), (0, 150, 80), (250, 170, 20)]
-    for j, col in enumerate(cols):
-        yy = y0 + h * (.34 + .17 * j); pts = [(x0 + 18 + i * (w - 36) / 7, yy + ((i * (j + 2) * 17) % 23) - 11) for i in range(8)]; d.line(pts, fill=col, width=5, joint='curve')
-        for p in pts[::2]: d.ellipse((p[0] - 5, p[1] - 5, p[0] + 5, p[1] + 5), fill='white', outline=(30, 30, 34), width=2)
-A = Image.new('RGB', (2048, 768), (52, 53, 55)); d = ImageDraw.Draw(A)
-for row in range(4):
-    y0 = row * 192; d.rectangle((0, y0, 2048, y0 + 10), fill=(130, 132, 134)); d.rectangle((0, y0 + 182, 2048, y0 + 192), fill=(110, 112, 114))
-    items = ([CARDS[(row * 4 + i) % 12] for i in range(4)] if row < 3 else [CARDS[2], CARDS[7]])
-    if row == 1: items[1] = None
-    w = 2048 / len(items)
-    for i, t in enumerate(items):
-        if t is None: line_map(d, i * w + 14, y0 + 16, w - 28, 160)
-        else: card(d, i * w + 14, y0 + 16, w - 28, 160, t)
-    for i in range(len(items) + 1): d.rectangle((i * w - 4, y0, i * w + 4, y0 + 192), fill=(96, 98, 100))
-save('car_ads', np.asarray(A).astype('f4') / 255 * .96)
+    d.text((x0 + 22, y0 + h * .13), big, font=F(h * .34 if len(big) < 9 else h * .26), fill=(24, 24, 28) if light else fg); d.text((x0 + 24, y0 + h * .58), small, font=F(h * .135, 0), fill=(50, 50, 54) if light else (240, 240, 236))
+if want('car_ads'):
+    A = Image.new('RGB', (2048, 768), (40, 41, 43)); d = ImageDraw.Draw(A)
+    for row in range(4):
+        for i in range(4): card(d, i * 512 + 5, row * 192 + 5, 502, 182, CARDS[(row * 4 + i) % 12])
+    save('car_ads', np.asarray(A).astype('f4') / 255 * .95)
 
-print('ok')
+# ---- the yellow loops on the poles, and the lamps on the ends
+if want('small'):
+    for n, c in (('loop', (206, 168, 22)), ('headlight', (255, 244, 220)), ('taillight', (255, 30, 24))): Image.new('RGB', (64, 64), c).save(O + n + '.png')
+
+# ---- the fronts, x -1.5 to 1.5 and h -0.55 to 2.75, lights off.  The lamps and the letter are added in the game
+def front(kind):
+    W, H = 768, 844; X = lambda v: (v + 1.5) / 3 * W; Y = lambda v: (2.75 - v) / 3.3 * H; n = noise(H, W, [(300, 1), (90, .5), (24, .25)], 71); c = np.stack([.66, .635, .59], -1)[None, None] * (.74 + .26 * n)[..., None]; im = Image.fromarray((np.clip(c, 0, 1) * 255).astype('u1')); d = ImageDraw.Draw(im)
+    box = lambda x0, x1, h0, h1, col, r=0: d.rounded_rectangle((X(x0), Y(h1), X(x1), Y(h0)), r / 3 * W, fill=col)
+    def glass(x0, x1, h0, h1, rim=(150, 146, 138), r=.09): box(x0 - .04, x1 + .04, h0 - .04, h1 + .04, rim, r + .03); box(x0, x1, h0, h1, (16, 19, 22), r); d.polygon([(X(x0 + .05), Y(h1 - .04)), (X(x0 + .20), Y(h1 - .04)), (X(x0 + .12), Y(h0 + .06)), (X(x0 + .03), Y(h0 + .06))], fill=(30, 35, 40))
+    if kind == 'r160':
+        for s in (-1, 1): box(min(s * .42, s * 1.5), max(s * .42, s * 1.5), .62, 2.75, (17, 17, 19), .05); glass(min(s * .52, s * 1.26), max(s * .52, s * 1.26), 1.02, 1.84, (34, 34, 36)); box(min(s * .60, s * 1.32), max(s * .60, s * 1.32), .66, .90, (10, 10, 11), .06)
+        box(-.42, .42, 2.02, 2.75, (17, 17, 19))
+    elif kind == 'r142':
+        box(-1.5, 1.5, .92, 2.75, (24, 25, 29))
+        for s in (-1, 1): glass(min(s * .56, s * 1.24), max(s * .56, s * 1.24), 1.06, 1.94, (142, 142, 138)); box(min(s * .54, s * 1.34), max(s * .54, s * 1.34), .28, .90, (126, 18, 24), .05); box(min(s * .72, s * 1.14), max(s * .72, s * 1.14), .38, .80, (18, 16, 18), .06)
+    else:
+        for s in (-1, 1): glass(min(s * .50, s * 1.28), max(s * .50, s * 1.28), 1.04, 1.92, (120, 118, 112)); box(min(s * .72, s * 1.16), max(s * .72, s * 1.16), .62, .86, (60, 58, 56), .06)
+        for q in (.34, .42, .50): d.line((X(-1.5), Y(q), X(1.5), Y(q)), fill=(122, 117, 108), width=3)
+    box(-.40, .40, -.02, 2.0, (150, 144, 134), .03); d.rounded_rectangle((X(-.40), Y(2.0), X(.40), Y(-.02)), 6, outline=(62, 60, 57), width=4); glass(-.24, .24, 1.05, 1.74, (118, 114, 106)); d.line((X(.31), Y(.95), X(.31), Y(1.25)), fill=(40, 40, 40), width=6)
+    for a in range(3): d.arc((X(-.44), Y(1.0 - .2 * a), X(.44), Y(.60 - .2 * a)), 10, 170, fill=(38, 38, 38), width=4)   # the chains across the door
+    d.rectangle((0, Y(-.06), W, H), fill=(20, 20, 20)); d.rectangle((0, Y(-.02), W, Y(-.10)), fill=(96, 92, 86)); save('front_' + kind, np.asarray(im).astype('f4') / 255 * (.9 + .12 * n[..., None]))
+for k in ('r160', 'r68', 'r142'):
+    if want('front_' + k): front(k)

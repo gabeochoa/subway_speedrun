@@ -5,14 +5,16 @@ DOWN = (NQRW, 'Downtown &\nBrooklyn', 'up', 'left', b_dn); UPT = (NQRW, 'Uptown 
 for p, b in ((W1, (NQRW, 'Exit 14 St\n& Broadway', 'up', 'left', None)), (B1, DOWN), (B2, UPT), (E1, (LEXI, 'Exit 14 St\n& 4 Av', 'up', 'left', x_dn + x_up)), (E2, LEXU)): sign(p, 0, -.07, b, None, 0, 2.42, 'l')
 # along the L platform, both ways
 for x, east, west in ((-30, UPT, DOWN), (-6, LEXU, UPT), (46, None, LEXU), (20, LEXU, BWAY), (-56, DOWN, None)): sign(P, 2.65, at(x), east, west, 3.05, 2.2, 'l')
-for x in (-52, -8, 24, 58): sign(P, -2.75, at(x), (ELL, '8 Av', 'left', 'left', None), (ELL, '8 Av', 'right', 'right', None), 3.05, 2.2); sign(P, 2.75, at(x) + 6, (ELL, 'Brooklyn', 'right', 'right', None), (ELL, 'Brooklyn', 'left', 'left', None), 3.05, 2.2)
+pair = lambda a, wa, b, wb: (a, wa, 'both', 'left', None, b, wb)
+for x in (-72.5, -30, -9, 19, 41, 58): sign(P, 0, at(x), pair(ELL, '8 Avenue', ELL, 'Brooklyn'), pair(ELL, 'Brooklyn', ELL, '8 Avenue'), 3.05, 2.2)
 # the little mezzanine
 sign(I, 15.8, 5.9, (NQRW, '', 'up', 'left', b_dn + b_up), None, 0, 2.05, 'im'); q = Part(low, 27.1, 4., IM, 3); sign(q, 0, 0, LEXU, None, 0, 2.05, 'im'); q = Part(low, 27.1, 0, IM, 3); sign(q, 0, 0, LL, None, 0, 2.05, 'im'); q = Part(low, 13.3, 0, IM, 1); sign(q, 0, 0, LL, None, 0, 2.05, 'im')
 # Broadway platforms: up to the mezzanine, down to the L
 for x, n, w in ((BX - BO, 'bway_down', 'Downtown &\nBrooklyn'), (BX + BO, 'bway_up', 'Uptown &\nQueens')):
     p = Part(bway, x, 0, PL); sign(p, 0, BD + .10, None, LL, 0, 2.36, n); s = 1 if n == 'bway_up' else -1
     for d, way in SPOTS: q = Part(bway, x, d, PL, 0 if way > 0 else 2); sign(q, 0, -.5, (LEXI, '', 'up', 'left', x_dn + x_up) if d in (16., 40., 99.) else ((), 'Exit 16 St', 'up', 'left', None), None, 3.05, 2.3, n)
-    for d in (28, 62, 86, 118): out, inn = ('right', 'left') if s > 0 else ('left', 'right'); sign(p, s * 2., d, (('R', 'W'), w, out, out, None), (('R', 'W'), w, inn, inn, None), 3.05, 2.2); sign(p, -s * 2., d + 5, (('N', 'Q'), w, inn, inn, None), (('N', 'Q'), w, out, out, None), 3.05, 2.2)
+    loc, exp = (('R', 'W'), 'Local'), (('N', 'Q'), 'Express'); up_, dn_ = (pair(*exp, *loc), pair(*loc, *exp)) if s > 0 else (pair(*loc, *exp), pair(*exp, *loc))
+    for d in (44, 62, 87, 106, 126): sign(p, 0, d, up_, dn_, 3.05, 2.2)
 # and at the top of those stairs
 for x, b, z in ((BX - BO, (NQRW, 'Downtown &\nBrooklyn', 'down', 'left', b_dn), 'd'), (BX + BO, (NQRW, 'Uptown &\nQueens', 'down', 'left', b_up), 'u')):
     for i, (d, way) in enumerate(SPOTS): q = Part(mezz, x, d + 7.2 * way, MZ, 0 if way > 0 else 2); sign(q, 0, .25, None, b, CEIL, 2.12, UPS[i])
@@ -22,7 +24,8 @@ for x, spots, b, ups in ((xd, ((13.2, -1), (25.8, 1), (45.2, -1)), (LEXI, 'Downt
 for x, n, d0, spots, w, s in ((xd, 'lex_down', DN, ((13.2, -1), (25.8, 1), (45.2, -1)), 'Downtown &\nBrooklyn', -1), (xu, 'lex_up', UP, ((13.2, -1), (25.8, 1), (-6.2, 1)), 'Uptown &\nThe Bronx', 1)):
     for d, way in spots: q = Part(lex, x, d, PL, 0 if way > 0 else 2); sign(q, 0, -.5, (NQRW + ELL, 'Exit', 'up', 'left', b_dn + b_up + l_pl), None, 0, 2.3, n)
     p = Part(lex, x, 0, PL); out, inn = ('right', 'left') if s > 0 else ('left', 'right')
-    for d in ((62, 84, 106) if s < 0 else (-20, -42, -64)): sign(p, s * 2., d, (('6',), w, out, out, None), (('6',), w, inn, inn, None), 3.05, 2.2); sign(p, -s * 2., d + 5, (('4', '5'), w, inn, inn, None), (('4', '5'), w, out, out, None), 3.05, 2.2); sign(p, s * 2.3, d + 11, ((), '!Stand clear of\nmoving platform', None, 'left', None), ((), '!Stand clear of\nmoving platform', None, 'left', None), 3.05, 2.35)
+    loc, exp = (('6',), 'Local'), (('4', '5'), 'Express'); up_, dn_ = (pair(*exp, *loc), pair(*loc, *exp)) if s > 0 else (pair(*loc, *exp), pair(*exp, *loc))
+    for d in ((62, 84, 106) if s < 0 else (-20, -42, -64)): sign(p, 0, d, up_, dn_, 3.05, 2.2); sign(p, s * 2.3, d + 11, ((), '!Stand clear of\nmoving platform', None, 'left', None), ((), '!Stand clear of\nmoving platform', None, 'left', None), 3.05, 2.35)
 # the mezzanine
 q = Part(mezz, 0, 21, MZ, 3)
 for x in (-14, 6, 26): sign(q, -2.2, x, LEXU, BWAY, 2.6, 2.05, 'link')

@@ -27,6 +27,7 @@ It all happens in the New York subway, as close to the real one as we can get it
 ## Finding the way (decided)
 
 - Signs never lie, and they say what the real ones say: the letter, uptown or downtown, and where it goes.
+- You always know which train you came in on, so you can work out which stairs are yours.
 - You have to read them. Some trains share a color and a letter but go to different places, or one of them is an express.
 - You never need to see color to play. Every train has a letter, and the rush hour ones come in a diamond.
 - There is no map before the doors open. Some walls have one, but it does not show where you are.
@@ -79,6 +80,7 @@ It all happens in the New York subway, as close to the real one as we can get it
 
 - New York only for now, and as New York as possible.
 - The map is the real one. We took the stations, platforms, trains, exits and transfers from public data and drew it ourselves: [map/nyc](map/nyc/README.md).
+- Stations and trains are built from photos and walk-through videos of the real ones, down to the color of the columns.
 - Stations keep their real shape: which platform is under which, where the stairs go, how the signs read. Lengths are rounded.
 - You change trains without going outside. In the whole system there are two places where the free transfer is a walk on the street: Lexington Av/63 St to 59 St, and Junius St to Livonia Av.
 - The map never changes, so you can learn it.
@@ -135,7 +137,7 @@ The longer notes are in [research/trackmania.md](research/trackmania.md).
 
 Footage, picked from six styles. This is the game running in Afterhours, not a sketch:
 
-![Up the escalator from the L and over the bridge to the 5](concept_art/engine_test/trip.webp)
+![Off the L and onto a downtown W](concept_art/engine_test/trip.webp)
 
 ![A walk through a hall with 8,000 people in it](concept_art/engine_test/crowd.webp)
 
@@ -210,14 +212,24 @@ You can play 14 St-Union Sq, laid out like the real one, with all ten tracks. Th
 - The seed picks a trip. Mostly you change trains. Sometimes you come in off the street and tap in, and sometimes you have to find an exit.
 - Five ways lead up from the L platform. Two stairs go straight to the N Q R W, one downtown and one uptown. An escalator, and stairs next to it and further along, go to the 4 5 6. A long quiet passage at the west end goes around everybody.
 - Uptown and downtown are different platforms, and locals and expresses share them. The 4 and the 5 stop on the same track, so read the letter before you get on. Wrong train, no time.
-- The clocks over the platforms show which train is next.
+- The clocks over the platforms show which train is next. Before the doors open you see which train you are on, and it stays in the corner while you walk.
 - Trains run to a timetable. Miss yours and you wait for the next one with that letter, with a worse time.
 - Between 1,300 and 2,100 people, depending on the seed.
 - Tap in within the last couple of steps before the bar and you never break stride. Too early and it refuses you.
 - Your ticket shows your time, your medal and the next one up. R starts the same trip again in an instant.
 - Every arrow in the station is checked: follow it and the train it promises gets closer.
 
-What is not like the real one yet: the 4 5 6 platforms are straight, and the real ones curve. The elevators are missing.
+Three kinds of train, each with its own length, doors and seats:
+
+| Trains | Cars | How you know them |
+|---|---|---|
+| L, R, W | R160 | Amber lights in the window, long blue benches, yellow loops on the poles |
+| N, Q | R68 | Roll signs, ribbed sides, orange and yellow seats, some of them facing forward |
+| 4, 5, 6 | R142 | Narrower, green lights, a stripe that breaks into dots, red around the headlights |
+
+The strip over the doors shows the next four stops, from the real timetable.
+
+What is not like the real one yet: the 4 5 6 platforms are straight, and the real ones curve. The elevators are missing. Some 6 trains are older cars with red seats, and the N and Q sometimes run other cars too.
 
 | Medal | Your time, next to the shortest way at a good walk |
 |---|---|

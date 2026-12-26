@@ -25,23 +25,23 @@ cp "$TEX/hall_column.png" "$TEX/enamel.png"; cp "$TEX/hall_column_n.png" "$TEX/e
 cd "$GAME"
 "$BLENDER" -b --python tools/union_sq.py -- "$TEX" "$WORK/union_sq" 0 | grep plan  # where everything is and what the signs say, first
 python3 tools/textures_union_sq.py "$TEX" "$WORK/union_sq"
-"$BLENDER" -b --python tools/union_sq.py -- "$TEX" "$WORK/union_sq" 220 | grep wrote
+"$BLENDER" -b --python tools/union_sq.py -- "$TEX" "$WORK/union_sq" 260 | grep wrote
 cp "$WORK"/union_sq/us_*.room "$WORK/union_sq/union_sq.plan" resources/rooms/
-"$BLENDER" -b --python tools/train.py -- "$TEX" resources/rooms 200 | grep wrote
+"$BLENDER" -b --python tools/train.py -- "$TEX" resources/rooms 300 | grep wrote
 "$BLENDER" -b --python tools/hall.py -- "$TEX" resources/rooms 300 | grep wrote
 "$BLENDER" -b --python tools/props.py -- resources/rooms | grep triangles
 
 pack() { "$WORK/pack_tex" "$TEX/$1.png" "resources/tex/$1.tex" "$2" "$3"; }
-for n in wall_l wall_bway wall_lex wall_plain wall_mezz wall_old floor_tile floor_mezz car_ads; do pack $n color 2048; done
-for n in wall_plain_n wall_lex_n wall_old_n floor_tile_n car_steel_n; do pack $n normal 1024; done; pack car_wall_n normal 512; pack ceiling_n normal 512
-for n in car_steel car_wall car_floor car_seat car_ceiling ceiling_us map; do pack $n color 1024; done
-pack sign_board color 1536; for n in car_sign tablets; do pack $n color 768; done; for n in plates gap; do pack $n color 256; done
-for n in rust blue_steel red_steel; do pack $n color 512; done
-for n in car_door car_roof car_dark; do pack $n color 512; done; for n in go night; do pack $n color 128; done
+for n in wall_l wall_bway wall_lex wall_plain wall_mezz wall_red wall_old floor_tile floor_mezz car_ads; do pack $n color 2048; done
+for n in wall_plain_n wall_lex_n wall_old_n floor_tile_n; do pack $n normal 1024; done; for n in car_steel_n car_steel_r68_n car_wall_n ceiling_n; do pack $n normal 512; done
+for n in car_steel car_steel_r68 car_wall car_white car_floor car_ceiling car_seat car_bench ceiling_us floor_edge map; do pack $n color 1024; done
+pack sign_board color 1536; for n in car_sign tablets front_r160 front_r68 front_r142; do pack $n color 768; done; for n in plates gap; do pack $n color 256; done
+for n in ochre grass navy cream iron tie red_steel tactile car_door car_roof car_dark; do pack $n color 512; done; pack night color 128; for n in loop headlight taillight; do pack $n color 64; done
 for n in hall_floor hall_wall hall_ceiling; do pack $n color 2048; pack ${n}_n normal 1024; done
-for n in green beam pipe steel dark stair wood strip enamel; do pack $n color 1024; pack ${n}_n normal 512; done
+for n in green steel dark stair wood strip enamel; do pack $n color 1024; pack ${n}_n normal 512; done
 for n in poster_0 poster_1 poster_2 band brushed signs; do pack $n color 1024; done
 pack ads color 2048
 pack esc_steel color 1024; pack esc_step color 512; pack prop_rubber color 256
-for n in prop_paint prop_metal plywood newsstand car_seat_blue car_wall_blue; do pack $n color 1024; done
+for n in prop_paint prop_metal plywood newsstand; do pack $n color 1024; done
 for n in prop_glow prop_bags booth_glass; do pack $n color 512; done; pack rat color 256
+pack prop_screens color 1024; pack bench_wood color 512

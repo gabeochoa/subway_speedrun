@@ -42,6 +42,7 @@ struct Shine {  // what a glossy surface sees: one bay of lamps, repeated
   float x0 = -3.36f, x1 = 3.6f, z0 = -1000, z1 = 1000;
   raylib::Vector3 floor{.085f, .08f, .075f}, wall{.42f, .40f, .34f}, roof{.34f, .32f, .27f}, lamp{14, 13.3f, 12};
   std::vector<Lamp> lamps;
+  float inner = 0;  // for a subway car, seen in its own frame: half the width inside, where the lamps are closer
 };
 
 class Rooms {
@@ -57,7 +58,7 @@ class Rooms {
 
   static Surface look(const std::string &m) {
     if (m.starts_with("wall_")) return {.28f, .045f, 0, .75f, 0};
-    if (m == "floor_tile" || m == "floor_mezz") return {.33f, .045f, 0, .8f, 0};
+    if (m.starts_with("floor_")) return {.33f, .045f, 0, .8f, 0};
     if (m == "hall_floor") return {.30f, .045f, 0, .5f, 0};
     if (m == "hall_wall") return {.16f, .05f, 0, .7f, 0};
     if (m == "enamel" || m == "band") return {.22f, .05f, 0, m == "band" ? 0.f : .6f, 0};
@@ -66,20 +67,26 @@ class Rooms {
     if (m == "train") return {.24f, .06f, 1.5f, .8f, .85f};
     if (m == "lamp") return {1, 0, 9.f, 0, 0};
     if (m == "ads") return {.12f, .04f, 2.2f, 0, 0};
-    if (m == "green" || m == "rust" || m == "blue_steel" || m == "red_steel") return {.38f, .045f, 0, .6f, 0};
+    if (m == "green" || m == "ochre" || m == "grass" || m == "navy" || m == "red_steel" || m == "cream") return {.30f, .05f, 0, .6f, 0};
+    if (m == "iron") return {.45f, .04f, 0, .5f, 0};
     if (m == "gap") return {.45f, .05f, 0, 0, .3f};
     if (m == "screens") return {.3f, .03f, .35f, 0, 0};
     if (m == "ceiling_us") return {.8f, .015f, 0, .35f, 0};
     if (m.starts_with("sign")) return {.95f, .006f, m == "signs" ? .55f : .22f, 0, 0};
     if (m.starts_with("poster")) return {.12f, .04f, 0, 0, 0};
-    if (m == "strip") return {.5f, .03f, 0, .8f, 0};
-    if (m == "car_steel") return {.30f, .06f, 0, .65f, .52f};
+    if (m == "strip" || m == "tactile") return {.5f, .03f, 0, .8f, 0};
+    if (m == "car_steel" || m == "car_steel_r68") return {.28f, .06f, 0, .65f, .56f};
+    if (m == "car_led") return {.20f, .04f, 1.1f, 0, 0};
+    if (m == "car_white" || m == "car_bench") return {.26f, .045f, 0, 0, 0};
+    if (m == "loop") return {.22f, .05f, 0, 0, 0};
+    if (m == "headlight" || m == "taillight") return {1, 0, m == "headlight" ? 9.f : 4.f, 0, 0};
+    if (m.starts_with("front_")) return {.28f, .05f, 0, 0, .25f};
     if (m == "car_door") return {.24f, .06f, 0, 0, .55f};
     if (m == "car_wall") return {.34f, .042f, 0, .35f, 0};
     if (m == "car_floor") return {.36f, .042f, 0, 0, 0};
     if (m == "car_seat") return {.22f, .05f, 0, 0, 0};
-    if (m == "car_ads") return {.30f, .04f, .06f, 0, 0};
-    if (m == "car_sign") return {.25f, .04f, .30f, 0, 0};
+    if (m == "car_ads") return {.30f, .04f, .12f, 0, 0};
+    if (m == "car_sign") return {.25f, .04f, 0, 0, 0};
     if (m == "car_ceiling") return {.50f, .035f, 0, 0, 0};
     if (m == "car_roof") return {.60f, .04f, 0, 0, .20f};
     if (m == "car_dark") return {.55f, .03f, 0, 0, .25f};
@@ -95,8 +102,8 @@ class Rooms {
     if (m == "booth_glass") return {.10f, .08f, .10f, 0, 0};
     if (m == "plywood" || m == "rat") return {.72f, .018f, 0, 0, 0};
     if (m == "newsstand") return {.38f, .045f, .06f, 0, 0};
-    if (m == "car_seat_blue") return {.22f, .05f, 0, 0, 0};
-    if (m == "car_wall_blue") return {.34f, .042f, 0, 0, 0};
+    if (m == "prop_screens") return {.16f, .05f, 1.05f, 0, 0};
+    if (m == "bench_wood") return {.42f, .045f, 0, 0, 0};
     return {.75f, .02f, 0, .8f, 0};
   }
 
@@ -110,10 +117,10 @@ class Rooms {
   Piece::Part part(const std::string &name, GLsizei count, size_t first) {
     Surface s = look(name);
     GLuint bumps = 0;
-    static const std::map<std::string, std::string> SAME{{"wall_l", "wall_plain"}, {"wall_bway", "wall_plain"}, {"wall_mezz", "wall_plain"}, {"floor_mezz", "floor_tile"}, {"rust", "green"}, {"blue_steel", "green"}, {"red_steel", "green"}, {"ceiling_us", "ceiling"}};
+    static const std::map<std::string, std::string> SAME{{"wall_l", "wall_plain"}, {"wall_bway", "wall_plain"}, {"wall_mezz", "wall_plain"}, {"wall_red", "wall_plain"}, {"floor_mezz", "floor_tile"}, {"floor_edge", "floor_tile"}, {"ochre", "green"}, {"grass", "green"}, {"navy", "green"}, {"red_steel", "green"}, {"iron", "green"}, {"cream", "green"}, {"tie", "green"}, {"tactile", "strip"}, {"ceiling_us", "ceiling"}};
     if (s.bump > 0) bumps = picture((SAME.contains(name) ? SAME.at(name) : name) + "_n");
     if (!bumps) s.bump = 0, bumps = blank;
-    return {count, first, s, name == "lamp" ? blank : picture(name), bumps, name};
+    return {count, first, s, name == "lamp" ? blank : picture(name == "car_led" ? "car_sign" : name), bumps, name};
   }
 
 public:
@@ -199,14 +206,6 @@ public:
     return it == pieces.end() ? load(name) : it->second;
   }
 
-  // The same shape with some of its surfaces swapped.
-  Piece &repaint(const std::string &name, const std::string &from, const std::map<std::string, std::string> &swaps) {
-    Piece p = piece(from);
-    for (Piece::Part &q : p.parts)
-      if (auto s = swaps.find(q.name); s != swaps.end()) q = part(s->second, q.count, q.first);
-    return pieces[name] = std::move(p);
-  }
-
   // Both faces of an arrival clock, showing one row of a picture that changes.
   static constexpr int SCREENS = 8;
   Piece &make_screens(GLuint live) {
@@ -288,7 +287,7 @@ public:
         gpu::bind(0, GL_TEXTURE_2D, q.color), gpu::bind(1, GL_TEXTURE_2D, q.bumps);
         glUniform4f(program.at("look"), q.look.rough, q.look.shine, q.look.glow, q.look.bump);
         program.set("metal", q.look.metal);
-        const float rows = q.name == "car_sign" ? 18 : q.name == "screens" ? SCREENS : 1;
+        const float rows = q.name == "car_sign" || q.name == "car_led" ? 18 : q.name == "screens" ? SCREENS : 1;
         program.set("sheet", 1 / rows, q.name == "signs" ? 1 / 16.f : q.name == "screens" ? -1 / rows : rows > 1 ? 1 / rows : 0.f);
         program.set("tinted", q.name == "band" ? 1.f : q.name == "enamel" ? .22f : 0.f);
         program.set("is_lamp", q.name == "lamp" ? 1 : 0);
@@ -324,6 +323,7 @@ private:
     program.set("bay", s.bay_x, s.bay_d), program.set("ceiling", s.ceiling), program.set("level", s.level);
     glUniform4f(program.at("walls"), s.x0, s.x1, s.z0, s.z1);
     program.set("floor_c", s.floor), program.set("wall_c", s.wall), program.set("roof_c", s.roof), program.set("lamp_c", s.lamp);
+    program.set("inner", s.inner);
     program.set("lamp_count", static_cast<int>(s.lamps.size()));
     if (!s.lamps.empty()) glUniform4fv(program.at("lamps"), static_cast<GLsizei>(s.lamps.size()), &s.lamps[0].x);
   }

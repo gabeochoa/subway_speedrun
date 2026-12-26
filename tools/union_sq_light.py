@@ -1,5 +1,5 @@
 # Lights every piece of Union Sq, then measures the light people stand in, everywhere there is floor.  Run by union_sq.py.
-GLOW = {'lamp': ((1, .96, .88), 66), 'train': (None, 0), 'go': (None, 2.), 'night': ((.30, .42, .70), .5)}
+GLOW = {'lamp': ((1, .965, .89), 30), 'train': (None, 0), 'go': (None, 2.), 'night': ((.30, .42, .70), .5)}
 sc = start(SPP); cars.pack(1024); C, _ = add_room(sc, 'cars', cars, TEX, GLOW, {}, False); objs = {}
 for n, (r, _) in PIECES.items(): r.pack(4096); objs[n] = add_room(sc, n, r, TEX, GLOW, {}, True)
 

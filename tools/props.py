@@ -345,32 +345,30 @@ def zebra():
     return m
 
 def bin_():
-    """A station trash can: a dented stainless drum, the liner folded over the rim, rubbish
-    just below the top where people have been aiming at it all day."""
+    """The black steel can from the platform frames: a lidded drum, the liner showing round
+    the opening, green decals and no lettering."""
     m = Mesh(); n = 24
-    profile = [(0., .235), (.025, .262), (.07, .272), (.30, .282), (.68, .292), (.84, .298), (.895, .303), (.92, .296), (.925, .262), (.89, .252), (.80, .242)]
+    profile = [(0., .255), (.03, .285), (.08, .295), (.72, .302), (.86, .305), (.90, .298), (.925, .285), (.94, .250), (.935, .205), (.90, .195), (.82, .185)]
     secs = []
     for j in range(n + 1):
         a = 2 * math.pi * j / n
-        secs.append([(math.cos(a) * r * (1 + .006 * math.sin(5 * a + h * 4)), math.sin(a) * r * (1 + .006 * math.sin(5 * a + h * 4)), h) for h, r in profile])
+        secs.append([(math.cos(a) * r, math.sin(a) * r, h) for h, r in profile])
     edges = []
     for k in range(len(profile) - 1):
         h0, h1 = profile[k][0], profile[k + 1][0]
-        rr = (0, max(0., (1 - h1 / .925)) * 360 / 1024, 1, max(0., (1 - h0 / .925)) * 360 / 1024)
-        edges.append(('prop_metal', rr, None) if k < 8 else ('prop_bags', reg(0, 0, 512, 256, (512, 512)), None))
+        edges.append(('prop_metal', (0, max(0., 1 - h1 / .94) * 360 / 1024, 1, max(0., 1 - min(h0, .94) / .94) * 360 / 1024), None) if k < 7 else ('prop_bags', reg(0, 0, 512, 256, (512, 512)), None))
     loft(m, secs, edges, [j / n for j in range(n + 1)], closed=False)
-    disc(m, (0, 0, .795), .244, 'prop_bags', reg(0, 256, 512, 256, (512, 512)), 20)
-    ball(m, (-.08, .04, .80), (.13, .11, .045), 'prop_bags', reg(0, 256, 512, 256, (512, 512)), 10, 5, wobble=.18, seed=4)
-    tube(m, (.12, -.08, .80), 'h', .032, .07, 'prop_paint', 10, rr=reg(20, 280, 60, 60), r2=.026)   # a cup that made it
-    secs = []      # liner folded over the rim, unevenly
+    disc(m, (0, 0, .815), .188, 'car_dark', (0, 0, 1, 1), 18)
+    secs = []      # liner bunched round the opening
     for j in range(n + 1):
-        a = 2 * math.pi * j / n; w = .035 * math.sin(7 * a + 1.7) + .02 * math.sin(13 * a)
-        secs.append([(math.cos(a) * .308, math.sin(a) * .308, .845 + w), (math.cos(a) * .306, math.sin(a) * .306, .918), (math.cos(a) * .272, math.sin(a) * .272, .932), (math.cos(a) * .256, math.sin(a) * .256, .885 + w * .5)])
-    loft(m, secs, [('prop_bags', reg(0, 0, 512, 256, (512, 512)), None)] * 3, [j / n * 2 for j in range(n + 1)], closed=False)
-    tube(m, (0, 0, 0), 'h', .285, .035, 'car_dark', 24)
-    disc(m, (0, 0, .004), .24, 'car_dark', (0, 0, 1, 1), 18, False)
+        a = 2 * math.pi * j / n; w = .018 * math.sin(9 * a + 1.2) + .010 * math.sin(15 * a)
+        secs.append([(math.cos(a) * .218, math.sin(a) * .218, .918 + w), (math.cos(a) * .205, math.sin(a) * .205, .952 + w), (math.cos(a) * .182, math.sin(a) * .182, .905 + w * .5)])
+    loft(m, secs, [('prop_bags', reg(0, 0, 512, 256, (512, 512)), None)] * 2, [j / n * 2 for j in range(n + 1)], closed=False)
+    for a in (.6, .6 + math.pi):       # lid latches
+        x, d = math.cos(a) * .307, math.sin(a) * .307
+        m.box(x - .022, x + .022, d - .012, d + .012, .78, .90, 'brushed', scale=.2)
+    tube(m, (0, 0, 0), 'h', .29, .032, 'car_dark', 24)
     return m
-
 
 def sack(m, x, d, a, b, h, rr, seed, lean=0.):
     """A full bag: flat where it sits, bulging low, gathered to a knot at the top."""
@@ -451,21 +449,20 @@ def wet_floor():
 
 
 def machine():
-    """A fare machine of our own design: blue header, a lit screen, tap target, bill and coin
-    slots, and the tray down low where the card lands. It faces -d."""
+    """The fare machine from the mezzanine, with plain words and no logo: big blue and yellow
+    panels, a touchscreen, bill, card and coin slots, a tap target and a tray. It faces -d."""
     m = Mesh()
-    m.box(-.45, .45, -.24, .27, .06, 1.62, 'prop_metal', r=MET['booth_side'])
+    m.box(-.45, .45, -.24, .27, .06, 1.74, 'prop_metal', r=MET['booth_side'])
     m.box(-.41, .41, -.20, .24, 0, .08, 'car_dark', scale=.5)
-    m.front(-.248, -.45, .45, 0, 1.65, 'prop_metal', MET['machine'], -1)
-    def at(x, y): return -.45 + x / 420 * .90, 1.65 * (1 - y / 664)
-    x0, h1 = at(30, 126); x1, h0 = at(244, 272)
+    m.front(-.248, -.45, .45, 0, 1.78, 'prop_metal', MET['machine'], -1)
+    def at(x, y): return -.45 + x / 420 * .90, 1.78 * (1 - y / 664)
+    x0, h1 = at(26, 126); x1, h0 = at(250, 282)
     m.front(-.256, x0, x1, h0, h1, 'prop_glow', GLOWS['fare'], -1)
-    x0, h1 = at(272, 138); x1, h0 = at(398, 236)
-    m.box(x0, x1, -.272, -.248, h0, h1, 'car_dark', scale=.3)       # tap target stands proud
-    m.front(-.274, x0 + .012, x1 - .012, h0 + .012, h1 - .012, 'prop_metal', reg(272, 498, 126, 98), -1)
-    x0, h1 = at(24, 446); x1, h0 = at(270, 542)
+    m.box(.16, .40, -.275, -.248, .48, .66, 'car_dark', scale=.3)       # tap target stands proud, low on the right
+    m.front(-.277, .175, .385, .495, .645, 'prop_screens', SCR['reader'], -1)
+    x0, h1 = at(22, 506); x1, h0 = at(276, 590)
     m.box(x0 + .02, x1 - .02, -.30, -.25, h0, h0 + .025, 'brushed', scale=.3)    # tray lip
-    m.box(-.47, .47, -.28, .29, 1.62, 1.68, 'brushed', scale=.6)
+    m.box(-.47, .47, -.28, .29, 1.74, 1.80, 'brushed', scale=.6)
     for s in (-1, 1): tube(m, (s * .38, .20, 0), 'h', .035, .06, 'car_dark', 10)
     return m
 
@@ -593,7 +590,120 @@ def rat():
     for a, b in zip(pts, pts[1:]): rod(m, a, b, .0075, 'rat', 4, rr=pink, r2=.0045)
     return m
 
-BUILD = {'escalator': escalator, 'escalator_step': escalator_step, 'clock': clock, 'zebra': zebra, 'bin': bin_, 'bags': bags, 'barrier': barrier, 'wet_floor': wet_floor, 'machine': machine, 'help': help_point, 'booth': booth, 'plywood': plywood, 'newsstand': newsstand, 'rat': rat}
+
+SCR = {'ad_0': reg(0, 0, 256, 512), 'ad_1': reg(256, 0, 256, 512), 'ad_2': reg(512, 0, 256, 512),
+       'kiosk': reg(768, 0, 256, 512), 'map': reg(0, 512, 256, 512), 'spine': reg(256, 512, 96, 512),
+       'reader': reg(352, 512, 160, 256), 'entry': reg(512, 512, 128, 384)}
+
+def turnstile_cabinet(m, arms=True):
+    """One stainless cabinet, .28 wide and 1.5 long, from the mezzanine frames. The low body
+    slopes down at the street end, the tall fin at the back carries the entry panel, and the
+    black tap reader sits tilted on top where your hand lands."""
+    def section(d, top, w=.14):
+        return [(-w, d, .035), (-w, d, top - .05), (-w + .025, d, top), (w - .025, d, top), (w, d, top - .05), (w, d, .035), (w - .02, d, 0.), (-w + .02, d, 0.)]
+    ds = [-.75, -.68, -.55, .30, .68, .75]; tops = [.72, .90, .985, 1.0, .98, .90]
+    loft(m, [section(d, t) for d, t in zip(ds, tops)], [('esc_steel', ESC['panel'], 1.4)] * 8, [d + .75 for d in ds], caps=('brushed', (0, 0, 1, 1)))
+    ds = [.32, .38, .58, .75]; tops = [1.42, 1.48, 1.48, 1.28]
+    loft(m, [[(-.115, d, .96), (-.115, d, t - .04), (-.09, d, t), (.09, d, t), (.115, d, t - .04), (.115, d, .96), (.09, d, .94), (-.09, d, .94)] for d, t in zip(ds, tops)],
+         [('esc_steel', ESC['panel'], 1.4)] * 8, [d for d in ds], caps=('brushed', (0, 0, 1, 1)))
+    m.front(.315, -.085, .085, 1.00, 1.44, 'prop_screens', SCR['entry'], -1)
+    m.box(-.07, .07, -.02, .22, 1.0, 1.035, 'car_dark', scale=.25)       # the old card slot on top
+    m.box(-.012, .012, .02, .18, 1.035, 1.045, 'brushed', scale=.2)
+    if arms:
+        # reader, tilted up toward the street side
+        slab(m, V3((-.11, -.72, .94)), (.22, 0, 0), (0, .22, .12), (0, .020, -.036), 'car_dark', r=(0, 0, 1, 1),
+             faces={'f': ('prop_screens', SCR['reader'])})
+        m.box(-.07, .07, -.64, -.50, .88, 1.0, 'car_dark', scale=.25)
+        tube(m, (.14, -.04, .74), 'x', .055, .045, 'car_dark', 12)
+        for a in (0, 2.094, 4.189):
+            x, h = .17 + math.cos(a) * .47, .74 + math.sin(a) * .49
+            if x < .10 and h > .74: continue       # the third arm is inside the cabinet
+            rod(m, (.17, -.04, .74), (x, -.04, h), .016, 'brushed', 8)
+            ball(m, (x, -.04, h), (.020, .020, .020), 'car_dark', (0, 0, 1, 1), 8, 4)
+    return m
+def turnstile():
+    """Arms reach to x .66 at h .74, so cabinets 1.0 apart make a row."""
+    return turnstile_cabinet(Mesh(), True)
+def turnstile_end():
+    """The cabinet that closes the row: no arms, and no reader for a lane that is not there."""
+    return turnstile_cabinet(Mesh(), False)
+
+def cage():
+    """The black bar gate beside the turnstiles, 1.2 wide, 2.5 tall and .1 deep, with a lock
+    plate, heavy hinges and a caster that has worn a groove in the floor."""
+    m = Mesh()
+    for s in (-1, 1): m.box(s * .575 - .025, s * .575 + .025, -.045, .045, 0, 2.50, 'car_dark', scale=.5)
+    for h0, h1 in ((2.42, 2.50), (1.18, 1.26), (.10, .19)): m.box(-.60, .60, -.035, .035, h0, h1, 'car_dark', scale=.5)
+    for k in range(13):
+        x = -.54 + k * .09; tube(m, (x, 0, .10), 'h', .013, 2.36, 'car_dark', 7)
+    for k in range(25):       # the finer mesh up top, where hands would climb
+        x = -.57 + k * .0475; tube(m, (x, .028, 1.90), 'h', .004, .56, 'car_dark', 4)
+    for h in (1.90, 2.08, 2.26): m.box(-.58, .58, .024, .032, h, h + .008, 'car_dark', scale=.4)
+    m.box(.40, .58, -.055, -.035, .92, 1.22, 'prop_metal', r=MET['booth_side'])   # lock plate
+    tube(m, (.49, -.075, 1.06), 'd', .032, -.025, 'brushed', 12, cap=('brushed', (0,0,1,1)))
+    for h in (.35, 1.25, 2.15): tube(m, (-.57, 0, h), 'h', .028, .16, 'car_dark', 10)
+    tube(m, (.50, -.035, .055), 'd', .055, .07, 'prop_rubber', 12)
+    m.box(.46, .54, -.02, .02, .07, .16, 'car_dark', scale=.2)
+    return m
+
+def ad_panel(name):
+    """A lit wall ad, 1.1 wide, 1.95 tall and .1 deep, its bottom at h .35 and its back at d 0."""
+    m = Mesh()
+    m.box(-.55, .55, -.10, 0, .35, 2.30, 'brushed', scale=.7)
+    m.front(-.104, -.50, .50, .41, 2.24, 'prop_screens', SCR[name], -1)
+    for x0, x1, h0, h1 in ((-.55, .55, 2.24, 2.30), (-.55, .55, .35, .41), (-.55, -.50, .41, 2.24), (.50, .55, .41, 2.24)):
+        m.box(x0, x1, -.112, -.098, h0, h1, 'car_dark', scale=.4)
+    return m
+
+def kiosk():
+    """The slim platform screen on two stainless legs, vents above and below the picture,
+    showing the same trains from either side."""
+    m = Mesh()
+    m.box(-.38, .38, -.055, .055, .58, 2.08, 'brushed', scale=.6)
+    for s in (-1, 1):
+        m.front(s * .060, -.325, .325, .76, 1.92, 'prop_screens', SCR['kiosk'], s)
+        for h in (.64, 1.97):
+            for k in range(18): m.box(-.32 + k * .038, -.30 + k * .038, s * .052, s * .062, h, h + .07, 'car_dark', scale=.15)
+    for s in (-1, 1):
+        m.box(s * .335 - .025, s * .335 + .025, -.075, .075, 0, 2.12, 'brushed', scale=.5)
+        m.box(s * .335 - .055, s * .335 + .055, -.13, .13, 0, .025, 'brushed', scale=.3)
+    m.box(-.38, .38, -.065, .065, 2.08, 2.13, 'car_dark', scale=.4)
+    return m
+
+def pillar():
+    """The black Information post: a dark spine with the word up it and coloured slashes at
+    the foot, and a map screen beside it, from the Lexington frame."""
+    m = Mesh()
+    m.box(-.40, -.22, -.07, .07, 0, 2.24, 'car_dark', scale=.5)
+    for s in (-1, 1):
+        m.front(s * .074, -.40, -.22, 0, 2.24, 'prop_screens', SCR['spine'], s)
+    m.box(-.21, .42, -.055, .055, .48, 2.15, 'brushed', scale=.6)
+    for s in (-1, 1): m.front(s * .060, -.18, .40, .52, 2.10, 'prop_screens', SCR['map'], s)
+    m.box(.06, .16, -.065, .065, 0, .50, 'brushed', scale=.4)
+    m.box(-.42, .30, -.14, .14, 0, .028, 'brushed', scale=.4)
+    m.box(-.42, .44, -.08, .08, 2.20, 2.26, 'car_dark', scale=.4)
+    return m
+
+def bench():
+    """The wooden platform bench, 2.4 long along d: a thick seat with no back, apron boards
+    and a lower rail, dark pedestals, and steel dividers so nobody can lie down."""
+    m = Mesh(); wood = (0, 0, 1, 1)
+    for x0, x1 in ((-.31, -.04), (.04, .31)):       # two seat slabs with a shadow gap
+        m.box(x0, x1, -1.20, 1.20, .43, .50, 'bench_wood', r=wood)
+    m.box(-.035, .035, -1.20, 1.20, .47, .505, 'bench_wood', r=wood)
+    for s in (-1, 1):
+        m.box(s * .29 - .018, s * .29 + .018, -1.20, 1.20, .24, .44, 'bench_wood', r=wood)
+        m.box(s * .27 - .015, s * .27 + .015, -1.16, 1.16, .10, .17, 'bench_wood', r=wood)
+    for d in (-1.20, 1.20): m.box(-.31, .31, d - .018, d + .018, .24, .44, 'bench_wood', r=wood)
+    for d in (-.92, 0., .92):
+        m.box(-.24, .24, d - .07, d + .07, 0, .43, 'car_dark', scale=.5)
+        m.box(-.28, .28, d - .10, d + .10, 0, .035, 'car_dark', scale=.4)
+    for d in (-.60, 0., .60):       # divider loops
+        pts = [(-.30, d, .50), (-.30, d, .66), (-.18, d, .72), (.18, d, .72), (.30, d, .66), (.30, d, .50)]
+        for a, b in zip(pts, pts[1:]): rod(m, a, b, .013, 'brushed', 8)
+    return m
+
+BUILD = {'escalator': escalator, 'escalator_step': escalator_step, 'clock': clock, 'zebra': zebra, 'bin': bin_, 'bags': bags, 'barrier': barrier, 'wet_floor': wet_floor, 'machine': machine, 'help': help_point, 'booth': booth, 'plywood': plywood, 'newsstand': newsstand, 'rat': rat, 'turnstile': turnstile, 'turnstile_end': turnstile_end, 'cage': cage, 'ad_0': lambda: ad_panel('ad_0'), 'ad_1': lambda: ad_panel('ad_1'), 'ad_2': lambda: ad_panel('ad_2'), 'kiosk': kiosk, 'pillar': pillar, 'bench': bench}
 for name, fn in BUILD.items():
     if ONLY and name not in ONLY: continue
     got = fn(); mesh, floors = got if isinstance(got, tuple) else (got, None)

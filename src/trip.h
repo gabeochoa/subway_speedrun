@@ -14,6 +14,7 @@ struct Trip {
   size_t from = 0, to = 0;         // two of the plan's goals: trains, or ways out to the street
   int came = -1, boards = -1;      // the trains those are, or -1
   int want = 0;                    // which of the trains at that platform is yours
+  int rode = 0;                    // and which one you came in on
   float clock = -RIDE;             // seconds since the doors opened
   float leaves = 0;                // when the train you were told to catch goes, or when you have to be out
   float best = 0;                  // how long the shortest way takes at a good walk, with nobody in it
@@ -59,7 +60,8 @@ struct Trip {
       }
       for (int k = 0; k < 9; k++) trains[t].visits.push_back({first + gap * static_cast<float>(k), first + gap * static_cast<float>(k) + DWELL, (letter + k) % static_cast<int>(services(t))});
     }
-    clock = -RIDE, state = RIDING, missed = false, time = 0, on = came, on_service = 0;
+    clock = -RIDE, state = RIDING, missed = false, time = 0, on = came;
+    rode = on_service = came < 0 ? 0 : trains[static_cast<size_t>(came)].visits[0].service;
   }
 
   // You are always in the best car for where you are going, at the door that leaves you a little platform to cross.

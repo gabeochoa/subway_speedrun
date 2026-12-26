@@ -256,43 +256,49 @@ save('prop_bags', q)
 
 # ---- stainless with the details on it: a trash can all the way round, a fare machine, a help point, a booth
 M = metal(1024, 1024, (.60, .605, .61), 121, rough=.7); i = im(M); d = ImageDraw.Draw(i)
-# the can. The picture wraps the drum, so the seam at each end is the same seam.
-q = dirt(metal(1024, 360, (.585, .59, .595), 122, rough=.8), 123, .26, .55); q = scuffs(q, 180, 124, .20, .35, 1.0, ln=(5, 60))
+# the real can: a black steel drum with a lid, small green bottles-and-cans decals, and no
+# lettering at all. The picture wraps the drum, so the seam at each end is the same seam.
+q = dirt(painted(1024, 360, (.055, .058, .06), 122, 1.5), 123, .35, .5); q = scuffs(q, 90, 124, .28, .25, 1.0, pale=True, ln=(5, 70))
 i.paste(im(q), (0, 0)); d = ImageDraw.Draw(i)
-for y, w in ((16, 8), (44, 5), (300, 6), (336, 10)):
-    d.rectangle((0, y, 1024, y + w), fill=(92, 94, 97)); d.rectangle((0, y + w, 1024, y + w + 3), fill=(188, 190, 192))
-for x in (0, 512, 1023): seam(d, x, 0, x, 360)
-for cx in (256, 768):
-    d.text((cx, 96), 'TRASH', font=F(58), fill=(34, 35, 38), anchor='ma')
-    d.text((cx, 168), 'no household waste', font=F(21, 0), fill=(70, 72, 76), anchor='ma')
-    d.rounded_rectangle((cx - 92, 214, cx + 92, 262), 8, outline=(60, 62, 66), width=3)
-    d.text((cx, 224), 'cans · bottles', font=F(20), fill=(50, 70, 60), anchor='ma')
+for y, w in ((10, 10), (58, 6), (306, 6), (338, 12)):
+    d.rectangle((0, y, 1024, y + w), fill=(18, 19, 20)); d.rectangle((0, y + w, 1024, y + w + 3), fill=(86, 90, 94))
+for x in (0, 512, 1023): seam(d, x, 0, x, 360, (8, 8, 9), (82, 86, 90))
+for cx in (256, 768):                                            # the green decal, worn
+    for dx, c in ((-34, (42, 170, 84)), (2, (52, 190, 96)), (36, (36, 150, 76))):
+        d.rounded_rectangle((cx + dx - 11, 150, cx + dx + 11, 226), 6, fill=c); d.rectangle((cx + dx - 5, 136, cx + dx + 5, 152), fill=c)
+    d.rectangle((cx - 58, 238, cx + 58, 246), fill=(42, 170, 84))
 r = np.random.default_rng(125)
-for _ in range(26):                                             # dents, drawn as a dark crescent with a bright lip
-    x, y = r.random() * 1024, r.uniform(120, 350); s = r.uniform(14, 58)
-    d.arc((x, y, x + s * 1.7, y + s), 20, 190, fill=(88, 90, 93), width=4); d.arc((x + 3, y + 4, x + s * 1.7, y + s), 200, 340, fill=(192, 194, 196), width=3)
-# fare machine front, .90 by 1.65 at (0,360). Our own design: blue header, screen hole left dark for
-# a lit plane of its own, slots and a tray. The geometry adds the parts that stand proud.
-q = dirt(metal(420, 664, (.61, .615, .62), 131, across=False, rough=.6), 132, .18, .45); i.paste(im(q), (0, 360)); d = ImageDraw.Draw(i)
-d.rectangle((0, 360, 420, 452), fill=(0, 62, 140))
-d.text((24, 378), 'Fares', font=F(52), fill='white'); d.text((26, 428), '', font=F(20), fill='white')
-d.ellipse((338, 376, 396, 434), fill=(240, 170, 30)); d.text((367, 390), 'F', font=F(36), fill=(20, 20, 24), anchor='ma')
-d.rounded_rectangle((22, 478, 252, 640), 8, fill=(12, 13, 16))          # screen recess
-d.text((272, 472), 'Tap card', font=F(19, 0), fill=(60, 62, 66))
-d.rounded_rectangle((272, 498, 398, 596), 12, fill=(26, 28, 34))
-for k in range(4): d.arc((300 + k * 2, 516 + k * 7, 370 - k * 2, 580 - k * 7), -70, 70, fill=(90, 180, 250), width=5)
-d.text((272, 612), 'Bills', font=F(18, 0), fill=(60, 62, 66))
-d.rounded_rectangle((272, 636, 398, 664), 5, fill=(18, 19, 22)); d.rectangle((282, 647, 388, 653), fill=(40, 200, 120))
-d.text((272, 680), 'Coins', font=F(18, 0), fill=(60, 62, 66))
-d.rounded_rectangle((330, 676, 378, 726), 6, fill=(40, 42, 46)); d.rectangle((350, 686, 357, 716), fill=(10, 10, 12))
-d.ellipse((282, 690, 316, 724), fill=(130, 133, 137), outline=(70, 72, 76), width=3)
-seam(d, 0, 760, 420, 760); seam(d, 14, 452, 14, 1024); seam(d, 406, 452, 406, 1024)
-d.text((24, 778), 'Cards and receipts', font=F(19, 0), fill=(60, 62, 66))
-d.rounded_rectangle((24, 806, 270, 902), 8, fill=(14, 15, 18)); d.rectangle((24, 806, 270, 818), fill=(70, 72, 76))
-d.text((24, 922), 'Help and refunds at the booth', font=F(17, 0), fill=(90, 92, 96))
-d.text((24, 950), 'Machine 14 · Flatiron', font=F(15, 0), fill=(120, 122, 126))
-d.rectangle((0, 986, 420, 1024), fill=(46, 47, 50))
-screws(d, [(24, 468), (396, 468), (24, 970), (396, 970)], 5)
+for _ in range(34):
+    x, y = r.random() * 1024, r.uniform(90, 355); s = r.uniform(10, 52)
+    d.arc((x, y, x + s * 1.7, y + s), 20, 190, fill=(24, 25, 27), width=4); d.arc((x + 3, y + 4, x + s * 1.7, y + s), 200, 340, fill=(112, 118, 124), width=3)
+for _ in range(36):                                             # paint chipped to bare steel
+    x, y = r.random() * 1024, r.choice([r.uniform(300, 360), r.uniform(0, 70), r.random() * 360]); s = r.uniform(1, 5)
+    d.ellipse((x - s, y - s, x + s, y + s), fill=(140, 146, 152))
+# fare machine front, .90 by 1.78 at (0,360), after the machines in the mezzanine frames:
+# stainless cabinet, big blue and yellow panels, a touchscreen, bill and card slots, a tray.
+# The words are plain ones and there is no logo anywhere.
+q = dirt(metal(420, 664, (.60, .605, .61), 131, across=False, rough=.6), 132, .20, .5); i.paste(im(q), (0, 360)); d = ImageDraw.Draw(i)
+d.rectangle((0, 360, 420, 438), fill=(0, 54, 132))
+d.text((22, 378), 'Fares', font=F(48), fill='white'); d.text((300, 392), 'cards', font=F(24, 0), fill=(170, 205, 245))
+d.rectangle((0, 438, 420, 458), fill=(240, 190, 24))
+d.rounded_rectangle((18, 478, 258, 650), 8, fill=(10, 11, 14))           # touchscreen recess
+d.rectangle((274, 470, 404, 560), fill=(240, 190, 24))                    # the yellow card panel
+d.text((286, 480), 'Card', font=F(22), fill=(30, 30, 34))
+d.rounded_rectangle((286, 516, 392, 532), 4, fill=(16, 16, 18))
+d.rectangle((274, 574, 404, 672), fill=(0, 74, 160))                       # bills, in blue
+d.text((286, 584), 'Bills', font=F(22), fill='white')
+d.rounded_rectangle((286, 622, 392, 648), 5, fill=(12, 14, 18)); d.rectangle((296, 633, 382, 639), fill=(50, 220, 130))
+d.rectangle((274, 686, 404, 776), fill=(52, 56, 62))                       # coins and the tap target
+d.text((286, 694), 'Coins', font=F(18, 0), fill=(220, 224, 230))
+d.rounded_rectangle((292, 724, 316, 768), 5, fill=(24, 26, 30)); d.rectangle((301, 732, 307, 760), fill=(8, 8, 10))
+d.ellipse((330, 724, 362, 756), fill=(140, 144, 150), outline=(70, 72, 76), width=3)
+d.text((286, 786), 'Tap here', font=F(17, 0), fill=(60, 62, 66))
+seam(d, 0, 820, 420, 820); seam(d, 12, 458, 12, 1024); seam(d, 408, 458, 408, 1024)
+d.text((22, 838), 'Cards and receipts', font=F(19, 0), fill=(60, 62, 66))
+d.rounded_rectangle((22, 866, 276, 950), 8, fill=(12, 13, 16)); d.rectangle((22, 866, 276, 880), fill=(76, 80, 86))
+d.text((22, 968), 'Help at the booth', font=F(16, 0), fill=(100, 102, 108))
+d.rectangle((0, 992, 420, 1024), fill=(40, 42, 46))
+screws(d, [(24, 468), (396, 468), (24, 978), (396, 978)], 5)
 # help point front at (420,360), .34 wide and 2.3 tall
 q = dirt(metal(180, 664, (.62, .625, .63), 141, across=False, rough=.55), 142, .15, .4); i.paste(im(q), (420, 360)); d = ImageDraw.Draw(i)
 d.rectangle((420, 360, 600, 520), fill=(0, 58, 150))
@@ -500,3 +506,95 @@ for h in (.12, .855, 1.685): c *= (1 - .32 * np.exp(-((z - h) / .0035) ** 2))[..
 c = np.where(((z > 1.685) & (z < 1.76))[..., None], np.array([.50, .51, .52]) * (.9 + .15 * n)[..., None], c)   # a steel band over the windows
 c = np.where((z < .12)[..., None], np.array([.20, .21, .23]) * (.8 + .3 * n)[..., None], c)
 save('car_wall_blue', scuffs(c, 280, 233, .14, .55, 1.0, ln=(6, 70)))
+
+# ---- round two screens: three lit ads, a platform kiosk, the Information post, a turnstile
+# reader, and bench wood. Every ad and every word here is made up.
+SC = np.zeros((1024, 1024, 3), 'f4'); i = im(SC); d = ImageDraw.Draw(i)
+def sky(x0, top, bot, w=256, h=512, y0=0):
+    for y in range(h):
+        t = y / h; d.line((x0, y0 + y, x0 + w, y0 + y), fill=tuple(int(top[k] + (bot[k] - top[k]) * t) for k in range(3)))
+# ad 0: the pale blue one that is all over the corridor, a train and three words
+sky(0, (168, 214, 240), (92, 160, 214))
+r = np.random.default_rng(301)
+for _ in range(26):
+    x, y = r.uniform(-30, 256), r.uniform(180, 470); w = r.uniform(50, 150)
+    d.ellipse((x, y, x + w, y + 20), fill=(225, 242, 250))
+d.text((20, 34), 'Sooner', font=F(52), fill=(16, 34, 58)); d.text((20, 92), 'than', font=F(52), fill=(16, 34, 58)); d.text((20, 150), 'the stairs', font=F(44), fill=(16, 34, 58))
+d.polygon([(34, 392), (196, 330), (238, 344), (92, 424), (40, 420)], fill=(38, 52, 76))       # a train, in a hurry
+d.polygon([(196, 330), (238, 344), (220, 376), (176, 368)], fill=(220, 232, 242))
+for k in range(6): d.polygon([(58 + k * 24, 382 - k * 8), (74 + k * 24, 376 - k * 8), (72 + k * 24, 392 - k * 8), (56 + k * 24, 398 - k * 8)], fill=(190, 225, 245))
+d.rectangle((20, 452, 92, 488), fill=(16, 34, 58)); d.text((30, 460), 'NOVA', font=F(22), fill='white')
+d.text((104, 464), 'the fast way down', font=F(15, 0), fill=(16, 34, 58))
+# ad 1: a person on blue, the kind that fills the mezzanine wall
+sky(256, (70, 170, 230), (30, 110, 190))
+d.ellipse((330, 120, 470, 480), fill=(120, 205, 245))
+d.ellipse((372, 150, 428, 214), fill=(122, 84, 66))                       # head
+d.pieslice((366, 142, 434, 210), 180, 360, fill=(34, 30, 30))
+d.polygon([(350, 430), (362, 230), (442, 230), (462, 430)], fill=(240, 200, 40))   # coat
+d.polygon([(362, 250), (316, 340), (338, 352), (374, 292)], fill=(226, 184, 32))
+d.polygon([(440, 250), (486, 322), (464, 336), (428, 292)], fill=(226, 184, 32))
+d.rectangle((372, 426, 402, 512), fill=(30, 40, 80)); d.rectangle((410, 426, 440, 512), fill=(24, 32, 68))
+d.text((278, 30), 'Warm', font=F(54), fill='white'); d.text((278, 88), 'all winter', font=F(38), fill='white')
+d.rectangle((278, 458, 356, 492), fill=(200, 40, 40)); d.text((288, 465), 'PLUM', font=F(21), fill='white')
+# ad 2: cream and orange, for variety
+d.rectangle((512, 0, 768, 512), fill=(246, 238, 222))
+d.ellipse((560, 210, 760, 410), fill=(232, 110, 36)); d.ellipse((584, 232, 736, 386), fill=(250, 246, 238)); d.ellipse((604, 250, 716, 368), fill=(214, 84, 30))
+for _ in range(46):
+    x, y = r.uniform(614, 706), r.uniform(262, 356); d.ellipse((x, y, x + 12, y + 8), fill=(240, 170, 60) if r.random() < .6 else (90, 140, 70))
+for x in (626, 660, 694): d.arc((x - 14, 150, x + 14, 230), 270, 470, fill=(190, 180, 165), width=6)
+d.text((536, 36), 'SOUP', font=F(64), fill=(40, 32, 28)); d.text((538, 112), 'floor three, all night', font=F(19, 0), fill=(90, 76, 66))
+d.text((538, 462), 'two stops from here', font=F(17), fill=(190, 80, 30))
+# kiosk screen: white head, blue body, icons along the bottom, as in the Broadway frames
+d.rectangle((768, 0, 1024, 512), fill=(18, 90, 170))
+d.rectangle((768, 0, 1024, 128), fill=(242, 246, 250))
+d.text((788, 24), '14 St', font=F(42), fill=(20, 24, 32)); d.text((788, 78), 'Trains', font=F(24, 0), fill=(90, 100, 115))
+for k, (a, b, c) in enumerate((('Downtown', '2 min', (250, 200, 40)), ('Uptown', '5 min', (250, 200, 40)), ('Crosstown', '8 min', (170, 180, 190)), ('Delays', '', (220, 70, 60)))):
+    y = 150 + k * 62; d.ellipse((788, y, 832, y + 44), fill=c); d.text((848, y + 4), a, font=F(23), fill='white')
+    if b: d.text((1004, y + 4), b, font=F(21), fill=(190, 225, 255), anchor='ra')
+    d.line((788, y + 56, 1004, y + 56), fill=(60, 130, 200), width=2)
+d.rectangle((768, 430, 1024, 512), fill=(12, 22, 40))
+for cx in (820, 896, 972):
+    d.ellipse((cx - 20, 448, cx + 20, 488), outline=(80, 220, 230), width=4)
+d.polygon([(820, 458), (832, 478), (808, 478)], fill=(80, 220, 230)); d.text((972, 452), 'i', font=F(28), fill=(80, 220, 230), anchor='ma')
+# Information map on dark glass, with the lines drawn as lines
+d.rectangle((0, 512, 256, 1024), fill=(14, 18, 26))
+d.text((18, 534), 'Subway map', font=F(24), fill='white'); d.text((18, 568), '14 St-Union Sq', font=F(15, 0), fill=(150, 175, 205))
+LINES = [((230, 60, 55), [(30, 1000), (70, 840), (96, 760), (110, 650), (150, 610)]), ((50, 170, 90), [(190, 1010), (170, 880), (128, 770), (120, 640), (190, 606)]),
+         ((250, 200, 40), [(54, 1010), (82, 900), (104, 780), (96, 660), (60, 612)]), ((170, 180, 190), [(8, 770), (80, 758), (150, 766), (248, 748)]),
+         ((60, 110, 220), [(220, 1000), (196, 860), (150, 780), (170, 650), (226, 610)])]
+for c, pts in LINES:
+    d.line(pts, fill=c, width=7, joint='curve')
+    for x, y in pts: d.ellipse((x - 6, y - 6, x + 6, y + 6), fill='white', outline=(20, 24, 32), width=2)
+d.ellipse((112, 750, 146, 784), outline='white', width=4); d.text((150, 742), 'you are', font=F(14), fill='white'); d.text((150, 760), 'here', font=F(14), fill='white')
+for k, s in enumerate(('23 St', '8 St', 'Canal St', 'Brooklyn')): d.text((18, 620 + k * 92), s, font=F(13, 0), fill=(140, 160, 190))
+# the black spine, with the word up it and the coloured slashes at the foot
+d.rectangle((256, 512, 352, 1024), fill=(16, 17, 20))
+d.ellipse((280, 536, 328, 584), fill=(240, 242, 245)); d.text((304, 542), 'i', font=F(34), fill=(16, 17, 20), anchor='ma')
+word = Image.new('RGBA', (300, 56), (0, 0, 0, 0)); ImageDraw.Draw(word).text((0, 4), 'Information', font=F(38), fill=(242, 244, 248, 255))
+i.paste(word.rotate(90, expand=True), (276, 606), word.rotate(90, expand=True)); d = ImageDraw.Draw(i)
+for k, c in enumerate(((40, 210, 110), (230, 40, 170), (250, 200, 30), (30, 170, 240), (240, 110, 30))):
+    y = 884 + k * 28; d.polygon([(256, y + 26), (330, y), (352, y), (278, y + 26)], fill=c)
+# tap reader: black, with the blue corners lit, and the tall end's entry panel
+d.rounded_rectangle((352, 512, 512, 768), 18, fill=(10, 11, 16))
+d.rounded_rectangle((372, 546, 492, 700), 10, fill=(14, 26, 52))
+for x, y, a in ((366, 532, 0), (498, 532, 1), (366, 724, 2), (498, 724, 3)):
+    d.arc((x - 22, y - 22, x + 22, y + 22), a * 90, a * 90 + 90, fill=(40, 150, 255), width=9)
+d.text((432, 586), 'Tap', font=F(36), fill=(200, 230, 255), anchor='ma'); d.text((432, 630), 'here', font=F(30), fill=(200, 230, 255), anchor='ma')
+for k in range(3): d.arc((404 - k * 8, 676 - k * 8, 460 + k * 8, 712 + k * 8), 200, 340, fill=(70, 180, 255), width=5)
+q = dirt(metal(128, 384, (.72, .73, .74), 311, across=False, rough=.5), 312, .2, .3); i.paste(im(q), (512, 512)); d = ImageDraw.Draw(i)
+d.rectangle((540, 532, 612, 576), fill=(16, 18, 22))
+for y in (600, 668): d.ellipse((548, y, 604, y + 56), fill=(14, 15, 18)); d.ellipse((556, y + 8, 580, y + 28), fill=(70, 80, 96))
+d.text((576, 742), 'Entry', font=F(24), fill=(30, 32, 38), anchor='ma')
+d.ellipse((548, 782, 604, 838), fill=(20, 20, 24)); d.polygon([(576, 788), (596, 818), (556, 818)], fill=(220, 50, 45))
+# bench wood, pale and worn shiny in the middle of each plank
+n = noise(256, 384, [(200, 1), (60, .6)], 321); grain = blur(noise(256, 16, [(3, 1), (2, .6)], 322).repeat(24, 1), 1)
+q = np.array([.72, .58, .36])[None, None] * (.76 + .28 * n + .18 * grain)[..., None]
+i.paste(im(dirt(q, 323, .25, .3)), (640, 512)); d = ImageDraw.Draw(i)
+for y in (512, 576, 640, 704, 768): d.line((640, y, 1024, y), fill=(74, 58, 38), width=5)
+r = np.random.default_rng(324)
+for _ in range(60):
+    x, y = r.uniform(640, 1024), r.uniform(516, 764); d.line((x, y, x + r.uniform(20, 110), y + r.uniform(-3, 3)), fill=(120, 94, 60), width=2)
+for _ in range(14):
+    x, y = r.uniform(660, 1000), r.uniform(530, 750); d.ellipse((x - 9, y - 4, x + 9, y + 4), outline=(110, 84, 52), width=3)
+save('prop_screens', ar(i))
+save('bench_wood', ar(i.crop((640, 512, 1024, 768)).resize((512, 256))) * np.array([.74, .62, .46]))

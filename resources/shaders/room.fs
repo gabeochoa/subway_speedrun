@@ -1,4 +1,4 @@
-in vec3 P; in vec3 G; in vec3 N; in vec2 uv; in vec2 lm; flat in vec3 tint;
+in vec3 P; in vec3 G; in vec3 N; in vec2 uv; in vec2 lm; flat in vec3 tint; flat in vec4 frame; flat in float base; uniform float inner;
 uniform sampler2D color, bumps, baked, hue; uniform float brightest; uniform vec3 cam; uniform vec4 look; uniform float metal, tinted; uniform int use_grid, is_lamp;
 uniform vec2 bay; uniform float ceiling, level; uniform vec4 walls; uniform vec3 floor_c, wall_c, roof_c, lamp_c; uniform vec4 lamps[6]; uniform int lamp_count;
 out vec4 result;
@@ -19,6 +19,13 @@ vec3 light_here() {
   if (brightest == 0.0) return texture(baked, lm).rgb;
   float b = texture(baked, lm).r; vec2 h = texture(hue, lm).rg; return b * b * brightest * 3.0 * vec3(h.x, 1.0 - h.x - h.y, h.y);
 }
+// A subway car sees its own surroundings: turn everything round to face the way it does.  Inside, the lamps are closer.
+vec3 shine_at(vec3 p, vec3 r, float rough) {
+  if (inner == 0.0) return mirror(p - vec3(0, level + base, 0), r, rough);
+  float s = sin(frame.w), c = cos(frame.w); vec3 v = p - frame.xyz; v = vec3(c * v.x - s * v.z, v.y, s * v.x + c * v.z); r = vec3(c * r.x - s * r.z, r.y, s * r.x + c * r.z);
+  if (abs(v.x) < inner) { vec3 k = vec3(2.16, 1.29, 1); v *= k; r *= k; }
+  return mirror(v, r, rough);
+}
 void main() {
   if (is_lamp == 1) { result = vec4(lamp_c * .62, 1); return; }
   vec4 t = texture(color, uv); vec3 a = t.rgb * mix(vec3(1), tint, tinted), g = normalize(N), n = g;
@@ -28,6 +35,6 @@ void main() {
   }
   vec3 L = light_here(), v = normalize(cam - P), r = reflect(-v, n);
   float nv = max(dot(n, v), 0.0), F = look.y + (1.0 - look.y) * pow(1.0 - nv, 5.0) * (1.0 - look.x * .8), lum = dot(L, vec3(.33));
-  vec3 c = a * L * (1.0 + .35 * (n.y - g.y)) * (1.0 - metal * .75) + mirror(P - vec3(0, level, 0), r, look.x) * (.25 + 1.2 * min(lum, 1.0)) * mix(vec3(F), a * 3.0 * (.7 + .3 * F), metal);
+  vec3 c = a * L * (1.0 + .35 * (n.y - g.y)) * (1.0 - metal * .75) + shine_at(P, r, look.x) * (.25 + 1.2 * min(lum, 1.0)) * mix(vec3(F), a * 3.0 * (.7 + .3 * F), metal);
   result = vec4(c + look.z * a * t.a, 1);
 }

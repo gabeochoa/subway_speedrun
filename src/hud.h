@@ -54,13 +54,21 @@ public:
     const float w = static_cast<float>(t.w) / u, h = static_cast<float>(t.h) / u;
     const bool out_to = trip.boards < 0;
     const Service street{"", "#FFFFFF", "", "#000000", plan.goals[trip.to].label, "Up to the street"}, &to = out_to ? street : plan.trains[static_cast<size_t>(trip.boards)].services[static_cast<size_t>(trip.want)];
+    const Service none{}, &from = trip.came < 0 ? none : plan.trains[static_cast<size_t>(trip.came)].services[static_cast<size_t>(trip.rode)];
     raylib::RenderTexture2D paper{t.draw, {t.color, t.w, t.h, 1, raylib::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8}, {0, t.w, t.h, 1, 19}};
     raylib::BeginTextureMode(paper);
     glDisable(GL_DEPTH_TEST), glDisable(GL_CULL_FACE), glEnable(GL_BLEND), glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     if (trip.state == Trip::RIDING) {
       float size = 92, room = w - 120;
       while (wide(bold, to.toward, size) + 190 > room) size -= 2;
-      float bw = std::max(wide(bold, to.toward, size) + 190, 640.f), x = (w - bw) / 2, y = h * .30f;
+      const float bw = std::max({wide(bold, to.toward, size) + 190, wide(plain, "You are on the", 44) + wide(bold, "to " + from.toward, 44) + 110, 700.f}), x = (w - bw) / 2, y = h * .33f;
+      // where you are, then where you have to be
+      box(x - 30, y - 140, bw + 60, 84, BOARD);
+      if (trip.came < 0) write(plain, "You just walked in at " + plan.goals[trip.from].label, x, y - 121, 44, SOFT);
+      else {
+        const float after = x + wide(plain, "You are on the", 44) + 46;
+        write(plain, "You are on the", x, y - 121, 44, SOFT), bullet(from, after, y - 98, 28), write(bold, "to " + from.toward, after + 44, y - 121, 44, CHALK);
+      }
       box(x - 30, y - 34, bw + 60, 296, BOARD), box(x - 30, y - 24, bw + 60, 4, CHALK);
       write(plain, out_to ? "Be out by 7:05" : "Make it to the 7:05", x, y, 50, SOFT);
       bullet(to, x + 74, y + 152, 66);
@@ -74,6 +82,9 @@ public:
       float until = trip.next_leaves() - trip.clock;
       const std::string late = out_to ? "You are late" : "You missed it. Next one in " + left(until), soon = (out_to ? "Be out in " : "7:05, leaves in ") + left(until);
       write(plain, trip.missed ? late : soon, 137, 104, 30, trip.missed || until < 15 ? ALERT : SOFT);
+      box(36, 154, trip.came < 0 ? wide(plain, "In from " + plan.goals[trip.from].label, 28) + 36 : 184, 48, BOARD);  // and where you came from
+      if (trip.came < 0) write(plain, "In from " + plan.goals[trip.from].label, 54, 164, 28, SOFT);
+      else write(plain, "Off the", 54, 164, 28, SOFT), bullet(from, 180, 178, 18);
       std::string now = timer(std::max(0.f, trip.clock));
       float tw = wide(bold, "0:00.0", 64);
       box(w - 72 - tw, 36, tw + 36, 84, BOARD), box(w - 72 - tw, 42, tw + 36, 3, CHALK), write(bold, now, w - 54 - tw, 48, 64, CHALK);
@@ -92,7 +103,7 @@ public:
       for (int i = 0; i < 18; i++) raylib::DrawCircleV({(x + 20 + static_cast<float>(i) * 40) * u, (y + bh) * u}, 9 * u, {0, 0, 0, 120});
       bullet(to, x + 82, y + 84, 40);
       write(bold, to.toward, x + 142, y + 48, 46, INK);
-      write(plain, to.bound + (trip.came < 0 ? ", from the street" : ", off the " + plan.trains[static_cast<size_t>(trip.came)].services[0].letter), x + 144, y + 100, 30, FADED);
+      write(plain, to.bound + (trip.came < 0 ? ", from the street" : ", off the " + from.letter), x + 144, y + 100, 30, FADED);
       if (made) {
         std::string t_ = timer(trip.time);
         write(bold, t_, x + (bw - wide(bold, t_, 150)) / 2, y + 158, 150, INK);

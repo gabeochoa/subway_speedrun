@@ -32,7 +32,12 @@ struct Goal {
 struct Service {  // what a sign says about a train
   std::string letter, color, ring, ink, toward, bound;
   int row = 0;        // its line on the sheet of train signs
-  bool blue = false;  // the newer cars have blue seats
+};
+
+struct Car {  // one kind of subway car
+  std::string name;
+  float pitch = 18.75f, half = 1.5f;  // from one car to the next, and half its width
+  std::vector<float> doors;           // how far along the car the middle of each is
 };
 
 struct Berth {  // where trains stop
@@ -40,7 +45,7 @@ struct Berth {  // where trains stop
   float x = 0, z = 0, turn = 0;  // the back of the last car, and which way the cars face
   Spot along{0, -1}, travel{0, -1};  // from the back of a car to its front, and the way it drives
   float side = 1;                // which side of the car the platform is on
-  int cars = 4, zone = -1;
+  int cars = 4, zone = -1, car = 0;
   std::vector<Spot> doors;
   std::vector<Service> services;
 };
@@ -65,6 +70,7 @@ struct FloorPlan {
   std::vector<Spot> belts{1};             // and belt in here, metres a second
   std::vector<Goal> goals;
   std::vector<Berth> trains;
+  std::vector<Car> cars;
   struct Gate { float x, z, out; };       // out is the way that leaves the station, +1 or -1 along z
   std::vector<Gate> gates;
   std::vector<std::string> zones;
@@ -275,6 +281,11 @@ inline FloorPlan FloorPlan::read(const std::string &path) {
     return static_cast<uint8_t>(k);
   };
   for (auto &l : lines)
+    if (l[0] == "car") {
+      p.cars.push_back({l[1], num(l[2]), num(l[3])});
+      for (size_t i = 4; i < l.size(); i++) p.cars.back().doors.push_back(num(l[i]));
+    }
+  for (auto &l : lines)
     if (l[0] == "zone") p.sees.push_back(uint64_t{1} << p.zones.size()), p.zones.push_back(l[1]), p.car.push_back(-1), p.shift.push_back({l.size() > 3 ? num(l[2]) : 0, l.size() > 3 ? -num(l[3]) : 0});
   for (auto &l : lines) {
     auto each = [&](auto fn) { p.each(num(l[1]), -num(l[4]), num(l[3]), -num(l[2]), fn); };
@@ -303,10 +314,11 @@ inline FloorPlan FloorPlan::read(const std::string &path) {
       bool along_x = l[4] == "x";
       b.along = along_x ? Spot{1, 0} : Spot{0, -1}, b.turn = along_x ? -1.5707963f : 0.f;
       b.side = num(l[5]), b.cars = std::stoi(l[6]), b.travel = {b.along.x * num(l[7]), b.along.z * num(l[7])}, b.zone = static_cast<int>(zone_of(l[8]));
+      while (b.car + 1 < static_cast<int>(p.cars.size()) && p.cars[static_cast<size_t>(b.car)].name != l[10]) b.car++;
       p.car[static_cast<size_t>(b.zone)] = static_cast<int8_t>(p.trains.size());
       p.trains.push_back(std::move(b));
     } else if (l[0] == "service") {
-      p.trains[train_of(l[1])].services.push_back({l[2], l[3], l[4], l[5], plain(l[6]), plain(l[7]), std::stoi(l[8]), l[9] == "blue"});
+      p.trains[train_of(l[1])].services.push_back({l[2], l[3], l[4], l[5], plain(l[6]), plain(l[7]), std::stoi(l[8])});
     } else if (l[0] == "gate") {
       p.gates.push_back({num(l[1]), -num(l[2]), -num(l[3])});
     }

@@ -79,38 +79,47 @@ inline std::unique_ptr<Station> union_sq() {
   auto s = std::make_unique<Station>();
   const std::string file = "resources/rooms/union_sq.plan";
   s->plan = std::make_unique<FloorPlan>(FloorPlan::read(file));
-  Shine l, platforms, mezzanine;  // the lamps that shiny floors and tiles reflect
+  // The lamps that shiny floors and tiles reflect: a row along each platform edge, and rows down the mezzanine.
+  Shine l, broadway, lexington, mezzanine;
   l.x0 = -1000, l.x1 = 1000, l.ceiling = 2.66f, l.bay_x = 4.5f, l.bay_d = 1000;
-  l.lamps = {{1.15f, 0, .62f, .06f}, {3.35f, 0, .62f, .06f}, {2.25f, -3.55f, .62f, .06f}, {2.25f, 3.55f, .62f, .06f}};
-  platforms = l, platforms.level = 5.6f, platforms.bay_x = 13.7f, platforms.bay_d = 4.5f, platforms.lamps = {{6.85f, 1.15f, .06f, .62f}, {6.85f, 3.35f, .06f, .62f}};
-  mezzanine = platforms, mezzanine.level = 9.8f, mezzanine.ceiling = 2.72f, mezzanine.bay_x = 4.75f, mezzanine.lamps = {{2.4f, 2.25f, .06f, .62f}};
-  s->rooms.shines = {l, platforms, mezzanine};
+  l.lamps = {{0, 0, .62f, .07f}, {0, 996.45f, 2.f, .07f}, {0, 3.55f, 2.f, .07f}};
+  broadway = l, broadway.level = 5.6f, broadway.bay_x = 13.7f, broadway.bay_d = 4.5f, broadway.lamps = {{6.25f, 3.75f, .07f, .62f}, {3.4f, 3.75f, .07f, 2.f}, {9.1f, 3.75f, .07f, 2.f}};
+  lexington = broadway, lexington.bay_x = 14.5f, lexington.lamps = {{7.25f, .25f, .07f, .62f}, {4.f, .25f, .07f, 2.f}, {10.5f, .25f, .07f, 2.f}};
+  mezzanine = broadway, mezzanine.level = 9.8f, mezzanine.ceiling = 2.72f, mezzanine.bay_x = 5.125f, mezzanine.lamps = {{.185f, .75f, .07f, 1.25f}};
+  Shine train = l;  // rows of lamps on both sides
+  train.bay_x = 1000, train.bay_d = 4.5f, train.lamps = {{2.1f, 2.25f, .07f, 2.f}, {997.9f, 2.25f, .07f, 2.f}}, train.x0 = -9, train.x1 = 9, train.inner = 1.40f;
+  s->rooms.shines = {l, broadway, lexington, mezzanine, train};
   std::ifstream f(file);
   for (std::string line; std::getline(f, line);) {
     std::istringstream in(line);
     std::string word, name;
     in >> word >> name;
     if (word == "prop") {
-      float x, d, turn, up;
-      in >> x >> d >> turn >> up;
-      const FloorPlan &p = *s->plan;
-      const size_t c = static_cast<size_t>(p.cell(x, -d));
-      const Spot to = p.shift[p.zone[c]];
-      Placed q{x + to.x, p.rise[c] + up, -d + to.z, turn * DEG2RAD};
-      q.sx = to.x, q.floor = p.rise[c], q.sz = to.z, q.own = static_cast<float>(p.zone[c] + 1);
+      float x, d, turn, level, up;
+      std::string zone;
+      in >> x >> d >> turn >> level >> up >> zone;
+      const std::vector<std::string> &names = s->plan->zones;
+      const size_t z = static_cast<size_t>(std::find(names.begin(), names.end(), zone) - names.begin());
+      const Spot to = s->plan->shift[z];
+      Placed q{x + to.x, level + up, -d + to.z, turn * DEG2RAD};
+      q.sx = to.x, q.floor = level, q.sz = to.z, q.own = static_cast<float>(z + 1);
       s->rooms.piece(name).placed.push_back(q);
       if (name == "escalator") s->escalators.push_back(q);
     }
     if (word != "piece") continue;
     Piece &p = s->rooms.load(name);
-    p.placed = {{0, 0, 0, 0}}, p.zones = 0, p.shine = name == "us_l" ? 0 : name == "us_mezz" ? 2 : 1;
+    p.placed = {{0, 0, 0, 0}}, p.zones = 0, p.shine = name == "us_l" ? 0 : name == "us_bway" ? 1 : name == "us_lex" ? 2 : 3;
     if (p.grid.axis[0]) s->light = p.grid;
     for (std::string z; in >> z;)
       for (size_t i = 0; i < s->plan->zones.size(); i++)
         if (s->plan->zones[i] == z) p.zones |= uint64_t{1} << i;
   }
-  s->rooms.load("car").reach = 20, s->rooms.load("car_leaf").reach = 2;
-  s->rooms.repaint("car_blue", "car", {{"car_seat", "car_seat_blue"}, {"car_wall", "car_wall_blue"}});
+  for (const Car &c : s->plan->cars) {
+    for (const char *part : {"", "_leaf", "_front", "_headlight", "_taillight"}) {
+      Piece &p = s->rooms.load(c.name + part);
+      p.reach = *part ? 2 : c.pitch + 1, p.shine = 4;
+    }
+  }
   s->rooms.piece("escalator_step");
   return s;
 }

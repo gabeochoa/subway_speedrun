@@ -138,26 +138,33 @@ struct Game : Run {
 
   // Trains in sight, drawn car by car with each pair of doors as far open as it should be.
   void place_trains(uint64_t seen) {
-    Piece &car = station->rooms.piece("car"), &blue = station->rooms.piece("car_blue"), &leaf = station->rooms.piece("car_leaf");
-    car.placed.clear(), blue.placed.clear(), leaf.placed.clear();
+    Rooms &rooms = station->rooms;
+    for (const Car &c : floor->cars)
+      for (const char *part : {"", "_leaf", "_front", "_headlight", "_taillight"}) rooms.piece(c.name + part).placed.clear();
     for (size_t t = 0; t < floor->trains.size(); t++) {
       const Berth &b = floor->trains[t];
+      const Car &car = floor->cars[static_cast<size_t>(b.car)];
       const Spot s = floor->shift[static_cast<size_t>(b.zone)], away = carried[t];
       if (std::hypot(away.x, away.z) > 400 || !(seen >> b.zone & 1) || floor->showing[t] < 0) continue;
       const float open = trip.trains[t].doors(trip.clock) * .63f, y = floor->rise[static_cast<size_t>(floor->cell(b.doors[0].x, b.doors[0].z))];
       const Spot across{-b.along.z, b.along.x};  // from the left of a car to its right
-      const Service &what = b.services[static_cast<size_t>(floor->showing[t])];
-      const float row = static_cast<float>(what.row);
-      auto put = [&](Piece &p, float right, float ahead, float turn) { p.placed.push_back({b.x + s.x + away.x + across.x * right + b.along.x * ahead, y, b.z + s.z + away.z + across.z * right + b.along.z * ahead, b.turn + turn, 1, 1, 1, row}); };
+      const float row = static_cast<float>(b.services[static_cast<size_t>(floor->showing[t])].row);
+      auto put = [&](const char *part, float right, float ahead, float turn) {
+        rooms.piece(car.name + part).placed.push_back({b.x + s.x + away.x + across.x * right + b.along.x * ahead, y, b.z + s.z + away.z + across.z * right + b.along.z * ahead, b.turn + turn, 1, 1, 1, row, 0, y});
+      };
       for (int k = 0; k < b.cars; k++) {
-        const float at = static_cast<float>(k) * 18.75f;
-        put(what.blue ? blue : car, 0, at, 0);
-        for (float d : {2.3f, 6.9f, 11.5f, 16.1f})
+        const float at = static_cast<float>(k) * car.pitch;
+        put("", 0, at, 0);
+        for (float d : car.doors)
           for (float side : {-1.f, 1.f}) {
-            const float o = side == b.side ? open : 0.f;
-            put(leaf, side * 1.455f, at + d - .65f - o, 0), put(leaf, side * 1.455f, at + d + .65f + o, PI_F);
+            const float o = side == b.side ? open : 0.f, x = side * (car.half - .045f);
+            put("_leaf", x, at + d - .65f - o, 0), put("_leaf", x, at + d + .65f + o, PI_F);
           }
       }
+      const float far = static_cast<float>(b.cars) * car.pitch - .35f;
+      const bool forward = b.along.x * b.travel.x + b.along.z * b.travel.z > 0;
+      put("_front", 0, 0, 0), put("_front", 0, far, PI_F);
+      put(forward ? "_taillight" : "_headlight", 0, 0, 0), put(forward ? "_headlight" : "_taillight", 0, far, PI_F);
     }
   }
 
