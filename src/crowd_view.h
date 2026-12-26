@@ -117,7 +117,7 @@ public:
 
   // Works out who is on screen and how detailed they need to be, then writes one seat per person, grouped by draw.
   // rides is how far each train has carried whoever is in it, seen is one bit for each part of the station in sight.
-  void prepare(const Crowd &c, const View &v, float between, float detail, Workers &cores, const std::array<Ride, 16> &rides, uint64_t seen) {
+  void prepare(const Crowd &c, const View &v, float between, float detail, Workers &cores, const std::array<Ride, 16> &rides, const Zones &seen) {
     const FloorPlan &f = *c.plan;
     struct Really { float x, z, turn; };  // from the plan to where somebody really is
     auto really = [&](size_t cell, float x, float z) {
@@ -150,7 +150,7 @@ public:
       int *mine = &counts[static_cast<size_t>(a / chunk) * groups];
       for (size_t i = static_cast<size_t>(a); i < static_cast<size_t>(b); i++) {
         size_t cell = static_cast<size_t>(f.cell(c.x[i], c.z[i]));
-        if (!(seen >> f.zone[cell] & 1)) {
+        if (!seen[f.zone[cell]]) {
           bucket[i] = 255;
           continue;
         }

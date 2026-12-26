@@ -134,13 +134,12 @@ private:
     // Coming up to the ticket gates: pick a lane on the right with nobody in it, and line up with it.
     float least = 1e9f;
     for (const FloorPlan::Gate &g : f.gates) {
-      if (std::fabs(g.x - x) > 7) continue;
-      float dz = g.z - z, on = std::cos(to) > 0 ? 1.f : -1.f;
-      if (std::fabs(dz) > 4 || (dz * on < 0 && std::fabs(dz) > .9f)) continue;
+      const float gap = g.past(x, z), on = g.out.x * std::sin(to) + g.out.z * std::cos(to) > 0 ? 1.f : -1.f, off = g.aside(x, z);  // on: out or in
+      if (std::fabs(off) > 7 || std::fabs(gap) > 4 || (gap * on > 0 && std::fabs(gap) > .9f)) continue;
       float busy = 0;
-      for (const Near &i : close) busy += std::fabs(c.x[i.who] + i.x - g.x) < .5f && std::fabs(c.z[i.who] + i.z - g.z) < 2.2f;
-      float cost = std::fabs(g.x - x) + busy * .8f + (static_cast<float>(f.lane[static_cast<size_t>(f.cell(g.x, g.z))]) * on > 0 ? 4.f : 0.f);
-      if (cost < least) least = cost, to = std::atan2(g.x - x, dz + on * 1.1f), snug = std::fabs(dz) < 2 ? .1f : 1.f;
+      for (const Near &i : close) busy += std::fabs(g.aside(c.x[i.who] + i.x, c.z[i.who] + i.z)) < .5f && std::fabs(g.past(c.x[i.who] + i.x, c.z[i.who] + i.z)) < 2.2f;
+      const float cost = std::fabs(off) + busy * .8f + (c.wrong_half(static_cast<size_t>(f.cell(g.x, g.z)), g.out.x * on, g.out.z * on) ? 4.f : 0.f);
+      if (cost < least) least = cost, to = std::atan2(g.x + g.out.x * on * 1.1f - x, g.z + g.out.z * on * 1.1f - z), snug = std::fabs(gap) < 2 ? .1f : 1.f;
     }
     best = 1e9f, take = to;
     for (int k = -9; k <= 9; k++)
@@ -219,16 +218,16 @@ private:
     vx += ((s * keys.forward - co * keys.right) / len * speed - vx) * k, vz += ((co * keys.forward + s * keys.right) / len * speed - vz) * k;
   }
 
-  void gates(const FloorPlan &f, float &nz) {
+  void gates(const FloorPlan &f, float &nx, float &nz) {
     int near = -1;
     for (size_t i = 0; i < f.gates.size(); i++)
-      if (std::fabs(f.gates[i].x - x) < .5f && std::fabs(f.gates[i].z - z) < READER * 2.4f) near = static_cast<int>(i);
+      if (std::fabs(f.gates[i].aside(x, z)) < .5f && std::fabs(f.gates[i].past(x, z)) < READER * 2.4f) near = static_cast<int>(i);
     if (near != gate) gate = near, paid = false;
     refused = std::max(0.f, refused - STEP);
     if (gate < 0) return void(keys.tap = false);
     const FloorPlan::Gate &g = f.gates[static_cast<size_t>(gate)];
-    float bar = g.z, gap = z - bar, then = nz - bar;
-    if (vz * g.out > .2f && !paid) {  // leaving is free
+    const float gap = g.past(x, z), then = g.past(nx, nz), going = vx * g.out.x + vz * g.out.z;
+    if (going > .2f && !paid) {  // leaving is free
       paid = true;
       if (std::fabs(gap) < .5f) heard |= CLUNK;
     }
@@ -241,10 +240,10 @@ private:
     keys.tap = false;
     if (gap * then < 0 || std::fabs(then) < .16f) {
       if (paid) return;
-      if (std::fabs(vz) > .8f) heard |= CLUNK;
-      nz = z, vz = 0;
+      if (std::fabs(going) > .8f) heard |= CLUNK;
+      nx -= g.out.x * (then - gap), nz -= g.out.z * (then - gap), vx -= g.out.x * going, vz -= g.out.z * going;
     }
-    if (paid && std::fabs(gap) > READER && gap * vz > 0) paid = false;
+    if (paid && std::fabs(gap) > READER && gap * going > 0) paid = false;
   }
 
   // Caught in closing doors: out to whichever side is nearer.
@@ -278,7 +277,7 @@ private:
       float into = -(vx * dx + vz * dz);
       if (into > 0) vx += dx * into * std::min(1.f, STEP * 7), vz += dz * into * std::min(1.f, STEP * 7);
     }
-    if (!f.gates.empty()) gates(f, nz);
+    if (!f.gates.empty()) gates(f, nx, nz);
     if (!c.walkable(x, z)) squeeze_out(c, nx, nz);
     if (c.walkable(nx, z) && c.walkable(nx + std::copysign(GIRTH, nx - x), z)) x = nx; else vx = 0;
     if (c.walkable(x, nz) && c.walkable(x, nz + std::copysign(GIRTH, nz - z))) z = nz; else vz = 0;

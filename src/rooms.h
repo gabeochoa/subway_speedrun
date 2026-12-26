@@ -1,5 +1,6 @@
 #pragma once
 // Rooms are a few pieces drawn many times. Each piece carries its own baked light.
+#include "floor_plan.h"
 #include "gpu.h"
 #include <algorithm>
 #include <cmath>
@@ -33,7 +34,7 @@ struct Piece {
   std::vector<Placed> placed, shown;
   LightGrid grid;
   float reach = 6;  // rough radius, for skipping pieces behind us
-  uint64_t zones = ~uint64_t{0};  // the parts of the station this piece belongs to
+  Zones zones = Zones{}.set();  // the parts of the station this piece belongs to
   int shine = 0;
 };
 
@@ -111,6 +112,8 @@ class Rooms {
     if (m == "prop_rubber") return {.26f, .055f, 0, 0, 0};
     if (m == "prop_paint") return {.42f, .04f, 0, 0, 0};
     if (m == "prop_metal") return {.32f, .06f, 0, 0, .48f};
+    if (m == "prop_hardware") return {.36f, .05f, 0, 0, .10f};
+    if (m == "prop_art") return {.45f, .04f, 0, 0, 0};
     if (m == "prop_bags") return {.40f, .035f, 0, 0, 0};
     if (m == "prop_glow") return {.18f, .05f, 1.1f, 0, 0};
     if (m == "booth_glass") return {.10f, .08f, .10f, 0, 0};
@@ -273,16 +276,16 @@ public:
     return pieces["boards"] = std::move(p);
   }
 
-  void draw(const View &v, const LightGrid &grid, uint64_t seen) {
+  void draw(const View &v, const LightGrid &grid, const Zones &seen) {
     begin(v, grid);
     raylib::Vector3 f = {v.cam.target.x - v.cam.position.x, 0, v.cam.target.z - v.cam.position.z};
     float fl = std::hypot(f.x, f.z);
     int polish = -1;
     for (auto &[name, p] : pieces) {
       p.shown.clear();
-      if (!(p.zones & seen)) continue;
+      if ((p.zones & seen).none()) continue;
       for (const Placed &q : p.placed) {
-        if (q.own > 0 && !(seen >> (static_cast<int>(q.own) - 1) & 1)) continue;
+        if (q.own > 0 && !seen[static_cast<size_t>(q.own) - 1]) continue;
         float dx = q.x - v.cam.position.x, dz = q.z - v.cam.position.z, ahead = (dx * f.x + dz * f.z) / fl, side = std::fabs(dx * f.z - dz * f.x) / fl;
         if (p.placed.size() == 1 || (ahead > -p.reach && side < std::max(ahead, 0.f) * 1.6f + p.reach * 1.9f)) p.shown.push_back(q);
       }

@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
-#include <bit>
+#include <bitset>
 #include <cmath>
 #include <cstdint>
 #include <fstream>
@@ -20,6 +20,7 @@
 #include <vector>
 
 struct Spot { float x, z; };
+using Zones = std::bitset<128>;  // some of the parts of the station
 
 // Somewhere people are headed: a way out to the street, or a place inside a train.
 struct Goal {
@@ -131,12 +132,17 @@ struct FloorPlan {
   std::vector<Goal> goals;
   std::vector<Berth> trains;
   std::vector<Car> cars;
-  struct Gate { float x, z, out; };       // out is the way that leaves the station, +1 or -1 along z
+  struct Gate {  // the middle of a turnstile's lane
+    float x, z;
+    Spot out;                             // one step the way that leaves the station
+    float past(float px, float pz) const { return (px - x) * out.x + (pz - z) * out.z; }     // how far out somebody is
+    float aside(float px, float pz) const { return (px - x) * out.z - (pz - z) * out.x; }    // and how far off the middle of the lane
+  };
   std::vector<Gate> gates;
   struct Stool { size_t zone; Chair at; };  // a place to sit on a platform bench
   std::vector<Stool> stools;
   std::vector<std::string> zones;
-  std::vector<uint64_t> sees;             // for each zone, the zones that can be seen from it
+  std::vector<Zones> sees;                // for each zone, the zones that can be seen from it
   std::vector<int8_t> car;                // for each zone, the train it is inside, or -1
   std::vector<uint8_t> splits;            // for each zone, 1 if there is a choice of ways to go on
   std::vector<Spot> shift;                // for each zone, what to add to get to where it really is
@@ -247,9 +253,9 @@ private:
 
   // The way splits in every part of the station that leads on to at least two others, besides the one you came from.
   void find_splits() {
-    std::vector<uint64_t> joins(zones.size(), 0);
+    std::vector<Zones> joins(zones.size());
     std::vector<uint8_t> climbs(zones.size(), 0);
-    auto join = [&](size_t a, size_t b) { joins[zone[a]] |= uint64_t{1} << zone[b], joins[zone[b]] |= uint64_t{1} << zone[a]; };
+    auto join = [&](size_t a, size_t b) { joins[zone[a]].set(zone[b]), joins[zone[b]].set(zone[a]); };
     for (int z = 0; z < h; z++)
       for (int x = 0; x < w; x++) {
         const size_t i = static_cast<size_t>(z * w + x);
@@ -261,7 +267,7 @@ private:
         if (hop[i] && over < open.size() && open[over]) join(i, over);
       }
     splits.assign(zones.size(), 0);
-    for (size_t i = 0; i < zones.size(); i++) splits[i] = !climbs[i] && car[i] < 0 && std::popcount(joins[i]) > 2;
+    for (size_t i = 0; i < zones.size(); i++) splits[i] = !climbs[i] && car[i] < 0 && joins[i].count() > 2;
   }
 
   // Columns and benches are not walls, and the sides of a big hall matter less.
@@ -341,7 +347,7 @@ private:
       d[i] = 1 + .9f * ((dice(a, b) * (1 - u) + dice(a + 1, b) * u) * (1 - v) + (dice(a, b + 1) * (1 - u) + dice(a + 1, b + 1) * u) * v);
       float x = x0 + static_cast<float>(i % static_cast<size_t>(w)) * CELL, z = z0 + static_cast<float>(i / static_cast<size_t>(w)) * CELL;
       for (size_t g = 0; g < gates.size(); g++)
-        if (std::fabs(gates[g].x - x) < .5f && std::fabs(gates[g].z - z) < .8f) d[i] += dice(g, 977) * 9;
+        if (std::fabs(gates[g].aside(x, z)) < .5f && std::fabs(gates[g].past(x, z)) < .8f) d[i] += dice(g, 977) * 9;
     }
     return d;
   }
@@ -419,11 +425,11 @@ inline FloorPlan FloorPlan::read(const std::string &path) {
       for (Car &c : p.cars)
         if (c.name == l[1]) c.chairs.push_back({num(l[2]), num(l[3]), num(l[4]), num(l[5])});
   for (auto &l : lines)
-    if (l[0] == "zone") p.sees.push_back(uint64_t{1} << p.zones.size()), p.zones.push_back(l[1]), p.car.push_back(-1), p.shift.push_back({l.size() > 3 ? num(l[2]) : 0, l.size() > 3 ? -num(l[3]) : 0});
+    if (l[0] == "zone") p.sees.push_back(Zones{}.set(p.zones.size())), p.zones.push_back(l[1]), p.car.push_back(-1), p.shift.push_back({l.size() > 3 ? num(l[2]) : 0, l.size() > 3 ? -num(l[3]) : 0});
   for (auto &l : lines) {
     auto each = [&](auto fn) { p.each(num(l[1]), -num(l[4]), num(l[3]), -num(l[2]), fn); };
     if (l[0] == "sees") {
-      for (size_t i = 2; i < l.size(); i++) p.sees[zone_of(l[1])] |= uint64_t{1} << zone_of(l[i]), p.sees[zone_of(l[i])] |= uint64_t{1} << zone_of(l[1]);
+      for (size_t i = 2; i < l.size(); i++) p.sees[zone_of(l[1])].set(zone_of(l[i])), p.sees[zone_of(l[i])].set(zone_of(l[1]));
     } else if (l[0] == "floor") {
       float x_a = num(l[1]), d_a = num(l[2]), x_b = num(l[3]), d_b = num(l[4]), lo = num(l[5]), hi = num(l[6]);
       bool along_x = l[7] == "x";
@@ -456,7 +462,7 @@ inline FloorPlan FloorPlan::read(const std::string &path) {
     } else if (l[0] == "stool") {
       p.stools.push_back({zone_of(l[1]), {num(l[2]), -num(l[3]), num(l[4]), -num(l[5])}});
     } else if (l[0] == "gate") {
-      p.gates.push_back({num(l[1]), -num(l[2]), -num(l[3])});
+      p.gates.push_back({num(l[1]), -num(l[2]), l.size() > 4 ? Spot{num(l[3]), -num(l[4])} : Spot{0, -num(l[3])}});
     }
   }
   for (auto &l : lines) {

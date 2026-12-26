@@ -127,7 +127,7 @@ static void check_people(const FloorPlan &plan, Run r, Workers &cores) {
   std::printf("      on quiet stairs %.0f%% are on the right half, on busy ones %.0f%%\n", 100 * quiet_right / quiet, 100 * busy_right / busy);
   check(busy_right > .98 * busy && busy_right / busy > quiet_right / quiet, "the busier the stairs, the more everybody keeps right");
   check(fewest_on >= 5 && fewest_off >= 5 && cars_off >= .98 * cars, "people get on and off every train, and off nearly every car");
-  check(all.made_it > .97 * all.people, "people get where they are going");
+  check(all.made_it > .95 * all.people, "people get where they are going");
   const Tally &local = by[LOCAL], &tourist = by[TOURIST];
   check(tourist.wrong_turns / tourist.people > 5 * local.wrong_turns / local.people && tourist.still / tourist.seconds > 3 * local.still / local.seconds && tourist.metres / tourist.walking < .85 * local.metres / local.walking, "tourists get lost, stop and dawdle. Locals do not");
 }

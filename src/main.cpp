@@ -183,7 +183,7 @@ struct Game : Run {
   }
 
   // Trains in sight, drawn car by car with each pair of doors as far open as it should be.
-  void place_trains(uint64_t seen) {
+  void place_trains(const Zones &seen) {
     Rooms &rooms = station->rooms;
     for (const Car &c : floor->cars)
       for (const char *part : {"", "_leaf", "_front", "_headlight", "_taillight"}) rooms.piece(c.name + part).placed.clear();
@@ -191,7 +191,7 @@ struct Game : Run {
       const Berth &b = floor->trains[t];
       const Car &car = floor->cars[static_cast<size_t>(b.car)];
       const Spot s = floor->shift[static_cast<size_t>(b.zone)];
-      if (std::fabs(gone[t]) > 400 || !(seen >> b.zone & 1) || crowd.doors.showing[t] < 0) continue;
+      if (std::fabs(gone[t]) > 400 || !seen[static_cast<size_t>(b.zone)] || crowd.doors.showing[t] < 0) continue;
       const float open = trip.trains[t].doors(trip.clock) * .63f, y = floor->rise[static_cast<size_t>(floor->cell(b.doors[0].x, b.doors[0].z))];
       const float row = static_cast<float>(b.services[static_cast<size_t>(crowd.doors.showing[t])].row);
       // The steel shows the platform's columns, so it has to know what color they are and where, even while it moves.
@@ -246,7 +246,7 @@ struct Game : Run {
     m.inside_train = inside < 0 ? 0.f : 1 - .7f * trip.trains[static_cast<size_t>(inside)].doors(trip.clock);
     for (size_t t = 0; t < trip.trains.size(); t++) {
       const Berth &b = floor->trains[t];
-      bool close = floor->sees[floor->zone[here]] >> b.zone & 1, mine = static_cast<int>(t) == inside;
+      bool close = floor->sees[floor->zone[here]][static_cast<size_t>(b.zone)], mine = static_cast<int>(t) == inside;
       const Train &train = trip.trains[t];
       float now = train.along(trip.clock), was = train.along(trip.clock - .1f), fast = now > 1e5f || was > 1e5f ? 0.f : std::fabs(now - was) / .1f / Train::FULL, off = mine ? 0.f : std::hypot(b.track(gone[t]).x - you.x, b.track(gone[t]).z - you.z) * .5f;
       m.train = std::max(m.train, std::min(1.f, fast) * (mine ? .75f : close ? 1 / (1 + off / 45) : .18f));
@@ -262,7 +262,7 @@ struct Game : Run {
   void draw() {
     float part = behind / Player::STEP, steps = you.last_steps + (you.steps - you.last_steps) * part;
     const Spot real = where();
-    const uint64_t seen = floor->sees[floor->zone[here()]];
+    const Zones &seen = floor->sees[floor->zone[here()]];
     View v = you.eyes(static_cast<float>(film.out.w) / static_cast<float>(film.out.h), part, *floor, real, turned());
     if (fresh) before = v.vp, fresh = false;
     auto t = Clock::now();
@@ -315,7 +315,7 @@ static void where_it_goes(Game &g) {
     return since(t) / 120;
   };
   View v = g.you.eyes(static_cast<float>(g.film.out.w) / static_cast<float>(g.film.out.h), 0, *g.floor, g.where());
-  uint64_t all_of_it = ~uint64_t{0};
+  const Zones all_of_it = Zones{}.set();
   auto open = [&] {
     g.film.scene.begin();
     glEnable(GL_DEPTH_TEST), glDepthMask(GL_TRUE), glEnable(GL_CULL_FACE), glDisable(GL_BLEND);

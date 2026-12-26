@@ -3,7 +3,7 @@
 #include "crowd_view.h"
 #include "run.h"
 
-inline void take_seats(const Run &r, unsigned seed, size_t kinds, raylib::Vector3 eye, uint64_t seen, std::vector<CrowdView::Seat> &out) {
+inline void take_seats(const Run &r, unsigned seed, size_t kinds, raylib::Vector3 eye, const Zones &seen, std::vector<CrowdView::Seat> &out) {
   static constexpr float IN_A_TRAIN = .85f, ON_A_BENCH = .55f;  // how many of the seats are taken
   static constexpr float IN_SIGHT = 70;
   const FloorPlan &f = *r.floor;
@@ -17,14 +17,14 @@ inline void take_seats(const Run &r, unsigned seed, size_t kinds, raylib::Vector
   for (size_t i = 0; i < f.stools.size(); i++) {
     const auto &[zone, at] = f.stools[i];
     const uint32_t dice = Crowd::scramble(seed * 7919 + static_cast<uint32_t>(i));
-    if (!(seen >> zone & 1) || Crowd::share(dice, 0) > ON_A_BENCH) continue;
+    if (!seen[zone] || Crowd::share(dice, 0) > ON_A_BENCH) continue;
     const Frame here{at.x, at.z, std::atan2(-at.to_x, -at.to_z)};
     sit(dice, here, here, {0, 0, 0, 1}, f.rise[static_cast<size_t>(f.cell(at.x, at.z))] + .04f, f.shift[zone]);
   }
   for (size_t t = 0; t < f.trains.size(); t++) {
     const Berth &b = f.trains[t];
     const Train::Visit *v = r.trip.trains[t].visit(r.trip.clock);
-    if (!v || !(seen >> b.zone & 1)) continue;
+    if (!v || !seen[static_cast<size_t>(b.zone)]) continue;
     const Car &car = f.cars[static_cast<size_t>(b.car)];
     const Spot shift = f.shift[static_cast<size_t>(b.zone)];
     const float y = f.rise[static_cast<size_t>(f.cell(b.doors[0].x, b.doors[0].z))] - .02f;

@@ -1,5 +1,6 @@
 #pragma once
 // One trip: the train you step off, the train you have to catch, and how you did.
+#include "crowd.h"
 #include "train.h"
 #include <random>
 
@@ -39,8 +40,16 @@ struct Trip {
     // Mostly changing trains. Now and then you come in off the street, or go up to it.
     const unsigned kind = rng() % 20;
     const bool from_street = kind >= 13 && kind < 17, to_street = kind >= 17;
-    struct Way { size_t from, to; float best; };
+    struct Way { size_t from, to; float best; uint32_t draw; };
     std::vector<Way> ways;
+    // Every trip draws a number of its own for this seed, and the highest one wins. So when the station gets another way out,
+    // nearly every seed still gives the trip it always gave.
+    auto draw = [&](const Goal &a, const Goal &b) {
+      uint32_t h = seed * 2654435761u + 17;
+      for (const std::string &name : {a.name, b.name})
+        for (char c : name + ">") h = (h ^ static_cast<uint8_t>(c)) * 16777619u;
+      return Crowd::scramble(h);
+    };
     for (size_t a = 0; a < f.goals.size(); a++)
       for (size_t b = 0; b < f.goals.size(); b++) {
         set(f, a, b);
@@ -48,9 +57,9 @@ struct Trip {
         if (came >= 0 && boards >= 0 && platform(f.trains[static_cast<size_t>(came)]) == platform(f.trains[static_cast<size_t>(boards)])) continue;
         const Spot door = first_step(f);
         const float takes = far(f, to, door) / PACE;
-        if (takes * PACE > 37.8f && takes * PACE < 420) ways.push_back({a, b, takes});
+        if (takes * PACE > 30 && takes * PACE < 420) ways.push_back({a, b, takes, draw(f.goals[a], f.goals[b])});
       }
-    const Way &way = ways[rng() % ways.size()];
+    const Way &way = *std::ranges::max_element(ways, {}, &Way::draw);
     set(f, way.from, way.to), best = way.best;
     auto services = [&](size_t t) { return static_cast<unsigned>(std::max<size_t>(1, f.trains[t].services.size())); };
     want = boards < 0 ? 0 : static_cast<int>(rng() % services(static_cast<size_t>(boards)));

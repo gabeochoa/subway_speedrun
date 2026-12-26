@@ -59,6 +59,11 @@ struct Crowd {
   }
   // Which of the plan's grids this person follows to get somewhere.
   size_t route(size_t i, size_t to) const { return to * plan->tastes + (minds[i] ? proper[i] : taste[i]); }
+  // On stairs and in the gates: is this the half that belongs to people coming the other way?
+  bool wrong_half(size_t c, float hx, float hz) const {
+    const int on = plan->lane[c];
+    return on && static_cast<float>(on) * (std::abs(on) == 1 ? -hz : hx * .5f) < -.3f;
+  }
   float time() const { return static_cast<float>(steps) * TICK; }
 
   std::array<std::vector<float> *, 17> floats() { return {&stuck, &packed, &x, &z, &vx, &vz, &yaw, &phase, &last_x, &last_z, &last_yaw, &last_phase, &pace, &luck, &pause, &rest, &lost}; }
@@ -326,11 +331,6 @@ private:
       return;
     }
     stop(i, share(dice, 3), AROUND);
-  }
-  // On stairs and in the gates: is this the half that belongs to people coming the other way?
-  bool wrong_half(size_t c, float hx, float hz) const {
-    const int on = plan->lane[c];
-    return on && static_cast<float>(on) * (std::abs(on) == 1 ? -hz : hx * .5f) < -.3f;
   }
   void stop(size_t i, float luck, Look where) { pause[i] = std::max(pause[i], (1 + PERSONAS[who[i]].standing * (.4f + 1.2f * luck)) * (1 - .6f * packed[i])), looks[i] = where; }
 
