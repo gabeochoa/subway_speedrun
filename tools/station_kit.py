@@ -358,16 +358,16 @@ def street(p, x0, x1, up, me, out, kind='sidewalk'):
         for x, t in ((-4.6, 90), (4.6, 270), (-7, 0), (7, 180)): prop(q, 'bench_park', x, ln + 2.2, out, t)
         prop(q, 'canopy', 0, ln, out)
     if kind == 'building':
-        prop(q, 'building_front', -8, ln - 1, out, 180); prop(q, 'building_front', 8, ln - 1, out, 180); prop(q, 'elevator', 5.8, ln + 2.6, out, 0, (3.1, 2.5)); prop(q, 'planter', -4.5, ln + 2.8, out); prop(q, 'planter', 3.2, ln + 2.8, out)
-    off = (sum(out.encode()) % 40) / 100   # every corner gets a different stretch of block
+        prop(q, 'building_front', -12, ln - 1, out, 180); prop(q, 'building_front', 12, ln - 1, out, 180); prop(q, 'elevator', 5.8, ln + 2.6, out, 0, (3.1, 2.5)); prop(q, 'planter', -4.5, ln + 2.8, out); prop(q, 'planter', 3.2, ln + 2.8, out)
+    off = (sum(out.encode()) % 40) / 100; band = 3 if kind == 'park' else 2 if kind == 'building' else sum(out.encode()) % 2
     # the corner itself: a cross street, crosswalks both ways, parked cars and a light
     plate(q, 10.5, wide, -5, curb, -.15, 'road', den=5)
     for x in np.arange(11.2, 19, 1.1): plate(q, x, x + .55, curb - 3.2, curb - .4, -.13, 'cream', den=6)
     for d in np.arange(curb + .6, far - 1, 1.1): plate(q, 7.2, 10.2, d, d + .55, -.13, 'cream', den=6)
     for x, n in ((-14, 'car_dark2'), (-8.5, 'car_taxi'), (-3, 'car_suv'), (3.5, 'car_dark2')): prop(q, n, x + off * 4, curb + 7.5, out, 90)
     prop(q, 'traffic_light', 10.2, curb - .4, out, 180); prop(q, 'traffic_light', -10, curb - .4, out, 0)
-    for D, s in ((far, 1), (-5., -1)): q.quad((-wide * s, D, -.16), (2 * wide * s, 0, 0), (0, 0, 18), 'street_front', ((off if s > 0 else .37 + off, 1), (1, 0), (0, -1)), 2)
-    for s in (-1, 1): a, b = (far, -5.) if s > 0 else (-5., far); q.quad((wide * s, a, -.16), (0, b - a, 0), (0, 0, 18), 'street_front', ((.2 if s > 0 else .6, 1), ((far + 5) / 48, 0), (0, -1)), 2)
+    for D, s in ((far, 1), (-5., -1)): q.quad((-wide * s, D, -.16), (2 * wide * s, 0, 0), (0, 0, 18), 'street_front', ((off if s > 0 else .37 + off, (band + 1) / 4), (1, 0), (0, -.25)), 2)
+    for s in (-1, 1): a, b = (far, -5.) if s > 0 else (-5., far); q.quad((wide * s, a, -.16), (0, b - a, 0), (0, 0, 18), 'street_front', ((.2 if s > 0 else .6, (band + 1) / 4), ((far + 5) / 48, 0), (0, -.25)), 2)
     q.quad((-wide, far, 17.8), (2 * wide, 0, 0), (0, -5 - far, 0), 'sky', ((0, 1), (1, 0), (0, -1)), 2)
     for s in (-1, 1):   # a plywood tunnel round the building work, with one bulb at the near end
         a, b = sorted((s * 11., s * 17.)); d0, d1 = ln - .6, ln + 3.2; q.box(a, b, d0, d1, 2.55, 2.70, 'grass', 1.2, '', 10); q.box(a, b, d1 - .06, d1, 0, 3.7, 'grass', 1.2, 'h-', 10); q.box(a, b, d0, d0 + .06, 0, 3.7, 'grass', 1.2, 'h-', 10); q.box(*sorted((s * 11., s * 11.08)), d0, d1, 2.55, 3.7, 'grass', 1.2, 'h-', 10); q.quad((s * 17, d0 if s < 0 else d1, 0), (0, (d1 - d0) * (1 if s < 0 else -1), 0), (0, 0, 2.6), 'dark', ((0, 0), (1, 0), (0, 1)), 8)

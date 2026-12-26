@@ -15696,8 +15696,8 @@ prop red_recess 313.980 67.600 270 7.60 0.00 out_15
 prop door_b 306.020 67.800 90 7.60 0.00 out_15
 prop escalator 306.700 65.000 0 7.60 0.00 out_15
 prop escalator 313.300 65.000 0 7.60 0.00 out_15
-prop building_front 278.500 336.450 180 11.86 0.00 up_15
-prop building_front 294.500 336.450 180 11.86 0.00 up_15
+prop building_front 274.500 336.450 180 11.86 0.00 up_15
+prop building_front 298.500 336.450 180 11.86 0.00 up_15
 prop elevator 292.300 340.050 0 11.86 0.00 up_15
 prop planter 282.000 340.250 0 11.86 0.00 up_15
 prop planter 289.700 340.250 0 11.86 0.00 up_15
@@ -15743,8 +15743,8 @@ prop red_recess 306.520 13.400 90 7.60 0.00 out_zk
 prop door_b 315.480 13.200 270 7.60 0.00 out_zk
 prop escalator 314.300 16.000 180 7.60 0.00 out_zk
 prop escalator 307.700 16.000 180 7.60 0.00 out_zk
-prop building_front 27.500 354.050 0 11.86 0.00 up_zk
-prop building_front 11.500 354.050 0 11.86 0.00 up_zk
+prop building_front 31.500 354.050 0 11.86 0.00 up_zk
+prop building_front 7.500 354.050 0 11.86 0.00 up_zk
 prop elevator 13.700 350.450 180 11.86 0.00 up_zk
 prop planter 24.000 350.250 180 11.86 0.00 up_zk
 prop planter 16.300 350.250 180 11.86 0.00 up_zk

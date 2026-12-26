@@ -228,45 +228,48 @@ if want('road'):
     n1, n2 = noise(512, 512, [(200, 1), (60, .6)], 621), noise(512, 512, [(4, 1), (2, .8)], 622); save('road', rgb(.135, .135, .145)[None, None] * (.70 + .35 * n1 + .35 * n2)[..., None])
 if want('sky'):   # deep blue over your head, pale where the sun has just gone
     y = np.linspace(0, 1, 256)[:, None, None]; save('sky', (rgb(.23, .33, .53) * (1 - y) + rgb(.60, .66, .74) * y).repeat(64, 1))
-if want('street_front'):   # 48 m of the far side, 18 m tall
-    W2, H2 = 2048, 768; K = W2 / 48; r = np.random.default_rng(631); m = lambda v: v * K; t = np.linspace(0, 1, H2)[:, None, None]; A = (rgb(.40, .49, .64) * (1 - t) + rgb(.70, .72, .75) * t).repeat(W2, 1); yy, xx = np.mgrid[0:H2, 0:W2]
-    LOTS = [(7.6, 15.5, (92, 50, 42)), (6.0, 12.4, (112, 96, 80)), (9.0, 17.4, (74, 46, 40)), (5.4, 10.6, (104, 100, 97)), (7.4, 14.2, (104, 58, 46)), (6.6, 16.6, (86, 75, 67)), (6.0, 11.8, (80, 44, 38))]; x = 0
-    for w, tall, base in LOTS:   # brick, darker toward the street
-        x0, x1, y0 = int(m(x)), int(m(x + w)), int(H2 - m(tall)); q = np.array(base) / 255 * .80; row = (yy[y0:, x0:x1] // 3); col = (xx[y0:, x0:x1] + row % 2 * 4) // 8; tone = 1 + .10 * np.random.default_rng(int(x * 10)).normal(0, 1, 4096)[(row * 61 + col) % 4096]; A[y0:, x0:x1] = q * tone[..., None] * (1.08 - .30 * np.linspace(0, 1, H2 - y0))[:, None, None]; A[y0:y0 + 20, x0:x1] *= .55; A[y0 + 20:y0 + 23, x0:x1] *= 1.5; x += w
-    im = Image.fromarray((np.clip(A, 0, 1) * 255).astype('u1')); d = ImageDraw.Draw(im, 'RGBA'); x = 0
-    SHOPS = [('PIZZA', (126, 28, 24)), ('BOOKS', (24, 58, 44)), ('DELI GROCERY', (142, 100, 26)), ('SHOES', (30, 30, 34)), ('BAGELS', (28, 48, 92)), ('FLOWERS', (52, 78, 40)), ('RECORDS', (88, 28, 62))]
-    for (w, tall, base), (name, col) in zip(LOTS, SHOPS):
-        x0, x1 = m(x), m(x + w); n = int((w - .8) / 1.75); step = (w - .6) / n; floors = [f for f in range(int((tall - 5.0) / 3.1) + 1) if H2 - m(4.6 + 3.1 * f + 1.75) > H2 - m(tall) + m(.6)]
-        for f in floors:
-            for j in range(n):
-                a, b = m(x + .3 + step * (j + .5) - .5), H2 - m(4.6 + 3.1 * f + 1.75); lit = r.random(); c = (206, 162, 100) if lit < .16 else (184, 172, 148) if lit < .24 else (78, 92, 112) if lit < .62 else (38, 44, 54); e = b + m(1.75)
-                d.rectangle((a - 3, b - 5, a + m(1.0) + 3, b), fill=(150, 136, 118, 150)); d.rectangle((a - 4, e, a + m(1.0) + 4, e + 4), fill=(150, 140, 126, 190)); d.rectangle((a, b, a + m(1.0), e), fill=c)
-                for v in range(int(e - b)): d.line((a, b + v, a + m(1.0), b + v), fill=(0, 0, 0, int(70 * v / (e - b))))
-                if lit < .24: d.rectangle((a, b, a + m(1.0), b + m(r.uniform(.2, 1.1))), fill=(120, 96, 66, 150))
-                if r.random() < .22: d.rectangle((a + 6, e - 15, a + 36, e + 3), fill=(132, 132, 128)); d.rectangle((a + 8, e - 12, a + 34, e), fill=(70, 70, 70))    # an air conditioner
-                d.rectangle((a, b, a + m(1.0), e), outline=(30, 26, 26), width=2); d.line((a, (b + e) / 2, a + m(1.0), (b + e) / 2), fill=(30, 26, 26), width=2)
-        if w > 6.2:   # a fire escape down the front
-            a, b = m(x + .3 + step * (n // 2) - .7), m(x + .3 + step * (n // 2) + 1.7)
-            for f in floors:
-                g = H2 - m(4.35 + 3.1 * f); d.rectangle((a, g, b, g + 3), fill=(16, 15, 15)); d.line((a, g - m(.95), b, g - m(.95)), fill=(16, 15, 15), width=2); [d.line((a + (b - a) * k / 14, g - m(.95), a + (b - a) * k / 14, g), fill=(16, 15, 15), width=1) for k in range(15)]
-                if f: up = H2 - m(4.35 + 3.1 * (f - 1)); s, e = (a + 14, b - 30) if f % 2 else (b - 14, a + 30); [d.line((s + o, g, e + o, up), fill=(16, 15, 15), width=2) for o in (0, 9)]
-        a, b, g = x0 + m(.30), x1 - m(.30), H2; d.rectangle((a, g - m(3.0), b, g), fill=(46, 38, 32))
-        for v in range(int(m(3.0))): k = v / m(3.0); d.line((a, g - m(3.0) + v, b, g - m(3.0) + v), fill=tuple(int(q * (1 - .80 * k ** .8)) for q in (236, 206, 150)))
-        for _ in range(int((b - a) / 5)): u = r.uniform(a + 4, b - 18); v = g - m(r.uniform(.5, 2.1)); q = r.uniform(.2, .8) * np.array([(200, 120, 70), (90, 110, 130), (180, 170, 150), (120, 60, 50), (90, 110, 70)][r.integers(0, 5)]); d.rectangle((u, v, u + r.uniform(4, 15), v + r.uniform(5, 18)), fill=tuple(int(k) for k in q))
-        for _ in range(int(w / 2)): u = r.uniform(a + 10, b - 16); d.ellipse((u - 5, g - m(1.75), u + 5, g - m(1.50)), fill=(24, 20, 20)); d.rounded_rectangle((u - 9, g - m(1.5), u + 9, g), 5, fill=(26, 24, 28))   # people inside and going by
-        for j in range(5): u = a + (b - a) * j / 4; d.line((u, g - m(3.0), u, g), fill=(22, 20, 20), width=5)
-        d.rectangle((a - 5, g - m(3.72), b + 5, g - m(2.95)), fill=col); d.rectangle((a - 5, g - m(3.02), b + 5, g - m(2.95)), fill=(0, 0, 0, 120)); s = 25
-        while font(s).getlength(name) > (b - a) * .7: s -= 2
-        d.text(((a + b) / 2, g - m(3.35)), name, font=font(s), fill=(236, 228, 206), anchor='mm'); [d.ellipse((a + (b - a) * k / 5 - 3, g - m(3.98), a + (b - a) * k / 5 + 3, g - m(3.84)), fill=(255, 236, 190)) for k in range(6)]; x += w
-    for u, c in ((3.8, (30, 32, 36)), (10.0, (206, 150, 24)), (16.9, (122, 126, 132)), (22.8, (40, 46, 66)), (29.6, (206, 150, 24)), (36.0, (150, 150, 152)), (42.6, (84, 26, 26))):   # parked cars, and two cabs
-        a, g = m(u), H2 - 3; body = tuple(int(v * .62) for v in c); d.rounded_rectangle((a, g - m(.92), a + m(4.7), g - m(.28)), 12, fill=body); d.polygon([(a + m(.95), g - m(.88)), (a + m(1.65), g - m(1.44)), (a + m(3.25), g - m(1.44)), (a + m(3.95), g - m(.88))], fill=body); d.polygon([(a + m(1.18), g - m(.92)), (a + m(1.75), g - m(1.36)), (a + m(3.16), g - m(1.36)), (a + m(3.72), g - m(.92))], fill=(30, 36, 44)); d.line((a + m(2.45), g - m(1.4), a + m(2.45), g - m(.9)), fill=body, width=4); d.line((a + 6, g - m(.80), a + m(4.6), g - m(.80)), fill=(255, 255, 255, 60), width=2)
-        for v in (.95, 3.75): d.ellipse((a + m(v) - 14, g - 27, a + m(v) + 14, g + 1), fill=(10, 10, 11)); d.ellipse((a + m(v) - 7, g - 20, a + m(v) + 7, g - 6), fill=(96, 96, 98))
-        d.rectangle((a, g - m(.72), a + 6, g - m(.56)), fill=(230, 50, 36)); d.rectangle((a + m(4.58), g - m(.74), a + m(4.7), g - m(.56)), fill=(255, 244, 210))
-        if c[0] > 200: d.rectangle((a + m(2.2), g - m(1.58), a + m(2.75), g - m(1.44)), fill=(255, 240, 190))
-    for u in (1.6, 8.8, 21.9, 34.9, 41.7):   # street trees, thin this time of year
-        a, g = m(u), H2; d.line((a, g, a + 2, g - m(3.6)), fill=(34, 28, 24), width=7)
-        for _ in range(420): q, z = r.normal(0, m(.95)), r.normal(0, m(.95)); d.ellipse((a + q - 4, g - m(5.0) + z - 3, a + q + 4, g - m(5.0) + z + 3), fill=(int(r.uniform(30, 74)), int(r.uniform(48, 88)), int(r.uniform(26, 44)), 150))
-    a = np.asarray(im).astype('f4') / 255; a = np.stack([blur(a[..., k], 1) for k in range(3)], -1); save('street_front', a * (.86 + .20 * noise(H2, W2, [(120, 1), (14, .6), (3, .5)], 632))[..., None])
+if want('street_front'):   # four different corners, stacked: shops, brick, modern, park edge
+  BANDS = []
+  for which in range(4):
+      W2, H2 = 2048, 768; K = W2 / 48; r = np.random.default_rng(631 + which * 17); m = lambda v: v * K; t = np.linspace(0, 1, H2)[:, None, None]; A = (rgb(.40, .49, .64) * (1 - t) + rgb(.70, .72, .75) * t).repeat(W2, 1); yy, xx = np.mgrid[0:H2, 0:W2]
+      LOTS = [[(7.6, 15.5, (92, 50, 42)), (6.0, 12.4, (112, 96, 80)), (9.0, 17.4, (74, 46, 40)), (5.4, 10.6, (104, 100, 97)), (7.4, 14.2, (104, 58, 46)), (6.6, 16.6, (86, 75, 67)), (6.0, 11.8, (80, 44, 38))], [(16,14,(88,58,44)),(16,15,(94,62,46)),(16,13,(82,54,42))], [(12,17,(70,76,86)),(12,18,(96,100,104)),(12,16,(60,68,80)),(12,17,(110,108,102))], [(12,9,(76,70,64)),(12,10,(84,76,68)),(12,9,(70,66,62)),(12,10,(88,80,72))]][which]; x = 0
+      for w, tall, base in LOTS:   # brick, darker toward the street
+          x0, x1, y0 = int(m(x)), int(m(x + w)), int(H2 - m(tall)); q = np.array(base) / 255 * .80; row = (yy[y0:, x0:x1] // 3); col = (xx[y0:, x0:x1] + row % 2 * 4) // 8; tone = 1 + .10 * np.random.default_rng(int(x * 10)).normal(0, 1, 4096)[(row * 61 + col) % 4096]; A[y0:, x0:x1] = q * tone[..., None] * (1.08 - .30 * np.linspace(0, 1, H2 - y0))[:, None, None]; A[y0:y0 + 20, x0:x1] *= .55; A[y0 + 20:y0 + 23, x0:x1] *= 1.5; x += w
+      im = Image.fromarray((np.clip(A, 0, 1) * 255).astype('u1')); d = ImageDraw.Draw(im, 'RGBA'); x = 0
+      SHOPS = [[('PIZZA', (126, 28, 24)), ('BOOKS', (24, 58, 44)), ('DELI GROCERY', (142, 100, 26)), ('SHOES', (30, 30, 34)), ('BAGELS', (28, 48, 92)), ('FLOWERS', (52, 78, 40)), ('RECORDS', (88, 28, 62))], [('CAFE',(60,44,30)),('MARKET',(34,64,54)),('BAKERY',(120,82,40))], [('FITNESS',(30,34,44)),('BANK',(24,44,74)),('HOTEL',(54,50,46)),('CAFE',(70,52,36))], [('KIOSK',(44,66,48)),('COFFEE',(74,56,38)),('NEWS',(40,46,58)),('FRUIT',(96,64,30))]][which]
+      for (w, tall, base), (name, col) in zip(LOTS, SHOPS):
+          x0, x1 = m(x), m(x + w); n = int((w - .8) / 1.75); step = (w - .6) / n; floors = [f for f in range(int((tall - 5.0) / 3.1) + 1) if H2 - m(4.6 + 3.1 * f + 1.75) > H2 - m(tall) + m(.6)]
+          for f in floors:
+              for j in range(n):
+                  a, b = m(x + .3 + step * (j + .5) - .5), H2 - m(4.6 + 3.1 * f + 1.75); lit = r.random(); c = (206, 162, 100) if lit < .16 else (184, 172, 148) if lit < .24 else (78, 92, 112) if lit < .62 else (38, 44, 54); e = b + m(1.75)
+                  d.rectangle((a - 3, b - 5, a + m(1.0) + 3, b), fill=(150, 136, 118, 150)); d.rectangle((a - 4, e, a + m(1.0) + 4, e + 4), fill=(150, 140, 126, 190)); d.rectangle((a, b, a + m(1.0), e), fill=c)
+                  for v in range(int(e - b)): d.line((a, b + v, a + m(1.0), b + v), fill=(0, 0, 0, int(70 * v / (e - b))))
+                  if lit < .24: d.rectangle((a, b, a + m(1.0), b + m(r.uniform(.2, 1.1))), fill=(120, 96, 66, 150))
+                  if r.random() < .22: d.rectangle((a + 6, e - 15, a + 36, e + 3), fill=(132, 132, 128)); d.rectangle((a + 8, e - 12, a + 34, e), fill=(70, 70, 70))    # an air conditioner
+                  d.rectangle((a, b, a + m(1.0), e), outline=(30, 26, 26), width=2); d.line((a, (b + e) / 2, a + m(1.0), (b + e) / 2), fill=(30, 26, 26), width=2)
+          if w > 6.2:   # a fire escape down the front
+              a, b = m(x + .3 + step * (n // 2) - .7), m(x + .3 + step * (n // 2) + 1.7)
+              for f in floors:
+                  g = H2 - m(4.35 + 3.1 * f); d.rectangle((a, g, b, g + 3), fill=(16, 15, 15)); d.line((a, g - m(.95), b, g - m(.95)), fill=(16, 15, 15), width=2); [d.line((a + (b - a) * k / 14, g - m(.95), a + (b - a) * k / 14, g), fill=(16, 15, 15), width=1) for k in range(15)]
+                  if f: up = H2 - m(4.35 + 3.1 * (f - 1)); s, e = (a + 14, b - 30) if f % 2 else (b - 14, a + 30); [d.line((s + o, g, e + o, up), fill=(16, 15, 15), width=2) for o in (0, 9)]
+          a, b, g = x0 + m(.30), x1 - m(.30), H2; d.rectangle((a, g - m(3.0), b, g), fill=(46, 38, 32))
+          for v in range(int(m(3.0))): k = v / m(3.0); d.line((a, g - m(3.0) + v, b, g - m(3.0) + v), fill=tuple(int(q * (1 - .80 * k ** .8)) for q in (236, 206, 150)))
+          for _ in range(int((b - a) / 5)): u = r.uniform(a + 4, b - 18); v = g - m(r.uniform(.5, 2.1)); q = r.uniform(.2, .8) * np.array([(200, 120, 70), (90, 110, 130), (180, 170, 150), (120, 60, 50), (90, 110, 70)][r.integers(0, 5)]); d.rectangle((u, v, u + r.uniform(4, 15), v + r.uniform(5, 18)), fill=tuple(int(k) for k in q))
+          for _ in range(int(w / 2)): u = r.uniform(a + 10, b - 16); d.ellipse((u - 5, g - m(1.75), u + 5, g - m(1.50)), fill=(24, 20, 20)); d.rounded_rectangle((u - 9, g - m(1.5), u + 9, g), 5, fill=(26, 24, 28))   # people inside and going by
+          for j in range(5): u = a + (b - a) * j / 4; d.line((u, g - m(3.0), u, g), fill=(22, 20, 20), width=5)
+          d.rectangle((a - 5, g - m(3.72), b + 5, g - m(2.95)), fill=col); d.rectangle((a - 5, g - m(3.02), b + 5, g - m(2.95)), fill=(0, 0, 0, 120)); s = 25
+          while font(s).getlength(name) > (b - a) * .7: s -= 2
+          d.text(((a + b) / 2, g - m(3.35)), name, font=font(s), fill=(236, 228, 206), anchor='mm'); [d.ellipse((a + (b - a) * k / 5 - 3, g - m(3.98), a + (b - a) * k / 5 + 3, g - m(3.84)), fill=(255, 236, 190)) for k in range(6)]; x += w
+      for u, c in ((3.8, (30, 32, 36)), (10.0, (206, 150, 24)), (16.9, (122, 126, 132)), (22.8, (40, 46, 66)), (29.6, (206, 150, 24)), (36.0, (150, 150, 152)), (42.6, (84, 26, 26))):   # parked cars, and two cabs
+          a, g = m(u), H2 - 3; body = tuple(int(v * .62) for v in c); d.rounded_rectangle((a, g - m(.92), a + m(4.7), g - m(.28)), 12, fill=body); d.polygon([(a + m(.95), g - m(.88)), (a + m(1.65), g - m(1.44)), (a + m(3.25), g - m(1.44)), (a + m(3.95), g - m(.88))], fill=body); d.polygon([(a + m(1.18), g - m(.92)), (a + m(1.75), g - m(1.36)), (a + m(3.16), g - m(1.36)), (a + m(3.72), g - m(.92))], fill=(30, 36, 44)); d.line((a + m(2.45), g - m(1.4), a + m(2.45), g - m(.9)), fill=body, width=4); d.line((a + 6, g - m(.80), a + m(4.6), g - m(.80)), fill=(255, 255, 255, 60), width=2)
+          for v in (.95, 3.75): d.ellipse((a + m(v) - 14, g - 27, a + m(v) + 14, g + 1), fill=(10, 10, 11)); d.ellipse((a + m(v) - 7, g - 20, a + m(v) + 7, g - 6), fill=(96, 96, 98))
+          d.rectangle((a, g - m(.72), a + 6, g - m(.56)), fill=(230, 50, 36)); d.rectangle((a + m(4.58), g - m(.74), a + m(4.7), g - m(.56)), fill=(255, 244, 210))
+          if c[0] > 200: d.rectangle((a + m(2.2), g - m(1.58), a + m(2.75), g - m(1.44)), fill=(255, 240, 190))
+      for u in (1.6, 8.8, 21.9, 34.9, 41.7):   # street trees, thin this time of year
+          a, g = m(u), H2; d.line((a, g, a + 2, g - m(3.6)), fill=(34, 28, 24), width=7)
+          for _ in range(420): q, z = r.normal(0, m(.95)), r.normal(0, m(.95)); d.ellipse((a + q - 4, g - m(5.0) + z - 3, a + q + 4, g - m(5.0) + z + 3), fill=(int(r.uniform(30, 74)), int(r.uniform(48, 88)), int(r.uniform(26, 44)), 150))
+      a = np.asarray(im).astype('f4') / 255; a = np.stack([blur(a[..., k], 1) for k in range(3)], -1); BANDS.append(a * (.86 + .20 * noise(H2, W2, [(120, 1), (14, .6), (3, .5)], 632 + which))[..., None])
+  save('street_front', np.vstack(BANDS))
 if want('entrance'):
     n = noise(240, 1024, [(120, 1), (30, .6), (6, .5)], 641); runs = noise(4, 1024, [(18, 1), (6, .7)], 642)[:1]; E = np.zeros((1024, 1024, 3), 'f4'); E[:240] = rgb(.13, .44, .34)[None, None] * (.74 + .36 * n + .12 * runs)[..., None]; E[250:330] = rgb(.045, .045, .048); E[250:330, 764:] = rgb(.21, .20, .19) * (.7 + .5 * noise(80, 260, [(30, 1), (6, .6)], 643))[..., None]
     im = Image.fromarray((np.clip(E, 0, 1) * 255).astype('u1')); d = ImageDraw.Draw(im); d.text((506, 288), 'Subway', font=font(50), fill=(240, 240, 236), anchor='mm')
