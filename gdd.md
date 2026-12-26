@@ -1,16 +1,16 @@
 # Subway Speedrun
 
-A first-person game about getting across a giant underground in time to catch your next train.
+A first-person game about getting across a New York subway station in time to catch your next train.
 
 "Decided" is what Gabe has said so far. Anything marked proposed or open can still change.
 
 ## The idea
 
-Your train pulls in and you are told one thing: make it to the 7:05pm Asakusa Line, red ring, letter A. The doors open and the clock starts.
+Your train pulls in and you are told one thing: make it to the 7:05, the uptown 6 to Pelham Bay Park. The doors open and the clock starts.
 
 You read signs to find the way, and you walk through a crowd of people who are all going somewhere else. It comes from [competitive walking videos](research/competitive_walking.md), where ordinary walking turns into a race. The game plays it completely straight. No jokes and no commentator.
 
-It all happens in one giant underground: 237 stations on ten floors, every one joined to the next by tunnels you can walk. A perfect run feels like a puzzle clicking into place.
+It all happens in the New York subway, as close to the real one as we can get it. New York comes first and everything else waits. A perfect run feels like a puzzle clicking into place.
 
 ## A run (decided)
 
@@ -22,15 +22,15 @@ It all happens in one giant underground: 237 stations on ten floors, every one j
 - One trip, door to door, takes at most about five minutes.
 - Two ways to play: a single trip, or a chain of trips. A chain can last up to 30 minutes, with 15 to 30 seconds to breathe on each train.
 - The goal can also be a street exit.
-- Your start and your train can be anywhere, right across the map.
+- Your start and your train can be anywhere on the map. So far they are both at Union Sq.
 
 ## Finding the way (decided)
 
-- Signs never lie, and every sign is in two languages.
+- Signs never lie, and they say what the real ones say: the letter, uptown or downtown, and where it goes.
 - You have to read them. Some trains share a color and a letter but go to different places, or one of them is an express.
-- Every line has a letter in a ring, its own ring shape and its own pattern, so nobody needs to see color to play.
+- You never need to see color to play. Every train has a letter, and the rush hour ones come in a diamond.
 - There is no map before the doors open. Some walls have one, but it does not show where you are.
-- Four or five ways will get you there in time, and some are faster than others.
+- Four or five ways will get you there in time, and some are faster than others. You should never feel like you are only following everybody else.
 - A few shortcuts are on no sign.
 - A wrong turn costs what it would in real life: the wrong platform means back up and around.
 - You can stop and ask staff. They point the right way, and it costs you time.
@@ -44,7 +44,7 @@ It all happens in one giant underground: 237 stations on ten floors, every one j
 - You turn sideways by yourself to squeeze through a gap. Try it and see.
 - Staying behind a fast walker keeps your path clear.
 - You can skip the last few stairs and walk up escalators.
-- Ticket gates want a tap at the right moment.
+- Turnstiles want a tap at the right moment. They are only at the street, because changing trains never takes you out.
 - You see your hands, your feet and your reflection. Your hands are empty. Carrying a coffee could be a harder mode later.
 - The camera is held low and tilted down, like a phone in one hand.
 - A hit throws you off for a few seconds, not just for a moment.
@@ -54,7 +54,7 @@ It all happens in one giant underground: 237 stations on ten floors, every one j
 
 ## People (decided)
 
-- As many as the machine can handle, at a high frame rate. How packed it is depends on the seed.
+- How packed it is depends on the seed, but there is always a way to pass. About 80% of the people going your way in the first version is the most there should be.
 - Faces are always blurred. Nobody gets a real one.
 - They ignore you until you bump into them. Then they stop and look.
 - You get no warning before someone turns, but they turn for a reason you can see, like a trash can, a map or the stairs.
@@ -75,21 +75,22 @@ It all happens in one giant underground: 237 stations on ten floors, every one j
 
 ![Six kinds of walker](concept_art/walkers.png)
 
-## The underground (decided)
+## The subway (decided)
 
-- 237 stations, ten floors, a million colors, and every station can be reached on foot. The bottom floor is just a normal station.
-- Each area is one real city, with station names a local would know. New York is the biggest.
-- It is inspired by those subways and does not copy them.
-- It has stairs, escalators, lifts, ticket gates, moving walkways, shops and open-air platforms. Open-air platforms are the only time you go outside.
-- The side people stand on changes from area to area. Let it trip you up.
-- Every area has its own chimes and announcements. Footsteps are real shoes on tile.
-- The map never changes, so you can learn it by its shops, art, clocks and floors.
-- Trains carry you between areas. A little under half of all station pairs can be walked in five minutes, and trains cover the rest.
-- Cities: New York, Montreal, Tokyo, London, Paris, Osaka, Seoul, Rome, San Francisco, Mexico City, Stockholm and Hong Kong.
+- New York only for now, and as New York as possible.
+- The map is the real one. We took the stations, platforms, trains, exits and transfers from public data and drew it ourselves: [map/nyc](map/nyc/README.md).
+- Stations keep their real shape: which platform is under which, where the stairs go, how the signs read. Lengths are rounded.
+- You change trains without going outside. In the whole system there are two places where the free transfer is a walk on the street: Lexington Av/63 St to 59 St, and Junius St to Livonia Av.
+- The map never changes, so you can learn it.
+- It has stairs, escalators, elevators, turnstiles, newsstands and open-air platforms.
+- Stand on the right, walk on the left.
+- Footsteps are real shoes on tile.
 
-The first draft of the whole map, with real neighborhood names in all twelve cities. The data is in [map](map/underground.json), and there is [a picture of each floor](map/floors.png).
+![The subway map, drawn from the data](map/nyc/map.png)
 
-![A first draft of the map](map/map.png)
+### Other cities, later
+
+The first idea was one giant underground made of twelve cities, with 237 stations on ten floors. [That map](map/map.png) is parked. If other cities come back, each is its own place with its own chimes, its own side of the escalator and station names a local would know.
 
 What some of the areas ask of you (proposed):
 
@@ -125,7 +126,7 @@ The longer notes are in [research/trackmania.md](research/trackmania.md).
 
 - **Restart in an instant.** One button, same trip, same people in the same places.
 - **Medals for every seed.** The game finds the fastest route itself and works out bronze, silver, gold and a top time from it.
-- **A plus or minus at each ticket gate**, against your best.
+- **A plus or minus along the way**, against your best.
 - **A run is the seed plus your button presses.** That makes ghosts, clips and checked records small and exact.
 - **About 25 named trips**, so rivals have the same thing to chase.
 - **Don't fence off the shortcuts players invent.**
@@ -134,7 +135,7 @@ The longer notes are in [research/trackmania.md](research/trackmania.md).
 
 Footage, picked from six styles. This is the game running in Afterhours, not a sketch:
 
-![Off the train at Park Slope and into the crowd](concept_art/engine_test/trip.webp)
+![Up the escalator from the L and over the bridge to the 5](concept_art/engine_test/trip.webp)
 
 ![A walk through a hall with 8,000 people in it](concept_art/engine_test/crowd.webp)
 
@@ -157,7 +158,7 @@ The same seed and the same keys give exactly the same run every time, which ghos
 
 Still to solve:
 
-- **Light for 237 stations.** Lighting two whole stations and the tunnels between them took about two minutes and 36 MB. At that size the full map would be a few gigabytes, so the pieces need to repeat or get smaller.
+- **Light for 445 stations.** Union Sq takes two minutes to light and 25 MB to keep. Most stations are a lot smaller, but the whole system would still be a few gigabytes, so the pieces need to repeat.
 - **Shadows.** People have a soft patch of shade under them, but cast no real shadow.
 - **Your reflection.**
 - **Clothes.** Everyone is dressed for an office or a mild day.
@@ -199,19 +200,24 @@ A finish is a filter that goes over the 3D scene, so any of them can go on any a
 - Ghosts and leaderboards
 - Is there an ending, a story, or anything to unlock?
 - Is the whole underground open from the start?
-- Which city do we build first, and what should be playable first?
+- Which stations come after Union Sq, and do you ride between them?
 - Where does it run first, and what does it cost?
 
 ## Where it stands
 
-The first trips are playable. Two New York stations, Flatiron on the F and Park Slope on the J, with a hall, ticket gates, a long passage and a quiet way around it.
+You can play 14 St-Union Sq, laid out like the real one, with all ten tracks. The L runs along the bottom. The N Q R W and the 4 5 6 cross over it a floor up, and the mezzanine sits on top of everything.
 
-- You ride in, read the sign, and the clock starts when the doors open.
-- A trip takes about a minute and a half at a steady walk. The shortest way, with nobody in it, is about a minute.
-- The seed picks which train you step off, which one you have to catch, and who is in the way. Two of the trains are both a blue J. One is an express and they leave from opposite sides of the same platform.
-- Trains run to a timetable. Miss yours and another comes about a minute later, with a worse time.
-- Tap the ticket gate in the last couple of steps and you never break stride. Too early and it refuses you.
+- The seed picks a trip. Mostly you change trains. Sometimes you come in off the street and tap in, and sometimes you have to find an exit.
+- Five ways lead up from the L platform. Two stairs go straight to the N Q R W, one downtown and one uptown. An escalator, and stairs next to it and further along, go to the 4 5 6. A long quiet passage at the west end goes around everybody.
+- Uptown and downtown are different platforms, and locals and expresses share them. The 4 and the 5 stop on the same track, so read the letter before you get on. Wrong train, no time.
+- The clocks over the platforms show which train is next.
+- Trains run to a timetable. Miss yours and you wait for the next one with that letter, with a worse time.
+- Between 1,300 and 2,100 people, depending on the seed.
+- Tap in within the last couple of steps before the bar and you never break stride. Too early and it refuses you.
 - Your ticket shows your time, your medal and the next one up. R starts the same trip again in an instant.
+- Every arrow in the station is checked: follow it and the train it promises gets closer.
+
+What is not like the real one yet: the 4 5 6 platforms are straight, and the real ones curve. The elevators are missing.
 
 | Medal | Your time, next to the shortest way at a good walk |
 |---|---|
@@ -222,6 +228,6 @@ The first trips are playable. Two New York stations, Flatiron on the F and Park 
 
 These are first guesses. A computer walker that never hurries usually gets bronze.
 
-Next: a second way up from the platform, an escalator, people who turn for a reason, ghosts, and more of the map.
+Next: people who turn for a reason, things that go wrong (a closed stair, a dead escalator), ghosts, and a second station to ride to.
 
 The city, style and camera pictures are AI-generated sketches, so small details drift.

@@ -1,10 +1,10 @@
 # Subway Speedrun
 
-You are dropped in a giant underground and told which train to catch. Read the signs, get through the crowd, and make it before the doors close.
+You are dropped in the New York subway and told which train to catch. Read the signs, get through the crowd, and make it before the doors close.
 
-![Off the train at Park Slope and into the crowd](concept_art/engine_test/trip.webp)
+![Up the escalator from the L and over the bridge to the 5](concept_art/engine_test/trip.webp)
 
-This is early. You can play the first trips: two New York stations, Flatiron and Park Slope, with a tunnel between them. Get off one train, find the other, and get a ticket with your time on it.
+This is early. You can play one station, 14 St-Union Sq, laid out like the real one: the L at the bottom, the N Q R W and the 4 5 6 above it, and a mezzanine on top. The seed picks which train you step off, or which street you come in from, and where you have to be.
 
 ## Play it
 
@@ -19,7 +19,7 @@ On a Mac with Homebrew:
 |---|---|
 | W A S D and mouse, or a controller | Walk and look |
 | Shift | Hurry, until you run out of breath |
-| Space or click | Tap through a ticket gate, in the last couple of steps before the bar |
+| Space or click | Tap in at a turnstile, in the last couple of steps before the bar. Going out is free |
 | R | Start again, same people in the same places |
 | N | A new trip |
 | H | One giant hall with thousands of people |
@@ -34,10 +34,10 @@ On a Mac with Homebrew:
 
 - [gdd.md](gdd.md): what the game is, and what is still open
 - [concept_art](concept_art/README.md): how it should look
-- [map](map/map.png): the first draft of the underground
+- [map/nyc](map/nyc/README.md): the real subway, all 445 stations of it, built from public data. [Here is the picture](map/nyc/map.png)
 - [research](research/research.md): real subways, what makes them hard to walk, what to take from [Trackmania](research/trackmania.md), and [how competitive walkers walk](research/competitive_walking.md)
 - `src`: the game. `run.h` is one run, `trip.h` is the goal and the clock, `crowd.h` is how people move, `player.h` is you, `rooms.h` draws the station, `footage.h` is the camera
-- `resources/rooms/new_york.plan`: where people can walk, written by `tools/new_york.py`
+- `resources/rooms/union_sq.plan`: where people can walk, written by `tools/union_sq.py`
 - `tools/build_assets.sh`: rebuilds the art
 
 It runs on [Afterhours](https://github.com/gabeochoa/afterhours). [CREDITS.md](CREDITS.md) lists what other people made.

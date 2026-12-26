@@ -6,9 +6,8 @@ struct Train {
   static constexpr float SLOWING = 7, FULL = 14;  // seconds to stop, and metres a second before that
   static constexpr float DOORS = .9f;             // seconds for the doors to slide
   static constexpr float AWAY = 1e6f;
-  struct Visit { float due, leaves; };            // stopped from one to the other
+  struct Visit { float due, leaves; int service = 0; };  // stopped from one to the other
   std::vector<Visit> visits;
-  float heading = 1;                              // which way it runs, 1 is toward -z
 
   const Visit *visit(float t) const {
     for (const Visit &v : visits)

@@ -4,7 +4,7 @@
 
 Every frame here is drawn by the engine.
 
-The first trip you can play, cut down from a minute and a half. [Watch it bigger](engine_test/trip.mp4).
+A trip through 14 St-Union Sq: off the L, up the escalator, over the bridge and down to the 5. [Watch the whole thing](engine_test/trip.mp4).
 
 ![](engine_test/trip.webp)
 

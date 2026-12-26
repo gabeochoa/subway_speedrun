@@ -3,85 +3,83 @@
 #include "train.h"
 #include <random>
 
-struct Service {  // what a sign says about a train
-  std::string letter, color, ring, stop, toward;
-};
-
 struct Trip {
-  static constexpr float RIDE = 6.5f;  // seconds on the train before the doors open
-  static constexpr float PACE = 2.1f;  // a good walk, metres a second
-  enum State { RIDING, WALKING, MADE_IT, WRONG_TRAIN };
+  static constexpr float RIDE = 6.5f;   // seconds to read the sign before the doors open
+  static constexpr float PACE = 2.1f;   // a good walk, metres a second
+  static constexpr float DWELL = 26;    // how long a train stands there
+  enum State { RIDING, WALKING, MADE_IT, WRONG_TRAIN, OUTSIDE };
   enum Medal { NoMedal, Bronze, Silver, Gold, Top };
 
-  std::vector<Service> services;  // one for each train
   std::vector<Train> trains;
-  int from = 0, to = 1;
-  float clock = -RIDE;            // seconds since the doors opened
-  float leaves = 0;               // when the train you were told to catch goes
-  float best = 0;                 // how long the shortest way takes at a good walk, with nobody in it
-  float time = 0;                 // yours
+  size_t from = 0, to = 0;         // two of the plan's goals: trains, or ways out to the street
+  int came = -1, boards = -1;      // the trains those are, or -1
+  int want = 0;                    // which of the trains at that platform is yours
+  float clock = -RIDE;             // seconds since the doors opened
+  float leaves = 0;                // when the train you were told to catch goes, or when you have to be out
+  float best = 0;                  // how long the shortest way takes at a good walk, with nobody in it
+  float time = 0;                  // yours
   State state = RIDING;
-  bool missed = false;            // the first one went without you
-  int on = -1;                    // the train you are standing in
+  bool missed = false;             // the first one went without you
+  int on = -1, on_service = 0;     // the train you are standing in
 
-  void plan(const FloorPlan &f, const std::string &file, unsigned seed) {
-    std::ifstream in(file);
-    services.assign(f.trains.size(), {});
-    for (std::string line; std::getline(in, line);) {
-      std::istringstream l(line);
-      std::string word, name;
-      l >> word >> name;
-      if (word != "line") continue;
-      for (size_t t = 0; t < f.trains.size(); t++) {
-        if (f.trains[t].name != name) continue;
-        Service &s = services[t];
-        l >> s.letter >> s.color >> s.ring >> s.stop >> std::ws, std::getline(l, s.toward);
-        std::replace(s.stop.begin(), s.stop.end(), '_', ' ');
-      }
-    }
+  // Tracks on the same platform share the first half of their name. Crossing a platform is not much of a trip.
+  static std::string platform(const Berth &b) { return b.name.substr(0, b.name.find('/')); }
+
+  void plan(const FloorPlan &f, unsigned seed) {
     std::mt19937 rng(seed * 7919u + 17);
-    static constexpr int WAYS[][2] = {{0, 1}, {0, 2}, {1, 0}, {2, 0}};
-    const int *way = WAYS[seed == 1 ? 0 : rng() % 4];
-    from = way[0], to = way[1];
-    Spot door = first_step(f);
-    best = f.far[goal(f) * f.tastes][static_cast<size_t>(f.cell(door.x, door.z))] / PACE;
+    // Mostly changing trains. Now and then you come in off the street, or go up to it.
+    const unsigned kind = rng() % 20;
+    const bool from_street = kind >= 13 && kind < 17, to_street = kind >= 17;
+    struct Way { size_t from, to; float best; };
+    std::vector<Way> ways;
+    for (size_t a = 0; a < f.goals.size(); a++)
+      for (size_t b = 0; b < f.goals.size(); b++) {
+        set(f, a, b);
+        if (a == b || (came < 0) != from_street || (boards < 0) != to_street) continue;
+        if (came >= 0 && boards >= 0 && platform(f.trains[static_cast<size_t>(came)]) == platform(f.trains[static_cast<size_t>(boards)])) continue;
+        const Spot door = first_step(f);
+        const float takes = f.left(to * f.tastes, static_cast<size_t>(f.cell(door.x, door.z))) / PACE;
+        if (takes > 18 && takes < 200) ways.push_back({a, b, takes});
+      }
+    const Way &way = ways[rng() % ways.size()];
+    set(f, way.from, way.to), best = way.best;
+    auto services = [&](size_t t) { return static_cast<unsigned>(std::max<size_t>(1, f.trains[t].services.size())); };
+    want = boards < 0 ? 0 : static_cast<int>(rng() % services(static_cast<size_t>(boards)));
     leaves = std::ceil((best * 1.5f + 8) / 5) * 5;
     trains.assign(f.trains.size(), {});
     for (size_t t = 0; t < trains.size(); t++) {
-      auto &v = trains[t].visits;
-      if (static_cast<int>(t) == from) v = {{-.5f, 26}, {110, 140}, {220, 250}};
-      else if (static_cast<int>(t) == to) v = {{leaves - 36, leaves}, {leaves + 34, leaves + 62}, {leaves + 96, leaves + 124}};
-      else {
-        float a = 10 + static_cast<float>(rng() % 30);
-        v = {{a, a + 30}, {a + 75, a + 105}, {a + 150, a + 180}};
+      // One train after another, the letters taking turns. Yours is the only one with a promise attached.
+      float gap = 62 + static_cast<float>(rng() % 26), first = 4 + static_cast<float>(rng() % 50);
+      int letter = static_cast<int>(rng() % services(t));
+      if (static_cast<int>(t) == came) first = -.5f;
+      if (static_cast<int>(t) == boards) {
+        const int before = static_cast<int>((leaves - DWELL + 30) / gap), n = static_cast<int>(services(t));
+        first = leaves - DWELL - gap * static_cast<float>(before);
+        letter = ((want - before) % n + n) % n;
       }
-      trains[t].heading = t == 2 ? -1.f : 1.f;
+      for (int k = 0; k < 9; k++) trains[t].visits.push_back({first + gap * static_cast<float>(k), first + gap * static_cast<float>(k) + DWELL, (letter + k) % static_cast<int>(services(t))});
     }
-    clock = -RIDE, state = RIDING, missed = false, time = 0, on = from;
+    clock = -RIDE, state = RIDING, missed = false, time = 0, on = came, on_service = 0;
   }
 
-  size_t goal(const FloorPlan &f) const {
-    size_t g = 0;
-    while (f.goals[g].train != to) g++;
-    return g;
-  }
   // You are always in the best car for where you are going, at the door that leaves you a little platform to cross.
+  // Off the street, you start at the top of the stairs.
   Spot first_step(const FloorPlan &f) const {
-    const Berth &b = f.trains[static_cast<size_t>(from)];
-    Spot best_spot = b.doors[0];
-    float least = 1e9f;
-    for (Spot d : b.doors) {
-      float left = f.far[goal(f) * f.tastes][static_cast<size_t>(f.cell(d.x + b.side * .4f, d.z))];
-      if (left < least && f.way[goal(f) * f.tastes][static_cast<size_t>(f.cell(d.x + b.side * .4f, d.z))] != FloorPlan::STUCK && near_stairs(f, d) > 9) least = left, best_spot = d;
+    const size_t route = to * f.tastes;
+    if (came < 0) {
+      Spot s = f.goals[from].spots[0];
+      const float a = static_cast<float>(f.way(route, static_cast<size_t>(f.cell(s.x, s.z)))) / 254.f * 6.2831853f;
+      return {s.x + std::sin(a) * 1.2f, s.z + std::cos(a) * 1.2f};
     }
-    return {best_spot.x - b.side * .95f, best_spot.z};
-  }
-
-  static float near_stairs(const FloorPlan &f, Spot d) {
-    float least = 1e9f;
-    for (size_t i = 0; i < f.steep.size(); i++)
-      if (f.steep[i]) least = std::min(least, std::hypot(f.x0 + static_cast<float>(i % static_cast<size_t>(f.w)) * f.CELL - d.x, f.z0 + static_cast<float>(i / static_cast<size_t>(f.w)) * f.CELL - d.z));
-    return least;
+    const Berth &b = f.trains[static_cast<size_t>(came)];
+    const Spot out{b.along.z * -b.side, b.along.x * b.side};  // from the train to the platform
+    auto left = [&](Spot d) { return f.left(route, static_cast<size_t>(f.cell(d.x + out.x * .5f, d.z + out.z * .5f))); };
+    float least = 1e9f, off = 1e9f;
+    for (Spot d : b.doors) least = std::min(least, left(d));
+    Spot pick = b.doors[0];
+    for (Spot d : b.doors)
+      if (float o = std::fabs(left(d) - least - 7); o < off) off = o, pick = d;
+    return {pick.x - out.x * .95f, pick.z - out.z * .95f};
   }
 
   Medal medal() const {
@@ -92,19 +90,27 @@ struct Trip {
 
   // The next time your train goes, once the first has.
   float next_leaves() const {
-    for (const Train::Visit &v : trains[static_cast<size_t>(to)].visits)
-      if (v.leaves > clock) return v.leaves;
+    if (boards < 0) return leaves;
+    for (const Train::Visit &v : trains[static_cast<size_t>(boards)].visits)
+      if (v.leaves > clock && v.service == want) return v.leaves;
     return 0;
   }
 
-  // on_train is the train you are standing in, or -1.
-  void step(float dt, int on_train) {
+  // on_train is the train you are standing in and street is the way out you have reached, or -1.
+  void step(float dt, int on_train, int street) {
     clock += dt;
     if (state == RIDING && clock >= .25f) state = WALKING;
-    on = on_train;
     if (state != WALKING) return;
+    on = on_train;
     missed |= clock > leaves;
-    if (on_train == to) state = MADE_IT, time = clock;
-    else if (on_train >= 0 && clock > 3 && trains[static_cast<size_t>(on_train)].doors(clock) < .3f) state = WRONG_TRAIN, time = clock;
+    if (street >= 0) state = static_cast<size_t>(street) == to ? MADE_IT : OUTSIDE, time = clock;
+    if (on_train < 0) return;
+    const Train &train = trains[static_cast<size_t>(on_train)];
+    if (const Train::Visit *v = train.visit(clock)) on_service = v->service;
+    if (on_train == boards && on_service == want) state = MADE_IT, time = clock;
+    else if (clock > 3 && train.doors(clock) < .3f) state = WRONG_TRAIN, time = clock;
   }
+
+private:
+  void set(const FloorPlan &f, size_t a, size_t b) { from = a, to = b, came = f.goals[a].train, boards = f.goals[b].train; }
 };

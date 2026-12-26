@@ -26,7 +26,8 @@ class Room:
             g, k = (e * math.cos(t) * r + f * math.sin(t) * r for t in (2 * math.pi * i / n, 2 * math.pi * (i + 1) / n)); self.quad(p + g, k - g, q - p, m, ((i / n, 0), (1 / n, 0), (0, np.linalg.norm(q - p) / .6)), den)
 
     def pack(self, AW):
-        items = sorted(((max(2, math.ceil(np.linalg.norm(q[2]) * q[5])) + 2, min(AW, max(2, math.ceil(np.linalg.norm(q[1]) * q[5])) + 2), i) for i, q in enumerate(self.q)), reverse=True)
+        up = lambda v: (max(2, math.ceil(v)) + 5) // 4 * 4  # whole blocks, with a border
+        items = sorted(((up(np.linalg.norm(q[2]) * q[5]), min(AW, up(np.linalg.norm(q[1]) * q[5])), i) for i, q in enumerate(self.q)), reverse=True)
         self.rect = {}; x = y = sh = 0
         for h, w, i in items:
             if x + w > AW: y += sh; x = 0; sh = 0
@@ -96,7 +97,7 @@ def add_probes(sc, PX, PY, PZ, floor=lambda x, d: 0):
 def bake(sc, o, spp):
     sc.cycles.samples = spp; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, uv_layer='lm'); print('baked', o.name, '%.0fs' % (time.time() - T0), flush=True)
 
-def pixels(img): return np.array(img.pixels[:], 'f4').reshape(img.size[1], img.size[0], -1)[..., :3]
+def pixels(img): a = np.empty(img.size[0] * img.size[1] * img.channels, 'f4'); img.pixels.foreach_get(a); return a.reshape(img.size[1], img.size[0], -1)[..., :3]
 
 def denoise(a):
     h, w = a.shape[:2]; im = bpy.data.images.new('dn', w, h, float_buffer=True, alpha=False); im.pixels.foreach_set(np.concatenate([a, np.ones((h, w, 1), 'f4')], -1).ravel()); im.update()
@@ -121,21 +122,27 @@ def finish(room, img):
 def rgb9e5(a):
     a = np.clip(np.nan_to_num(a), 0, 65408.); m = a.max(-1); e = np.maximum(-16, np.floor(np.log2(np.maximum(m, 1e-9)))).astype('i4') + 1 + 15; d = 2. ** (e - 15 - 9); bump = np.floor(m / d + .5) >= 512; e = e + bump; d = 2. ** (e - 24); q = np.floor(a / d[..., None] + .5).astype('u4').clip(0, 511); return (q[..., 0] | q[..., 1] << 9 | q[..., 2] << 18 | e.astype('u4') << 27).astype('u4')
 
+def blocks(a):
+    """BC4: every 4 by 4 texels keep their lightest and darkest, and where each one falls between them."""
+    h, w = a.shape; q = np.round(np.clip(a, 0, 1) * 255).astype('i4').reshape(h // 4, 4, w // 4, 4).transpose(0, 2, 1, 3).reshape(-1, 16); hi, lo = q.max(1), q.min(1); k = np.round((hi[:, None] - q) * 7 / np.maximum(hi - lo, 1)[:, None]).astype('u8'); code = np.where(k == 0, 0, np.where(k == 7, 1, k + 1)).astype('u8')
+    bits = (code << (np.arange(16, dtype='u8') * np.uint64(3))).sum(1, dtype='u8'); o = np.zeros((len(q), 8), 'u1'); o[:, 0], o[:, 1] = hi, lo
+    for i in range(6): o[:, 2 + i] = bits >> np.uint64(8 * i) & np.uint64(255)
+    return o.tobytes()
+
 ENG = lambda p: np.stack([p[..., 0], p[..., 2], -p[..., 1]], -1)
 def write(path, room, light, grid=None):
-    """light picture, optional light grid for people, then one block of points and triangles per material."""
-    uv0, lm = corners(room); mats = sorted({q[3] for q in room.q}); AW, AH = room.size
+    """light picture, optional light grid for people, then the rectangles of each material."""
+    uv0, lm = corners(room); mats = sorted({q[3] for q in room.q}); AW, AH = room.size; light = np.clip(np.nan_to_num(light[..., :3]), 0, None); L = light.mean(-1); top = max(1e-3, min(24., float(np.percentile(L, 99.99))))
+    c = light.reshape(AH // 4, 4, AW // 4, 4, 3).mean((1, 3)); c = c[..., (0, 2)] / np.maximum(c.sum(-1, keepdims=True), 1e-6)
     with open(path, 'wb') as f:
         n = grid[1:] if grid else ((0, 1, 1),) * 3
-        f.write(struct.pack('<4I6f3I', 0x324d4f52, len(mats), AW, AH, n[0][0], n[0][1], n[1][0], n[1][1], n[2][0], n[2][1], *(int(k[2]) if grid else 0 for k in n))); f.write(rgb9e5(light).tobytes())
+        f.write(struct.pack('<4I6f3If', 0x344d4f52, len(mats), AW, AH, n[0][0], n[0][1], n[1][0], n[1][1], n[2][0], n[2][1], *(int(k[2]) if grid else 0 for k in n), top)); f.write(blocks(np.sqrt(L / top))); f.write(np.round(c * 255).astype('u1').tobytes())
         if grid:
             nx, ny, nz = (int(k[2]) for k in n); B = grid[0].reshape(nx, 6, ny, nz, 3)
             # three volumes, one per axis, the two directions stacked in height.  Engine z runs opposite to d.
             for a, b in ((0, 1), (4, 5), (3, 2)): f.write(rgb9e5(np.concatenate([B[:, a], B[:, b]], 2).transpose(1, 2, 0, 3)).tobytes())
         for m in mats:
-            ids = [i for i, q in enumerate(room.q) if q[3] == m]; k = len(ids); p = np.stack([np.array([room.q[i][0], room.q[i][0] + room.q[i][1], room.q[i][0] + room.q[i][1] + room.q[i][2], room.q[i][0] + room.q[i][2]]) for i in ids]); nr = np.stack([np.cross(room.q[i][1], room.q[i][2]) for i in ids]); nr /= np.linalg.norm(nr, axis=-1, keepdims=True)
-            v = np.zeros((k, 4), dtype=[('p', '<f4', 3), ('n', 'i1', 4), ('u', '<f4', 2), ('l', '<u2', 2)]); v['p'] = ENG(p); v['n'][..., :3] = np.round(ENG(nr) * 127)[:, None]; v['u'] = np.stack([uv0[i] for i in ids]); v['l'] = np.round(np.stack([lm[i] for i in ids]) * 65535); t = (np.arange(k)[:, None] * 4 + np.array([0, 1, 2, 0, 2, 3])).astype('<u4')
-            f.write(m.encode().ljust(32, b'\0')); f.write(struct.pack('<2I', k * 4, k * 6)); f.write(v.tobytes()); f.write(t.tobytes())
+            ids = [i for i, q in enumerate(room.q) if q[3] == m]; v = np.zeros(len(ids), dtype=[('p', '<f4', (3, 3)), ('t', '<f4', 6), ('l', '<u2', 4)]); v['p'] = ENG(np.stack([np.stack(room.q[i][:3]) for i in ids])); v['t'] = np.stack([np.concatenate(room.q[i][4]) for i in ids]); r = np.stack([lm[i] for i in ids]); v['l'] = np.round(np.concatenate([r[:, 0], r[:, 2]], 1) * 65535); f.write(m.encode().ljust(32, b'\0')); f.write(struct.pack('<I', len(ids))); f.write(v.tobytes())
     print('wrote', path, '%.1f MB' % (os.path.getsize(path) / 1e6), '%.0fs' % (time.time() - T0), flush=True)
 def probe_values(pi, PX, PY, PZ): return pixels(pi).reshape(PX[2] * 6, PB, PY[2] * PZ[2], PB, 3).mean((1, 3))
 

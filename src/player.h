@@ -14,7 +14,7 @@ struct Player {
   float since_hit = 9, hit_side = 0;
   float breath = 1;             // what is left for hurrying
   float stopped = 1;            // arms down: 0 walking, 1 standing
-  int hits = 0, goal = 0;
+  int hits = 0, goal = 0, want = -1;  // want: which of the trains at that platform
   bool alone = true;
   bool held = false;            // on a moving train, or before the doors open: look, but do not walk
   struct Keys { float forward = 0, right = 0; bool hurry = false, tap = false; } keys;
@@ -44,12 +44,18 @@ struct Player {
 
   void notice(const Crowd &c, float reach) {
     close.clear();
-    for (int i = 0; i < c.count(); i++)
-      if (std::fabs(c.x[static_cast<size_t>(i)] - x) < reach && std::fabs(c.z[static_cast<size_t>(i)] - z) < reach) close.push_back(i);
+    for (size_t i = 0; i < c.x.size(); i++) {
+      auto add = [&](float sx, float sz) {
+        if (std::fabs(c.x[i] + sx - x) < reach && std::fabs(c.z[i] + sz - z) < reach) close.push_back({i, sx, sz});
+      };
+      add(0, 0);
+      if (uint8_t k = c.plan->twin[static_cast<size_t>(c.plan->cell(c.x[i], c.z[i]))]) add(c.plan->hops[k].x, c.plan->hops[k].z);
+    }
   }
 
   // Held in one hand in front of the chest and tilted down, the way people film themselves walking.
-  View eyes(float aspect, float between, const FloorPlan &f, float slide) const {
+  // where: from the plan to the real station, plus however far the train has carried us.
+  View eyes(float aspect, float between, const FloorPlan &f, Spot where) const {
     float px = last_x + (x - last_x) * between, pz = last_z + (z - last_z) * between, st = (last_steps + (steps - last_steps) * between) * PI_F;
     float speed = std::min(1.f, std::hypot(vx, vz) / 1.6f), loose = 1 + 1.3f * shaken, bob = (std::sin(st) * .032f + std::fabs(std::sin(st * .5f)) * .014f) * speed, sway = std::sin(st * .5f) * .028f * speed;
     float across = std::cos(yaw) * vx - std::sin(yaw) * vz, kick = since_hit < 2 ? std::exp(-since_hit * 4.2f) * std::cos(since_hit * 10) : 0;
@@ -60,7 +66,7 @@ struct Player {
     View v;
     v.aspect = aspect;
     raylib::Vector3 look{std::sin(a) * std::cos(up), std::sin(up), std::cos(a) * std::cos(up)}, side = afterhours::vector3_normalize({-look.z, 0, look.x});
-    v.cam.position = {px + side.x * sway + std::sin(yaw) * ahead, f.height(px, pz) + HEIGHT + bob - std::fabs(kick) * .05f, pz + side.z * sway + std::cos(yaw) * ahead + slide};
+    v.cam.position = {px + where.x + side.x * sway + std::sin(yaw) * ahead, f.height(px, pz) + HEIGHT + bob - std::fabs(kick) * .05f, pz + side.z * sway + std::cos(yaw) * ahead + where.z};
     v.cam.target = afterhours::vector3_add(v.cam.position, look);
     v.cam.up = {side.x * std::sin(roll), std::cos(roll), side.z * std::sin(roll)};
     v.cam.fovy = tall ? 110 : 86;
@@ -69,18 +75,17 @@ struct Player {
   }
 
 private:
-  std::vector<int> close, seen;
+  struct Near { size_t who; float x, z; };  // and how far to move them, if they are across an edge from us
+  std::vector<Near> close, seen;
 
   // Someone right behind somebody else is out of sight until it is nearly too late.
   void look_around(const Crowd &c) {
     seen.clear();
-    for (int i : close) {
-      size_t a = static_cast<size_t>(i);
-      float ax = c.x[a] - x, az = c.z[a] - z, far = std::hypot(ax, az);
+    for (const Near &i : close) {
+      float ax = c.x[i.who] + i.x - x, az = c.z[i.who] + i.z - z, far = std::hypot(ax, az);
       bool hidden = false;
-      for (int j : close) {
-        size_t b = static_cast<size_t>(j);
-        float bx = c.x[b] - x, bz = c.z[b] - z, near = std::hypot(bx, bz);
+      for (const Near &j : close) {
+        float bx = c.x[j.who] + j.x - x, bz = c.z[j.who] + j.z - z, near = std::hypot(bx, bz);
         hidden |= near < far - .45f && near > .3f && ax * bx + az * bz > 0 && std::fabs(ax * bz - az * bx) < .20f * far;
       }
       if (!hidden) seen.push_back(i);
@@ -91,18 +96,24 @@ private:
   void find_way(const Crowd &c) {
     const FloorPlan &f = *c.plan;
     look_around(c);
+    const uint8_t edge = f.twin[static_cast<size_t>(f.cell(x, z))];
     size_t here = static_cast<size_t>(f.cell(x, z));
-    if (f.goals[static_cast<size_t>(goal)].train < 0 && f.far[static_cast<size_t>(goal) * f.tastes][here] < 6) goal = (goal * 5 + 3) % static_cast<int>(f.goals.size());
-    if (f.goals[static_cast<size_t>(goal)].train >= 0 && f.far[static_cast<size_t>(goal) * f.tastes][here] < .6f) return void(vx = vz = 0);
-    float to = static_cast<float>(f.way[static_cast<size_t>(goal) * f.tastes][here]) / 254.f * 2 * PI_F, best = 1e9f, take = to, pace = 0;
+    if (f.trains.empty() && f.left(static_cast<size_t>(goal) * f.tastes, here) < 6) goal = (goal * 5 + 3) % static_cast<int>(f.goals.size());
+    if (const int bound = f.goals[static_cast<size_t>(goal)].train; bound >= 0) {
+      const float left = f.left(static_cast<size_t>(goal) * f.tastes, here);
+      const bool in = !f.shut[static_cast<size_t>(bound)] && (want < 0 || f.showing[static_cast<size_t>(bound)] == want);
+      if (left < .6f || (left < 4.5f && !in && f.car[f.zone[here]] < 0)) return void((vx *= .9f, vz *= .9f));
+    }
+    float to = static_cast<float>(f.way(static_cast<size_t>(goal) * f.tastes, here)) / 254.f * 2 * PI_F, best = 1e9f, take = to, pace = 0;
     float now = std::atan2(vx, vz), snug = 1;
     // Coming up to the ticket gates: pick a lane on the right with nobody in it, and line up with it.
     float least = 1e9f;
-    for (Spot g : f.gates) {
+    for (const FloorPlan::Gate &g : f.gates) {
+      if (std::fabs(g.x - x) > 7) continue;
       float dz = g.z - z, on = std::cos(to) > 0 ? 1.f : -1.f;
       if (std::fabs(dz) > 4 || (dz * on < 0 && std::fabs(dz) > .9f)) continue;
       float busy = 0;
-      for (int i : close) busy += std::fabs(c.x[static_cast<size_t>(i)] - g.x) < .5f && std::fabs(c.z[static_cast<size_t>(i)] - g.z) < 2.2f;
+      for (const Near &i : close) busy += std::fabs(c.x[i.who] + i.x - g.x) < .5f && std::fabs(c.z[i.who] + i.z - g.z) < 2.2f;
       float cost = std::fabs(g.x - x) + busy * .8f + (static_cast<float>(f.lane[static_cast<size_t>(f.cell(g.x, g.z))]) * on > 0 ? 4.f : 0.f);
       if (cost < least) least = cost, to = std::atan2(g.x - x, dz + on * 1.1f), snug = std::fabs(dz) < 2 ? .1f : 1.f;
     }
@@ -113,11 +124,12 @@ private:
         float cost = std::fabs(static_cast<float>(k)) * .10f + std::fabs(std::remainder(a - now, 2 * PI_F)) * .28f + (2.3f - speed) * .75f;
         for (float t : {.3f, .7f, 1.2f}) {
           float px = x + hx * t, pz = z + hz * t;
+          if (edge && !f.walkable(px, pz)) px += f.hops[edge].x, pz += f.hops[edge].z;  // over the edge ahead
           cost += !f.walkable(px, pz) ? 5.f : std::max(0.f, .55f - f.wall[static_cast<size_t>(f.cell(px, pz))]) * 3 * snug;
         }
-        for (int i : seen) {
-          size_t j = static_cast<size_t>(i);
-          float dx = c.x[j] - x, dz = c.z[j] - z, wx = hx - c.vx[j], wz = hz - c.vz[j], t = std::clamp((dx * wx + dz * wz) / (wx * wx + wz * wz + .03f), 0.f, 2.6f), miss = std::hypot(dx - wx * t, dz - wz * t);
+        for (const Near &i : seen) {
+          size_t j = i.who;
+          float dx = c.x[j] + i.x - x, dz = c.z[j] + i.z - z, wx = hx - c.vx[j], wz = hz - c.vz[j], t = std::clamp((dx * wx + dz * wz) / (wx * wx + wz * wz + .03f), 0.f, 2.6f), miss = std::hypot(dx - wx * t, dz - wz * t);
           if (miss < .72f) cost += (.72f - miss) * 5.5f * (1.f - t / 3.2f);
         }
         if (cost < best) best = cost, take = a, pace = speed;
@@ -144,7 +156,12 @@ private:
     if (near != gate) gate = near, paid = false;
     refused = std::max(0.f, refused - STEP);
     if (gate < 0) return void(keys.tap = false);
-    float bar = f.gates[static_cast<size_t>(gate)].z, gap = z - bar, then = nz - bar;
+    const FloorPlan::Gate &g = f.gates[static_cast<size_t>(gate)];
+    float bar = g.z, gap = z - bar, then = nz - bar;
+    if (vz * g.out > .2f && !paid) {  // leaving is free
+      paid = true;
+      if (std::fabs(gap) < .5f) heard |= CLUNK;
+    }
     if (alone && std::fabs(gap) < READER * .8f) keys.tap = true;
     if (keys.tap && !paid && refused <= 0) {
       paid = std::fabs(gap) < READER;
@@ -173,10 +190,11 @@ private:
 
   void move(Crowd &c, float between) {
     const FloorPlan &f = *c.plan;
-    float nx = x + vx * STEP, nz = z + vz * STEP;
-    for (int i : close) {
-      size_t j = static_cast<size_t>(i);
-      float dx = nx - (c.last_x[j] + (c.x[j] - c.last_x[j]) * between), dz = nz - (c.last_z[j] + (c.z[j] - c.last_z[j]) * between), d = std::hypot(dx, dz);
+    const Spot carry = f.belts[f.belt[static_cast<size_t>(f.cell(x, z))]];
+    float nx = x + (vx + carry.x) * STEP, nz = z + (vz + carry.z) * STEP;
+    for (const Near &i : close) {
+      size_t j = i.who;
+      float dx = nx - i.x - (c.last_x[j] + (c.x[j] - c.last_x[j]) * between), dz = nz - i.z - (c.last_z[j] + (c.z[j] - c.last_z[j]) * between), d = std::hypot(dx, dz);
       if (d > .5f || d < 1e-4f) continue;
       dx /= d, dz /= d;
       float rx = vx - c.vx[j], rz = vz - c.vz[j], fast = std::hypot(rx, rz);
@@ -194,6 +212,7 @@ private:
     if (!f.walkable(x, z)) squeeze_out(f, nx, nz);
     if (f.walkable(nx, z)) x = nx; else vx = 0;
     if (f.walkable(x, nz)) z = nz; else vz = 0;
+    if (uint8_t k = f.hop[static_cast<size_t>(f.cell(x, z))]) x += f.hops[k].x, z += f.hops[k].z, last_x += f.hops[k].x, last_z += f.hops[k].z;
     steps += std::hypot(vx, vz) * STEP / 1.55f * 2;
   }
 };

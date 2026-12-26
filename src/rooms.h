@@ -7,6 +7,7 @@
 struct Placed {
   float x, y, z, turn;
   float r = 1, g = 1, b = 1, pick = 0;
+  float sx = 0, floor = 0, sz = 0, own = 0;  // for things lit like people: from the plan to here, the floor they stand on, and which zone that is in, counting from 1
 };
 
 struct Surface { float rough, shine, glow, bump, metal; };
@@ -25,12 +26,13 @@ struct LightGrid {
 
 struct Piece {
   struct Part { GLsizei count; size_t first; Surface look; GLuint color, bumps; std::string name; };
-  GLuint vao = 0, light = 0;
+  GLuint vao = 0, light = 0, hue = 0;  // light: how bright. hue: what color, for the ones that keep it apart
+  float brightest = 0;
   std::vector<Part> parts;
   std::vector<Placed> placed, shown;
   LightGrid grid;
   float reach = 6;  // rough radius, for skipping pieces behind us
-  uint32_t zones = ~0u;  // the parts of the station this piece belongs to
+  uint64_t zones = ~uint64_t{0};  // the parts of the station this piece belongs to
   int shine = 0;
 };
 
@@ -55,7 +57,7 @@ class Rooms {
 
   static Surface look(const std::string &m) {
     if (m.starts_with("wall_")) return {.28f, .045f, 0, .75f, 0};
-    if (m == "floor") return {.42f, .040f, 0, .9f, 0};
+    if (m == "floor_tile" || m == "floor_mezz") return {.33f, .045f, 0, .8f, 0};
     if (m == "hall_floor") return {.30f, .045f, 0, .5f, 0};
     if (m == "hall_wall") return {.16f, .05f, 0, .7f, 0};
     if (m == "enamel" || m == "band") return {.22f, .05f, 0, m == "band" ? 0.f : .6f, 0};
@@ -64,7 +66,10 @@ class Rooms {
     if (m == "train") return {.24f, .06f, 1.5f, .8f, .85f};
     if (m == "lamp") return {1, 0, 9.f, 0, 0};
     if (m == "ads") return {.12f, .04f, 2.2f, 0, 0};
-    if (m == "green") return {.38f, .045f, 0, .6f, 0};
+    if (m == "green" || m == "rust" || m == "blue_steel" || m == "red_steel") return {.38f, .045f, 0, .6f, 0};
+    if (m == "gap") return {.45f, .05f, 0, 0, .3f};
+    if (m == "screens") return {.3f, .03f, .35f, 0, 0};
+    if (m == "ceiling_us") return {.8f, .015f, 0, .35f, 0};
     if (m.starts_with("sign")) return {.95f, .006f, m == "signs" ? .55f : .22f, 0, 0};
     if (m.starts_with("poster")) return {.12f, .04f, 0, 0, 0};
     if (m == "strip") return {.5f, .03f, 0, .8f, 0};
@@ -78,8 +83,20 @@ class Rooms {
     if (m == "car_ceiling") return {.50f, .035f, 0, 0, 0};
     if (m == "car_roof") return {.60f, .04f, 0, 0, .20f};
     if (m == "car_dark") return {.55f, .03f, 0, 0, .25f};
-    if (m == "names" || m == "map") return {.3f, .04f, 0, 0, 0};
+    if (m == "tablets" || m == "map" || m == "plates") return {.3f, .04f, 0, 0, 0};
     if (m == "go" || m == "night") return {.4f, .03f, m == "go" ? 1.6f : .5f, 0, 0};
+    if (m == "esc_steel") return {.34f, .06f, 0, 0, .46f};
+    if (m == "esc_step") return {.44f, .05f, 0, 0, .36f};
+    if (m == "prop_rubber") return {.26f, .055f, 0, 0, 0};
+    if (m == "prop_paint") return {.42f, .04f, 0, 0, 0};
+    if (m == "prop_metal") return {.32f, .06f, 0, 0, .48f};
+    if (m == "prop_bags") return {.40f, .035f, 0, 0, 0};
+    if (m == "prop_glow") return {.18f, .05f, 1.1f, 0, 0};
+    if (m == "booth_glass") return {.10f, .08f, .10f, 0, 0};
+    if (m == "plywood" || m == "rat") return {.72f, .018f, 0, 0, 0};
+    if (m == "newsstand") return {.38f, .045f, .06f, 0, 0};
+    if (m == "car_seat_blue") return {.22f, .05f, 0, 0, 0};
+    if (m == "car_wall_blue") return {.34f, .042f, 0, 0, 0};
     return {.75f, .02f, 0, .8f, 0};
   }
 
@@ -93,7 +110,8 @@ class Rooms {
   Piece::Part part(const std::string &name, GLsizei count, size_t first) {
     Surface s = look(name);
     GLuint bumps = 0;
-    if (s.bump > 0) bumps = picture(name == "wall_flatiron" || name == "wall_slope" ? "wall_band_n" : name == "wall_old" ? "wall_tile_n" : name + "_n");
+    static const std::map<std::string, std::string> SAME{{"wall_l", "wall_plain"}, {"wall_bway", "wall_plain"}, {"wall_mezz", "wall_plain"}, {"floor_mezz", "floor_tile"}, {"rust", "green"}, {"blue_steel", "green"}, {"red_steel", "green"}, {"ceiling_us", "ceiling"}};
+    if (s.bump > 0) bumps = picture((SAME.contains(name) ? SAME.at(name) : name) + "_n");
     if (!bumps) s.bump = 0, bumps = blank;
     return {count, first, s, name == "lamp" ? blank : picture(name), bumps, name};
   }
@@ -117,12 +135,25 @@ public:
     auto h = gpu::take<uint32_t>(f, 4);
     auto g = gpu::take<float>(f, 6);
     auto n = gpu::take<uint32_t>(f, 3);
-    int w = static_cast<int>(h[2]), ht = static_cast<int>(h[3]);
-    auto lit = gpu::take<uint32_t>(f, static_cast<size_t>(w) * static_cast<size_t>(ht));
-    glGenTextures(1, &p.light);
-    glBindTexture(GL_TEXTURE_2D, p.light);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB9_E5, w, ht, 0, GL_RGB, GL_UNSIGNED_INT_5_9_9_9_REV, lit.data());
-    gpu::sampling(GL_TEXTURE_2D, false, GL_CLAMP_TO_EDGE);
+    const int w = static_cast<int>(h[2]), ht = static_cast<int>(h[3]);
+    const size_t texels = static_cast<size_t>(w) * static_cast<size_t>(ht);
+    const bool packed = h[0] == 0x344d4f52;
+    if (packed) {
+      p.brightest = gpu::take<float>(f, 1)[0];
+      auto lit = gpu::take<uint8_t>(f, texels / 2), hue = gpu::take<uint8_t>(f, texels / 8);
+      glGenTextures(1, &p.light), glGenTextures(1, &p.hue);
+      glBindTexture(GL_TEXTURE_2D, p.light);
+      glCompressedTexImage2D(GL_TEXTURE_2D, 0, GL_COMPRESSED_RED_RGTC1, w, ht, 0, static_cast<GLsizei>(lit.size()), lit.data());
+      gpu::sampling(GL_TEXTURE_2D, false, GL_CLAMP_TO_EDGE);
+      glBindTexture(GL_TEXTURE_2D, p.hue);
+      glTexImage2D(GL_TEXTURE_2D, 0, GL_RG8, w / 4, ht / 4, 0, GL_RG, GL_UNSIGNED_BYTE, hue.data());
+      gpu::sampling(GL_TEXTURE_2D, false, GL_CLAMP_TO_EDGE);
+    } else if (auto lit = gpu::take<uint32_t>(f, texels); texels) {
+      glGenTextures(1, &p.light);
+      glBindTexture(GL_TEXTURE_2D, p.light);
+      glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB9_E5, w, ht, 0, GL_RGB, GL_UNSIGNED_INT_5_9_9_9_REV, lit.data());
+      gpu::sampling(GL_TEXTURE_2D, false, GL_CLAMP_TO_EDGE);
+    }
     if (n[0]) {
       for (int k = 0; k < 3; k++) {
         (k == 0 ? p.grid.x : k == 1 ? p.grid.z : p.grid.y)[0] = g[static_cast<size_t>(k * 2)];
@@ -145,6 +176,12 @@ public:
     for (uint32_t i = 0; i < h[1]; i++) {
       char nm[33]{};
       f.read(nm, 32);
+      if (packed) {
+        const size_t first = order.size() * 4;
+        const uint32_t count = unfold(f, points, order);
+        p.parts.push_back(part(nm, static_cast<GLsizei>(count * 6), first));
+        continue;
+      }
       auto c = gpu::take<uint32_t>(f, 2);
       auto v = gpu::take<uint8_t>(f, static_cast<size_t>(c[0]) * 28);
       auto t = gpu::take<uint32_t>(f, c[1]);
@@ -157,6 +194,42 @@ public:
     return pieces[name] = std::move(p);
   }
 
+  Piece &piece(const std::string &name) {
+    auto it = pieces.find(name);
+    return it == pieces.end() ? load(name) : it->second;
+  }
+
+  // The same shape with some of its surfaces swapped.
+  Piece &repaint(const std::string &name, const std::string &from, const std::map<std::string, std::string> &swaps) {
+    Piece p = piece(from);
+    for (Piece::Part &q : p.parts)
+      if (auto s = swaps.find(q.name); s != swaps.end()) q = part(s->second, q.count, q.first);
+    return pieces[name] = std::move(p);
+  }
+
+  // Both faces of an arrival clock, showing one row of a picture that changes.
+  static constexpr int SCREENS = 8;
+  Piece &make_screens(GLuint live) {
+    struct Point { float x, y, z; int8_t n[4]; float u, v; uint16_t l[2]; };
+    std::vector<Point> pts;
+    std::vector<uint32_t> order;
+    for (float s : {1.f, -1.f}) {
+      uint32_t b = static_cast<uint32_t>(pts.size());
+      for (int i = 0; i < 4; i++) {
+        float u = i == 1 || i == 2 ? 1.f : 0.f, v = i > 1 ? 1.f : 0.f;
+        pts.push_back({(u - .5f) * 1.76f * s, 2.24f + v * .30f, .079f * s, {0, 0, static_cast<int8_t>(127 * s), 0}, u, SCREENS - 1 + v, {65535, 0}});
+      }
+      for (uint32_t k : {0u, 1u, 2u, 0u, 2u, 3u}) order.push_back(b + k);
+    }
+    pictures["screens"] = live;
+    Piece p;
+    p.parts.push_back(part("screens", static_cast<GLsizei>(order.size()), 0));
+    std::vector<uint8_t> raw(pts.size() * sizeof(Point));
+    std::memcpy(raw.data(), pts.data(), raw.size());
+    finish(p, raw, order);
+    return pieces["screens"] = std::move(p);
+  }
+
   // Hanging sign boards. They use the light grid, like people do, because they can hang anywhere.
   Piece &make_boards() {
     struct Point { float x, y, z; int8_t n[4]; float u, v; uint16_t l[2]; };
@@ -166,7 +239,7 @@ public:
       uint32_t b = static_cast<uint32_t>(pts.size());
       for (int i = 0; i < 4; i++) {
         float s = i == 1 || i == 2 ? 1.f : 0.f, t = i > 1 ? 1.f : 0.f;
-        pts.push_back({a.x + u.x * s + v.x * t, a.y + u.y * s + v.y * t, a.z + u.z * s + v.z * t, {static_cast<int8_t>(n.x * 127), static_cast<int8_t>(n.y * 127), static_cast<int8_t>(n.z * 127), 0}, print ? s : .5f, (print ? 1 - t : .015f) / 16, {0, 0}});
+        pts.push_back({a.x + u.x * s + v.x * t, a.y + u.y * s + v.y * t, a.z + u.z * s + v.z * t, {static_cast<int8_t>(n.x * 127), static_cast<int8_t>(n.y * 127), static_cast<int8_t>(n.z * 127), 0}, print ? s : .5f, (print ? 1 - t : .015f) / 16, {65535, 0}});
       }
       for (uint32_t k : {0u, 1u, 2u, 0u, 2u, 3u}) order.push_back(b + k);
     };
@@ -187,10 +260,10 @@ public:
     return pieces["boards"] = std::move(p);
   }
 
-  void draw(const View &v, const LightGrid &grid, uint32_t seen) {
+  void draw(const View &v, const LightGrid &grid, uint64_t seen) {
     program.use();
     program.set("vp", v.vp), program.set("cam", v.cam.position);
-    program.set("color", 0), program.set("bumps", 1), program.set("baked", 2);
+    program.set("color", 0), program.set("bumps", 1), program.set("baked", 2), program.set("hue", 6);
     grid.apply(program, 3);
     raylib::Vector3 f = {v.cam.target.x - v.cam.position.x, 0, v.cam.target.z - v.cam.position.z};
     float fl = std::hypot(f.x, f.z);
@@ -199,6 +272,7 @@ public:
       p.shown.clear();
       if (!(p.zones & seen)) continue;
       for (const Placed &q : p.placed) {
+        if (q.own > 0 && !(seen >> (static_cast<int>(q.own) - 1) & 1)) continue;
         float dx = q.x - v.cam.position.x, dz = q.z - v.cam.position.z, ahead = (dx * f.x + dz * f.z) / fl, side = std::fabs(dx * f.z - dz * f.x) / fl;
         if (p.placed.size() == 1 || (ahead > -p.reach && side < std::max(ahead, 0.f) * 1.6f + p.reach * 1.9f)) p.shown.push_back(q);
       }
@@ -207,14 +281,15 @@ public:
       glBindVertexArray(p.vao);
       glBindBuffer(GL_ARRAY_BUFFER, instances);
       glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(p.shown.size() * sizeof(Placed)), p.shown.data(), GL_STREAM_DRAW);
-      for (GLuint a : {4u, 5u}) glEnableVertexAttribArray(a), glVertexAttribPointer(a, 4, GL_FLOAT, GL_FALSE, sizeof(Placed), reinterpret_cast<void *>(static_cast<size_t>(a - 4) * 16)), glVertexAttribDivisor(a, 1);
-      gpu::bind(2, GL_TEXTURE_2D, p.light ? p.light : blank);
-      program.set("use_grid", p.light ? 0 : 1);
+      for (GLuint a : {4u, 5u, 6u}) glEnableVertexAttribArray(a), glVertexAttribPointer(a, 4, GL_FLOAT, GL_FALSE, sizeof(Placed), reinterpret_cast<void *>(static_cast<size_t>(a - 4) * 16)), glVertexAttribDivisor(a, 1);
+      gpu::bind(2, GL_TEXTURE_2D, p.light ? p.light : blank), gpu::bind(6, GL_TEXTURE_2D, p.hue ? p.hue : blank);
+      program.set("use_grid", p.light ? 0 : 1), program.set("brightest", p.brightest);
       for (const auto &q : p.parts) {
         gpu::bind(0, GL_TEXTURE_2D, q.color), gpu::bind(1, GL_TEXTURE_2D, q.bumps);
         glUniform4f(program.at("look"), q.look.rough, q.look.shine, q.look.glow, q.look.bump);
         program.set("metal", q.look.metal);
-        program.set("sheet", q.name == "car_sign" ? .25f : 1.f, q.name == "car_sign" ? .25f : q.name == "signs" ? 1 / 16.f : 0.f);
+        const float rows = q.name == "car_sign" ? 18 : q.name == "screens" ? SCREENS : 1;
+        program.set("sheet", 1 / rows, q.name == "signs" ? 1 / 16.f : q.name == "screens" ? -1 / rows : rows > 1 ? 1 / rows : 0.f);
         program.set("tinted", q.name == "band" ? 1.f : q.name == "enamel" ? .22f : 0.f);
         program.set("is_lamp", q.name == "lamp" ? 1 : 0);
         glDrawElementsInstanced(GL_TRIANGLES, q.count, GL_UNSIGNED_INT, reinterpret_cast<void *>(q.first), static_cast<GLsizei>(p.shown.size()));
@@ -224,6 +299,27 @@ public:
   }
 
 private:
+  // Rectangles are stored as one corner and two edges.
+  static uint32_t unfold(std::ifstream &f, std::vector<uint8_t> &points, std::vector<uint32_t> &order) {
+    struct Slab { raylib::Vector3 p, u, w; float t[6]; uint16_t l[4]; };
+    struct Point { raylib::Vector3 at; int8_t n[4]; float t[2]; uint16_t l[2]; };
+    const uint32_t count = gpu::take<uint32_t>(f, 1)[0];
+    const auto slabs = gpu::take<Slab>(f, count);
+    uint32_t base = static_cast<uint32_t>(points.size() / sizeof(Point));
+    points.resize(points.size() + count * 4 * sizeof(Point)), order.reserve(order.size() + count * 6);
+    Point *out = reinterpret_cast<Point *>(points.data()) + base;
+    for (const Slab &s : slabs) {
+      const raylib::Vector3 n = afterhours::vector3_normalize({s.u.y * s.w.z - s.u.z * s.w.y, s.u.z * s.w.x - s.u.x * s.w.z, s.u.x * s.w.y - s.u.y * s.w.x});
+      for (int i = 0; i < 4; i++) {
+        const float a = i == 1 || i == 2 ? 1.f : 0.f, b = i > 1 ? 1.f : 0.f;
+        *out++ = {{s.p.x + s.u.x * a + s.w.x * b, s.p.y + s.u.y * a + s.w.y * b, s.p.z + s.u.z * a + s.w.z * b}, {static_cast<int8_t>(std::lround(n.x * 127)), static_cast<int8_t>(std::lround(n.y * 127)), static_cast<int8_t>(std::lround(n.z * 127)), 0}, {s.t[0] + s.t[2] * a + s.t[4] * b, s.t[1] + s.t[3] * a + s.t[5] * b}, {s.l[a > 0 ? 2 : 0], s.l[b > 0 ? 3 : 1]}};
+      }
+      for (uint32_t k : {0u, 1u, 2u, 0u, 2u, 3u}) order.push_back(base + k);
+      base += 4;
+    }
+    return count;
+  }
+
   void set_shine(const Shine &s) const {
     program.set("bay", s.bay_x, s.bay_d), program.set("ceiling", s.ceiling), program.set("level", s.level);
     glUniform4f(program.at("walls"), s.x0, s.x1, s.z0, s.z1);

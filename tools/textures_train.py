@@ -1,6 +1,5 @@
 # Surfaces for the subway car: fluted stainless, laminate, bucket seats, ads and signs.   python3 tools/textures_train.py OUT_DIR
 import sys, numpy as np
-import json, os
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 O = sys.argv[1] + '/'; R = np.random.default_rng(41)
 EN = '/System/Library/Fonts/HelveticaNeue.ttc'
@@ -40,8 +39,6 @@ base = np.stack([.645, .655, .66], -1)[None, None] * (.79 + .20 * n + .09 * st)[
 c = base * (.83 + .23 * blur(hgt, 1))[..., None]                              # light caught on each flute
 c *= (1 - .5 * np.clip(.06 - z, 0, 1) * 4 * (.4 + .6 * n))[..., None]         # road grime along the bottom edge
 c *= (1 - .18 * np.clip(n * 1.35 - .55, 0, 1) * (z < 1.7))[..., None]
-stripe = (z > 1.705) & (z < 1.79); c = np.where(stripe[..., None], np.array([.035, .14, .38]) * (.85 + .2 * n)[..., None], c)
-c = np.where(((z > 1.69) & (z <= 1.705))[..., None], np.array([.78, .80, .80]), c)
 for h in (.045, .80, .865, 1.69, 1.80): c *= (1 - .55 * np.exp(-((z - h) / .004) ** 2))[..., None]; hgt -= .8 * np.exp(-((z - h) / .004) ** 2)
 for u in (0., .25, .5, .75):                                                  # panel seams, with a rain streak under each
     e = np.minimum(np.abs(x / S - u), 1 - np.abs(x / S - u)) * S; c *= (1 - .5 * np.exp(-(e / 1.4) ** 2))[..., None]; hgt -= .7 * np.exp(-(e / 1.4) ** 2)
@@ -123,8 +120,6 @@ c += (np.clip(n * 1.5 - .8, 0, 1) * .03)[..., None] * np.array([1, .6, .4]); sav
 W, H = 512, 1024; y, x = np.mgrid[0:H, 0:W].astype('f4'); z = (1 - y / H) * 1.98; n = noise(H, W, [(400, 1), (100, .55), (26, .25)], 17)
 st = noise(16, W, [(4, 1), (2, .7)], 18).repeat(64, 0); c = np.stack([.575, .585, .59], -1)[None, None] * (.82 + .16 * n + .08 * blur(st, 1))[..., None]
 c *= (1 - .35 * np.clip(.28 - z, 0, 1) * (1.2 + n))[..., None]; c *= (1 - .14 * np.clip(n * 1.4 - .6, 0, 1))[..., None]
-c = np.where(((z > 1.705) & (z < 1.79))[..., None], np.array([.04, .13, .34]) * (.88 + .18 * n)[..., None], c)
-c = np.where(((z > 1.69) & (z <= 1.705))[..., None], np.array([.78, .80, .80]), c)
 for h in (.06, .86, 1.69, 1.80): c *= (1 - .45 * np.exp(-((z - h) / .004) ** 2))[..., None]
 for u in (.015, .985): c *= (1 - .5 * np.exp(-(((x / W - u) * W) / 1.6) ** 2))[..., None]
 save('car_door', scuffs(scuffs(c, 240, .35, 1.0, .20, 19), 160, .8, 1.0, .28, 20))
@@ -168,32 +163,4 @@ for row in range(4):
     for i in range(len(items) + 1): d.rectangle((i * w - 4, y0, i * w + 4, y0 + 192), fill=(96, 98, 100))
 save('car_ads', np.asarray(A).astype('f4') / 255 * .96)
 
-# ---- signs and stickers, one sheet. train.py names the corners of each piece.
-MAP = {l['id']: l for l in json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/../map/underground.json'))['lines']}
-def bullet(d, x, y, r, l):
-    c, s = l['color'], l['symbol']['ring_shape']
-    if s == 'diamond': d.polygon([(x, y - r * 1.2), (x + r * 1.2, y), (x, y + r * 1.2), (x - r * 1.2, y)], fill=c)
-    else: d.ellipse((x - r, y - r, x + r, y + r), fill=c)
-    if s == 'ring': d.ellipse((x - r * .9, y - r * .9, x + r * .9, y + r * .9), outline='white', width=max(2, int(r * .09)))
-    f = F(int(r * 1.5)); b = d.textbbox((0, 0), l['symbol']['text'], font=f); d.text((x - (b[0] + b[2]) / 2, y - (b[1] + b[3]) / 2), l['symbol']['text'], font=f, fill='white')
-SHEET = Image.new('RGB', (1024, 2048), (112, 115, 117))   # one row for each train in the plan: F, J express, J
-for row, (line, toward, kind, number) in enumerate((('line_f', 'Westmount', 'Local', '8142'), ('line_j_express', 'Hibiya', 'Express', '9307'), ('line_j', 'East Village', 'Local', '9064'))):
-    l = MAP[line]
-    A = Image.new('RGB', (1024, 512), (112, 115, 117)); d = ImageDraw.Draw(A)
-    d.rectangle((0, 0, 640, 140), fill=(8, 8, 11)); bullet(d, 70, 70, 54, l)
-    d.text((148, 18), toward.upper(), font=F(min(56, int(56 * 480 / F(56).getlength(toward.upper())))), fill=(255, 176, 44)); d.text((150, 84), kind, font=F(38, 0), fill=(255, 176, 44))
-    for yy in range(0, 140, 4): d.line((0, yy, 640, yy), fill=(0, 0, 0), width=1)
-    d.text((664, 8), number, font=F(86), fill=(22, 22, 26)); d.text((668, 102), 'CITY TRANSIT', font=F(26), fill=(34, 38, 60))
-    d.rectangle((0, 140, 640, 240), fill=(20, 20, 24)); d.text((58, 168), 'Stand clear of the closing doors', font=F(35), fill=(242, 242, 238))
-    for xx in (24, 606): d.ellipse((xx - 11, 179, xx + 11, 201), fill=(190, 30, 24))
-    d.rectangle((640, 140, 800, 300), fill=(244, 198, 26)); d.rectangle((650, 150, 790, 290), outline=(20, 20, 20), width=4); d.text((664, 166), 'MIND', font=F(36), fill=(18, 18, 18)); d.text((664, 206), 'THE', font=F(36), fill=(18, 18, 18)); d.text((664, 246), 'GAP', font=F(36), fill=(18, 18, 18))
-    d.rectangle((800, 140, 1024, 340), fill=(170, 172, 172)); d.rectangle((812, 152, 1012, 328), outline=(90, 92, 94), width=3); d.text((832, 164), 'CREW CALL', font=F(30), fill=(30, 30, 34))
-    d.ellipse((872, 214, 952, 294), fill=(178, 26, 20)); d.ellipse((886, 228, 938, 280), fill=(210, 44, 34))
-    for yy in range(306, 326, 6): d.line((840, yy, 984, yy), fill=(90, 92, 94), width=3)
-    bullet(d, 100, 340, 78, l)
-    line_map(d, 200, 240, 440, 272)
-    d.rectangle((640, 340, 1024, 512), fill=(240, 238, 230)); d.rectangle((640, 340, 1024, 382), fill=(0, 57, 166)); d.text((662, 348), 'Riding with us', font=F(30), fill='white')
-    for i, t in enumerate(('Offer your seat', 'Keep bags off seats', 'No smoking', 'Hold the rail')): d.text((664, 394 + i * 28), '•  ' + t, font=F(22, 0), fill=(34, 34, 38))
-    SHEET.paste(A, (0, 512 * row))
-save_im('car_sign', SHEET)
 print('ok')

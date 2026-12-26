@@ -1,5 +1,5 @@
-in vec3 P; in vec3 N; in vec2 uv; in vec2 lm; flat in vec3 tint;
-uniform sampler2D color, bumps, baked; uniform vec3 cam; uniform vec4 look; uniform float metal, tinted; uniform int use_grid, is_lamp;
+in vec3 P; in vec3 G; in vec3 N; in vec2 uv; in vec2 lm; flat in vec3 tint;
+uniform sampler2D color, bumps, baked, hue; uniform float brightest; uniform vec3 cam; uniform vec4 look; uniform float metal, tinted; uniform int use_grid, is_lamp;
 uniform vec2 bay; uniform float ceiling, level; uniform vec4 walls; uniform vec3 floor_c, wall_c, roof_c, lamp_c; uniform vec4 lamps[6]; uniform int lamp_count;
 out vec4 result;
 // What a shiny surface sees: a box with the bay's lamps repeated along it.
@@ -10,9 +10,14 @@ vec3 mirror(vec3 p, vec3 r, float rough) {
   if (r.y < 0.0) return floor_c;
   if (ty <= .02) return roof_c;
   vec3 h = p + r * ty; float d = (.05 + rough * 1.6) * ty * .45 + .02, k = 0.0; vec2 b = vec2(mod(h.x, bay.x), mod(-h.z, bay.y));
-  if (bay.x > 500.0) b.x = h.x;
-  for (int i = 0; i < lamp_count; i++) { vec4 l = lamps[i]; k += smoothstep(l.z + d, l.z - d * .3, abs(b.x - l.x)) / (1.0 + d * .67 / l.z) * smoothstep(l.w + d, l.w - d, abs(b.y - l.y)); }
+  for (int i = 0; i < lamp_count; i++) { vec4 l = lamps[i]; vec2 o = abs(b - l.xy); o = min(o, bay - o); k += smoothstep(l.z + d, l.z - d * .3, o.x) / (1.0 + d * .67 / l.z) * smoothstep(l.w + d, l.w - d, o.y); }
   return roof_c + lamp_c * k;
+}
+// The light picture is either whole colors, or brightness with the color kept apart, small.
+vec3 light_here() {
+  if (use_grid == 1) return grid_light(G, normalize(N)) * lm.x;
+  if (brightest == 0.0) return texture(baked, lm).rgb;
+  float b = texture(baked, lm).r; vec2 h = texture(hue, lm).rg; return b * b * brightest * 3.0 * vec3(h.x, 1.0 - h.x - h.y, h.y);
 }
 void main() {
   if (is_lamp == 1) { result = vec4(lamp_c * .62, 1); return; }
@@ -21,7 +26,7 @@ void main() {
     vec3 dp1 = dFdx(P), dp2 = dFdy(P); vec2 d1 = dFdx(uv), d2 = dFdy(uv); vec3 p2 = cross(dp2, n), p1 = cross(n, dp1), T = p2 * d1.x + p1 * d2.x, B = p2 * d1.y + p1 * d2.y; float k = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12));
     vec2 m = (texture(bumps, uv).rg * 2.0 - 1.0) * vec2(look.w, -look.w); n = normalize(T * k * m.x + B * k * m.y + n * sqrt(max(0.0, 1.0 - dot(m, m))));
   }
-  vec3 L = use_grid == 1 ? grid_light(P, g) : texture(baked, lm).rgb, v = normalize(cam - P), r = reflect(-v, n);
+  vec3 L = light_here(), v = normalize(cam - P), r = reflect(-v, n);
   float nv = max(dot(n, v), 0.0), F = look.y + (1.0 - look.y) * pow(1.0 - nv, 5.0) * (1.0 - look.x * .8), lum = dot(L, vec3(.33));
   vec3 c = a * L * (1.0 + .35 * (n.y - g.y)) * (1.0 - metal * .75) + mirror(P - vec3(0, level, 0), r, look.x) * (.25 + 1.2 * min(lum, 1.0)) * mix(vec3(F), a * 3.0 * (.7 + .3 * F), metal);
   result = vec4(c + look.z * a * t.a, 1);
