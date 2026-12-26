@@ -208,6 +208,10 @@ int main() {
   check(all, std::format("every train leads to every other, {:.0f} m at the most", longest));
   check_signs(plan, file);
 
+  Trip first;
+  first.plan(plan, 48);
+  check(plan.goals[first.from].name == "l_east" && plan.goals[first.to].name == "bway_down_local" && first.want == 1, "seed 48 still takes you off the L and onto a downtown W");
+
   int made = 0, hits = 0;
   float slowest = 0;
   double same = 0, other = 0, n = 0, held = 0;

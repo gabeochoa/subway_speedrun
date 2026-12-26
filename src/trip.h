@@ -45,7 +45,7 @@ struct Trip {
     // Every trip draws a number of its own for this seed, and the highest one wins. So when the station gets another way out,
     // nearly every seed still gives the trip it always gave.
     auto draw = [&](const Goal &a, const Goal &b) {
-      uint32_t h = seed * 2654435761u + 17;
+      uint32_t h = seed * 2654435761u + 43;  // with 43, seed 48 is the first trip we ever liked: off the L and onto a downtown W
       for (const std::string &name : {a.name, b.name})
         for (char c : name + ">") h = (h ^ static_cast<uint8_t>(c)) * 16777619u;
       return Crowd::scramble(h);
