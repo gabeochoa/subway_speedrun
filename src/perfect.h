@@ -53,7 +53,7 @@ inline Perfect find_perfect(Run start, int helpers, std::stop_token stop = {}) {
     if (stop.stop_requested()) break;
     for (Try &t : next)
       if (t.done && t.run.trip.state == Trip::MADE_IT && (best.time == 0 || t.run.trip.time < best.time)) best = {t.run.trip.time, t.run.you.moves};
-    std::erase_if(next, [&](const Try &t) { return t.done || t.run.trip.clock > 400 || (best.time > 0 && t.run.trip.clock > best.time); });
+    std::erase_if(next, [&](const Try &t) { return t.done || t.run.trip.clock > 400 || (best.time > 0 && t.run.trip.lasted() > best.time); });
     std::stable_sort(next.begin(), next.end(), [](const Try &a, const Try &b) { return a.still < b.still; });
     kept.clear();
     for (Try &t : next) {  // two that did the same thing are one

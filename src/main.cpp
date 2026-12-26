@@ -78,7 +78,7 @@ struct Game : Run {
   Hud hud;
   Tape best, tape;                 // the best anybody at these keys has done on this trip, and what they are doing now
   bool by_hand = true;             // no help from the computer so far
-  std::future<bool> proof;         // whether the best run still works
+  std::future<float> proof;        // the best run's time, if it still works
   CrowdView view;
   Run opening;                     // how this trip started, for starting it again
   Footage film;
@@ -89,6 +89,7 @@ struct Game : Run {
   int heard_hits = 0;
   bool window = false;             // somebody is playing, so never keep them waiting
   bool fresh = true, over = false, heard_end = false;
+  int heard_count = 0;
   const char *watching = nullptr;  // what is playing back, if anything is
   Perfect perfect;
   std::future<Perfect> soon;       // on its way
@@ -117,7 +118,10 @@ struct Game : Run {
   }
   bool counts() const { return riding() && options.people == 0; }  // with as many people as there are for everybody else
   void learn(bool wait) {
-    if (proof.valid() && (wait || proof.wait_for(std::chrono::seconds(0)) == std::future_status::ready) && !proof.get()) best = {};
+    if (proof.valid() && (wait || proof.wait_for(std::chrono::seconds(0)) == std::future_status::ready)) {
+      best.time = proof.get();
+      if (best.time == 0) best = {};
+    }
     if (!soon.valid() || (!wait && soon.wait_for(std::chrono::seconds(0)) != std::future_status::ready)) return;
     perfect = soon.get();
     trip.perfect = opening.trip.perfect = perfect.time;
@@ -278,6 +282,8 @@ struct Game : Run {
       auto passed = [&](float when) { return trip.clock >= when && trip.clock - dt < when; };
       m.braking |= v && passed(v->due - 4.5f), m.doors_open |= v && passed(v->due + .5f), m.doors_shut |= v && passed(v->leaves - 2.1f), m.chime |= train.chimes(trip.clock, dt);
     }
+    const int left = trip.countdown();
+    m.count = left > 0 && left != heard_count, m.go = heard_count == 1 && trip.state == Trip::WALKING, heard_count = left;
     m.made_it = over && trip.state == Trip::MADE_IT && !heard_end, heard_end = over;
     return m;
   }

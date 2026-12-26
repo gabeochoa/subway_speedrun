@@ -15,6 +15,8 @@ class Hud {
   void box(float x, float y, float w, float h, raylib::Color c) const { raylib::DrawRectangleV({x * u, y * u}, {w * u, h * u}, c); }
 
   void bullet(const Service &s, float x, float y, float r) const { badge(bold, s, x * u, y * u, r * u); }
+  // 3, 2 and 1 look like the trains with those numbers. Each one lands a little big.
+  void count(const std::string &what, const char *color, float w, float h, float since) const { bullet({what, color, "", "#FFFFFF", "", ""}, w / 2, h * .33f + 422, 116 + 26 * std::max(0.f, 1 - since * 6)); }
 
 
 public:
@@ -43,7 +45,7 @@ public:
     }
     if (s.ring == "diamond") raylib::DrawPoly({x, y}, 4, r * 1.24f, 0, c);
     else raylib::DrawCircleV({x, y}, r, c);
-    const float size = r * 1.5f;
+    const float size = r * (s.letter.size() > 1 ? .95f : 1.5f);
     raylib::DrawTextEx(f, s.letter.c_str(), {x - raylib::MeasureTextEx(f, s.letter.c_str(), size, 0).x / 2, y - size * .5f}, size, 0, paint(s.ink));
   }
 
@@ -58,6 +60,13 @@ public:
     raylib::RenderTexture2D paper{t.draw, {t.color, t.w, t.h, 1, raylib::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8}, {0, t.w, t.h, 1, 19}};
     raylib::BeginTextureMode(paper);
     glDisable(GL_DEPTH_TEST), glDisable(GL_CULL_FACE), glEnable(GL_BLEND), glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    if (trip.state < Trip::MADE_IT) {
+      const std::string which = std::format("Seed {}", seed);
+      const float sw = wide(plain, which, 28);
+      box(w - 72 - sw, 126, sw + 36, 48, BOARD), write(plain, which, w - 54 - sw, 136, 28, SOFT);
+    }
+    if (const int n = trip.countdown()) count(std::to_string(n), "#EE352E", w, h, static_cast<float>(n) - (Trip::GO - trip.clock));
+    if (trip.state == Trip::WALKING && trip.came < 0 && trip.lasted() < .8f) count("Go", "#00933C", w, h, trip.lasted());
     if (trip.state == Trip::RIDING) {
       float size = 92, room = w - 120;
       while (wide(bold, to.toward, size) + 190 > room) size -= 2;
@@ -85,7 +94,7 @@ public:
       box(36, 154, trip.came < 0 ? wide(plain, "In from " + plan.goals[trip.from].label, 28) + 36 : 184, 48, BOARD);  // and where you came from
       if (trip.came < 0) write(plain, "In from " + plan.goals[trip.from].label, 54, 164, 28, SOFT);
       else write(plain, "Off the", 54, 164, 28, SOFT), bullet(from, 180, 178, 18);
-      std::string now = timer(std::max(0.f, trip.clock));
+      std::string now = timer(std::max(0.f, trip.lasted()));
       float tw = wide(bold, "0:00.0", 64);
       box(w - 72 - tw, 36, tw + 36, 84, BOARD), box(w - 72 - tw, 42, tw + 36, 3, CHALK), write(bold, now, w - 54 - tw, 48, 64, CHALK);
       if (watching) {
@@ -137,7 +146,7 @@ public:
       auto offer = [&](const std::string &see, float up) { write(plain, see, x + (bw - wide(plain, see, 30)) / 2, y + bh - up, 30, INK); };
       if (trip.perfect > 0) offer("V  watch the tool-assisted perfect run, " + timer(trip.perfect), best > 0 ? 160 : 116);
       if (best > 0) offer("B  watch the best human run, " + timer(best), 116);
-      const std::string foot = std::format("Trip {}      R  again      N  new trip", seed);
+      const std::string foot = std::format("Seed {}      R  again      N  new trip", seed);
       write(plain, foot, x + (bw - wide(plain, foot, 30)) / 2, y + bh - 70, 30, FADED);
     }
     raylib::EndTextureMode();

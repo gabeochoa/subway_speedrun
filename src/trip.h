@@ -8,6 +8,7 @@ struct Trip {
   static constexpr float RIDE = 6.5f;   // seconds to read the sign before the doors open
   static constexpr float PACE = 2.8f;   // a good walk, metres a second
   static constexpr float DWELL = 26;    // how long a train stands there
+  static constexpr float GO = .25f;     // when you can walk, on the clock
   static constexpr float SOONEST = .5f; // nobody gets anywhere in less of the time a good walk takes than this
   enum State { RIDING, WALKING, MADE_IT, WRONG_TRAIN, OUTSIDE };
   enum Medal { NoMedal, Bronze, Silver, Gold, Top };
@@ -139,7 +140,11 @@ struct Trip {
     return NoMedal;
   }
   // Everything but bronze is measured against the tool-assisted perfect run. Bronze is making your train.
-  float needed(Medal m) const { return m == Bronze ? leaves : perfect * (m == Top ? 1.04f : m == Gold ? 1.15f : 1.35f); }
+  float needed(Medal m) const { return m == Bronze ? leaves - (came < 0 ? GO : 0.f) : perfect * (m == Top ? 1.04f : m == Gold ? 1.15f : 1.35f); }
+
+  // Off a train the clock starts when the doors do. At the top of the stairs it starts when you are told to go.
+  float lasted() const { return clock - (came < 0 ? GO : 0.f); }
+  int countdown() const { return came >= 0 || state != RIDING || GO - clock > 3 ? 0 : static_cast<int>(std::ceil(GO - clock)); }
 
   // The next time your train goes, once the first has.
   float next_leaves() const {
@@ -152,16 +157,16 @@ struct Trip {
   // on_train is the train you are standing in and street is the way out you have reached, or -1.
   void step(float dt, int on_train, int street) {
     clock += dt;
-    if (state == RIDING && clock >= .25f) state = WALKING;
+    if (state == RIDING && clock >= GO) state = WALKING;
     if (state != WALKING) return;
     on = on_train;
     missed |= clock > leaves;
-    if (street >= 0) state = static_cast<size_t>(street) == to ? MADE_IT : OUTSIDE, time = clock;
+    if (street >= 0) state = static_cast<size_t>(street) == to ? MADE_IT : OUTSIDE, time = lasted();
     if (on_train < 0) return;
     const Train &train = trains[static_cast<size_t>(on_train)];
     if (const Train::Visit *v = train.visit(clock)) on_service = v->service;
-    if (on_train == boards && on_service == want) state = MADE_IT, time = clock;
-    else if (clock > 3 && train.doors(clock) < .3f) state = WRONG_TRAIN, time = clock;
+    if (on_train == boards && on_service == want) state = MADE_IT, time = lasted();
+    else if (clock > 3 && train.doors(clock) < .3f) state = WRONG_TRAIN, time = lasted();
   }
 
 private:

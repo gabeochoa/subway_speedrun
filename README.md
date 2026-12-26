@@ -15,6 +15,8 @@ On a Mac with Homebrew:
     cd subway_speedrun
     zig build run
 
+Every trip has a seed, shown under the clock. The same seed is the same trip with the same people, so you can race somebody on it: `zig build run -- --seed 48`.
+
 | Key | What it does |
 |---|---|
 | W A S D and mouse, or a controller | Walk and look |

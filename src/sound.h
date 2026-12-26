@@ -23,7 +23,7 @@ public:
     float inside_train = 0; // 0 on the platform, 1 inside a car: muffle the station, bring up the car's hum
     float train = 0;        // 0 to 1, how close and fast the nearest moving train is
     bool braking = false, chime = false, doors_open = false, doors_shut = false;  // true for the one frame it starts
-    bool hit = false, beep = false, refused = false, clunk = false, made_it = false;
+    bool hit = false, beep = false, refused = false, clunk = false, made_it = false, count = false, go = false;
     float shaken = 0;       // 1 just after being hit, fading to 0: duck everything a little and add a dull ring at first
   };
 
@@ -114,6 +114,8 @@ public:
     if (m.doors_open) fire(open_doors, .85f * duck);
     if (m.doors_shut) fire(shut_doors, .85f * duck);
     if (m.beep) fire(beep, .62f * duck);
+    if (m.count) fire(beep, .5f, .67f);
+    if (m.go) fire(beep, .62f, 1.34f);
     if (m.refused) fire(refused, .68f * duck);
     if (m.clunk) fire(clunk, .82f * duck, rnd(.97f, 1.03f));
     if (m.made_it) fire(made_it, .72f);

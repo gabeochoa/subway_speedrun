@@ -25,11 +25,12 @@ struct Tape {
     you.keys = {static_cast<float>(s.forward) / 127, static_cast<float>(s.right) / 127, (s.buttons & HURRY) != 0, (s.buttons & TAP) != 0};
   }
 
-  // Does it still get there in the same time? Not once the station or the crowd has changed.
-  bool holds_up(Run run, std::stop_token stop = {}) const {
+  // The time it gets there in, if that is still the same. Not once the station or the crowd has changed, and then it is 0.
+  float holds_up(Run run, std::stop_token stop = {}) const {
     Workers none(0);
     while (run.beat < steps.size() && run.trip.state < Trip::MADE_IT && !stop.stop_requested()) press(run.you, run.beat), run.step(none);
-    return run.trip.state == Trip::MADE_IT && std::fabs(run.trip.time - time) < .01f;
+    const float off = time - run.trip.time;  // runs from before the countdown have the wait for it in their time
+    return run.trip.state == Trip::MADE_IT && (std::fabs(off) < .01f || (run.trip.came < 0 && std::fabs(off - Trip::GO) < .01f)) ? run.trip.time : 0;
   }
 
   static std::filesystem::path shelf(unsigned seed) {

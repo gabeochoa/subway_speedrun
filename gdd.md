@@ -232,6 +232,7 @@ A finish is a filter that goes over the 3D scene, so any of them can go on any a
 You can play 14 St-Union Sq, built from a [scan of the real one](CREDITS.md), with all ten tracks, every staircase and all twelve ways up to the street. The L runs along the bottom. The N Q R W and the 4 5 6 cross over it a floor up, and the mezzanine sits on top of everything.
 
 - The seed picks a trip. Mostly you change trains. Sometimes you come in off the street and tap in, and sometimes you have to find an exit.
+- The seed is on the screen the whole time. Off a train, the clock starts when the doors open. At the top of the stairs there are no doors to wait for, so you get 3, 2, 1, go.
 - There are five ways up from the L platform. One staircase goes to each Broadway platform. The long escalator goes straight up to 14 St & 4 Av, and the stairs beside it get there in two steps. At the west end, stairs come up at 14 St & Broadway, and a quiet passage leads from there around everybody.
 - Broadway and the 4 5 6 are about a minute and a half apart at a normal walk. The shortest way across is the corridor past the park, then over the open cut, where you can look down through the fence and see your train come in.
 - Uptown and downtown are different platforms, and locals and expresses share them. The 4 and the 5 stop on the same track, so read the letter before you get on. Wrong train, no time.

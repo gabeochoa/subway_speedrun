@@ -282,6 +282,32 @@ int main() {
   std::printf("      people meet on the correct side %.0f%% of the time on stairs, %.0f%% on the flat, %.0f%% when both are locals\n", 100 * sides[0], 100 * sides[1], 100 * sides[2]);
   check(sides[0] > .86 && sides[1] > .70 && sides[2] > .82, "New Yorkers keep right");
 
+  // Off the street you get a countdown. Nobody moves before the end of it, and the clock starts there.
+  Run stairs = start(1, seven), doors = start(48, seven);
+  const Spot top{stairs.you.x, stairs.you.z};
+  std::vector<int> counted;
+  Tape down;
+  auto walk = [&](Run &r) {
+    r.you.alone = false, r.you.yaw = static_cast<float>(plan.way(r.trip.to * plan.tastes, r.here())) / 254.f * 2 * PI_F, r.you.keys = {1, 0, false, true};
+    down.write(r.you), r.step(seven);
+  };
+  bool early = false, off_train = false;
+  while (stairs.trip.state == Trip::RIDING) {
+    if (const int n = stairs.trip.countdown(); n && (counted.empty() || n != counted.back())) counted.push_back(n);
+    early |= stairs.you.x != top.x || stairs.you.z != top.z, walk(stairs);
+  }
+  const float at_go = stairs.trip.lasted();
+  while (doors.trip.state == Trip::RIDING) off_train |= doors.trip.countdown() > 0, doors.step(seven);
+  check(stairs.trip.came < 0 && counted == std::vector{3, 2, 1} && !early && !off_train && at_go >= 0 && at_go < 2 * Player::STEP, "at the top of the stairs it counts you down, and the clock starts on go");
+  while (stairs.trip.clock < 300 && stairs.trip.state < Trip::MADE_IT) walk(stairs);
+  const Run top_again = start(1, none);
+  down.time = stairs.trip.time;
+  const float now = down.holds_up(top_again);
+  down.time += Trip::GO;
+  const float from_before = down.holds_up(top_again);
+  down.time += 1;
+  check(stairs.trip.state == Trip::MADE_IT && now == stairs.trip.time && from_before == now && down.holds_up(top_again) == 0, "a best run from before the countdown still counts, and a wrong one does not");
+
   // Somebody at the keys, not very good at it: written down, saved, read back and played again.
   Run hand = start(9, seven), replay = hand;
   Tape tape;
