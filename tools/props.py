@@ -1028,12 +1028,25 @@ def bike_rack():
         rod(m, (x, -.35, 0), (x, -.35, .8), .022, 'steel', 7); rod(m, (x, -.35, .8), (x, .35, .8), .022, 'steel', 7); rod(m, (x, .35, .8), (x, .35, 0), .022, 'steel', 7)
     return m
 
-def car(color='car_dark'):
-    """A parked car, plain enough to be nobody's."""
-    m = Mesh(); m.box(-.88, .88, -2.3, 2.3, .22, .72, color, scale=.7); m.box(-.80, .80, -1.05, .85, .72, 1.28, 'booth_glass', scale=.8); m.box(-.84, .84, -1.15, .95, 1.26, 1.34, color, scale=.7); m.box(-.90, .90, -2.32, -2.05, .18, .42, 'dark', scale=.5); m.box(-.90, .90, 2.05, 2.32, .18, .42, 'dark', scale=.5)
-    for x in (-.92, .92):
-        for d in (-1.55, 1.55): tube(m, (x, d, .34), 'x', .34, .08 if x > 0 else -.08, 'dark', 14)
-    m.box(-.75, .75, 2.28, 2.34, .48, .66, 'prop_glow', r=GLOWS['tube']); m.box(-.75, .75, -2.34, -2.28, .50, .66, 'red_steel', scale=.5)
+def car(color='car_dark', tall=False):
+    """A parked car from its side profile: hood, windshield, roof, trunk, capped wheels."""
+    m = Mesh(); w = .92
+    prof = [(-2.35,.25),(-2.35,.62),(-2.1,.78),(-1.2,.82),(-.55,1.42 if tall else 1.38),(.7,1.72 if tall else 1.44),(1.35,1.70 if tall else 1.40),(1.9,.92),(2.35,.86),(2.35,.25)]
+    for x, rev in ((-w, True), (w, False)):
+        pts=[(x,d,h) for d,h in prof]; pts=pts[::-1] if rev else pts
+        for i in range(1,len(pts)-1): m.poly([pts[0],pts[i],pts[i+1]],color,[(0,0),(1,0),(1,1)])
+    for (d0,h0),(d1,h1) in zip(prof,prof[1:]): m.quad((-w,d0,h0),(2*w,0,0),(0,d1-d0,h1-h0),color,((0,0),(1,0),(0,.3)))
+    for x in (-w-.012,w+.012): # glasshouse and door lines on both sides
+        g=[(-.45,.88),(-.48,1.34),(.65,1.38 if not tall else 1.64),(1.25,1.36 if not tall else 1.62),(1.70,.90)]
+        pts=[(x,d,h) for d,h in g]; pts=pts[::-1] if x<0 else pts
+        for i in range(1,len(pts)-1): m.poly([pts[0],pts[i],pts[i+1]],'booth_glass',[(0,0),(1,0),(1,1)])
+        for d in (-.2,.75): m.box(x-.008,x+.008,d-.012,d+.012,.30,.86,'dark',scale=.3)
+        for d in (-1.55,1.55): # arches, capped wheels, hubs
+            ring=[(x,d+.42*math.cos(a),.36+.42*math.sin(a)) for a in [i*math.pi/8 for i in range(17)]]
+            m.capped(ring,'dark',(0,0,1,1),up=x>0)
+            ring=[(x+(.03 if x>0 else -.03),d+.20*math.cos(a),.36+.20*math.sin(a)) for a in [i*math.pi/8 for i in range(17)]]
+            m.capped(ring,'steel',(0,0,1,1),up=x>0)
+    m.box(-.78,.78,2.33,2.38,.52,.70,'prop_glow',r=GLOWS['tube']); m.box(-.78,.78,-2.38,-2.33,.55,.72,'red_steel',scale=.5)
     return m
 def traffic_light():
     m = Mesh(); tube(m, (0, 0, 0), 'h', .055, 4.6, 'grass', 10); rod(m, (0, 0, 4.6), (2.6, 0, 4.9), .04, 'grass', 7)
@@ -1047,7 +1060,7 @@ BUILD = {'entrance': entrance, 'fan': fan, 'escalator': escalator, 'escalator_st
          'column_wrap': column_wrap, 'high_turnstile': high_turnstile, 'shutter': shutter, 'storefront': storefront,
          'hoarding': hoarding, 'fence_circle': fence_circle, 'door_a': lambda: service_door('door_a'),
          'door_b': lambda: service_door('door_b'), 'cabinet': cabinet, 'cctv': cctv, 'emergency': emergency,
-         'boarding': boarding, 'do_not_enter': do_not_enter, 'drain': drain, 'cover': cover, 'red_recess': red_recess, 'eagle': eagle, 'tree': tree, 'canopy': canopy, 'bench_park': bench_park, 'building_front': building_front, 'street_lamp': street_lamp, 'planter': planter, 'hydrant': hydrant, 'bike_rack': bike_rack, 'car_dark2': lambda: car('car_dark'), 'car_red': lambda: car('red_steel'), 'car_taxi': lambda: car('ochre'), 'traffic_light': traffic_light}
+         'boarding': boarding, 'do_not_enter': do_not_enter, 'drain': drain, 'cover': cover, 'red_recess': red_recess, 'eagle': eagle, 'tree': tree, 'canopy': canopy, 'bench_park': bench_park, 'building_front': building_front, 'street_lamp': street_lamp, 'planter': planter, 'hydrant': hydrant, 'bike_rack': bike_rack, 'car_dark2': lambda: car('car_dark'), 'car_red': lambda: car('red_steel'), 'car_taxi': lambda: car('ochre'), 'car_suv': lambda: car('slate', True), 'traffic_light': traffic_light}
 for name, fn in BUILD.items():
     if ONLY and name not in ONLY: continue
     got = fn(); mesh, floors = got if isinstance(got, tuple) else (got, None)

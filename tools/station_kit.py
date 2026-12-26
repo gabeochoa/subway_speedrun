@@ -255,9 +255,9 @@ def open_stairs(p, x0, x1, up, lower, upper, me, m, ceil=TOP, cut=True):
     q = Part(p.room if isinstance(p, Part) else p); q.o, q.c, q.s = p.o + V(0, 0, up), p.c, p.s   # steel rails round the hole upstairs
     railing(q, (x0 - .06, ln), (x0 - .06, mouth - .06), None); railing(q, (x1 + .06, mouth - .06), (x1 + .06, ln), None); railing(q, (x0 - .06, mouth - .06), (x1 + .06, mouth - .06), None)
     for x in (x0 - .10, x1 + .10):
-        for d in (mouth - .10, ln + .05): q.box(x - .075, x + .075, d - .075, d + .075, 0, 2.14, 'red_steel', 1, 'h+h-', 16)
-        q.box(x - .04, x + .04, mouth - .10, ln + .05, 2.08, 2.16, 'red_steel', 1, 'h+h-', 14)
-    q.box(x0 - .14, x1 + .14, ln, ln + .09, 2.08, 2.16, 'red_steel', 1, 'h+h-', 14); q.box(x0 - .14, x1 + .14, mouth - .15, mouth - .06, 2.08, 2.16, 'red_steel', 1, 'h+h-', 14)
+        for d in (mouth - .10, ln + .05): q.box(x - .075, x + .075, d - .075, d + .075, 0, 1.92, 'red_steel', 1, 'h+h-', 16)
+        q.box(x - .04, x + .04, mouth - .10, ln + .05, 1.87, 1.95, 'red_steel', 1, 'h+h-', 14)
+    q.box(x0 - .14, x1 + .14, ln, ln + .09, 1.87, 1.95, 'red_steel', 1, 'h+h-', 14); q.box(x0 - .14, x1 + .14, mouth - .15, mouth - .06, 1.87, 1.95, 'red_steel', 1, 'h+h-', 14)
     block(p, a, x0, mouth - .12, ln, upper); block(p, x1, b, mouth - .12, ln, upper); block(p, a, b, mouth - .12, ln - 1.12, upper)
     return hole
 
@@ -358,13 +358,13 @@ def street(p, x0, x1, up, me, out, kind='sidewalk'):
         for x, t in ((-4.6, 90), (4.6, 270), (-7, 0), (7, 180)): prop(q, 'bench_park', x, ln + 2.2, out, t)
         prop(q, 'canopy', 0, ln, out)
     if kind == 'building':
-        prop(q, 'building_front', 0, ln + 3.6, out); prop(q, 'building_front', -6, -4.6, out, 180); prop(q, 'elevator', 5.8, ln + 2.6, out, 0, (3.1, 2.5)); prop(q, 'planter', -4.5, ln + 2.8, out); prop(q, 'planter', 3.2, ln + 2.8, out)
+        prop(q, 'building_front', -8, ln - 1, out, 180); prop(q, 'building_front', 8, ln - 1, out, 180); prop(q, 'elevator', 5.8, ln + 2.6, out, 0, (3.1, 2.5)); prop(q, 'planter', -4.5, ln + 2.8, out); prop(q, 'planter', 3.2, ln + 2.8, out)
     off = (sum(out.encode()) % 40) / 100   # every corner gets a different stretch of block
     # the corner itself: a cross street, crosswalks both ways, parked cars and a light
     plate(q, 10.5, wide, -5, curb, -.15, 'road', den=5)
     for x in np.arange(11.2, 19, 1.1): plate(q, x, x + .55, curb - 3.2, curb - .4, -.13, 'cream', den=6)
     for d in np.arange(curb + .6, far - 1, 1.1): plate(q, 7.2, 10.2, d, d + .55, -.13, 'cream', den=6)
-    for x, n in ((-14, 'car_dark2'), (-8.5, 'car_taxi'), (-3, 'car_red'), (3.5, 'car_dark2')): prop(q, n, x + off * 4, curb + 1.4, out, 90)
+    for x, n in ((-14, 'car_dark2'), (-8.5, 'car_taxi'), (-3, 'car_suv'), (3.5, 'car_dark2')): prop(q, n, x + off * 4, curb + 7.5, out, 90)
     prop(q, 'traffic_light', 10.2, curb - .4, out, 180); prop(q, 'traffic_light', -10, curb - .4, out, 0)
     for D, s in ((far, 1), (-5., -1)): q.quad((-wide * s, D, -.16), (2 * wide * s, 0, 0), (0, 0, 18), 'street_front', ((off if s > 0 else .37 + off, 1), (1, 0), (0, -1)), 2)
     for s in (-1, 1): a, b = (far, -5.) if s > 0 else (-5., far); q.quad((wide * s, a, -.16), (0, b - a, 0), (0, 0, 18), 'street_front', ((.2 if s > 0 else .6, 1), ((far + 5) / 48, 0), (0, -1)), 2)

@@ -115,3 +115,6 @@ for x, z in ((BX - BO, 'bway_down'), (BX + BO, 'bway_up')):
     for d in (80, 158): prop(p, 'kiosk', 0, d, z, 0, KIOSK)
 for d in (-58, 24, 68): prop(P, 'bench', 0, at(d), 'l', 0, BENCH)
 for d in (-44, 34, 76): prop(P, 'bin', .8, at(d), 'l', 0, BIN)
+
+for d in (-70, -52, -20, 12, 30, 58): prop(P, 'bin', -1.2, at(d), 'l', 0, BIN)
+for d in (-62, 20): prop(P, 'pillar', 0, at(d), 'l', 0, PILLAR)

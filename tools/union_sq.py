@@ -84,8 +84,8 @@ for i in range(round((UP + LEN_X - DN) / 1.5) + 1): d = DN + i * 1.5; M.box(-.12
 
 # ---- the mezzanine
 _a = len(mezz.q)
-Q = Part(mezz, 0, 0, MZ); QX = Part(mezz, 0, 0, MX); x0, x1 = BX - BO - 3.4, BX + BO + 3.4; MEZZ_N = 158.   # 146 m of it. South is wide, north is not as wide
-MEZZ = ((12, 66, BO + 3.4), (66, 116, 8.8), (116, MEZZ_N, 8.4)); wall_x = lambda d: BX + next(w for c, e, w in MEZZ if d < e + .1)
+Q = Part(mezz, 0, 0, MZ); QX = Part(mezz, 0, 0, MX); x0, x1 = BX - BO - 2.6, BX + BO + 2.6; MEZZ_N = 158.   # 146 m of it. South is wide, north is not as wide
+MEZZ = ((12, 66, BO + 2.6), (66, 116, 8.3), (116, MEZZ_N, 8.0)); wall_x = lambda d: BX + next(w for c, e, w in MEZZ if d < e + .1)
 for c, d, w in MEZZ:
     z = 'hall' if c < 66 else 'gallery'
     ground(Q, BX - w, BX + w, c, min(d, 134) if c < 134 else d, z, 'floor_mezz', holes_up) if c < 134 else None
@@ -102,7 +102,7 @@ for c, d, w in MEZZ:
     if c > 12:
         old = next(v for a, e, v in MEZZ if e == c)
         side(BX - old, c, BX - w, c); side(BX + w, c, BX + old, c)
-side(BX - 8.4, MEZZ_N, BX + 8.4, MEZZ_N, [(8.4 - 3.5, 8.4 + 3.5, 2.6)])
+side(BX - 8.0, MEZZ_N, BX + 8.0, MEZZ_N, [(8.0 - 3.5, 8.0 + 3.5, 2.6)])
 for x in (BX - 3.6, BX + 3.6):
     for d in np.arange(16.5, MEZZ_N - 2, 4.5): column(Q, x, d, CEIL, 'hall' if d < 66 else 'gallery' if d < 134 else 'north', m='grass', wide=.17, notice=int(d // 4.5) if int(d // 4.5) % 2 else None)
 TURNED.append((_a, len(mezz.q)))

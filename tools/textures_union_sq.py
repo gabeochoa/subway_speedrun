@@ -94,10 +94,12 @@ def floor(name, base, seed, vary, odd=None, gum=90):
     n1 = noise(S, S, [(760, 1), (260, .7), (90, .4)], seed + 1); n2 = noise(S, S, [(34, 1), (12, .8), (5, .5)], seed + 2); sp = r.random((S, S)).astype('f4'); c = c + ((sp > .965) * .035 - (sp < .035) * .04)[..., None]; c = c * (.76 + .30 * n1 + .10 * n2)[..., None]; c = c * g[..., None] + base * .42 * (.7 + .6 * n2)[..., None] * (1 - g[..., None])
     im = Image.fromarray((np.clip(c, 0, 1) * 255).astype('u1')); d = ImageDraw.Draw(im, 'RGBA')
     for _ in range(gum): a, b = r.random(2) * S; s = r.uniform(4, 10); d.ellipse((a - s, b - s * r.uniform(.6, 1), a + s, b + s * r.uniform(.6, 1)), fill=(24, 22, 20, int(r.uniform(60, 170))))
+    for _ in range(26): a, b = r.random(2) * S; d.rectangle((a, b, a + r.uniform(120, 420), b + r.uniform(80, 260)), fill=(70, 66, 60, int(r.uniform(25, 70))))
+    for _ in range(40): a, b = r.random(2) * S; pts = [(a + i * r.uniform(20, 70), b + r.normal(0, 30)) for i in range(6)]; d.line(pts, fill=(40, 38, 34, 120), width=3)
     normal(name, blur(g, 1.2) * .9 + n2 * .25 + t[tid] * .05, 1.1); save(name, np.asarray(im).astype('f4') / 255)
-if want('floor_tile'): floor('floor_tile', rgb(.445, .425, .380), 71, .012, rgb(.53, .505, .455), 60)
+if want('floor_tile'): floor('floor_tile', rgb(.445, .425, .380), 71, .04, rgb(.53, .505, .455), 180)
 if want('floor_lex'): floor('floor_lex', rgb(.350, .335, .300), 113, .016, rgb(.48, .46, .42), 80)
-if want('floor_mezz'): floor('floor_mezz', rgb(.565, .525, .440), 83, .012)
+if want('floor_mezz'): floor('floor_mezz', rgb(.565, .525, .440), 83, .045, rgb(.46, .43, .38), 220)
 if want('floor_edge'): floor('floor_edge', rgb(.335, .315, .285), 97, .05)
 
 # ---- ceilings, 3 m each way: painted over many times, with old leaks
@@ -109,7 +111,7 @@ if want('ceiling_us', 'ceiling_flat', 'ceiling_mezz'):
 # ---- painted steel, from the green
 if want('steel'):
     a = np.asarray(Image.open(O + 'green.png').convert('RGB')).astype('f4') / 255; l = a.mean(-1, keepdims=True); l = l / l.mean()
-    for n, c, k in (('ochre', rgb(.70, .47, .12), .5), ('slate', rgb(.150, .205, .235), .5), ('grass', rgb(.150, .305, .185), .5), ('navy', rgb(.125, .165, .275), .55), ('cream', rgb(.74, .71, .63), .40), ('tie', rgb(.135, .108, .082), .8), ('red_steel', rgb(.47, .06, .08), .5), ('iron', rgb(.062, .060, .060), .5)): save(n, c * (1 - k + k * l))
+    for n, c, k in (('ochre', rgb(.70, .47, .12), .5), ('slate', rgb(.150, .205, .235), .5), ('grass', rgb(.150, .305, .185), .5), ('navy', rgb(.125, .165, .275), .55), ('cream', rgb(.74, .71, .63), .40), ('tie', rgb(.135, .108, .082), .8), ('red_steel', rgb(.34, .055, .07), .6), ('iron', rgb(.062, .060, .060), .5)): save(n, c * (1 - k + k * l))
 
 # ---- riveted steel, 0.36 m wide and 0.72 m tall: two rows of round heads under a lot of paint
 if want('rivets'):
@@ -140,7 +142,7 @@ if want('notice'):
 
 # ---- between the rails, 3 m by 4.5 m: concrete black with steel dust, puddles, and what people drop
 if want('bed'):
-    W2, H2 = 1024, 1536; y, x = np.mgrid[0:H2, 0:W2].astype('f4'); n1, n2 = noise(H2, W2, [(300, 1), (110, .7), (36, .5)], 401), noise(H2, W2, [(14, 1), (5, .8)], 402); c = rgb(.115, .105, .092)[None, None] * (.55 + .7 * n1 + .35 * n2)[..., None]; c *= (1 + .35 * np.exp(-((x / W2 - .5) / .10) ** 2) * n2)[..., None]; im = Image.fromarray((np.clip(c, 0, 1) * 255).astype('u1')); d = ImageDraw.Draw(im, 'RGBA'); r = np.random.default_rng(403)
+    W2, H2 = 1024, 1536; y, x = np.mgrid[0:H2, 0:W2].astype('f4'); n1, n2 = noise(H2, W2, [(300, 1), (110, .7), (36, .5)], 401), noise(H2, W2, [(14, 1), (5, .8)], 402); c = rgb(.068, .064, .058)[None, None] * (.55 + .7 * n1 + .35 * n2)[..., None]; c *= (1 + .35 * np.exp(-((x / W2 - .5) / .10) ** 2) * n2)[..., None]; im = Image.fromarray((np.clip(c, 0, 1) * 255).astype('u1')); d = ImageDraw.Draw(im, 'RGBA'); r = np.random.default_rng(403)
     for _ in range(26):
         a, b = r.random() * W2, r.random() * H2; s = r.uniform(8, 24); t = r.uniform(0, 6.28); k = [(214, 210, 198), (188, 178, 158), (150, 40, 34), (60, 92, 130), (222, 196, 60), (120, 116, 108)][r.integers(0, 6)]; pts = [(a + math.cos(t + v) * s * w, b + math.sin(t + v) * s * w * .7) for v, w in ((0, 1), (1.4, r.uniform(.5, 1)), (3.1, 1), (4.6, r.uniform(.5, 1)))]; d.polygon([(px + 3, py + 4) for px, py in pts], fill=(0, 0, 0, 120)); d.polygon(pts, fill=(*[int(v * r.uniform(.45, .85)) for v in k], 235))
     save('bed', np.asarray(im).astype('f4') / 255)
