@@ -32,12 +32,14 @@ public:
     glBindVertexArray(nothing);
     if (on) {
       blur.use(), blur.set("picture", 0);
-      for (int i = 0; i < 2; i++) {
-        soft[i].begin();
-        gpu::bind(0, GL_TEXTURE_2D, i ? soft[0].color : scene.color);
-        blur.set("dir", i ? 0.f : 1.6f / static_cast<float>(soft[0].w), i ? 1.6f / static_cast<float>(soft[0].h) : 0.f), blur.set("cut", i ? 0.f : 1.1f);
+      const float w = static_cast<float>(soft[0].w), h = static_cast<float>(soft[0].h);
+      auto pass = [&](gpu::Target &to, GLuint from, float x, float y, float cut) {
+        to.begin();
+        gpu::bind(0, GL_TEXTURE_2D, from);
+        blur.set("dir", x, y), blur.set("cut", cut);
         glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
-      }
+      };
+      pass(soft[1], scene.color, .25f / w, .25f / h, 1.1f), pass(soft[0], soft[1].color, 1.36f / w, 0, 0), pass(soft[1], soft[0].color, 0, 1.36f / h, 0);
     }
     out.begin();
     const gpu::Program &p = on ? film : plain;

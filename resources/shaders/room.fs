@@ -1,4 +1,4 @@
-in vec3 P; in vec3 G; in vec3 N; in vec2 uv; in vec2 lm; flat in vec3 tint; flat in vec4 frame; flat in vec4 lifted; uniform float inner, dirt; uniform int is_glass;
+in vec3 P; in vec3 G; in vec3 N; in vec2 uv; in vec2 lm; flat in vec3 tint; flat in vec4 frame; flat in vec4 lifted; uniform float inner, dirt; uniform int is_glass, holes;
 uniform sampler2D color, bumps, baked, hue; uniform float brightest; uniform vec3 cam; uniform vec4 look; uniform float metal, tinted; uniform int use_grid, is_lamp;
 uniform vec2 bay; uniform float ceiling, level; uniform vec4 walls; uniform vec3 floor_c, wall_c, roof_c, lamp_c; uniform vec4 lamps[8]; uniform int lamp_count;
 out vec4 result;
@@ -28,13 +28,13 @@ float glint(float slope, float at, float half_tall, float smear) { float w = hal
 // Steel is brushed along the car, so it smears all that up and down.  Glass does not.
 vec3 platform(vec3 p, vec3 r, float along, float way, float smear) {
   float o = max(abs(r.x), .04), up = r.y / o, h = p.y + .02, s = smear;
-  vec3 c = mix(mix(vec3(.02), vec3(.50, .33, .07), above(up, -h / .15, s)), floor_c * 2.1, above(up, -h / .72, s));
-  c = mix(c, wall_c * .95, above(up, -h / 7.0, s)); c = mix(c, roof_c * .62, above(up, (2.5 - h) / 7.0, s));
-  c += lamp_c * (glint(up, (2.62 - h) / .60, .05, s) * .55 + glint(up, (2.62 - h) / 3.9, .02, s) * .30 + glint(up, (2.62 - h) / 7.2, .02, s) * .75);
-  float t = 1.13 / o, z = along + r.z * way * t, w = .17 + (.02 + smear * .16) * t, d = abs(mod(z + 2.25, 4.5) - 2.25), row = smoothstep(w + .10, w * .45, d) * min(1.0, .5 / w);
+  vec3 c = mix(mix(vec3(.02), vec3(.31, .24, .11), above(up, -h / .15, s)), floor_c * 2.4, above(up, -h / .72, s));
+  c = mix(c, wall_c * .80, above(up, -h / 7.0, s)); c = mix(c, roof_c * .40, above(up, (2.8 - h) / 7.0, s));
+  c += lamp_c * (glint(up, (2.95 - h) / .60, .05, s) * .34 + glint(up, (2.95 - h) / 3.9, .02, s) * .22 + glint(up, (2.95 - h) / 7.2, .02, s) * .60);
+  float t = 1.13 / o, z = along + r.z * way * t, w = .17 + (.02 + smear * .07) * t, d = abs(mod(z + 2.25, 4.5) - 2.25), row = smoothstep(w + .10, w * .45, d) * min(1.0, .5 / w);
   row *= above(up, -h / 1.13, s) * (1.0 - above(up, (2.7 - h) / 1.13, s)); 
   float far = along + r.z * way * 3.2 / o, crowd = smoothstep(.52, .80, cloud(vec2(far * 1.15, 7.0))) * above(up, -h / 3.2, s) * (1.0 - above(up, (1.65 - h) / 3.2, s * .8));
-  c *= 1.0 - .55 * crowd * min(1.0, 3.0 * o); return mix(c, tint * .20 + .015, row * .88);
+  c *= 1.0 - .62 * crowd * min(1.0, 3.0 * o); return mix(c, tint * .13 + .010, row * .92);
 }
 // And what the inside of a car sees: the other side of it.
 vec3 cabin(vec3 p, vec3 r, float along, float way, float smear) {
@@ -63,13 +63,13 @@ void main() {
     vec3 n = normalize(N), v = normalize(cam - P), r = reflect(-v, n); float F = .07 + .93 * pow(1.0 - max(dot(n, v), 0.0), 4.0);
     result = vec4(min(shine_at(n, r, .02, true), vec3(5)) * F, .16 + .84 * F); return;
   }
-  vec4 t = texture(color, uv); vec3 a = t.rgb * mix(vec3(1), tint, tinted), g = normalize(N), n = g; a *= mix(1.0, grime(g), dirt);
+  vec4 t = texture(color, uv); if (holes == 1 && t.a < .08) discard; vec3 a = t.rgb * mix(vec3(1), tint, tinted), g = normalize(N), n = g; a *= mix(1.0, grime(g), dirt);
   if (look.w > 0.0) {
     vec3 dp1 = dFdx(P), dp2 = dFdy(P); vec2 d1 = dFdx(uv), d2 = dFdy(uv); vec3 p2 = cross(dp2, n), p1 = cross(n, dp1), T = p2 * d1.x + p1 * d2.x, B = p2 * d1.y + p1 * d2.y; float k = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12));
     vec2 m = (texture(bumps, uv).rg * 2.0 - 1.0) * vec2(look.w, -look.w); n = normalize(T * k * m.x + B * k * m.y + n * sqrt(max(0.0, 1.0 - dot(m, m))));
   }
   vec3 L = light_here(), v = normalize(cam - P), r = reflect(-v, n);
   float nv = max(dot(n, v), 0.0), F = look.y + (1.0 - look.y) * pow(1.0 - nv, 5.0) * (1.0 - look.x * .8), lum = dot(L, vec3(.33));
-  vec3 c = a * L * (1.0 + .35 * (n.y - g.y)) * (1.0 - metal * .75) + shine_at(g, r, look.x, false) * (.25 + 1.2 * min(lum, 1.0)) * mix(vec3(F), a * 3.0 * (.7 + .3 * F), metal);
-  result = vec4(c + look.z * a * t.a, 1);
+  vec3 c = a * L * (1.0 + .35 * (n.y - g.y)) * (1.0 - metal * .92) + shine_at(g, r, look.x, false) * (.25 + 1.2 * min(lum, 1.0)) * mix(vec3(F), a * 2.7 * (.7 + .3 * F), metal);
+  result = holes == 1 ? vec4(c, clamp((t.a - .5) / max(fwidth(t.a), 1e-3) + .5, 0.0, 1.0)) : vec4(c + look.z * a * t.a, 1);
 }

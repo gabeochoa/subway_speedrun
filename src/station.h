@@ -81,7 +81,7 @@ inline std::unique_ptr<Station> union_sq() {
   s->plan = std::make_unique<FloorPlan>(FloorPlan::read(file));
   // The lamps that shiny floors and tiles reflect: a row along each platform edge, and rows down the mezzanine.
   Shine l, broadway, lexington, mezzanine;
-  l.x0 = -1000, l.x1 = 1000, l.ceiling = 2.66f, l.bay_x = 4.5f, l.bay_d = 1000;
+  l.x0 = -1000, l.x1 = 1000, l.ceiling = 2.94f, l.bay_x = 4.5f, l.bay_d = 1000;
   l.lamps = {{0, 0, .62f, .07f}, {0, 996.45f, 2.f, .07f}, {0, 3.55f, 2.f, .07f}};
   broadway = l, broadway.level = 5.6f, broadway.bay_x = 13.7f, broadway.bay_d = 4.5f, broadway.lamps = {{6.25f, 3.75f, .07f, .62f}, {3.4f, 3.75f, .07f, 2.f}, {9.1f, 3.75f, .07f, 2.f}};
   lexington = broadway, lexington.bay_x = 14.5f, lexington.lamps = {{7.25f, .25f, .07f, .62f}, {4.f, .25f, .07f, 2.f}, {10.5f, .25f, .07f, 2.f}};

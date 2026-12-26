@@ -36,6 +36,19 @@ def ring(r, x, n, m, path, w, den=16, lift=.006):
         t = V(c - a, d - b); ln = np.linalg.norm(t)
         if ln < 1e-5: continue
         t = t / ln; g = V(-t[1], t[0]) * w / 2; o = min(.004, ln * .1) if ln < .1 else 0.; Q(r, (x + n * lift, a - g[0] - t[0] * o, b - g[1] - t[1] * o), (0, t[0] * (ln + 2 * o), t[1] * (ln + 2 * o)), (0, 2 * g[0], 2 * g[1]), (n, 0, 0), m, ((0, 0), (ln, 0), (0, w)), den)
+def pane(r, x, n, d0, d1, h0, h1, name, edge, lift=.008):
+    """A metal frame round a window, as one picture with a hole in it."""
+    side(r, x + n * lift, d0 - edge, d1 + edge, h0 - edge, h1 + edge, n, name, 0, 1, 1, 0, 24)
+def glass(r, x, d0, d1, h0, h1):
+    for n in (1, -1): side(r, x + n * .001, d0, d1, h0, h1, n, 'glass', 0, 1, 1, 0, 1)
+# From the edge of a seat to the top of its back: metres out from the wall, height, and how far down the picture that is.
+SEAT = [(.468, .385, .985), (.476, .425, .955), (.462, .448, .92), (.42, .455, .875), (.33, .447, .78), (.24, .441, .70), (.175, .446, .645), (.135, .472, .615), (.112, .53, .555), (.095, .62, .455), (.074, .73, .32), (.050, .83, .18), (.030, .893, .08), (.012, .912, .02)]
+def seat(r, at, along, out, wide, m, u, den=28):
+    """One seat.  at is the foot of the wall behind it, along runs sideways and out into the car."""
+    at, along, out = V(*at), V(*along) * wide, V(*out)
+    for (a, h, v), (b, k, w) in zip(SEAT, SEAT[1:]): p, q = at + out * a + V(0, 0, h), at + out * b + V(0, 0, k); n = np.cross(along, q - p); n = n if n[2] > 0 or (abs(n[2]) < 1e-6 and np.dot(n, out) > 0) else -n; Q(r, p, along, q - p, n if np.dot(n, out) + n[2] > 0 else -n, m, ((u, v), (.5, 0), (0, w - v)), den)
+    for e, s in ((0., -1), (1., 1)):   # its two edges, a finger thick
+        for (a, h, v), (b, k, w) in zip(SEAT[1:], SEAT[2:]): p, q = at + along * e + out * a + V(0, 0, h), at + along * e + out * b + V(0, 0, k); Q(r, p, q - p, -out * .012 - V(0, 0, .012), along * s, m, ((u + .02, v), (0, w - v), (.02, 0)), 12)
 def reveal(r, x0, x1, m, path, middle, den=16):
     """The thickness of the wall, seen through a hole."""
     for (a, b), (c, d) in zip(path, path[1:]): Q(r, (x0, a, b), (x1 - x0, 0, 0), (0, c - a, d - b), (0, middle[0] - (a + c) / 2, middle[1] - (b + d) / 2), m, ((0, 0), (.2, 0), (0, 1)), den)
@@ -61,7 +74,7 @@ def build(kind):
                 p = outline(d0, d1, h0, h1, .09, 4, True); reveal(R, s * inn, s * out, 'brushed', p, mid, 20); ring(R, s * out, s, 'brushed', p, .05); bx(R, s, inn - .05, out + .005, d0 - .015, d1 + .015, -.025, .007, 'brushed', .35, '', 24)
                 for a, b in ((d0 + .14, (d0 + d1) / 2 - .06), ((d0 + d1) / 2 + .06, d1 - .14)): decal(R, s * (inn - .004), a, b, 2.0, 2.07, -s, 'hold')
                 continue
-            p = outline(d0, d1, h0, h1, RAD); reveal(R, s * inn, s * out, 'steel', p, mid, 18); ring(R, s * out, s, 'brushed', p, .10, 18, .010); ring(R, s * inn, -s, 'brushed' if not new else wall, p, .08, 18)
+            p = outline(d0, d1, h0, h1, RAD); reveal(R, s * inn, s * out, 'steel', p, mid, 18); f = 'frame_end' if k == 'end' else 'frame_wide'; pane(R, s * out, s, d0, d1, h0, h1, f, .052, .010); pane(R, s * inn, -s, d0, d1, h0, h1, f, .052); glass(R, s * (out - .008), d0, d1, h0, h1)
             if k == 'end': continue
             i = wins.index((d0, d1)); bar = h1 - .29; bx(R, s, out - .035, out - .005, d0 + .02, d1 - .02, bar - .022, bar + .022, 'brushed', .5, '', 16)
             if i in signs:   # where it is going, behind the glass at the top of the window
@@ -70,7 +83,7 @@ def build(kind):
                 shown += 1
         e = doors[0] - .65; plate = (.20, .78) if kind == 'r160' else (1.24, 1.72) if kind == 'r68' else (1.02, 1.50); disc = (.28, .72) if kind == 'r160' else (1.24, 1.70) if kind == 'r68' else (1.04, 1.46)
         for a, b in (plate, (L - plate[1], L - plate[0])): decal(R, s * (out + .004), a, b, 1.68, 1.68 + (b - a) * .38, s, 'num', 26)
-        for a, b in (disc, (L - disc[1], L - disc[0])): decal(R, s * (out + .003), a, b, 1.10, 1.10 + (b - a), s, 'disc', 22)
+        for a, b in (disc, (L - disc[1], L - disc[0])): side(R, s * (out + .003), a, b, 1.10, 1.10 + (b - a), s, 'frame_disc', *((0, 1) if s > 0 else (1, 0)), 1, 0, 22)
         if kind == 'r142':   # a band of red that breaks up into dots
             for a, b, f in ((.10, 1.86, s < 0), (L - 1.86, L - .10, s > 0)): decal(R, s * (out + .002), a, b, .62, .76, s, 'stripe', 14, f)
             for a, b in bays: decal(R, s * (out + .002), a + .08, a + 1.0, .62, .76, s, 'stripe', 14, s < 0); decal(R, s * (out + .002), b - 1.0, b - .08, .62, .76, s, 'stripe', 14, s > 0)
@@ -97,8 +110,7 @@ def build(kind):
             k = max(1, round((b - a) / .46)); bx(R, s, inn - .30, inn, a + .06, b - .06, .05, .36, 'brushed', .8, 'x+' if s > 0 else 'x-', 14)
             for i in range(k):
                 g = 0. if m == 'car_bench' else .008; p, q = a + (b - a) * i / k + g, a + (b - a) * (i + 1) / k - g; u = (.5 if (first + i) % 2 else 0.) if m == 'car_seat' else (i % 2) * .5
-                Q(R, (s * (inn - .115), p, .44), (0, q - p, 0), (s * .045, 0, .25), (-s, 0, .25), m, ((u, .625), (.5, 0), (0, -.30)), 28); Q(R, (s * (inn - .070), p, .69), (0, q - p, 0), (s * .055, 0, .22), (-s, 0, .25), m, ((u, .325), (.5, 0), (0, -.325)), 28)
-                Q(R, (s * (inn - .105), p, .470), (0, q - p, 0), (-s * .26, 0, -.012), (0, 0, 1), m, ((u, .625), (.5, 0), (0, .22)), 28); Q(R, (s * (inn - .365), p, .458), (0, q - p, 0), (-s * .11, 0, -.012), (0, 0, 1), m, ((u, .845), (.5, 0), (0, .155)), 28); Q(R, (s * (inn - .475), p, .446), (0, q - p, 0), (s * .015, 0, -.07), (-s, 0, 0), m, ((u, .94), (.5, 0), (0, .06)), 16)
+                seat(R, (s * inn, p, 0), (0, 1, 0), (-s, 0, 0), q - p, m, u)
         def slats(d):   # the slanted bars at the end of a bench
             pts = [(front - .01, d, .40), (front - .01, d, 1.16), (front + .03, d, 1.27), (front + .13, d, 1.35), (inn, d, 1.38)]
             for p, q in zip(pts, pts[1:]): R.rod((s * p[0], p[1], p[2]), (s * q[0], q[1], q[2]), .016, 'brushed', 7, 14)
@@ -106,8 +118,7 @@ def build(kind):
         def across(d, way):   # a pair of seats facing along the car
             for i, x0 in enumerate((inn - .94, inn - .47)):
                 x = s * (x0 + .235); u = i * .5; lo, w = min(s * x0, s * (x0 + .46)), .46
-                Q(R, (lo, d + way * .10, .458), (w, 0, 0), (0, way * .37, -.012), (0, 0, 1), 'car_seat', ((u, .625), (.5, 0), (0, .35)), 28); Q(R, (lo, d + way * .47, .446), (w, 0, 0), (0, -way * .02, -.07), (0, way, 0), 'car_seat', ((u, .94), (.5, 0), (0, .06)), 14)
-                Q(R, (lo, d + way * .10, .44), (w, 0, 0), (0, -way * .07, .47), (0, way, .2), 'car_seat', ((u, .625), (.5, 0), (0, -.625)), 28); Q(R, (lo, d + way * .06, .30), (w, 0, 0), (0, -way * .05, .61), (0, -way, 0), 'car_seat', ((u, .625), (.5, 0), (0, -.60)), 20)
+                seat(R, (lo, d, 0), (1, 0, 0), (0, way, 0), w, 'car_seat', u); Q(R, (lo, d + way * .10, .40), (w, 0, 0), (0, -way * .10, .50), (0, -way, 0), 'car_seat', ((u, .625), (.5, 0), (0, -.60)), 20)   # and the back of it
             bx(R, s, inn - .60, inn, d + way * .20 - .1, d + way * .20 + .1, .02, .43, 'brushed', .8, '', 12); pole(inn - .97, d + way * .03, .45)
         if new:
             runs = [(a + .16, b - .16) for a, b in bays] + [(.14, doors[0] - .81), (doors[-1] + .81, L - .14)]
@@ -122,9 +133,9 @@ def build(kind):
         rail = inn - .60; R.tube((s * rail, .30, 1.93), 'd', .016, L - .6, 'brushed', 7, 10)
         for i in range(n + 1): R.tube((s * rail, min(L - .32, max(.32, i * step)), 1.93), 'h', .011, .20, 'brushed', 5, 8)
         # springs from this car to the next
-        for h, r in ((1.02, .024), (.62, .020)):
+        for h, r in ((1.06, .034), (.62, .030)):
             for e, w in ((0, -1), (L, 1)):
-                p = [(s * (out - .06), e, h), (s * (out - .05), e + w * .05, h - .05), (s * (out - .05), e + w * .11, h - .10), (s * (out - .05), e + w * .178, h - .12)]; [R.rod(a, b, r, 'brushed', 7, 12) for a, b in zip(p, p[1:])]; bx(R, s, out - .10, out + .012, e - .05 * (w > 0) , e + .05 * (w < 0), h - .05, h + .05, 'steel', .4, '', 10)
+                p = [(s * (out - .06), e, h), (s * (out - .04), e + w * .045, h - .07), (s * (out - .03), e + w * .11, h - .14), (s * (out - .03), e + w * .178, h - .165)]; [R.rod(a, b, r, 'spring', 9, 16) for a, b in zip(p, p[1:])]; bx(R, s, out - .10, out + .012, e - .05 * (w > 0) , e + .05 * (w < 0), h - .05, h + .05, 'steel', .4, '', 10)
     # poles down the middle, with the yellow loops, and the signs that hang from the ceiling
     for i, (a, b) in enumerate(bays):
         m = (a + b) / 2
@@ -188,8 +199,8 @@ def leaf():
     r = Room(1.0); a, b, lo, hi = .115, .535, .90, 1.70; p = outline(a, b, lo, hi, .13); mid = ((a + b) / 2, (lo + hi) / 2)
     for s in (1, -1):
         for d0, d1, h0, h1 in ((0, a, 0, 1.98), (b, .65, 0, 1.98), (a, b, 0, lo), (a, b, hi, 1.98)): skin(r, s * .0175, s, 'car_door', LEAF, d0, d1, h0, h1, 44)
-        fill_corners(r, s * .0175, s, 'car_door', LEAF, a, b, lo, hi, .13); ring(r, s * .0175, s, 'brushed', p, .055, 24); decal(r, s * .0215, a - .01, b + .01, .795, .845, s, 'lean', 40)
-    reveal(r, -.0175, .0175, 'car_dark', p, mid, 18); r.box(-.021, .021, .628, .65, 0, 1.98, 'car_dark', .3, 'h+h-', 20); r.box(-.0175, .0175, 0, .012, 0, 1.98, 'brushed', .3, 'h+h-', 14); r.box(-.0175, .0175, 0, .65, 1.965, 1.98, 'brushed', .3, '', 10); r.box(-.0175, .0175, 0, .65, 0, .022, 'car_dark', .3, '', 10); return r
+        fill_corners(r, s * .0175, s, 'car_door', LEAF, a, b, lo, hi, .13); pane(r, s * .0175, s, a, b, lo, hi, 'frame_door', .045, .004); decal(r, s * .0215, a - .01, b + .01, .795, .845, s, 'lean', 40)
+    glass(r, 0, a, b, lo, hi); reveal(r, -.0175, .0175, 'car_dark', p, mid, 18); r.box(-.021, .021, .628, .65, 0, 1.98, 'car_dark', .3, 'h+h-', 20); r.box(-.0175, .0175, 0, .012, 0, 1.98, 'brushed', .3, 'h+h-', 14); r.box(-.0175, .0175, 0, .65, 1.965, 1.98, 'brushed', .3, '', 10); r.box(-.0175, .0175, 0, .65, 0, .022, 'car_dark', .3, '', 10); return r
 
 def front(kind):
     """The face of a train, looking toward -d.  Its lamps are two more pieces: white ahead, red behind."""

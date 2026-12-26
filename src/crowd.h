@@ -31,6 +31,7 @@ struct Crowd {
   std::vector<float> pause;  // seconds left standing still for a moment
   std::vector<float> rest;   // 0 walking, 1 standing, in between while changing over
   std::vector<float> lost;   // seconds until they notice they have it wrong
+  std::vector<float> stuck;  // seconds they have been trying to walk and getting nowhere
   std::vector<uint8_t> kind, who;       // which body, and which persona
   std::vector<uint8_t> from, goal;      // where they came in, and where they are trying to get to
   std::vector<uint8_t> heading;         // where they are really going, which is somewhere else when they have it wrong
@@ -56,7 +57,7 @@ struct Crowd {
   size_t route(size_t i, size_t to) const { return to * plan->tastes + taste[i]; }
   float time() const { return static_cast<float>(steps) * TICK; }
 
-  std::array<std::vector<float> *, 15> floats() { return {&x, &z, &vx, &vz, &yaw, &phase, &last_x, &last_z, &last_yaw, &last_phase, &pace, &luck, &pause, &rest, &lost}; }
+  std::array<std::vector<float> *, 16> floats() { return {&stuck, &x, &z, &vx, &vz, &yaw, &phase, &last_x, &last_z, &last_yaw, &last_phase, &pace, &luck, &pause, &rest, &lost}; }
   std::array<std::vector<uint8_t> *, 11> bytes() { return {&kind, &who, &from, &goal, &heading, &part, &choices, &taste, &keeps_left, &looks, &trips}; }
 
   void clear() {
@@ -200,7 +201,7 @@ private:
       if (kind[i] = static_cast<uint8_t>(rng() % kinds.size()); kinds[kind[i]].clothes & p.wears) break;
     keeps_left[i] = share(dice, 3) < p.wrong_side, taste[i] = static_cast<uint8_t>(plan->taste(share(dice, 4), keeps_left[i]));
     from[i] = start, goal[i] = heading[i] = end < 0 ? pick(scramble(dice), start) : static_cast<uint8_t>(end);
-    pause[i] = lost[i] = 0, looks[i] = AHEAD, part[i] = 255, choices[i] = 0, vx[i] = vz[i] = 0;
+    pause[i] = lost[i] = stuck[i] = 0, looks[i] = AHEAD, part[i] = 255, choices[i] = 0, vx[i] = vz[i] = 0;
   }
 
   // Where they have got to by now: part of the way, or there already and waiting for their train.
@@ -445,7 +446,7 @@ private:
     }
     if (!still) {
       wish_x *= 1 / (1 + ahead * 1.1f), wish_z *= 1 / (1 + ahead * 1.1f);
-      if (const Company &all = friends_at[static_cast<size_t>(group[i])]; group[i] && all.count > 1) {
+      if (const Company &all = friends_at[static_cast<size_t>(group[i])]; group[i] && all.count > 1 && stuck[i] < 1) {
         // Side by side with friends. Whoever gets ahead waits, and whoever falls behind hurries.
         const Spot s = plan->shift[plan->zone[spot]];
         const float dx = (all.x - px - s.x) / (all.count - 1) - px - s.x, dz = (all.z - pz - s.z) / (all.count - 1) - pz - s.z, front = dx * hx + dz * hz, across = dx * hz - dz * hx;
@@ -464,7 +465,7 @@ private:
       int gx = here % plan->w, gz = here / plan->w;
       float sx_ = plan->wall[static_cast<size_t>(plan->at(gx + 1, gz))] - plan->wall[static_cast<size_t>(plan->at(gx - 1, gz))];
       float sz_ = plan->wall[static_cast<size_t>(plan->at(gx, gz + 1))] - plan->wall[static_cast<size_t>(plan->at(gx, gz - 1))];
-      float s = std::sqrt(sx_ * sx_ + sz_ * sz_) + 1e-4f, push = (.75f - gap) * (still ? .05f : .8f);
+      float s = std::sqrt(sx_ * sx_ + sz_ * sz_) + 1e-4f, push = (.75f - gap) * (still ? .05f : stuck[i] > 1 ? 0.f : .8f);  // two people face to face in a turnstile press against the sides to get by
       float ox = sx_ / s * push, oz = sz_ / s * push, back = std::min(0.f, ox * hx + oz * hz);  // a wall can nudge you sideways but never turn you back
       nx += ox - back * hx, nz += oz - back * hz;
     }
@@ -480,6 +481,7 @@ private:
     }
     x[i] = qx, z[i] = qz, next_vx[i] = nx, next_vz[i] = nz;
     float went = std::hypot(qx - px - carry.x * TICK, qz - pz - carry.z * TICK), want = last_yaw[i], quick = 7.f;
+    stuck[i] = std::clamp(stuck[i] + (!still && went < .25f * pace * TICK ? TICK : -.5f * TICK), 0.f, 2.f);
     phase[i] = last_phase[i] + (still ? went : std::max(went, .004f)) / kinds[kind[i]].stride;
     if (looks[i] == AT_YOU) want = std::atan2(player.x - px, player.z - pz), quick = 4.f;
     else if (looks[i] == AROUND) want = a + std::sin(time() * 1.9f + luck[i] * 40) * 1.2f, quick = 2.5f;

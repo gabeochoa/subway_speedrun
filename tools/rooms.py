@@ -52,11 +52,14 @@ def material(n, img, tex, glow, tint):
     m = bpy.data.materials.new(n); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); o = t.nodes.new('ShaderNodeOutputMaterial'); b = t.nodes.new('ShaderNodeBsdfDiffuse'); add = t.nodes.new('ShaderNodeAddShader'); e = t.nodes.new('ShaderNodeEmission')
     if img: u = t.nodes.new('ShaderNodeUVMap'); u.uv_map = 'lm'; k = t.nodes.new('ShaderNodeTexImage'); k.image = img; t.links.new(u.outputs[0], k.inputs[0]); t.nodes.active = k; k.select = True
     t.links.new(b.outputs[0], add.inputs[0]); t.links.new(e.outputs[0], add.inputs[1]); t.links.new(add.outputs[0], o.inputs[0]); e.inputs[1].default_value = 0
-    if n in glow and glow[n][0] is not None: e.inputs[0].default_value = (*glow[n][0], 1); e.inputs[1].default_value = glow[n][1]; b.inputs[0].default_value = (.8, .8, .8, 1)
+    if n == 'glass': t.links.new(t.nodes.new('ShaderNodeBsdfTransparent').outputs[0], o.inputs[0])
+    elif n in glow and glow[n][0] is not None: e.inputs[0].default_value = (*glow[n][0], 1); e.inputs[1].default_value = glow[n][1]; b.inputs[0].default_value = (.8, .8, .8, 1)
     elif n != 'probe':
         c = t.nodes.new('ShaderNodeTexImage'); c.image = bpy.data.images.load(f'{tex}/{n}.png', check_existing=True); u0 = t.nodes.new('ShaderNodeUVMap'); u0.uv_map = 'uv0'; t.links.new(u0.outputs[0], c.inputs[0]); src = c.outputs[0]
         if n in tint: x = t.nodes.new('ShaderNodeMixRGB'); x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; x.inputs[2].default_value = (*tint[n], 1); t.links.new(src, x.inputs[1]); src = x.outputs[0]
         t.links.new(src, b.inputs[0])
+        if n.startswith('frame_'): clear = t.nodes.new('ShaderNodeBsdfTransparent'); mix = t.nodes.new('ShaderNodeMixShader'); seen = t.nodes.new('ShaderNodeLightPath'); t.links.new(seen.outputs['Is Camera Ray'], mix.inputs[0]);   # they must not shade the wall they sit on
+        if n.startswith('frame_'): t.links.new(clear.outputs[0], mix.inputs[1]); t.links.new(b.outputs[0], mix.inputs[2]); t.links.new(mix.outputs[0], o.inputs[0])
         if n in glow: t.links.new(src, e.inputs[0]); e.inputs[1].default_value = glow[n][1]
         if n == 'train': c.image.alpha_mode = 'CHANNEL_PACKED'; mu = t.nodes.new('ShaderNodeMath'); mu.operation = 'MULTIPLY'; mu.inputs[1].default_value = 1.6; t.links.new(c.outputs[1], mu.inputs[0]); t.links.new(mu.outputs[0], e.inputs[1]); t.links.new(c.outputs[0], e.inputs[0])
     return m

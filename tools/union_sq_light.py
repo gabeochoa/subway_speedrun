@@ -1,7 +1,7 @@
 # Lights every piece of Union Sq, then measures the light people stand in, everywhere there is floor.  Run by union_sq.py.
 GLOW = {'lamp': ((1, .965, .89), 30), 'train': (None, 0), 'go': (None, 2.), 'night': ((.30, .42, .70), .5)}
 sc = start(SPP); cars.pack(1024); C, _ = add_room(sc, 'cars', cars, TEX, GLOW, {}, False); objs = {}
-for n, (r, _) in PIECES.items(): r.pack(4096); objs[n] = add_room(sc, n, r, TEX, GLOW, {}, True)
+for n, (r, _) in PIECES.items(): r.pack(4096); objs[n] = add_room(sc, n, r, TEX, GLOW, {'tactile': (.62, .74, 3.4), 'rivets': (.8, .9, 2.4), 'ochre': (.8, .9, 2.4)}, True)   # less color off the yellow, or the steel above it looks like brass
 
 STEP = 1.5; PX, PY, PZ = (STEP / 2, STEP, int(PLAN.size[0] / STEP)), (STEP / 2, STEP, int(PLAN.size[1] / STEP)), (.25, .75, 3)
 gx, gy = np.meshgrid(PX[0] + STEP * np.arange(PX[2]), PY[0] + STEP * np.arange(PY[2]), indexing='ij'); mask = np.zeros(gx.shape, bool)

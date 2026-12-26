@@ -37,3 +37,5 @@ ads(Q, x0 + .02, 46.8, 'hall', 90); ads(Q, x1 - .02, 34, 'hall', 270, (1, 2, 0))
 for x, z in ((BX - BO, 'bway_down'), (BX + BO, 'bway_up')): [prop(Part(bway, x, 0, PL), 'kiosk', 0, d, z, 0, KIOSK) for d in (68, 103, 129.5)]
 for d in (-36.5, 53): prop(P, 'pillar', 0, at(d) if d > 0 else at(-31.6), 'l', 0, PILLAR)
 for x, z, d in ((xd, 'lex_down', 66), (xu, 'lex_up', -58)): prop(Part(lex, x, 0, PL), 'kiosk', 0, d, z, 0, KIOSK)
+for d in (-62, -38, -20, 11, 44.5, 63): prop(P, 'fan', 0, at(d), 'l')
+for x, z, ds in ((xd, 'lex_down', (62, 76, 92, 112)), (xu, 'lex_up', (-76, -56, -38, -24))): [prop(Part(lex, x, 0, PL), 'fan', 0, d, z) for d in ds]

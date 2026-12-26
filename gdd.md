@@ -245,6 +245,14 @@ Three kinds of train, each with its own length, doors and seats:
 
 The strip over the doors shows the next four stops, from the real timetable.
 
+The steel sides show the platform: the yellow edge, the columns in their own color, the lamps, and people as dark shapes. The windows are real glass in metal frames, so you see through them and also see the lights in them.
+
+| Platform | Columns | Walls behind the tracks |
+|---|---|---|
+| L | Gold, with two rows of round rivets | White tile panels, with a brown and green mosaic |
+| N Q R W | Green | White tile panels, with a green and red mosaic |
+| 4 5 6 | Slate blue with a yellow foot, under big round fans | Upright strips of white glass |
+
 What is not like the real one yet: the 4 5 6 platforms are straight, and the real ones curve. The elevators are missing. Some 6 trains are older cars with red seats, and the N and Q sometimes run other cars too.
 
 | Medal | Your time, next to the shortest way at a good walk |

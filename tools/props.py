@@ -319,7 +319,7 @@ def hang(m, xs, h0, h1, d=0.):
 def clock():
     """The hanging countdown board. The black face is the same on both sides and the game
     writes the trains on it: x -0.88 to 0.88, h 2.24 to 2.54, at d -0.078 looking toward -d
-    and d 0.078 looking toward +d. Rods reach h 3.04, the platform ceiling."""
+    and d 0.078 looking toward +d. Rods reach h 3.49, the platform ceiling."""
     m = Mesh()
     m.box(-1.0, 1.0, -.072, .072, 2.16, 2.62, 'prop_paint', r=PAINT['clock'])
     for s in (-1, 1):
@@ -329,19 +329,19 @@ def clock():
     m.box(-1.02, 1.02, -.078, .078, 2.62, 2.655, 'brushed', scale=.6)      # top channel
     m.box(-1.02, 1.02, -.06, .06, 2.125, 2.16, 'car_dark', scale=.5)
     for s in (-1, 1): m.box(s * 1.0 - .012, s * 1.0 + .012, -.078, .078, 2.16, 2.62, 'brushed', scale=.4)
-    hang(m, (-.66, .66), 2.64, 3.04)
+    hang(m, (-.66, .66), 2.64, 3.49)
     for x in (-.66, .66): m.box(x - .05, x + .05, -.045, .045, 2.62, 2.70, 'steel', scale=.3)
-    rod(m, (.80, 0, 2.65), (.86, .02, 3.04), .009, 'car_dark', 6)          # power and network
+    rod(m, (.80, 0, 2.65), (.86, .02, 3.49), .009, 'car_dark', 6)          # power and network
     return m
 
 def zebra():
     """The conductor's board over the middle of the platform, striped on both faces so it
-    reads from a cab window either way. Rods reach h 3.04."""
+    reads from a cab window either way. Rods reach h 3.49."""
     m = Mesh()
     m.box(-.48, .48, -.026, .026, 2.28, 2.62, 'prop_paint', r=PAINT['galv'], faces={'d-': PAINT['zebra'], 'd+': PAINT['zebra']})
     for h0, h1 in ((2.615, 2.65), (2.25, 2.285)): m.box(-.505, .505, -.034, .034, h0, h1, 'brushed', scale=.4)
     for s in (-1, 1): m.box(s * .49 - .015, s * .49 + .015, -.034, .034, 2.25, 2.65, 'brushed', scale=.4)
-    hang(m, (-.32, .32), 2.64, 3.04)
+    hang(m, (-.32, .32), 2.64, 3.49)
     return m
 
 def bin_():
@@ -703,7 +703,24 @@ def bench():
         for a, b in zip(pts, pts[1:]): rod(m, a, b, .013, 'brushed', 8)
     return m
 
-BUILD = {'escalator': escalator, 'escalator_step': escalator_step, 'clock': clock, 'zebra': zebra, 'bin': bin_, 'bags': bags, 'barrier': barrier, 'wet_floor': wet_floor, 'machine': machine, 'help': help_point, 'booth': booth, 'plywood': plywood, 'newsstand': newsstand, 'rat': rat, 'turnstile': turnstile, 'turnstile_end': turnstile_end, 'cage': cage, 'ad_0': lambda: ad_panel('ad_0'), 'ad_1': lambda: ad_panel('ad_1'), 'ad_2': lambda: ad_panel('ad_2'), 'kiosk': kiosk, 'pillar': pillar, 'bench': bench}
+def fan():
+    """The big platform fan: a cage a metre across, hung from h 3.49, blowing down the platform."""
+    m = Mesh(); c, R0 = 2.98, .50
+    ring = lambda r, d, w, n=20: [rod(m, (r * math.cos(2 * math.pi * i / n), d, c + r * math.sin(2 * math.pi * i / n)), (r * math.cos(2 * math.pi * (i + 1) / n), d, c + r * math.sin(2 * math.pi * (i + 1) / n)), w, 'car_dark', 5) for i in range(n)]
+    for d in (-.11, .11): ring(R0, d, .012); ring(R0 * .66, d * 1.25, .006, 16); ring(R0 * .33, d * 1.4, .006, 12)
+    for i in range(20):
+        a = 2 * math.pi * i / 20; x, h = math.cos(a), math.sin(a)
+        for s in (-1, 1): rod(m, (R0 * x, s * .11, c + R0 * h), (.10 * x, s * .155, c + .10 * h), .005, 'car_dark', 4)
+        if i % 5 == 0: rod(m, (R0 * x, -.11, c + R0 * h), (R0 * x, .11, c + R0 * h), .010, 'car_dark', 5)
+    for i in range(4):
+        a = 2 * math.pi * i / 4 + .4; u, v = V3((math.cos(a), 0, math.sin(a))), V3((-math.sin(a), 0, math.cos(a)))
+        P = V3((0, 0, c)) + u * .09 - v * .085 + V3((0, .045, 0)); w = v * .19 + V3((0, -.09, 0)); q = [P, P + u * .34, P + u * .34 + w * 1.15, P + w]
+        for k in (q, q[::-1]): m.poly(k, 'esc_steel', corners_uv((0, 0, .3, .2)))
+    m.box(-.10, .10, -.10, .16, c - .10, c + .10, 'car_dark', scale=.4)
+    for x in (-.46, .46): rod(m, (x, 0, c + .16), (x * .5, 0, 3.49), .014, 'steel', 6)
+    return m
+
+BUILD = {'fan': fan, 'escalator': escalator, 'escalator_step': escalator_step, 'clock': clock, 'zebra': zebra, 'bin': bin_, 'bags': bags, 'barrier': barrier, 'wet_floor': wet_floor, 'machine': machine, 'help': help_point, 'booth': booth, 'plywood': plywood, 'newsstand': newsstand, 'rat': rat, 'turnstile': turnstile, 'turnstile_end': turnstile_end, 'cage': cage, 'ad_0': lambda: ad_panel('ad_0'), 'ad_1': lambda: ad_panel('ad_1'), 'ad_2': lambda: ad_panel('ad_2'), 'kiosk': kiosk, 'pillar': pillar, 'bench': bench}
 for name, fn in BUILD.items():
     if ONLY and name not in ONLY: continue
     got = fn(); mesh, floors = got if isinstance(got, tuple) else (got, None)

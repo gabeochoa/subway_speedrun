@@ -51,9 +51,9 @@ if want('car_white'): lining('car_white', [.80, .80, .785], 34, (.22, .22, .22))
 
 # ---- floor: black with a fine pale speckle, polished down the middle
 if want('car_floor'):
-    H = W = 1024; y, x = np.mgrid[0:H, 0:W].astype('f4'); n = noise(H, W, [(600, 1), (170, .65), (46, .3)], 7); c = np.stack([.082, .082, .086], -1)[None, None] * (.75 + .5 * n)[..., None] + (np.exp(-((x / W - .5) / .22) ** 2) * .022)[..., None]
+    H = W = 1024; y, x = np.mgrid[0:H, 0:W].astype('f4'); n = noise(H, W, [(600, 1), (170, .65), (46, .3)], 7); c = np.stack([.040, .040, .043], -1)[None, None] * (.75 + .5 * n)[..., None] + (np.exp(-((x / W - .5) / .22) ** 2) * .010)[..., None]
     c *= (1 - .4 * np.exp(-(np.minimum(y, H - y) / 2.0) ** 2))[..., None]; im = Image.fromarray((np.clip(c, 0, 1) * 255).astype('u1')); d = ImageDraw.Draw(im); r = np.random.default_rng(8)
-    for _ in range(5200): a, b = r.random(2); s = r.uniform(.5, 1.4); k = r.random(); col = (138, 138, 134) if k < .5 else (92, 96, 104) if k < .85 else (70, 78, 98); d.ellipse((a * W - s, b * H - s * .7, a * W + s, b * H + s * .7), fill=tuple(int(v * r.uniform(.45, .9)) for v in col))
+    for _ in range(5200): a, b = r.random(2); s = r.uniform(.5, 1.4); k = r.random(); col = (138, 138, 134) if k < .5 else (92, 96, 104) if k < .85 else (70, 78, 98); d.ellipse((a * W - s, b * H - s * .7, a * W + s, b * H + s * .7), fill=tuple(int(v * r.uniform(.22, .55)) for v in col))
     for _ in range(120): a, b = r.random(2); s = r.uniform(3, 7); d.ellipse((a * W - s, b * H - s, a * W + s, b * H + s), fill=(14, 14, 14))
     save('car_floor', scuffs(np.asarray(im).astype('f4') / 255, 420, 0, 1.0, -.20, 9))
 
@@ -67,7 +67,7 @@ def seats(name, cols, dish, ribs, seam, seed):
             k = (1 - seam + seam * edge) * (1 - dish * bowl - .16 * gr + .08 * lip) * (.93 + .11 * n); px[y0:y1, i * 512:(i + 1) * 512] = np.array(col) * k[..., None] + (np.exp(-(((u - .30 - v * .25) / .13) ** 2)) * .05 * edge)[..., None] + ((sp > .99) * .04)[..., None]
     save(name, scuffs(px, 320, 0, 1.0, .15, seed))
 if want('car_seat'): seats('car_seat', ((.76, .27, .045), (.86, .56, .13)), .09, 1, .26, 10)
-if want('car_bench'): seats('car_bench', ((.335, .375, .54), (.335, .375, .54)), .05, 0, .07, 60)
+if want('car_bench'): seats('car_bench', ((.285, .30, .395), (.285, .30, .395)), .05, 0, .16, 60)
 
 # ---- ceiling, ribbed lengthways
 if want('car_ceiling'):
@@ -105,6 +105,22 @@ if want('car_ads'):
     for row in range(4):
         for i in range(4): card(d, i * 512 + 5, row * 192 + 5, 502, 182, CARDS[(row * 4 + i) % 12])
     save('car_ads', np.asarray(A).astype('f4') / 255 * .95)
+
+# ---- window frames, with the glass left out.  Metal, screws, and a black rubber seal against the glass
+def frame(name, wide, tall, edge=.052, corner=.20):
+    k = 1024 / (wide + 2 * edge) if wide > tall else 512 / (wide + 2 * edge); W, H = int(round((wide + 2 * edge) * k)) // 4 * 4, int(round((tall + 2 * edge) * k)) // 4 * 4; y, x = np.mgrid[0:H, 0:W].astype('f4'); X, Y = np.abs(x + .5 - W / 2) / k, np.abs(y + .5 - H / 2) / k
+    def far(w, h, r): a, b = X - (w / 2 - r), Y - (h / 2 - r); return np.hypot(np.maximum(a, 0), np.maximum(b, 0)) + np.minimum(np.maximum(a, b), 0) - r   # metres outside a rounded box
+    out, seal = far(wide + 2 * edge, tall + 2 * edge, corner + edge), far(wide, tall, corner); t = np.clip(seal / edge, 0, 1); up = (H / 2 - y) / k; n = noise(H, W, [(220, 1), (60, .6), (14, .3)], 81 + int(wide * 100)); lit = np.where(np.abs(up) > tall / 2 - corner, np.sign(up), up / (tall / 2)) * (t - .5) * 2
+    c = np.stack([.74, .715, .67], -1)[None, None] * (.80 + .15 * n + .10 * lit)[..., None]; c = c * (1 - .45 * np.exp(-((out + .003) / .003) ** 2) - .30 * np.exp(-((seal - .012) / .003) ** 2))[..., None]; c = np.where((seal < .010)[..., None], np.array([.030, .030, .032]) * (1 + .6 * np.exp(-((seal + .002) / .003) ** 2))[..., None], c); im = Image.fromarray((np.clip(c, 0, 1) * 255).astype('u1')); d = ImageDraw.Draw(im); mid = edge * .58; hw, hh = wide / 2 + mid, tall / 2 + mid; r = corner + mid; run = [(a, s * hh) for s in (-1, 1) for a in np.arange(-(hw - r), hw - r + .01, max(.12, (hw - r) / 3))] + [(s * hw, b) for s in (-1, 1) for b in np.arange(-(hh - r), hh - r + .01, max(.12, (hh - r) / 2))] + [(s * (hw - r + r * .707), v * (hh - r + r * .707)) for s in (-1, 1) for v in (-1, 1)]
+    for a, b in run: px, py, q = W / 2 + a * k, H / 2 + b * k, .0058 * k; d.ellipse((px - q, py - q, px + q, py + q), fill=(96, 92, 86)); d.ellipse((px - q * .7, py - q * .8, px + q * .5, py + q * .4), fill=(206, 200, 188)); d.line((px - q * .5, py + q * .2, px + q * .5, py - q * .3), fill=(80, 76, 70), width=max(1, int(q * .3)))
+    a = np.clip(.5 - out * k, 0, 1) * np.clip(.5 + (seal + .016) * k, 0, 1); Image.fromarray(np.dstack([np.asarray(im), (a * 255).astype('u1')])).save(O + name + '.png', compress_level=1); print(name, W, H, flush=True)
+if want('frames'): frame('frame_wide', 1.72, .86, corner=.17); frame('frame_end', .58, .86, corner=.16); frame('frame_door', .42, .80, .045, .15)
+if want('frames'):   # the round sticker
+    A = Image.new('RGBA', (800, 800), (0, 0, 0, 0)); d = ImageDraw.Draw(A); d.ellipse((6, 6, 794, 794), fill=(222, 219, 210, 255)); d.ellipse((248, 92, 552, 396), fill=(34, 62, 128, 255)); d.text((400, 246), 'NYC', font=F(138), fill=(240, 240, 236, 255), anchor='mm'); [d.text((400, 484 + 118 * i), t, font=F(106), fill=(34, 62, 128, 255), anchor='mm') for i, t in enumerate(('New York City', 'Subway'))]; A.resize((512, 512), Image.LANCZOS).save(O + 'frame_disc.png')
+
+# ---- coil springs, from one car to the next
+if want('small'):
+    y, x = np.mgrid[0:64, 0:64].astype('f4'); q = (x / 64 + y / 4) % 1; Image.fromarray((np.clip(np.stack([.62, .56, .49], -1)[None, None] * (.25 + .9 * np.sin(q * math.pi) ** 1.4)[..., None], 0, 1) * 255).astype('u1')).save(O + 'spring.png')
 
 # ---- the yellow loops on the poles, and the lamps on the ends
 if want('small'):

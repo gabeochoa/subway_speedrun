@@ -19,7 +19,7 @@ P = Part(low, -LEN / 2, 0, 0, 3); at = lambda x: x + LEN / 2      # along the pl
 W1 = Part(low, -46, 0, 0, 1); B1 = Part(low, BX - BO0 - 5.85, 0, 0, 3); B2 = Part(low, BX + BO0 + 5.85, 0, 0, 1); E1 = Part(low, 6, 0, 0, 3); E2 = Part(low, 36.3, 0, 0, 1)
 feet = [(-1.5, 1.5, at(-64.2), at(-46)), (-1.2, 1.2, at(BX - BO0 - 5.85), at(BX - BO0 + 1.05)), (-1.2, 1.2, at(BX + BO0 - 1.05), at(BX + BO0 + 5.85)), (-1.6, 1.6, at(6), at(13.2)), (-1.75, 1.75, at(27.2), at(36.3))]
 island(P, 8., NB, 'l', feet, True, 'ochre', thick=.18); track(P, -4., -1, LEN, 4.1, 'wall_l', 0); track(P, 4., 1, LEN, 4.1, 'wall_l', 0)
-for p, a, b, ln, z in ((W1, -1.5, 1.5, 18.2, 'w1'), (B1, -1.2, 1.2, 6.9, 'b1'), (B2, -1.2, 1.2, 6.9, 'b2'), (E1, -1.6, 1.6, 7.2, 'e1')): PLAN.zone(z); housing(p, a, b, 0, ln, 3.05, 'l', 'wall_plain'); foot(p, a, b, 'l', z)
+for p, a, b, ln, z in ((W1, -1.5, 1.5, 18.2, 'w1'), (B1, -1.2, 1.2, 6.9, 'b1'), (B2, -1.2, 1.2, 6.9, 'b2'), (E1, -1.6, 1.6, 7.2, 'e1')): PLAN.zone(z); housing(p, a, b, 0, ln, TOP, 'l', 'wall_plain'); foot(p, a, b, 'l', z)
 shaft(W1, -1.5, 1.5, ((0, 5.6), (1.4, 0), (0, 4.2)), 'w1', middle=True); top(W1, -1.5, 1.5, 18.2, MZ, 'w1', 'west')
 for p, x, z, up, turn in ((B1, BX - BO0, 'b1', 'bway_down', -1), (B2, BX + BO0, 'b2', 'bway_up', 1)):
     shaft(p, -1.2, 1.2, ((0, 2.8),), z); q = Part(low, x, 1.2, 2.8); x0, x1 = -1.05, 1.05      # halfway up it turns to face uptown
@@ -28,7 +28,7 @@ for p, x, z, up, turn in ((B1, BX - BO0, 'b1', 'bway_down', -1), (B2, BX + BO0, 
     shaft(q, x0, x1, ((0, 2.8),), z); top(q, x0, x1, 4.8, 2.8, z, up)
 shaft(E1, -1.6, 1.6, ((0, IM),), 'e1'); top(E1, -1.6, 1.6, 7.2, IM, 'e1', 'im')
 # by the escalator, a narrow stair
-PLAN.zone('e2'); PLAN.zone('belt'); housing(E2, -1.75, 1.75, 0, 9.1, 3.05, 'l', 'wall_plain'); treads(E2, -1.70, -.10, .95, 24, RISE); K = RISE / RUN
+PLAN.zone('e2'); PLAN.zone('belt'); housing(E2, -1.75, 1.75, 0, 9.1, TOP, 'l', 'wall_plain'); treads(E2, -1.70, -.10, .95, 24, RISE); K = RISE / RUN
 plate(E2, -1.75, 1.75, 0, .95, 0, 'floor_tile', holes=[(.02, 1.58, 0, .95)]); plate(E2, -1.75, 1.75, 8.15, 9.1, IM, 'floor_tile', holes=[(.02, 1.58, 8.15, 9.1)]); rail(E2, -1.62, .95, 8.15, 0, IM, -1); rail(E2, -.04, .95, 8.15, 0, IM)
 for x, a, b in ((-1.75, 0, 9.1), (1.75, 9.1, 0)): E2.quad((x, a, -.3), (0, b - a, 0), (0, 0, IM + 2.9), 'wall_plain', ((0, 1), (9.1 / BAY, 0), (0, -(IM + 2.9) / TILE)), 32)
 E2.quad((-1.75, 1.2, 2.5), (3.5, 0, 0), (0, -1.2, 0), 'ceiling_us', ((0, 0), (1.2, 0), (0, .4)), 28); E2.quad((-1.75, 8.2, IM + 2.5), (3.5, 0, 0), (0, -7., -IM), 'ceiling_us', ((0, 0), (1.2, 0), (0, 2.4)), 28); E2.quad((-1.75, 9.1, IM + 2.5), (3.5, 0, 0), (0, -.9, 0), 'ceiling_us', ((0, 0), (1.2, 0), (0, .3)), 28)
@@ -61,19 +61,19 @@ SPOTS = ((16., 1), (40., -1), (48., 1), (99., -1), (138., 1)); UPS = ('hall', 'h
 for x, name, side, tag in ((BX - BO, 'bway_down', -1, 'd'), (BX + BO, 'bway_up', 1, 'u')):
     h = stair_set(bway, x, PL, SPOTS, name, tag, 'wall_plain', UPS); holes_up += h; p = Part(bway, x, BD, PL); near(name, *(f'train_{name[5:]}_{t}' for t in ('local', 'express')))
     island(p, WIDE, NB, name, [(a - x, b - x, c - BD, d - BD) for a, b, c, d in h], True, 'grass'); track(p, side * WIDE / 2, side, LEN, 4.1, 'wall_bway', 1); track(p, -side * WIDE / 2, -side, LEN, 3.55)
-    for d, gap in ((0., (WIDE / 2 - 1.05, WIDE / 2 + 1.05, 2.5)), (LEN, None)): wall(p, *(((-WIDE / 2, d), (WIDE / 2, d)) if d else ((WIDE / 2, d), (-WIDE / 2, d))), 3.05, 'wall_plain', [gap] if gap else [])
+    for d, gap in ((0., (WIDE / 2 - 1.05, WIDE / 2 + 1.05, 2.5)), (LEN, None)): wall(p, *(((-WIDE / 2, d), (WIDE / 2, d)) if d else ((WIDE / 2, d), (-WIDE / 2, d))), TOP, 'wall_plain', [gap] if gap else [])
 M = Part(bway, BX, BD, PL)
-for i in range(round(LEN / 1.5) + 1): M.box(-.12, .12, i * 1.5 - .1, i * 1.5 + .1, -1.15, 3.35, 'iron', 1, 'h+h-', 12)
+for i in range(round(LEN / 1.5) + 1): M.box(-.12, .12, i * 1.5 - .1, i * 1.5 + .1, -1.15, TOP + .3, 'iron', 1, 'h+h-', 12)
 
 # ---- Lexington: the two platforms are not level with each other.  Both have their stairs at the front of the train
 DN, UP = -20., -95.; VOID = (LX - LO - WL / 2 - 4.1, LX + LO + WL / 2 + 4.1, -10., 50.)    # over this part the roof is up at the mezzanine's
 for x, d0, name, side, spots, tag in ((LX - LO, DN, 'lex_down', -1, ((13.2, -1), (25.8, 1), (45.2, -1)), 'x'), (LX + LO, UP, 'lex_up', 1, ((13.2, -1), (25.8, 1), (-6.2, 1)), 'y')):
     ups = ('bridge_s', 'bridge_n', 'bridge_n' if name == 'lex_down' else 'bridge_s'); stair_set(lex, x, PL, spots, name, tag, 'wall_plain', ups, cut=False); p = Part(lex, x, d0, PL); near(name, *(f'train_{name}_{t}' for t in ('local', 'express')))
-    island(p, WL, NB, name, [], True, 'navy', skip=[(-WL / 2, WL / 2, VOID[2] - d0, VOID[3] - d0)]); track(p, side * WL / 2, side, LEN, 4.1, 'wall_lex', 2, half=1.33); track(p, -side * WL / 2, -side, LEN, 3.55, half=1.33)
-    for d in (0., LEN): wall(p, *(((-WL / 2, d), (WL / 2, d)) if d else ((WL / 2, d), (-WL / 2, d))), 3.05, 'wall_plain')
-    for a, b in (((UP - BORE, DN - BORE),) if name == 'lex_up' else ((UP + LEN + BORE, DN + LEN + BORE),)): wall(Part(lex, LX, 0, PL), *(((0, a), (0, b)) if name == 'lex_up' else ((0, b), (0, a))), 3.35, 'stair', low=-1.15, den=12)
+    island(p, WL, NB, name, [], True, 'slate', foot='ochre', skip=[(-WL / 2, WL / 2, VOID[2] - d0, VOID[3] - d0)]); track(p, side * WL / 2, side, LEN, 4.1, 'wall_lex', 2, half=1.33); track(p, -side * WL / 2, -side, LEN, 3.55, half=1.33)
+    for d in (0., LEN): wall(p, *(((-WL / 2, d), (WL / 2, d)) if d else ((WL / 2, d), (-WL / 2, d))), TOP, 'wall_plain')
+    for a, b in (((UP - BORE, DN - BORE),) if name == 'lex_up' else ((UP + LEN + BORE, DN + LEN + BORE),)): wall(Part(lex, LX, 0, PL), *(((0, a), (0, b)) if name == 'lex_up' else ((0, b), (0, a))), TOP + .3, 'stair', low=-1.15, den=12)
 M = Part(lex, LX, 0, PL)
-for i in range(round((UP + LEN - DN) / 1.5) + 1): d = DN + i * 1.5; M.box(-.12, .12, d - .1, d + .1, -1.15, 3.35, 'iron', 1, 'h+h-', 12)
+for i in range(round((UP + LEN - DN) / 1.5) + 1): d = DN + i * 1.5; M.box(-.12, .12, d - .1, d + .1, -1.15, TOP + .3, 'iron', 1, 'h+h-', 12)
 
 # ---- the mezzanine
 Q = Part(mezz, 0, 0, MZ); x0, x1 = BX - BO - 3.4, BX + BO + 3.4; n0, n1 = BX - 3.4, BX + 3.4
@@ -117,7 +117,7 @@ for (a, b), z, south, north in ((SB, 'bridge_s', (xu,), (xd, xu)), (NBR, 'bridge
         for g in sorted(gaps): iron_fence(Q, (s, d), (g - SW - .12, d), z, frames=False); s = g + SW + .12
         iron_fence(Q, (s, d), (e1, d), z, frames=False)
 v0, v1 = VOID[2], VOID[3]; V7 = Part(mezz, 0, 0, PL); H7 = MZ - PL + CEIL
-roof(V7, c1, e1, v0, v1, H7); wall(V7, (e1, v1), (e1, v0), H7, 'wall_old', low=3.05, lift=.4); wall(V7, (e1, v0), (c1, v0), H7, 'wall_old', low=3.05, lift=.4); wall(V7, (c1, v1), (e1, v1), H7, 'wall_old', low=3.05, lift=.4); wall(V7, (c1, 44), (c1, v1), H7, 'wall_old', low=3.05, lift=.4); wall(V7, (c1, v0), (c1, -7), H7, 'wall_old', low=3.05, lift=.4); wall(V7, (c1, -7), (c1, 44), MZ - PL, 'cream', low=3.05)
+roof(V7, c1, e1, v0, v1, H7); wall(V7, (e1, v1), (e1, v0), H7, 'wall_old', low=TOP, lift=.4); wall(V7, (e1, v0), (c1, v0), H7, 'wall_old', low=TOP, lift=.4); wall(V7, (c1, v1), (e1, v1), H7, 'wall_old', low=TOP, lift=.4); wall(V7, (c1, 44), (c1, v1), H7, 'wall_old', low=TOP, lift=.4); wall(V7, (c1, v0), (c1, -7), H7, 'wall_old', low=TOP, lift=.4); wall(V7, (c1, -7), (c1, 44), MZ - PL, 'cream', low=TOP)
 for x in (LX - 10, LX - 3.4, LX + 3.4, LX + 10):
     for d in np.arange(v0 + 2.5, v1, 4.5): lamp(V7, x, d, H7 - .45, H7, ln=3.4)
 # the quiet way round from the west end of the L
