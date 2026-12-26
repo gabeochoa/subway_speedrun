@@ -276,7 +276,7 @@ struct Game : Run {
       const Berth &b = floor->trains[t];
       bool close = floor->sees[floor->zone[here]][static_cast<size_t>(b.zone)], mine = static_cast<int>(t) == inside;
       const Train &train = trip.trains[t];
-      float now = train.along(trip.clock), was = train.along(trip.clock - .1f), fast = now > 1e5f || was > 1e5f ? 0.f : std::fabs(now - was) / .1f / Train::FULL, off = mine ? 0.f : std::hypot(b.track(gone[t]).x - you.x, b.track(gone[t]).z - you.z) * .5f;
+      float now = train.along(trip.clock), was = train.along(trip.clock - .1f), fast = now > 1e5f || was > 1e5f ? 0.f : std::fabs(now - was) / .1f / Train::FULL, off = mine ? 0.f : std::hypot(b.track(gone[t]).x + b.home.x - you.x, b.track(gone[t]).z + b.home.z - you.z) * .5f;
       m.train = std::max(m.train, std::min(1.f, fast) * (mine ? .75f : close ? 1 / (1 + off / 45) : .18f));
       if (!close) continue;
       const Train::Visit *v = train.visit(trip.clock);

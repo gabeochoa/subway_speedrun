@@ -38,6 +38,7 @@ inline void let_the_rats_out(const Run &r, unsigned seed, const Zones &seen, Roo
   for (size_t t = 0; t < r.floor->trains.size(); t++) {
     const Berth &b = r.floor->trains[t];
     if (!seen[static_cast<size_t>(b.zone)] || r.crowd.doors.showing[t] >= 0) continue;
+    if (b.shares >= 0 && (static_cast<size_t>(b.shares) < t || r.crowd.doors.showing[static_cast<size_t>(b.shares)] >= 0)) continue;  // one to a track, not to a train
     const float ln = static_cast<float>(b.cars) * r.floor->cars[static_cast<size_t>(b.car)].pitch, step = std::floor(now / SPELL), part = std::min(1.f, (now / SPELL - step) * SPELL / 1.3f);
     auto stop = [&](float k) {  // where it is at the end of each run: never far from the last one
       const uint32_t dice = Crowd::scramble(seed * 31 + static_cast<uint32_t>(t) * 977 + static_cast<uint32_t>(k));
@@ -63,6 +64,7 @@ inline void drop_litter(const FloorPlan &f, unsigned seed, Rooms &rooms) {
   for (const Kind &k : KINDS) rooms.piece(k.name).placed.clear();
   for (size_t t = 0; t < f.trains.size(); t++) {
     const Berth &b = f.trains[t];
+    if (b.shares >= 0 && static_cast<size_t>(b.shares) < t) continue;
     const float ln = static_cast<float>(b.cars) * f.cars[static_cast<size_t>(b.car)].pitch, apart = b.name.starts_with("lex") ? .28f : 1.1f;
     const float level = f.rise[static_cast<size_t>(f.cell(b.doors[0].x, b.doors[0].z))] - BED;
     const Spot shift = f.shift[static_cast<size_t>(b.zone)];

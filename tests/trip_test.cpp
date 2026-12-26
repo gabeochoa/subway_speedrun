@@ -50,6 +50,35 @@ static void check_signs(const FloorPlan &plan, const std::string &file) {
   check(signs > 40 && lies == 0, std::format("all {} arrows lead to the trains they promise", signs));
 }
 
+// Two kinds of train that take turns on one track: every door lets you on and off while it is open, and is a wall when it is not.
+static void check_turns(const FloorPlan &plan) {
+  int doors = 0, bad = 0;
+  for (size_t t = 0; t < plan.trains.size(); t++) {
+    const Berth &b = plan.trains[t];
+    if (b.shares < 0) continue;
+    for (Spot d : b.doors) {
+      const Spot out = b.out(d);
+      auto walk = [&](Spot at, float way, const Doors &now) {
+        for (int i = 0; i < 40; i++) {
+          const float x = at.x + out.x * way * .05f, z = at.z + out.z * way * .05f;
+          if (!plan.walkable(x, z, now)) break;
+          at = {x, z};
+          if (const uint8_t k = plan.hop_at(static_cast<size_t>(plan.cell(x, z)), now)) at.x += plan.hops[k].x, at.z += plan.hops[k].z;
+        }
+        return at;
+      };
+      auto train_at = [&](Spot at) { return static_cast<int>(plan.car[plan.zone[static_cast<size_t>(plan.cell(at.x, at.z))]]); };
+      Doors shut, mine, other;
+      shut.shut.fill(true), mine.shut.fill(true), other.shut.fill(true);
+      mine.shut[t] = false, other.shut[static_cast<size_t>(b.shares)] = false;
+      const Spot platform{d.x + b.home.x + out.x * .6f, d.z + b.home.z + out.z * .6f}, aboard = walk(platform, -1, mine);
+      bad += train_at(walk(platform, -1, shut)) >= 0 || train_at(walk(platform, -1, other)) == static_cast<int>(t) || train_at(aboard) != static_cast<int>(t) || train_at(walk(aboard, 1, mine)) >= 0;
+      doors++;
+    }
+  }
+  check(doors > 100 && bad == 0, std::format("all {} doors of the trains that share a track work, and only when they are open", doors));
+}
+
 // Watches everybody for five minutes: do they get where they are going, and does each kind of person act like it?
 static void check_people(const FloorPlan &plan, Run r, Workers &cores) {
   struct Life { uint8_t who, goal; bool wrong; };
@@ -208,10 +237,11 @@ int main() {
     }
   check(all, std::format("every train leads to every other, {:.0f} m at the most", longest));
   check_signs(plan, file);
+  check_turns(plan);
 
   Trip first;
   first.plan(plan, 48);
-  check(plan.goals[first.from].name == "l_east" && plan.goals[first.to].name == "bway_down_local" && first.want == 1, "seed 48 still takes you off the L and onto a downtown W");
+  check(plan.goals[first.from].name == "l_east" && plan.goals[first.to].name == "bway_down_w", "seed 48 still takes you off the L and onto a downtown W");
 
   int made = 0, hits = 0;
   float slowest = 0;

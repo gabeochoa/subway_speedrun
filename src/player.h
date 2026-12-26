@@ -69,7 +69,7 @@ struct Player {
         if (std::fabs(c.x[i] + sx - x) < reach && std::fabs(c.z[i] + sz - z) < reach) close.push_back({i, sx, sz});
       };
       add(0, 0);
-      if (uint8_t k = c.plan->twin[static_cast<size_t>(c.plan->cell(c.x[i], c.z[i]))]) add(c.plan->hops[k].x, c.plan->hops[k].z);
+      if (uint8_t k = c.plan->twin_at(static_cast<size_t>(c.plan->cell(c.x[i], c.z[i])), c.doors)) add(c.plan->hops[k].x, c.plan->hops[k].z);
     }
   }
 
@@ -117,7 +117,7 @@ private:
   void find_way(const Crowd &c) {
     const FloorPlan &f = *c.plan;
     look_around(c);
-    const uint8_t edge = f.twin[static_cast<size_t>(f.cell(x, z))];
+    const uint8_t edge = f.twin_at(static_cast<size_t>(f.cell(x, z)), c.doors);
     size_t here = static_cast<size_t>(f.cell(x, z));
     if (f.trains.empty() && f.left(static_cast<size_t>(goal) * f.tastes, here) < 6) goal = (goal * 5 + 3) % static_cast<int>(f.goals.size());
     if (const int bound = f.goals[static_cast<size_t>(goal)].train; bound >= 0) {
@@ -197,7 +197,7 @@ private:
           const float nx = px + (ux + carry.x) * s.ahead / static_cast<float>(steps), nz = pz + (uz + carry.z) * s.ahead / static_cast<float>(steps);
           if (c.walkable(nx, pz)) px = nx;  // and slide along what it runs into, the way you do
           if (c.walkable(px, nz)) pz = nz;
-          if (const uint8_t e = f.hop[static_cast<size_t>(f.cell(px, pz))]) px += f.hops[e].x, pz += f.hops[e].z;
+          if (const uint8_t e = f.hop_at(static_cast<size_t>(f.cell(px, pz)), c.doors)) px += f.hops[e].x, pz += f.hops[e].z;
         }
         cost += f.left_from(route, px, pz) + std::max(0.f, .30f - f.wall[static_cast<size_t>(f.cell(px, pz))]) * 1.5f;
         for (const Near &i : close) {
@@ -284,7 +284,7 @@ private:
     const bool east = c.walkable(x + GIRTH, z), west = c.walkable(x - GIRTH, z), south = c.walkable(x, z + GIRTH), north = c.walkable(x, z - GIRTH);
     if (east != west) x += (east ? .8f : -.8f) * STEP;  // brushing along a wall eases you off it
     if (south != north) z += (south ? .8f : -.8f) * STEP;
-    if (uint8_t k = f.hop[static_cast<size_t>(f.cell(x, z))]) x += f.hops[k].x, z += f.hops[k].z, last_x += f.hops[k].x, last_z += f.hops[k].z;
+    if (uint8_t k = f.hop_at(static_cast<size_t>(f.cell(x, z)), c.doors)) x += f.hops[k].x, z += f.hops[k].z, last_x += f.hops[k].x, last_z += f.hops[k].z;
     steps += std::hypot(vx, vz) * STEP / stride() * 2;
   }
 };

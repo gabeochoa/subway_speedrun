@@ -74,6 +74,9 @@ struct Berth {  // where trains stop
   int cars = 4, zone = -1, car = 0;
   std::vector<Spot> doors;
   std::vector<Service> services;
+  int shares = -1;           // another kind of train that stops on the same track. They take turns
+  uint8_t into = 0;          // the hop from the platform into this one, if it has a sheet of its own
+  Spot home{0, 0};           // and what to add to get from there back to the platform's sheet
 
   // The middle of the track this far along, turned the way it runs there.
   Frame track(float s) const {
@@ -124,6 +127,8 @@ struct FloorPlan {
   std::vector<uint8_t> zone, steep;       // which part of the station, and 1 on stairs
   std::vector<int8_t> lane;               // on stairs and in tunnels: which half this is, +-1 across x or +-2 across z
   std::vector<uint8_t> hop, twin, belt;   // steps over an edge, is felt across an edge, is carried by an escalator
+  std::vector<std::array<uint8_t, 2>> onto;  // just past a platform edge: the trains a step leads into, counting from 1, whichever has its doors open
+  std::vector<uint8_t> beside;            // close to that edge: one of those trains, because people are felt through open doors
   std::vector<float> rise;                // height of the floor
   std::vector<float> wall;                // metres to the nearest wall, up to 2
   std::vector<int8_t> side_x, side_z;     // where this is between the walls, -127 to 127, going along x and along z
@@ -150,7 +155,7 @@ struct FloorPlan {
 
   FloorPlan(float x_min, float z_min, float x_max, float z_max)
       : x0(std::floor(x_min / CELL) * CELL), z0(std::floor(z_min / CELL) * CELL), w(static_cast<int>(std::ceil((x_max - x0) / CELL))), h(static_cast<int>(std::ceil((z_max - z0) / CELL))),
-        open(cells(), 0), door(cells(), 0), zone(cells(), 0), steep(cells(), 0), lane(cells(), 0), hop(cells(), 0), twin(cells(), 0), belt(cells(), 0), rise(cells(), 0),
+        open(cells(), 0), door(cells(), 0), zone(cells(), 0), steep(cells(), 0), lane(cells(), 0), hop(cells(), 0), twin(cells(), 0), belt(cells(), 0), onto(cells(), {0, 0}), beside(cells(), 0), rise(cells(), 0),
         zones{"room"}, sees{1}, car{-1}, shift{{0, 0}} {}
 
   size_t cells() const { return static_cast<size_t>(w) * static_cast<size_t>(h); }
@@ -162,8 +167,28 @@ struct FloorPlan {
   }
   bool walkable(float x, float z, const Doors &d) const {
     if (!walkable(x, z)) return false;
-    const uint8_t t = door[static_cast<size_t>(cell(x, z))];
-    return !t || !d.shut[t - 1u];
+    const size_t c = static_cast<size_t>(cell(x, z));
+    if (onto[c][0]) return leads_into(c, d) > 0;
+    return !door[c] || !d.shut[door[c] - 1u];
+  }
+  // The train a step past the edge of the platform takes you into, counting from 1.
+  uint8_t leads_into(size_t c, const Doors &d) const {
+    for (uint8_t t : onto[c])
+      if (t && !d.shut[t - 1u]) return t;
+    return 0;
+  }
+  // Where stepping here takes you: over the edge of a sheet, or through the doors of a train.
+  uint8_t hop_at(size_t c, const Doors &d) const {
+    const uint8_t t = leads_into(c, d);
+    return t ? trains[t - 1u].into : hop[c];
+  }
+  // The other sheet people here are felt on. For a train that is only while its doors are open.
+  uint8_t twin_at(size_t c, const Doors &d) const {
+    if (const int t = car[zone[c]]; t >= 0 && d.shut[static_cast<size_t>(t)]) return 0;
+    if (const int t = beside[c] - 1; t >= 0)
+      for (int one : {t, trains[static_cast<size_t>(t)].shares})
+        if (one >= 0 && !d.shut[static_cast<size_t>(one)]) return trains[static_cast<size_t>(one)].into;
+    return twin[c];
   }
   Spot shift_at(float x, float z) const { return shift[zone[static_cast<size_t>(cell(x, z))]]; }
 
@@ -281,7 +306,7 @@ private:
           for (int k = a; k < length && gap <= 3; k++) gap = open[index(l, k)] ? 0 : gap + 1, b = gap ? b : k + 1;
           const float half = static_cast<float>(b - a) / 2, much = std::min(1.f, 6 / (half * CELL));
           for (int k = a; k < b; k++)
-            if (const size_t c = index(l, k); !lane[c] && !door[c] && car[zone[c]] < 0) to[c] = static_cast<int8_t>((static_cast<float>(k - a) + .5f - half) / half * much * 127);
+            if (const size_t c = index(l, k); !lane[c] && !door[c] && !onto[c][0] && car[zone[c]] < 0) to[c] = static_cast<int8_t>((static_cast<float>(k - a) + .5f - half) / half * much * 127);
           a = b;
         }
     };
@@ -291,8 +316,8 @@ private:
 
   // Walks outward from a set of cells, longer on diagonals and stairs, and leaves the distance in every open cell.
   // People keep right on stairs and in tunnels, so the left half counts as further. Nobody walks down an up escalator.
-  // Unless they are the kind who keeps left.
-  std::vector<float> spread(const std::vector<int> &from, bool through_walls, const std::vector<float> *dislike = nullptr, bool left = false) const {
+  // Unless they are the kind who keeps left. Nobody gets anywhere through not_through, which is on the same track as their train.
+  std::vector<float> spread(const std::vector<int> &from, bool through_walls, const std::vector<float> *dislike = nullptr, bool left = false, int not_through = -1) const {
     const float hand = left ? -1.f : 1.f;
     std::vector<float> d(open.size(), 1e9f);
     using Item = std::pair<float, int>;
@@ -302,11 +327,19 @@ private:
       auto [t, c] = q.top();
       q.pop();
       if (t > d[static_cast<size_t>(c)]) continue;
-      if (!through_walls)
-        for (uint8_t k : {hop[static_cast<size_t>(c)], twin[static_cast<size_t>(c)]}) {
-          size_t n = static_cast<size_t>(c + hops[k].cells);  // the same spot on the other sheet
+      if (!through_walls) {
+        const size_t here = static_cast<size_t>(c);
+        auto also = [&](uint8_t k) {  // the same spot on another sheet
+          const size_t n = static_cast<size_t>(c + hops[k].cells);
           if (k && n < d.size() && open[n] && t < d[n]) d[n] = t, q.push({t, static_cast<int>(n)});
-        }
+        };
+        also(hop[here]), also(twin[here]);
+        for (uint8_t train : onto[here])
+          if (train && train - 1 != not_through) also(trains[train - 1u].into);
+        if (const int train = beside[here] - 1; train >= 0)
+          for (int one : {train, trains[static_cast<size_t>(train)].shares})
+            if (one >= 0) also(trains[static_cast<size_t>(one)].into);
+      }
       int cx = c % w, cz = c / w;
       for (int k = 0; k < 8; k++) {
         static constexpr int DX[] = {1, -1, 0, 0, 1, 1, -1, -1}, DZ[] = {0, 0, 1, -1, 1, -1, 1, -1};
@@ -363,7 +396,7 @@ private:
       if (taste && g.train >= 0 && i * parts / g.spots.size() != part) continue;
       from.push_back(cell(g.spots[i].x, g.spots[i].z));
     }
-    std::vector<float> mind = taste ? dislikes(taste) : std::vector<float>{}, d = spread(from, false, taste ? &mind : nullptr, left);
+    std::vector<float> mind = taste ? dislikes(taste) : std::vector<float>{}, d = spread(from, false, taste ? &mind : nullptr, left, g.train < 0 ? -1 : trains[static_cast<size_t>(g.train)].shares);
     std::vector<uint8_t> dir(floor, STUCK);
     std::vector<uint16_t> far(floor, 65535);
     for (int z = 0; z < h; z++)
@@ -467,6 +500,19 @@ inline FloorPlan FloorPlan::read(const std::string &path) {
   }
   for (auto &l : lines) {
     if (l[0] == "block") p.fill(num(l[1]), -num(l[4]), num(l[3]), -num(l[2]), 0);
+    if (l[0] == "share") p.trains[train_of(l[1])].shares = static_cast<int>(train_of(l[2])), p.trains[train_of(l[2])].shares = static_cast<int>(train_of(l[1]));
+    if (l[0] == "beside") p.each(num(l[1]), -num(l[4]), num(l[3]), -num(l[2]), [&](size_t c, float, float) { p.beside[c] = static_cast<uint8_t>(train_of(l[5]) + 1); });
+    if (l[0] == "onto") {  // a piece of the platform's sheet past its edge, how far it is to the train's sheet, and which train
+      const uint8_t t = static_cast<uint8_t>(train_of(l[7]));
+      Berth &b = p.trains[t];
+      b.into = hop_of(num(l[5]), -num(l[6])), b.home = {-num(l[5]), num(l[6])};
+      const Spot middle{(num(l[1]) + num(l[3])) / 2, -(num(l[2]) + num(l[4])) / 2}, out = b.out({middle.x - b.home.x, middle.z - b.home.z});
+      const size_t edge = static_cast<size_t>(p.cell(middle.x + out.x, middle.z + out.z));  // on the platform
+      p.each(num(l[1]), -num(l[4]), num(l[3]), -num(l[2]), [&](size_t c, float, float) {
+        if (!p.open[c]) p.open[c] = 1, p.zone[c] = p.zone[edge], p.rise[c] = p.rise[edge];
+        if (p.onto[c][0] != t + 1) p.onto[c][p.onto[c][0] ? 1 : 0] = static_cast<uint8_t>(t + 1);
+      });
+    }
     if (l[0] != "door") continue;
     size_t t = train_of(l[1]);
     p.trains[t].doors.push_back({(num(l[2]) + num(l[4])) / 2, -(num(l[3]) + num(l[5])) / 2});

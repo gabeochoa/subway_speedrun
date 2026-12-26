@@ -9,7 +9,7 @@ TOP = 3.5         # from a platform up to its ceiling.  Over the tracks it is bl
 
 class Plan:
     """Collects floors in real positions, then sets the sheets out side by side."""
-    def __init__(self): self.sheet = {}; self.rows = []; self.after = []; self.sees = []; self.floors = []; self.names = []
+    def __init__(self): self.sheet = {}; self.rows = []; self.after = []; self.sees = []; self.floors = []; self.names = []; self.nests = {}
     def zone(self, name, sheet=None):
         if name not in self.sheet: self.names.append(name); self.sheet[name] = sheet or name
         return name
@@ -17,20 +17,33 @@ class Plan:
     def rect(self, kind, zone, a, *rest): self.rows.append((kind, zone, a, ' '.join(map(str, rest))))
     def edge(self, a, b, apron, near): self.rows.append(('hop', a, apron, ('to', b))); self.rows.append(('twin', a, near, ('to', b)))
     def spot(self, text, zone, x, d): self.after.append((text, zone, x, d))
+    def nest(self, host, **east): self.nests.update({s: (host, dx) for s, dx in east.items()})   # thin sheets that fit into an empty part of another one, this far east of where they really are
     def pack(self, wide=330):
         """Shelves, tallest first.  Everything lands on whole cells of a quarter metre."""
         box = {}
         for z, x0, d0, x1, d1, *_ in self.floors:
             s = self.sheet[z]; b = box.get(s, (1e9, 1e9, -1e9, -1e9)); box[s] = (min(b[0], x0), min(b[1], d0), max(b[2], x1), max(b[3], d1))
-        self.shift = {}; x = y = tall = 0; cell = lambda v: math.ceil(v * 4 - 1e-6) / 4
-        for s, b in sorted(box.items(), key=lambda t: t[1][1] - t[1][3]):
+        self.shift = {}; x = y = tall = 0; cell = lambda v: math.ceil(v * 4 - 1e-6) / 4; need = dict(box)
+        for s, (host, dx) in self.nests.items(): a, b = need[host], need.pop(s); need[host] = (min(a[0], b[0] + dx), min(a[1], b[1]), max(a[2], b[2] + dx), max(a[3], b[3]))
+        for s, b in sorted(need.items(), key=lambda t: t[1][1] - t[1][3]):
             w, h = cell(b[2] - b[0]) + 6, cell(b[3] - b[1]) + 6
             if x + w > wide: x = 0; y += tall; tall = 0
             sx, sy = x + 3 - math.floor(b[0] * 4) / 4, y + 3 - math.floor(b[1] * 4) / 4
             # light is measured every metre and a half, so a narrow stair has to sit where the measuring is
             line = lambda lo, hi, s: -round(((((lo + hi) / 2 + s) % 1.5) - .75) * 4) / 4 if hi - lo < 3.2 else 0
             self.shift[s] = (sx + line(b[0], b[2], sx), sy + line(b[1], b[3], sy)); x += w; tall = max(tall, h)
-        self.size = (wide, y + tall); self.box = box
+        for s, (host, dx) in self.nests.items(): self.shift[s] = (self.shift[host][0] + dx, self.shift[host][1])
+        self.size = (wide, y + tall); self.box = box; self.over = {s: np.array([f[1:5] for f in self.floors if self.sheet[f[0]] == s]) for s in box}
+        for host in {h for h, _ in self.nests.values()}:   # far enough apart that nobody feels anybody through the gap
+            taken = np.zeros((int(wide) + 1, int(y + tall) + 1), int)
+            for i, s in enumerate([host, *(n for n, (h, _) in self.nests.items() if h == host)]):
+                mine = np.zeros(taken.shape, bool)
+                for a, b, c, e in self.over[s] + np.array((*self.shift[s], *self.shift[s])): mine[int(a):int(c) + 1, int(b):int(e) + 1] = True
+                near = np.zeros(taken.shape, bool)
+                for u in range(-2, 3):
+                    for v in range(-2, 3): near |= np.roll(mine, (u, v), (0, 1))
+                if (taken[near] > 0).any(): raise SystemExit(f'sheet {s} is too close to another one on {host}')
+                taken[mine] = i + 1
     def by(self, zone): return self.shift[self.sheet[zone]]
     def write(self, path, head=()):
         o = ['# Written by the station tools. Metres, x east and d uptown, every floor on its own sheet.', *head]
@@ -38,16 +51,16 @@ class Plan:
         o += ['sees ' + ' '.join(s) for s in self.sees]
         for kind, z, a, rest in self.rows:
             sx, sd = self.by(z)
-            if isinstance(rest, tuple): t = self.by(rest[1]); rest = f'{t[0] - sx:.2f} {t[1] - sd:.2f}'
+            if isinstance(rest, tuple): t = self.by(rest[1]); rest = ' '.join([f'{t[0] - sx:.2f} {t[1] - sd:.2f}', *rest[2:]])
             o.append(f'{kind} {a[0] + sx:.3f} {a[1] + sd:.3f} {a[2] + sx:.3f} {a[3] + sd:.3f} {rest}'.rstrip())
         for text, z, x, d in self.after: s = self.by(z); o.append(text.replace('@', f'{x + s[0]:.3f} {d + s[1]:.3f}'))
         open(path, 'w').write('\n'.join(o) + '\n'); print('plan', len(o), 'lines,', len(self.names), 'zones, sheets fill %d x %d m' % self.size, flush=True)
     def world(self, x, d):
         """Which sheet this spot of the plan is on, and where that really is."""
-        for s, b in self.box.items():
-            wx, wd = x - self.shift[s][0], d - self.shift[s][1]
-            if b[0] - 2 < wx < b[2] + 2 and b[1] - 2 < wd < b[3] + 2: return s, wx, wd
-        return None, 0, 0
+        near = [(s, x - self.shift[s][0], d - self.shift[s][1]) for s in self.box]; near = [q for q in near if self.box[q[0]][0] - 2 < q[1] < self.box[q[0]][2] + 2 and self.box[q[0]][1] - 2 < q[2] < self.box[q[0]][3] + 2]
+        if len(near) > 1:   # sheets that lie side by side: whichever one has floor here
+            on = lambda s, wx, wd: ((self.over[s][:, 0] <= wx) & (wx <= self.over[s][:, 2]) & (self.over[s][:, 1] <= wd) & (wd <= self.over[s][:, 3])).any(); near = [q for q in near if on(*q)] or near
+        return near[0] if near else (None, 0, 0)
     def height(self, sheet, x, d):
         best, h = 1e9, 0.
         for z, a, b, c, e, lo, hi, axis in self.floors:
@@ -387,9 +400,14 @@ def fence(p, x0, x1, d, zone, tall=2.05):
     for i in range(int((x1 - x0) / .13) + 1): x = x0 + i * .13; p.box(x - .011, x + .011, d - .011, d + .011, .1, tall + .04, 'steel', 1, 'h+h-', 8)
     if zone: block(p, x0, x1, d - .1, d + .1, zone)
 
-def train(p, name, x, d0, kind, side, drives, zone, stop, L, services, count=None):
-    """Cars along +d with their middle at x, and the platform on that side.  L is how much of them the platform reaches."""
-    PLAN.zone(zone, PLAN.sheet[stop[1]]); long, half, doors, cars = CARS[kind]; cars = count or cars; q = p.o + p.spin((x, d0, 0)); axis = 'd' if abs(p.spin((0, 1, 0))[1]) > .5 else 'x'; PLAN.spot(f'train {name} @ {axis} {side} {cars} {drives} {zone} {stop[0]} {kind}', zone, q[0], q[1])
+def doorway(p, name, zone, platform, e, side, d):
+    """From the platform into a train on a sheet of its own, and back.  e is the edge of the platform and d the middle of the doors."""
+    strip = lambda a, b, half: p.area(*sorted((e + side * a, e + side * b)), d - half, d + half); walk(p, *sorted((e, e + side)), d - .6, d + .6, zone)
+    PLAN.edge(zone, platform, strip(0, 1, .6), strip(-2.2, 1, 1.2)); PLAN.rows.append(('onto', platform, strip(-.5, 0, .55), ('to', zone, name)))
+def train(p, name, x, d0, kind, side, drives, zone, stop, L, services, count=None, shared=False):
+    """Cars along +d with their middle at x, and the platform on that side.  L is how much of them the platform reaches.
+    Two kinds of train that take turns on one track each get a sheet of their own."""
+    PLAN.zone(zone, None if shared else PLAN.sheet[stop[1]]); long, half, doors, cars = CARS[kind]; cars = count or cars; q = p.o + p.spin((x, d0, 0)); axis = 'd' if abs(p.spin((0, 1, 0))[1]) > .5 else 'x'; PLAN.spot(f'train {name} @ {axis} {side} {cars} {drives} {zone} {stop[0]} {kind}', zone, q[0], q[1])
     for s in services: PLAN.after.append((f'service {name} ' + ' '.join(map(str, s)), zone, 0, 0))
     aisle = half - (.55 if kind != 'r68' else .85); edges = [.45, *(v for c in doors for v in (c - .95, c + .95)), long - BETWEEN - .45]
     for c in range(cars):
@@ -397,7 +415,8 @@ def train(p, name, x, d0, kind, side, drives, zone, stop, L, services, count=Non
         for a, b in zip(edges[::2], edges[1::2]):
             if 0 < d + a and d + b < L: walk(p, x - aisle, x + aisle, d + a, d + b, zone); PLAN.spot(f'seat {name} @', zone, *(p.o + p.spin((x, d + (a + b) / 2, 0)))[:2])
         for k in doors:
-            if 0 < d + k - .7 and d + k + .7 < L: walk(p, x - half + .1, x + half - .1, d + k - 1., d + k + 1., zone); PLAN.rect('door ' + name, zone, p.area(min(x + side * (half - .15), x + side * (half + GAP + .12)), max(x + side * (half - .15), x + side * (half + GAP + .12)), d + k - .6, d + k + .6))
+            if 0 < d + k - .7 and d + k + .7 < L: walk(p, x - half + .1, x + half - .1, d + k - 1., d + k + 1., zone); PLAN.rect('door ' + name, zone, p.area(min(x + side * (half - .15), x + side * (half + GAP + .12)), max(x + side * (half - .15), x + side * (half + GAP + .12)), d + k - .6, d + k + .6)); shared and doorway(p, name, zone, stop[1], x + side * (half + GAP), side, d + k)
+    if shared: e = x + side * (half + GAP); PLAN.rect('beside', stop[1], p.area(*sorted((e, e + side * 1.6)), 0, L), name)
 def lit_train(cars, p, x, d0, kind, side, count=None):
     """A stand-in, so the platforms are lit the way they are with a train in."""
     q = Part(cars); q.o, q.c, q.s = p.o, p.c, p.s; long, half, _, n = CARS[kind]; n = count or n; ln = long - BETWEEN

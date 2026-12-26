@@ -66,7 +66,7 @@ def stair_set(room, x, h, spots, lower, tag, m, uppers, cut=True, ceil=TOP, top=
     return out
 SPOTS = ((16., 1), (40., -1), (48., 1), (132., -1), (150., 1)); UPS = ('hall', 'hall', 'hall', 'gallery', 'north')   # three stairs south, two north, and the elevator between them
 for x, name, side, tag in ((BX - BO, 'bway_down', -1, 'd'), (BX + BO, 'bway_up', 1, 'u')):
-    h = stair_set(bway, x, PL, SPOTS, name, tag, 'wall_plain', UPS, ceil=TOP_B); holes_up += h; p = Part(bway, x, BD, PL); near(name, *(f'train_{name[5:]}_{t}' for t in ('local', 'express')))
+    h = stair_set(bway, x, PL, SPOTS, name, tag, 'wall_plain', UPS, ceil=TOP_B); holes_up += h; p = Part(bway, x, BD, PL); near(name, *(f'train_{name[5:]}_{t}' for t in ('local', 'w', 'express')))
     island(p, WIDE, 42, name, [(a - x, b - x, c - BD, d - BD) for a, b, c, d in h], True, 'grass', flat=True, T=TOP_B, inset=1.07, length=LEN_B); track(p, side * WIDE / 2, side, LEN_B, 4.1, 'wall_bway', 1, T=TOP_B); track(p, -side * WIDE / 2, -side, LEN_B, 3.55, T=TOP_B)
     for d, gap in ((0., (WIDE / 2 - 1.05, WIDE / 2 + 1.05, 2.5)), (LEN_B, None)): wall(p, *(((-WIDE / 2, d), (WIDE / 2, d)) if d else ((WIDE / 2, d), (-WIDE / 2, d))), TOP_B, 'wall_plain', [gap] if gap else [])
 M = Part(bway, BX, BD, PL)
@@ -209,20 +209,24 @@ T = lambda l, c, ring, ink, to, way, row, seats: (l, '#' + c, ring, ink, to.repl
 w = '#FFFFFF'; k = '#000000'
 SERV = {
     'l/west': [T('L', SL, 'circle', w, '8 Av', 'West Side', 0, 'r160')], 'l/east': [T('L', SL, 'circle', w, 'Canarsie-Rockaway Pkwy', 'Brooklyn', 1, 'r160')],
-    'bway_down/local': [T('R', Y, 'circle', k, 'Bay Ridge-95 St', 'Downtown', 2, 'r160'), T('W', Y, 'circle', k, 'Whitehall St', 'Downtown', 3, 'r160')], 'bway_down/express': [T('N', Y, 'circle', k, 'Coney Island', 'Downtown', 4, 'r68'), T('Q', Y, 'circle', k, 'Coney Island', 'Downtown', 5, 'r68')],
-    'bway_up/local': [T('R', Y, 'circle', k, 'Forest Hills-71 Av', 'Uptown', 6, 'r160'), T('W', Y, 'circle', k, 'Astoria-Ditmars Blvd', 'Uptown', 7, 'r160')], 'bway_up/express': [T('N', Y, 'circle', k, 'Astoria-Ditmars Blvd', 'Uptown', 8, 'r68'), T('Q', Y, 'circle', k, '96 St', 'Uptown', 9, 'r68')],
+    'bway_down/local': [T('R', Y, 'circle', k, 'Bay Ridge-95 St', 'Downtown', 2, 'r160')], 'bway_down/w': [T('W', Y, 'circle', k, 'Whitehall St', 'Downtown', 3, 'r68')], 'bway_down/express': [T('N', Y, 'circle', k, 'Coney Island', 'Downtown', 4, 'r68'), T('Q', Y, 'circle', k, 'Coney Island', 'Downtown', 5, 'r68')],
+    'bway_up/local': [T('R', Y, 'circle', k, 'Forest Hills-71 Av', 'Uptown', 6, 'r160')], 'bway_up/w': [T('W', Y, 'circle', k, 'Astoria-Ditmars Blvd', 'Uptown', 7, 'r68')], 'bway_up/express': [T('N', Y, 'circle', k, 'Astoria-Ditmars Blvd', 'Uptown', 8, 'r68'), T('Q', Y, 'circle', k, '96 St', 'Uptown', 9, 'r68')],
     'lex_down/local': [T('6', G, 'circle', w, 'Brooklyn Bridge', 'Downtown', 10, 'r142')], 'lex_down/express': [T('4', G, 'circle', w, 'Crown Hts-Utica Av', 'Downtown', 11, 'r142'), T('5', G, 'circle', w, 'Flatbush Av', 'Downtown', 12, 'r142')],
     'lex_up/local': [T('6', G, 'circle', w, 'Parkchester', 'Uptown', 13, 'r142'), T('6', G, 'diamond', w, 'Pelham Bay Park', 'Uptown', 14, 'r142')], 'lex_up/express': [T('4', G, 'circle', w, 'Woodlawn', 'Uptown', 15, 'r142'), T('5', G, 'circle', w, 'Eastchester-Dyre Av', 'Uptown', 16, 'r142')]}
+SHARE = {'bway_down/w': 'bway_down/local', 'bway_up/w': 'bway_up/local'}   # the W stops on the R's track, in older cars
 def run(p, edge, name, side, drives, zone, stop, busy, length=LEN):
     """A train beside the platform edge at this x."""
-    kind = SERV[name][0][-1]; long, half, _, n = CARS[kind]; n = 10 if kind == 'r160' and stop.startswith('bway') else 8 if kind in ('r160', 'r68') else n; x = edge - side * (half + GAP); start = (length - n * long + BETWEEN) / 2; train(p, name, x, start, kind, side, drives, zone, ('14_St-Union_Sq', stop), length, SERV[name], n); a = len(cars.q); lit_train(cars, p, x, start, kind, side, n)
+    kind = SERV[name][0][-1]; long, half, _, n = CARS[kind]; n = 10 if kind == 'r160' and stop.startswith('bway') else 8 if kind in ('r160', 'r68') else n; x = edge - side * (half + GAP); start = (length - n * long + BETWEEN) / 2; train(p, name, x, start, kind, side, drives, zone, ('14_St-Union_Sq', stop), length, SERV[name], n, shared=name in SHARE or name in SHARE.values()); a = len(cars.q); name in SHARE or lit_train(cars, p, x, start, kind, side, n)
+    if name in SHARE: PLAN.after.append((f'share {name} {SHARE[name]}', stop, 0, 0))
     if stop.startswith('lex'): ARC_CARS.append((a, len(cars.q))); ARCS.append((name, (p.o + p.spin((x, start, 0)))[:2]))
     if stop.startswith('bway'): BWAY_TRAINS.append((name, (a, len(cars.q))))
     PLAN.after.append((f'goal {name.replace("/", "_")} {busy} train {name}', stop, 0, 0))
 run(P, -4., 'l/west', 1, -1, 'train_l1', 'l', 14); run(P, 4., 'l/east', -1, 1, 'train_l2', 'l', 20)
-for room, x, d0, n, side, dr, b, h, length in ((bway, BX - BO, BD, 'bway_down', -1, -1, (9, 12), PL, LEN_B), (bway, BX + BO, BD, 'bway_up', 1, 1, (9, 12), PL, LEN_B), (lex, xd, DN, 'lex_down', -1, -1, (9, 16), PX, LEN_X), (lex, xu, UP, 'lex_up', 1, 1, (12, 15), PX, LEN_X)):
+for room, x, d0, n, side, dr, b, h, length in ((bway, BX - BO, BD, 'bway_down', -1, -1, (5, 12), PL, LEN_B), (bway, BX + BO, BD, 'bway_up', 1, 1, (5, 12), PL, LEN_B), (lex, xd, DN, 'lex_down', -1, -1, (9, 16), PX, LEN_X), (lex, xu, UP, 'lex_up', 1, 1, (12, 15), PX, LEN_X)):
     p = Part(room, x, d0, h)
-    for t, s, bz in (('local', side, b[0]), ('express', -side, b[1])): run(p, s * (WIDE if room is bway else WL) / 2, f'{n}/{t}', -s, dr, f'train_{n.replace("bway_", "")}_{t}', n, bz, length)
+    for t, s, bz in (('local', side, b[0]), *([('w', side, 4)] if room is bway else []), ('express', -side, b[1])): run(p, s * (WIDE if room is bway else WL) / 2, f'{n}/{t}', -s, dr, f'train_{n.replace("bway_", "")}_{t}', n, bz, length)
+
+PLAN.nest('P', train_up_local=6.25, train_up_w=14.5, train_down_local=43.5, train_down_w=51.75)   # between Broadway and Lexington
 
 THINGS = len(mezz.q)
 # ---- benches, trash cans, clocks and the rest

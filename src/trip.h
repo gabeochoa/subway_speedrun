@@ -50,8 +50,11 @@ struct Trip {
         for (char c : name + ">") h = (h ^ static_cast<uint8_t>(c)) * 16777619u;
       return Crowd::scramble(h);
     };
+    // Two kinds of train can take turns on one track. Then the first of them stands for both, until it is clear which one it is.
+    auto second = [&](int t) { return t >= 0 && f.trains[static_cast<size_t>(t)].shares >= 0 && f.trains[static_cast<size_t>(t)].shares < t; };
     for (size_t a = 0; a < f.goals.size(); a++)
       for (size_t b = 0; b < f.goals.size(); b++) {
+        if (second(f.goals[a].train) || second(f.goals[b].train)) continue;
         set(f, a, b);
         if (a == b || (came < 0) != from_street || (boards < 0) != to_street) continue;
         if (came >= 0 && boards >= 0 && platform(f.trains[static_cast<size_t>(came)]) == platform(f.trains[static_cast<size_t>(boards)])) continue;
@@ -60,28 +63,54 @@ struct Trip {
         if (takes * PACE > 30 && takes * PACE < 420) ways.push_back({a, b, takes, draw(f.goals[a], f.goals[b])});
       }
     const Way &way = *std::ranges::max_element(ways, {}, &Way::draw);
-    set(f, way.from, way.to), best = way.best;
-    auto services = [&](size_t t) { return static_cast<unsigned>(std::max<size_t>(1, f.trains[t].services.size())); };
-    want = boards < 0 ? 0 : static_cast<int>(rng() % services(static_cast<size_t>(boards)));
+    set(f, way.from, way.to);
+    struct Turn { int train, service; };
+    auto turns = [&](int t) {
+      std::vector<Turn> all;
+      for (int one : {t, f.trains[static_cast<size_t>(t)].shares})
+        for (int k = 0; one >= 0 && k < std::max(1, static_cast<int>(f.trains[static_cast<size_t>(one)].services.size())); k++) all.push_back({one, k});
+      return all;
+    };
+    auto settle = [&](size_t &goal, int &train, const Turn &turn) {
+      while (f.goals[goal].train != turn.train) goal = (goal + 1) % f.goals.size();
+      train = turn.train;
+    };
+    want = 0;
+    if (boards >= 0) {
+      const std::vector<Turn> all = turns(boards);
+      const Turn &yours = all[rng() % all.size()];
+      want = yours.service, settle(to, boards, yours);
+    }
+    struct Times { float gap, first; int letter; };
+    std::vector<Times> times(f.trains.size());
+    for (size_t t = 0; t < times.size(); t++)
+      if (const int n = static_cast<int>(t); !second(n)) times[t] = {62 + static_cast<float>(rng() % 26), 4 + static_cast<float>(rng() % 50), static_cast<int>(rng() % turns(n).size())};
+    if (came >= 0) settle(from, came, turns(came)[static_cast<size_t>(times[static_cast<size_t>(came)].letter)]);
+    best = far(f, to, first_step(f)) / PACE;
     leaves = std::ceil((best * 1.5f + 8) / 5) * 5;
     trains.assign(f.trains.size(), {});
     for (size_t t = 0; t < trains.size(); t++) {
       // One train after another, the letters taking turns. Yours is the only one with a promise attached.
-      float gap = 62 + static_cast<float>(rng() % 26), first = 4 + static_cast<float>(rng() % 50);
-      int letter = static_cast<int>(rng() % services(t));
-      if (static_cast<int>(t) == came) first = -.5f;
+      if (second(static_cast<int>(t))) continue;
+      const std::vector<Turn> all = turns(static_cast<int>(t));
+      const int n = static_cast<int>(all.size());
+      auto here = [&](int train) { return train >= 0 && (train == static_cast<int>(t) || train == f.trains[t].shares); };
+      auto [gap, first, letter] = times[t];
+      if (here(came)) first = -.5f;
       // It is standing there before anybody could be, and does not go until it said it would.
       int yours = -1;
       float held = 0;
-      if (static_cast<int>(t) == boards) {
+      if (here(boards)) {
         const float due = best * SOONEST - 2;
-        const int n = static_cast<int>(services(t));
+        int mine = 0;
+        while (all[static_cast<size_t>(mine)].train != boards || all[static_cast<size_t>(mine)].service != want) mine++;
         yours = static_cast<int>((due + 30) / gap), first = due - gap * static_cast<float>(yours), held = leaves - DWELL - due;
-        letter = ((want - yours) % n + n) % n;
+        letter = ((mine - yours) % n + n) % n;
       }
       for (int k = 0; k < 9; k++) {
         const float due = first + gap * static_cast<float>(k) + (yours >= 0 && k > yours ? held : 0.f);
-        trains[t].visits.push_back({due, due + DWELL + (k == yours ? held : 0.f), (letter + k) % static_cast<int>(services(t))});
+        const Turn &turn = all[static_cast<size_t>((letter + k) % n)];
+        trains[static_cast<size_t>(turn.train)].visits.push_back({due, due + DWELL + (k == yours ? held : 0.f), turn.service});
       }
     }
     clock = -RIDE, state = RIDING, missed = false, time = perfect = 0, on = came;
