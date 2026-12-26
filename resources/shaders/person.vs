@@ -20,25 +20,25 @@ const vec3 HAIR[16] = vec3[](vec3(.011, .010, .009), vec3(.012, .010, .009), vec
   vec3(.034, .020, .012), vec3(.055, .030, .016), vec3(.080, .046, .022), vec3(.22, .14, .065), vec3(.30, .29, .27), vec3(.17, .17, .17), vec3(.17, .035, .014), vec3(.10, .03, .17));
 float dice(float luck, float n) { return fract(sin(luck * 91.7 + n * 7.13) * 43758.5453); }
 void wear(int k, float luck) {
-  int part = int(skin.w * 32.0 + .5), what = part & 7; dye = vec3(0); cloth = vec3(0, 1, 0); tone = tones[k];
+  int part = int(skin.w * 64.0 + .5), what = part & 7; dye = vec3(0); cloth = vec3(0, 1, 0); tone = tones[k];
   if (what == 0 || dyed == 0.0) return;
   float n = what == 4 ? 1.0 : float(what), d = dice(luck, n), keep = what == 1 ? .22 : what == 2 ? .35 : what == 5 ? .45 : .30; if (dice(luck, n + 10.0) < keep) return;
   dye = (what == 1 ? TOPS[int(d * 20.0)] : what == 2 ? TROUSERS[int(d * 12.0)] : what == 3 ? FEET[int(d * 12.0)] : what == 5 ? HAIR[int(d * 16.0)] : SUITS[int(d * 7.0)]) * (.8 + .4 * dice(luck, n + 20.0));
   cloth = vec3(1, plain[k][what == 4 ? 0 : what == 5 ? 3 : what - 1], (part & 8) > 0 ? 1 : 0);
 }
 void main() {
-  bool free_arm = (int(skin.w * 32.0 + .5) & 16) > 0;  // the one with no phone in it, once we know which side it is on
+  int arms = int(skin.w * 64.0 + .5) & 48;  // 16 is the left one, which has no phone in it, and 32 the right one
   int k = int(act.w); float luck = fract(act.w), rest = smooth_moves == 1 ? smoothstep(0.0, 1.0, act.z) : step(.5, act.z); vec3 p = vec3(0), g = vec3(0), p2, g2;
   if (act.z > 1.5 && act.z < 3.0) {  // sitting down, on a seat that is .46 off the floor
     pose(k, int(clips.x + clips.y), clips.z, mod(act.y, clips.z), p, g); vec3 seat = vec3(0, .46, 0); p = sit_low[k] + p / 65535.0 * sit_size[k];
-    if (act.z > 2.25) { pose(k, int(clips.x), clips.y, act.y, p2, g2); p2 = low[k] + p2 / 65535.0 * size[k] - vec3(0, drop[k], 0); float busy = free_arm && p2.x > 0.0 ? smoothstep(.93, 1.03, p2.y) : smoothstep(.58, .74, p2.y); p = mix(p, p2, busy); g = mix(g, g2, busy); }
+    if (act.z > 2.25) { pose(k, int(clips.x), clips.y, act.y, p2, g2); p2 = low[k] + p2 / 65535.0 * size[k] - vec3(0, drop[k], 0); float busy = arms == 16 ? smoothstep(.93, 1.03, p2.y) : smoothstep(.58, .74, p2.y); p = mix(p, p2, busy); g = mix(g, g2, busy); }
     p = (p - seat) * (.95 + .1 * luck) + seat;
   } else {
     float busy = rest;
     if (rest < 1.0 || act.z >= 3.0) pose(k, 0, clips.x, act.x, p, g);
     if (rest > 0.0) pose(k, int(clips.x), clips.y, act.y, p2, g2);
     if (act.z >= 3.0) {  // walking along with a phone out: the legs walk, the free arm swings a little, and the rest is busy
-      vec3 q = low[k] + p2 / 65535.0 * size[k]; busy = !free_arm ? smoothstep(.92, 1.08, q.y) : q.x > 0.0 ? mix(.55, 1.0, smoothstep(1.15, 1.38, q.y)) : 1.0; busy = mix(busy, 1.0, smoothstep(0.0, 1.0, act.z - 3.0));
+      vec3 q = low[k] + p2 / 65535.0 * size[k]; busy = arms == 0 ? smoothstep(.92, 1.08, q.y) : arms == 16 ? mix(.55, 1.0, smoothstep(1.15, 1.38, q.y)) : 1.0; busy = mix(busy, 1.0, smoothstep(0.0, 1.0, act.z - 3.0));
     }
     if (busy > 0.0) { p = mix(p, p2, busy); g = mix(g, g2, busy); }
     p = (low[k] + p / 65535.0 * size[k]) * (.95 + .1 * luck); p.z *= 1.0 + longer * (1.0 - rest) * smoothstep(1.05, .25, p.y);

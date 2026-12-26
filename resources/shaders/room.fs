@@ -1,4 +1,4 @@
-in vec3 P; in vec3 G; in vec3 N; in vec2 uv; in vec2 lm; flat in vec3 tint; flat in vec4 frame; flat in vec4 lifted; uniform float inner, dirt; uniform int is_glass, holes;
+in vec3 P; in vec3 G; in vec3 N; in vec2 uv; in vec2 lm; flat in vec3 tint; flat in vec4 frame; flat in vec4 lifted; uniform float inner, dirt; uniform int is_glass, holes, yellow;
 uniform sampler2D color, bumps, baked, hue; uniform float brightest; uniform vec3 cam; uniform vec4 look; uniform float metal, tinted; uniform int use_grid, is_lamp;
 uniform vec2 bay; uniform float ceiling, level; uniform vec4 walls; uniform vec3 floor_c, wall_c, roof_c, lamp_c; uniform vec4 lamps[8]; uniform int lamp_count;
 out vec4 result;
@@ -54,8 +54,16 @@ vec3 car_shine(vec3 n, vec3 r, float rough, bool sharp) {
 vec3 shine_at(vec3 n, vec3 r, float rough, bool sharp) { return inner == 0.0 ? mirror(P - vec3(0, level + lifted.y, 0), r, rough) : car_shine(n, r, rough, sharp); }
 // Years of feet, leaks and steel dust.  It follows the station, so no two tiles of a picture look the same.
 float grime(vec3 n) {
-  if (abs(n.y) > .6) return .74 + .22 * cloud(G.xz * .47) + .20 * cloud(G.xz * 1.9 + 9.0) + .12 * cloud(G.xz * 7.3 + 5.0);
+  if (abs(n.y) > .6) {
+    float worn = .74 + .22 * cloud(G.xz * .47) + .20 * cloud(G.xz * 1.9 + 9.0) + .12 * cloud(G.xz * 7.3 + 5.0);
+    return worn * (1.06 - .16 * smoothstep(.45, .85, cloud(G.xz * .16 + 31.0))) * (1.0 - .22 * smoothstep(.66, .84, cloud(G.xz * .85 + 17.0)));
+  }
   float u = abs(n.x) > abs(n.z) ? G.z : G.x; return .78 + .16 * cloud(vec2(u * .8, G.y * .7)) + .26 * cloud(vec2(u * 5.5 + 3.0, G.y * .45));
+}
+// The yellow edge: most of it is old and pitted, and here and there somebody has put in a new tile.
+vec3 scuffed(vec3 a) {
+  float near = 1.0 - smoothstep(.006, .025, max(fwidth(G.x), fwidth(G.z))), old = smoothstep(.35, .75, cloud(G.xz * 2.3 + 4.0)), pits = smoothstep(.62, .78, cloud(G.xz * 52.0)) * old;
+  a *= dice(floor(G.xz / .61) * .731 + 3.1) > .8 ? 1.08 : .84; return mix(a * (1.0 - .16 * old), vec3(.05, .045, .035), .7 * near * pits + .10 * (1.0 - near) * old);
 }
 void main() {
   if (is_lamp == 1) { result = vec4(lamp_c * .62, 1); return; }
@@ -63,7 +71,7 @@ void main() {
     vec3 n = normalize(N), v = normalize(cam - P), r = reflect(-v, n); float F = .07 + .93 * pow(1.0 - max(dot(n, v), 0.0), 4.0);
     result = vec4(min(shine_at(n, r, .02, true), vec3(5)) * F, .16 + .84 * F); return;
   }
-  vec4 t = texture(color, uv); if (holes == 1 && t.a < .08) discard; vec3 a = t.rgb * mix(vec3(1), tint, tinted), g = normalize(N), n = g; a *= mix(1.0, grime(g), dirt);
+  vec4 t = texture(color, uv); if (holes == 1 && t.a < .08) discard; vec3 a = t.rgb * mix(vec3(1), tint, tinted), g = normalize(N), n = g; a *= mix(1.0, grime(g), dirt); if (yellow == 1) a = scuffed(a);
   if (look.w > 0.0) {
     vec3 dp1 = dFdx(P), dp2 = dFdy(P); vec2 d1 = dFdx(uv), d2 = dFdy(uv); vec3 p2 = cross(dp2, n), p1 = cross(n, dp1), T = p2 * d1.x + p1 * d2.x, B = p2 * d1.y + p1 * d2.y; float k = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12));
     vec2 m = (texture(bumps, uv).rg * 2.0 - 1.0) * vec2(look.w, -look.w); n = normalize(T * k * m.x + B * k * m.y + n * sqrt(max(0.0, 1.0 - dot(m, m))));

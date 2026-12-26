@@ -156,6 +156,7 @@ struct Game : Run {
     const int crowd_size = n > 0 ? options.people : 900 + static_cast<int>(options.seed * 2654435761u >> 22) % 601;  // how packed it is depends on the trip
     if (watching) you.alone = false;
     begin(*station->plan, view.kinds, options.seed, crowd_size, station->start, cores);
+    if (riding()) drop_litter(*floor, options.seed, station->rooms);
     opening = *this;
     fresh = true, over = false, watching = nullptr, tape = {}, by_hand = true;
     work_it_out();

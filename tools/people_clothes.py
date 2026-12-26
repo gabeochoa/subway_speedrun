@@ -3,7 +3,7 @@
 # Pieces of a photo that hang together are one piece of cloth, and the face says what color this person's skin is.
 import glob, os, struct, sys
 import numpy as np
-KEEP, TOP, BOTTOM, SHOES, SUIT, HAIR, SKIN_TOO, ARM = 0, 1, 2, 3, 4, 5, 8, 16   # SKIN_TOO is added when there is skin in the same piece, ARM to sleeves and hands
+KEEP, TOP, BOTTOM, SHOES, SUIT, HAIR, SKIN_TOO, LEFT_ARM, RIGHT_ARM = 0, 1, 2, 3, 4, 5, 8, 16, 32   # SKIN_TOO is added when there is skin in the same piece, and the arms are sleeves and hands. A phone goes in the right one
 DRESSES = {'Female_Adult_06', 'Female_Adult_11'}         # one piece from the shoulders down
 BOOTS = {'Female_Adult_04': .345, 'Female_Adult_05': .13, 'Female_Adult_07': .33, 'Female_Adult_11': 1, 'Female_Adult_14': .21, 'Female_Adult_15': .38}   # leather up to here, which never gets dyed
 SKIN_COLORED = {'Male_Adult_02', 'Female_Adult_06'}      # clothes as light and warm as skin, but clothes
@@ -40,7 +40,7 @@ def clothes(name, photos, people):
         if name in DRESSES and kind == BOTTOM and y.max() > .8: kind = TOP
         if name.startswith('Business') and name != 'Business_Male_07': kind = SUIT if kind in (TOP, BOTTOM) and c.mean() < .12 else KEEP
         if kind: light[TOP if kind == SUIT else kind].append((c.mean(), size[t].sum()))
-        x = stand[v, 0]; arm = ARM if y.mean() > .7 and (x.min() > .08 or x.max() < -.08) else 0
+        x = pos[0, v, 0]; arm = 0 if y.mean() < .7 else LEFT_ARM if x.min() > .08 else RIGHT_ARM if x.max() < -.08 else 0
         out[v] = arm + np.where(y < BOOTS.get(name, 0), KEEP, kind + (SKIN_TOO if kind and bare > .03 else 0))
     # whatever on the head is closer to the color on top of it than to the face is hair, or a hat
     crown = np.median(looks[h[:, 1] > h[:, 1].max() - .05], 0); far = lambda a: np.abs(np.log(looks + .004) - np.log(a + .004)).sum(1); cards = skin[:, 3] > .5

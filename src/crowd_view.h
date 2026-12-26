@@ -85,7 +85,7 @@ public:
       auto colors = gpu::take<float>(worn, 7);
       tones.insert(tones.end(), colors.begin(), colors.begin() + 3), plain.insert(plain.end(), colors.begin() + 3, colors.end());
       auto wears = gpu::take<uint8_t>(worn, static_cast<size_t>(points));
-      for (size_t i = 0; i < wears.size(); i++) s[i * 4 + 3] = static_cast<uint16_t>(wears[i] * 2048);
+      for (size_t i = 0; i < wears.size(); i++) s[i * 4 + 3] = static_cast<uint16_t>(wears[i] * 1024);
       skin.insert(skin.end(), s.begin(), s.end()), order.insert(order.end(), o.begin(), o.end());
       moves.push_back({points, gpu::take<uint16_t>(f, static_cast<size_t>(points) * static_cast<size_t>(frames) * 4)});
       std::ifstream sat(std::filesystem::path(path).replace_extension(".sitting"), std::ios::binary);
@@ -264,6 +264,9 @@ public:
       p->set("cut", 0.f), p->set("longer", 0.f);
       for (size_t l = 0; l < LODS; l++) {
         glUniform1i(smooth, l < 2 ? 1 : 0);
+        // The lining of a skirt comes through the front of it when they sit, so leave out the inside of clothes. Hair has no inside.
+        if (p == &solid && l < 3) glEnable(GL_CULL_FACE);
+        else glDisable(GL_CULL_FACE);
         for (size_t k = 0; k < kinds_n; k++) {
           int a = starts[l * kinds_n + k], count = starts[l * kinds_n + k + 1] - a;
           const Lod &d = models[k].lod[l];

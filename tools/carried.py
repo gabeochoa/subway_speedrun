@@ -1,7 +1,7 @@
-# What people carry.  The front of each one looks toward -d, like whoever has it.
+# What people carry, and what they drop on the tracks.  The front of whatever they carry looks toward -d, like whoever has it.
 #   blender -b --python tools/carried.py -- OUT_DIR
 # Things on the back hang from a point between the shoulder blades, and things in the hand from the hand.  src/carried.h hands them out.
-import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import math, os, sys; import numpy as np; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = sys.argv[sys.argv.index('--') + 1]; sys.argv = [*sys.argv[:sys.argv.index('--') + 1], OUT_DIR, 'none of them']
 from props import *
 S = (512, 512); CLOTH = {'panel': reg(0, 0, 256, 300, S), 'side': reg(256, 0, 120, 300, S), 'pocket': reg(0, 300, 256, 180, S), 'strap': reg(400, 0, 40, 400, S), 'plain': reg(260, 320, 100, 100, S)}
@@ -43,4 +43,15 @@ def phone():
     m = Mesh(); P = {'screen': reg(4, 4, 112, 240, (128, 256)), 'case': reg(118, 100, 8, 60, (128, 256))}; t = math.radians(38); up, out = V3((0, -math.cos(t), math.sin(t))), V3((0, math.sin(t), math.cos(t)))   # its top is further away and higher, and it looks back at the face
     face = [V3((x, 0, 0)) + up * u + out * .022 for x, u in ((.036, -.045), (-.036, -.045), (-.036, .105), (.036, .105))]; back = [p - out * .009 for p in face]
     m.poly(face, 'phone', corners_uv(P['screen'])); m.poly(back[::-1], 'phone', corners_uv(P['case'])); [m.poly([face[i], back[i], back[(i + 1) % 4], face[(i + 1) % 4]], 'phone', corners_uv(P['case'])) for i in range(4)]; return m
-for name, make in (('phone', phone), ('backpack', backpack), ('messenger', messenger), ('tote', tote), ('thank_you', thank_you), ('paper_bag', paper_bag)): write_prop(name, make(), [(-1, 1, -1, 1, -9)])
+def crumpled(wide, long, tall, n, seed):
+    """Paper that somebody was done with."""
+    m = Mesh(); r = np.random.default_rng(seed); u = corners_uv(CLOTH['plain']); g = [[V3(((i / n - .5 + r.uniform(-.08, .08)) * wide, (j / n - .5 + r.uniform(-.08, .08)) * long, .006 + tall * r.random() ** 1.5)) for i in range(n + 1)] for j in range(n + 1)]
+    for j in range(n):
+        for i in range(n): q = [g[j][i], g[j][i + 1], g[j + 1][i + 1], g[j + 1][i]]; m.poly(q, 'cloth', u); m.poly(q[::-1], 'cloth', u[::-1])
+    return m
+def cup():
+    m = Mesh(); u = corners_uv(CLOTH['plain']); at = lambda k, d, rad: V3((rad * math.cos(k * math.pi / 4), d, .043 + rad * math.sin(k * math.pi / 4)))   # on its side
+    for k in range(8): q = [at(k, -.055, .030), at(k + 1, -.055, .030), at(k + 1, .055, .042), at(k, .055, .042)]; m.poly(q, 'cloth', u); m.poly(q[::-1], 'cloth', u[::-1])
+    for a in (0, 2, 4): q = [at(0, -.055, .030), at(a + 1, -.055, .030), at(a + 2, -.055, .030), at(min(a + 3, 7), -.055, .030)]; m.poly(q, 'cloth', u); m.poly(q[::-1], 'cloth', u[::-1])
+    return m
+for name, make in (('scrap', lambda: crumpled(.13, .11, .05, 3, 3)), ('sheet', lambda: crumpled(.30, .21, .035, 3, 8)), ('cup', cup), ('phone', phone), ('backpack', backpack), ('messenger', messenger), ('tote', tote), ('thank_you', thank_you), ('paper_bag', paper_bag)): write_prop(name, make(), [(-1, 1, -1, 1, -9)])

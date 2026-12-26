@@ -330,7 +330,7 @@ private:
       if ((q.name == "glass") != glass) continue;
       gpu::bind(0, GL_TEXTURE_2D, q.color), gpu::bind(1, GL_TEXTURE_2D, q.bumps);
       glUniform4f(program.at("look"), q.look.rough, q.look.shine, q.look.glow, q.look.bump);
-      program.set("metal", q.look.metal), program.set("dirt", q.look.dirt);
+      program.set("metal", q.look.metal), program.set("dirt", q.look.dirt), program.set("yellow", q.name == "tactile" ? 1 : 0);
       const float rows = q.name == "car_sign" || q.name == "car_led" ? 18 : q.name == "screens" ? SCREENS : 1;
       program.set("sheet", 1 / rows, q.name == "signs" ? 1 / 16.f : q.name == "screens" ? -1 / rows : rows > 1 ? 1 / rows : 0.f);
       program.set("tinted", q.name == "band" || q.name == "cloth" ? 1.f : q.name == "enamel" ? .22f : 0.f);

@@ -1,5 +1,5 @@
 #pragma once
-// What people carry, and the rats. Only worked out for whoever is close enough to see it.
+// What people carry, the rats, and what everybody drops.
 #include "crowd_view.h"
 #include "run.h"
 
@@ -51,5 +51,35 @@ inline void let_the_rats_out(const Run &r, unsigned seed, const Zones &seen, Roo
     Placed q{p.x + s.x, level - 1.02f, p.z + s.z, std::atan2(ahead.x - p.x, ahead.z - p.z)};
     q.sx = s.x, q.floor = level - 1.02f, q.sz = s.z;
     rats.placed.push_back(q);
+  }
+}
+
+// What gets dropped on the tracks. Most of it lands beside the platform, and the 4 5 6 is the worst.
+inline void drop_litter(const FloorPlan &f, unsigned seed, Rooms &rooms) {
+  struct Kind { const char *name; float share; };
+  static constexpr Kind KINDS[] = {{"scrap", .62f}, {"cup", .16f}, {"sheet", .22f}};
+  static constexpr raylib::Vector3 COLORS[] = {{.72f, .71f, .68f}, {.70f, .69f, .66f}, {.66f, .64f, .60f}, {.58f, .55f, .49f}, {.50f, .49f, .46f}, {.40f, .39f, .37f}, {.28f, .28f, .27f}, {.18f, .12f, .065f}, {.17f, .125f, .075f}, {.12f, .025f, .02f}, {.035f, .065f, .13f}, {.19f, .15f, .04f}};
+  static constexpr float BED = 1.15f;  // how far down it is
+  for (const Kind &k : KINDS) rooms.piece(k.name).placed.clear();
+  for (size_t t = 0; t < f.trains.size(); t++) {
+    const Berth &b = f.trains[t];
+    const float ln = static_cast<float>(b.cars) * f.cars[static_cast<size_t>(b.car)].pitch, apart = b.name.starts_with("lex") ? .28f : 1.1f;
+    const float level = f.rise[static_cast<size_t>(f.cell(b.doors[0].x, b.doors[0].z))] - BED;
+    const Spot shift = f.shift[static_cast<size_t>(b.zone)];
+    for (int i = 0; static_cast<float>(i) * apart < ln; i++) {
+      const uint32_t dice = Crowd::scramble(seed * 131 + static_cast<uint32_t>(t) * 8191 + static_cast<uint32_t>(i));
+      const float where = Crowd::share(dice, 1), spread = Crowd::share(dice, 2);
+      const float across = where < .6f ? b.side * (.80f + .62f * spread) : where < .95f ? (spread - .5f) * 1.1f : -b.side * (.85f + .25f * spread);
+      const Spot p = b.track((static_cast<float>(i) + Crowd::share(dice, 0)) * apart).at(across, 0);
+      const raylib::Vector3 &c = COLORS[Crowd::scramble(dice) % std::size(COLORS)];
+      Placed q{p.x + shift.x, level, p.z + shift.z, Crowd::share(dice, 3) * 2 * PI_F, c.x, c.y, c.z};
+      q.sx = shift.x, q.floor = level, q.sz = shift.z, q.own = static_cast<float>(b.zone + 1);
+      float pick = Crowd::share(dice, 4);
+      for (const Kind &k : KINDS)
+        if ((pick -= k.share) <= 0 || &k == std::end(KINDS) - 1) {
+          rooms.piece(k.name).placed.push_back(q);
+          break;
+        }
+    }
   }
 }
