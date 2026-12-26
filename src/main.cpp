@@ -300,7 +300,7 @@ struct Game : Run {
     const CrowdView::Footing on = CrowdView::footing(*floor, bx, bz, you.yaw);
     view.you = {bx, on.y, bz, you.yaw - turned(), (steps * .5f - std::floor(steps * .5f)) * 24, std::fmod(you.time, 8.f) * 3, you.stopped, static_cast<float>(view.you_kind) + .45f, real.x, real.z, on.slope};
     if (cut) film.you_before = view.you;
-    if (riding()) take_seats(*this, options.seed, view.kinds.size(), v.cam.position, seen, view.sitters);
+    if (riding()) take_seats(*this, options.seed, view.kinds, v.cam.position, seen, view.sitters);
     else view.sitters.clear();
     view.prepare(crowd, v, (static_cast<float>((beat + 3) % 4) + part) / 4, 1080.f / static_cast<float>(std::max(720, film.out.h)), cores, rides(), seen);
     prepare_ms = since(t);

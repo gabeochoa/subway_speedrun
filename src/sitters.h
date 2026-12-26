@@ -3,8 +3,9 @@
 #include "crowd_view.h"
 #include "run.h"
 
-inline void take_seats(const Run &r, unsigned seed, size_t kinds, raylib::Vector3 eye, const Zones &seen, std::vector<CrowdView::Seat> &out) {
+inline void take_seats(const Run &r, unsigned seed, const std::vector<PersonKind> &kinds, raylib::Vector3 eye, const Zones &seen, std::vector<CrowdView::Seat> &out) {
   static constexpr float IN_A_TRAIN = .85f, ON_A_BENCH = .55f;  // how many of the seats are taken
+  static constexpr float ON_THE_PHONE = .45f;
   static constexpr float IN_SIGHT = 70;
   const FloorPlan &f = *r.floor;
   out.clear();
@@ -12,7 +13,11 @@ inline void take_seats(const Run &r, unsigned seed, size_t kinds, raylib::Vector
   auto sit = [&](uint32_t dice, const Frame &at, const Frame &now, const Chair &c, float y, Spot shift) {
     const Spot a = at.at(c.x, c.z), b = now.at(c.x, c.z), ahead = now.at(c.x + c.to_x, c.z + c.to_z);
     const float luck = Crowd::share(dice, 1), idle = r.crowd.time() * .5f + luck * 8;
-    out.push_back({a.x, y, a.z, std::atan2(ahead.x - b.x, ahead.z - b.z), 0, std::fmod(idle, 8.f), CrowdView::SITTING, static_cast<float>(Crowd::scramble(dice) % kinds) + luck * .99f, b.x - a.x + shift.x, b.z - a.z + shift.z});
+    const bool phone = Crowd::share(dice, 2) < ON_THE_PHONE;
+    size_t who = 0;
+    for (uint32_t k = 0; k < 40; k++)
+      if (who = Crowd::scramble(dice + k) % kinds.size(); !phone || kinds[who].clothes & HAS_PHONE) break;
+    out.push_back({a.x, y, a.z, std::atan2(ahead.x - b.x, ahead.z - b.z), 0, phone ? CrowdView::eyes_down(idle / 40) : std::fmod(idle, 8.f), phone ? CrowdView::SITTING_WITH_PHONE : CrowdView::SITTING, static_cast<float>(who) + luck * .99f, b.x - a.x + shift.x, b.z - a.z + shift.z});
   };
   for (size_t i = 0; i < f.stools.size(); i++) {
     const auto &[zone, at] = f.stools[i];

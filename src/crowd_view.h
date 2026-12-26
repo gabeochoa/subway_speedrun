@@ -11,12 +11,12 @@ struct Face { float x, y, half, z; };
 class CrowdView {
 public:
   static constexpr int LODS = 5;
-  static constexpr float SITTING = 2;  // for rest
+  static constexpr float SITTING = 2, SITTING_WITH_PHONE = 2.5f, BUSY = 3;  // for rest. BUSY and up: the legs walk or stand, the rest of them is on the phone
   static constexpr float FAR_EDGE[LODS] = {4.f, 9.f, 18.f, 34.f, 1e9f};
   std::vector<PersonKind> kinds;
   int drawn = 0;
   struct Seat {
-    float x, y, z, yaw, walk, idle, rest;
+    float x, y, z, yaw, walk, idle, rest;  // rest: 0 walking, 1 standing
     float who;         // which model, plus luck after the point
     float sx, sz;      // from the plan to the real station, plus however far a train has carried them
     float slope = 0;   // how fast the floor rises the way they face
@@ -44,9 +44,10 @@ private:
     std::vector<raylib::Vector3> head;
     std::vector<Hold> back, hand;  // for every frame of walking and standing
     std::vector<Hold> phone;       // for every frame of standing, if they take one out
+    float drop = 0;                // how much lower they are when they sit
   };
   std::vector<Model> models;
-  std::vector<float> lows, sizes, sit_lows, sit_sizes, tones, plain;  // tones: skin. plain: how light their top, trousers, shoes and hair are
+  std::vector<float> lows, sizes, sit_lows, sit_sizes, drops, tones, plain;  // tones: skin. plain: how light their top, trousers, shoes and hair are
   int walk_frames = 24, idle_frames = 24, sit_frames = 8;
   GLuint vao = 0, seats = 0, motion = 0, photos = 0, blob_vao = 0;
   gpu::Program solid, hair, blob;
@@ -84,7 +85,7 @@ public:
       auto colors = gpu::take<float>(worn, 7);
       tones.insert(tones.end(), colors.begin(), colors.begin() + 3), plain.insert(plain.end(), colors.begin() + 3, colors.end());
       auto wears = gpu::take<uint8_t>(worn, static_cast<size_t>(points));
-      for (size_t i = 0; i < wears.size(); i++) s[i * 4 + 3] = static_cast<uint16_t>(wears[i] * 4096);
+      for (size_t i = 0; i < wears.size(); i++) s[i * 4 + 3] = static_cast<uint16_t>(wears[i] * 2048);
       skin.insert(skin.end(), s.begin(), s.end()), order.insert(order.end(), o.begin(), o.end());
       moves.push_back({points, gpu::take<uint16_t>(f, static_cast<size_t>(points) * static_cast<size_t>(frames) * 4)});
       std::ifstream sat(std::filesystem::path(path).replace_extension(".sitting"), std::ios::binary);
@@ -94,6 +95,8 @@ public:
       auto heads = gpu::take<raylib::Vector3>(sat, static_cast<size_t>(sit_frames));
       auto more = gpu::take<uint16_t>(sat, static_cast<size_t>(points) * static_cast<size_t>(sit_frames) * 4);
       find_holds(m, moves.back().data, points, static_cast<int>(h[3]), frames, &g[3], &g[6]);
+      if (!m.phone.empty()) kinds.back().clothes |= HAS_PHONE;
+      m.drop = m.head[static_cast<size_t>(walk_frames)].y - heads[0].y, drops.push_back(m.drop);
       m.head.insert(m.head.end(), heads.begin(), heads.end()), moves.back().data.insert(moves.back().data.end(), more.begin(), more.end());
       widest = std::max(widest, points);
       models.push_back(std::move(m));
@@ -212,9 +215,10 @@ public:
         float turn = std::remainder(c.yaw[i] - c.last_yaw[i], 2 * PI_F), idle = (c.time() + between * Crowd::TICK) / kinds[c.kind[i]].idle_time + c.luck[i] * 7;
         float px = c.last_x[i] + (c.x[i] - c.last_x[i]) * between, pz = c.last_z[i] + (c.z[i] - c.last_z[i]) * between;
         const Really real = really(static_cast<size_t>(f.cell(c.x[i], c.z[i])), px, pz);
+        const bool busy = c.who[i] == PHONE && kinds[c.kind[i]].clothes & HAS_PHONE;
         const Footing on = footing(f, px, pz, c.last_yaw[i] + turn * between);
         Seat s{px, on.y, pz, c.last_yaw[i] + turn * between - real.turn,
-               (p - std::floor(p)) * static_cast<float>(walk_frames), (idle - std::floor(idle)) * static_cast<float>(idle_frames), c.rest[i], static_cast<float>(c.kind[i]) + c.luck[i] * .99f, real.x, real.z, on.slope};
+               (p - std::floor(p)) * static_cast<float>(walk_frames), busy ? eyes_down(idle) : (idle - std::floor(idle)) * static_cast<float>(idle_frames), busy ? BUSY + c.rest[i] : c.rest[i], static_cast<float>(c.kind[i]) + c.luck[i] * .99f, real.x, real.z, on.slope};
         int to = at[bucket[i]]++;
         out[to] = s;
         if (to < near_end) near_seats[static_cast<size_t>(to)] = s;
@@ -253,7 +257,7 @@ public:
       grid.apply(*p, 2);
       glUniform3fv(p->at("low"), static_cast<GLsizei>(kinds_n), lows.data()), glUniform3fv(p->at("size"), static_cast<GLsizei>(kinds_n), sizes.data());
       glUniform3fv(p->at("sit_low"), static_cast<GLsizei>(kinds_n), sit_lows.data()), glUniform3fv(p->at("sit_size"), static_cast<GLsizei>(kinds_n), sit_sizes.data());
-      glUniform3fv(p->at("tones"), static_cast<GLsizei>(kinds_n), tones.data()), glUniform4fv(p->at("plain"), static_cast<GLsizei>(kinds_n), plain.data());
+      glUniform3fv(p->at("tones"), static_cast<GLsizei>(kinds_n), tones.data()), glUniform1fv(p->at("drop"), static_cast<GLsizei>(kinds_n), drops.data()), glUniform4fv(p->at("plain"), static_cast<GLsizei>(kinds_n), plain.data());
       p->set("dyed", 1.f);
       p->set("clips", static_cast<float>(walk_frames), static_cast<float>(idle_frames), static_cast<float>(sit_frames));
       GLint smooth = p->at("smooth_moves"), first = p->at("first_point");
@@ -300,24 +304,30 @@ public:
   Hold hold(const Seat &s, bool in_hand) const {
     const Model &m = models[static_cast<size_t>(s.who)];
     const std::vector<Hold> &all = in_hand ? m.hand : m.back;
+    const float r = s.rest < BUSY ? s.rest : in_hand ? s.rest - BUSY : 1.f;
     auto at = [&](int first, int n, float frame) {
       const int a = static_cast<int>(frame) % n, b = (a + 1) % n;
       return mix(all[static_cast<size_t>(first + a)], all[static_cast<size_t>(first + b)], frame - std::floor(frame));
     };
-    const Hold h = mix(at(0, walk_frames, s.walk), at(walk_frames, idle_frames, s.idle), s.rest * s.rest * (3 - 2 * s.rest));
+    const Hold h = mix(at(0, walk_frames, s.walk), at(walk_frames, idle_frames, s.idle), r * r * (3 - 2 * r));
     const float k = .95f + .1f * (s.who - std::floor(s.who));
     return {{h.at.x * k, h.at.y * k + s.slope * h.at.z * std::clamp((1 - h.at.y) / .8f, 0.f, 1.f), h.at.z * k}, h.twist};
   }
 
-  // Where their phone is, while they stand there looking at it.
+  // The part of standing with a phone where it is out, back and forth.
+  static float eyes_down(float t) { return 6 + 14 * (1 - std::fabs(1 - 2 * (t - std::floor(t)))); }
+
+  // Where their phone is, while they are looking at it.
   std::optional<Hold> phone(const Seat &s) const {
     const std::vector<Hold> &all = models[static_cast<size_t>(s.who)].phone;
     if (all.empty() || s.rest == SITTING || s.rest < .7f) return {};
+    const float down = s.rest == SITTING_WITH_PHONE ? models[static_cast<size_t>(s.who)].drop : 0.f;
     const size_t a = static_cast<size_t>(s.idle) % all.size();
     Hold h = mix(all[a], all[(a + 1) % all.size()], s.idle - std::floor(s.idle));
     const float k = .95f + .1f * (s.who - std::floor(s.who));
-    h.at = {h.at.x * k, h.at.y * k, h.at.z * k};
-    return h.at.y > 1.08f ? std::optional(h) : std::nullopt;
+    const bool out = h.at.y * k > 1.08f;
+    h.at = {h.at.x * k, (h.at.y - down) * k, h.at.z * k};
+    return out ? std::optional(h) : std::nullopt;
   }
 
   // Heads that need blurring, nearest first.
@@ -331,7 +341,7 @@ public:
       const float frame = s.rest == SITTING ? static_cast<float>(walk_frames + idle_frames) + s.idle : s.rest > .5f ? static_cast<float>(walk_frames) + s.idle : s.walk;
       const auto &heads = models[static_cast<size_t>(s.who)].head;
       const auto &h = heads[static_cast<size_t>(frame) % heads.size()];
-      float y = h.y + .066f, f = h.z + .035f, si = std::sin(s.yaw), co = std::cos(s.yaw), k = .95f + .1f * luck;
+      float y = h.y + .066f - (s.rest == SITTING_WITH_PHONE ? models[static_cast<size_t>(s.who)].drop : 0.f), f = h.z + .035f, si = std::sin(s.yaw), co = std::cos(s.yaw), k = .95f + .1f * luck;
       found(raylib::Vector3{s.x + s.sx + (h.x * co + f * si) * k, s.y + y * k, s.z + s.sz + (f * co - h.x * si) * k});
     }
   }

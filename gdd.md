@@ -74,7 +74,7 @@ Everybody comes in somewhere and is trying to get somewhere: a train, or the str
 
 You can tell a tourist by the clothes: shorts, bright shirts, white sneakers. Suits and dark coats are locals. Friends stay together, so when one gets lost they all do.
 
-Most of the seats in the trains are taken, and about half of the ones on the benches.
+Most of the seats in the trains are taken, and about half of the ones on the benches. Nearly half of the people sitting down are on their phones. So is everybody the crowd calls "on their phone": they walk along looking at it.
 
 The busier it gets, the more everybody goes by the rules: keep right, single file, no stopping. That includes the tourists. On a crowded staircase 99 out of 100 people are on their right half, so there is always a lane for the people coming the other way, and for you.
 

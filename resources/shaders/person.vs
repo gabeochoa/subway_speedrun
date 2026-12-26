@@ -1,5 +1,5 @@
 layout(location = 0) in vec4 skin; layout(location = 1) in vec4 place; layout(location = 2) in vec4 act; layout(location = 3) in vec3 slide;
-uniform mat4 vp; uniform usampler2DArray motion; uniform vec3 low[40]; uniform vec3 size[40]; uniform vec3 sit_low[40]; uniform vec3 sit_size[40]; uniform vec3 clips; uniform int first_point, smooth_moves; uniform float longer, dyed;
+uniform mat4 vp; uniform usampler2DArray motion; uniform vec3 low[40]; uniform vec3 size[40]; uniform vec3 sit_low[40]; uniform vec3 sit_size[40]; uniform vec3 clips; uniform float drop[40]; uniform int first_point, smooth_moves; uniform float longer, dyed;
 uniform vec3 tones[40]; uniform vec4 plain[40];  // everybody's skin, and how light their top, trousers, shoes and hair were before they were dyed
 out vec2 uv; out vec3 P; out vec3 N; out vec3 E; out float shade; flat out vec4 who; flat out vec3 dye; flat out vec3 cloth; flat out vec3 tone;
 vec3 unfold(uint v) { vec2 f = vec2(float(v & 255u), float(v >> 8)) / 255.0 * 2.0 - 1.0; vec3 n = vec3(f, 1.0 - abs(f.x) - abs(f.y)); float t = max(-n.z, 0.0); n.xy += mix(vec2(t), vec2(-t), vec2(greaterThanEqual(n.xy, vec2(0.0)))); return n; }
@@ -14,25 +14,33 @@ void pose(int k, int base, float n, float f, out vec3 p, out vec3 g) {
 const vec3 TOPS[20] = vec3[](vec3(.016), vec3(.016, .016, .018), vec3(.018), vec3(.022), vec3(.05, .05, .055), vec3(.60, .59, .56), vec3(.55, .54, .52), vec3(.31, .31, .32), vec3(.018, .028, .075), vec3(.03, .08, .42),
   vec3(.19, .24, .14), vec3(.07, .075, .035), vec3(.48, .42, .31), vec3(.58, .43, .11), vec3(.56, .28, .30), vec3(.36, .03, .03), vec3(.11, .015, .025), vec3(.26, .36, .52), vec3(.03, .09, .05), vec3(.31, .22, .13));
 const vec3 TROUSERS[12] = vec3[](vec3(.016), vec3(.018), vec3(.022), vec3(.05, .05, .055), vec3(.03, .045, .09), vec3(.05, .075, .14), vec3(.11, .16, .26), vec3(.25, .33, .44), vec3(.29, .23, .14), vec3(.19, .19, .20), vec3(.46, .43, .36), vec3(.07, .07, .04));
-const vec3 FEET[8] = vec3[](vec3(.62), vec3(.60, .60, .57), vec3(.62, .61, .60), vec3(.015), vec3(.02), vec3(.22), vec3(.28, .17, .08), vec3(.35, .05, .05));
+const vec3 FEET[12] = vec3[](vec3(.62), vec3(.60, .60, .57), vec3(.62, .61, .60), vec3(.58, .57, .54), vec3(.015), vec3(.018), vec3(.02), vec3(.05), vec3(.22), vec3(.12, .07, .035), vec3(.03, .045, .09), vec3(.33, .045, .045));
 const vec3 SUITS[7] = vec3[](vec3(.012, .016, .036), vec3(.04, .04, .045), vec3(.010), vec3(.014), vec3(.09, .09, .095), vec3(.02, .035, .08), vec3(.055, .042, .028));
 const vec3 HAIR[16] = vec3[](vec3(.011, .010, .009), vec3(.012, .010, .009), vec3(.010, .009, .009), vec3(.014, .011, .009), vec3(.012, .010, .010), vec3(.016, .012, .010), vec3(.024, .015, .010), vec3(.028, .017, .010),
   vec3(.034, .020, .012), vec3(.055, .030, .016), vec3(.080, .046, .022), vec3(.22, .14, .065), vec3(.30, .29, .27), vec3(.17, .17, .17), vec3(.17, .035, .014), vec3(.10, .03, .17));
 float dice(float luck, float n) { return fract(sin(luck * 91.7 + n * 7.13) * 43758.5453); }
 void wear(int k, float luck) {
-  int part = int(skin.w * 16.0 + .5), what = part & 7; dye = vec3(0); cloth = vec3(0, 1, 0); tone = tones[k];
+  int part = int(skin.w * 32.0 + .5), what = part & 7; dye = vec3(0); cloth = vec3(0, 1, 0); tone = tones[k];
   if (what == 0 || dyed == 0.0) return;
   float n = what == 4 ? 1.0 : float(what), d = dice(luck, n), keep = what == 1 ? .22 : what == 2 ? .35 : what == 5 ? .45 : .30; if (dice(luck, n + 10.0) < keep) return;
-  dye = (what == 1 ? TOPS[int(d * 20.0)] : what == 2 ? TROUSERS[int(d * 12.0)] : what == 3 ? FEET[int(d * 8.0)] : what == 5 ? HAIR[int(d * 16.0)] : SUITS[int(d * 7.0)]) * (.8 + .4 * dice(luck, n + 20.0));
-  cloth = vec3(1, plain[k][what == 4 ? 0 : what == 5 ? 3 : what - 1], part > 7 ? 1 : 0);
+  dye = (what == 1 ? TOPS[int(d * 20.0)] : what == 2 ? TROUSERS[int(d * 12.0)] : what == 3 ? FEET[int(d * 12.0)] : what == 5 ? HAIR[int(d * 16.0)] : SUITS[int(d * 7.0)]) * (.8 + .4 * dice(luck, n + 20.0));
+  cloth = vec3(1, plain[k][what == 4 ? 0 : what == 5 ? 3 : what - 1], (part & 8) > 0 ? 1 : 0);
 }
 void main() {
+  bool free_arm = (int(skin.w * 32.0 + .5) & 16) > 0;  // the one with no phone in it, once we know which side it is on
   int k = int(act.w); float luck = fract(act.w), rest = smooth_moves == 1 ? smoothstep(0.0, 1.0, act.z) : step(.5, act.z); vec3 p = vec3(0), g = vec3(0), p2, g2;
-  if (act.z > 1.5) {  // sitting down, on a seat that is .46 off the floor
-    pose(k, int(clips.x + clips.y), clips.z, act.y, p, g); vec3 seat = vec3(0, .46, 0); p = (sit_low[k] + p / 65535.0 * sit_size[k] - seat) * (.95 + .1 * luck) + seat;
+  if (act.z > 1.5 && act.z < 3.0) {  // sitting down, on a seat that is .46 off the floor
+    pose(k, int(clips.x + clips.y), clips.z, mod(act.y, clips.z), p, g); vec3 seat = vec3(0, .46, 0); p = sit_low[k] + p / 65535.0 * sit_size[k];
+    if (act.z > 2.25) { pose(k, int(clips.x), clips.y, act.y, p2, g2); p2 = low[k] + p2 / 65535.0 * size[k] - vec3(0, drop[k], 0); float busy = free_arm && p2.x > 0.0 ? smoothstep(.93, 1.03, p2.y) : smoothstep(.58, .74, p2.y); p = mix(p, p2, busy); g = mix(g, g2, busy); }
+    p = (p - seat) * (.95 + .1 * luck) + seat;
   } else {
-    if (rest < 1.0) pose(k, 0, clips.x, act.x, p, g);
-    if (rest > 0.0) { pose(k, int(clips.x), clips.y, act.y, p2, g2); p = mix(p, p2, rest); g = mix(g, g2, rest); }
+    float busy = rest;
+    if (rest < 1.0 || act.z >= 3.0) pose(k, 0, clips.x, act.x, p, g);
+    if (rest > 0.0) pose(k, int(clips.x), clips.y, act.y, p2, g2);
+    if (act.z >= 3.0) {  // walking along with a phone out: the legs walk, the free arm swings a little, and the rest is busy
+      vec3 q = low[k] + p2 / 65535.0 * size[k]; busy = !free_arm ? smoothstep(.92, 1.08, q.y) : q.x > 0.0 ? mix(.55, 1.0, smoothstep(1.15, 1.38, q.y)) : 1.0; busy = mix(busy, 1.0, smoothstep(0.0, 1.0, act.z - 3.0));
+    }
+    if (busy > 0.0) { p = mix(p, p2, busy); g = mix(g, g2, busy); }
     p = (low[k] + p / 65535.0 * size[k]) * (.95 + .1 * luck); p.z *= 1.0 + longer * (1.0 - rest) * smoothstep(1.05, .25, p.y);
     p.y += slide.z * p.z * smoothstep(1.0, .2, p.y);  // on stairs, the foot in front lands higher or lower than the one behind
   }

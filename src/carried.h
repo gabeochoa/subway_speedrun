@@ -11,7 +11,6 @@ inline void hand_out_bags(const CrowdView &view, Rooms &rooms) {
   phones.placed.clear();
   for (const Kind &k : BAGS) rooms.piece(k.name).placed.clear();
   for (const CrowdView::Seat &s : view.close_up()) {
-    if (s.rest == CrowdView::SITTING) continue;
     auto place = [&](Piece &what, const CrowdView::Hold &h, raylib::Vector3 dye) {
       const float si = std::sin(s.yaw), co = std::cos(s.yaw);
       Placed p{s.x + s.sx + h.at.x * co + h.at.z * si, s.y + h.at.y, s.z + s.sz - h.at.x * si + h.at.z * co, s.yaw + h.twist, dye.x, dye.y, dye.z};
@@ -19,6 +18,7 @@ inline void hand_out_bags(const CrowdView &view, Rooms &rooms) {
       what.placed.push_back(p);
     };
     if (const auto h = view.phone(s)) place(phones, *h, {1, 1, 1});
+    if (s.rest > 1 && s.rest < CrowdView::BUSY) continue;  // whatever they had is on the floor or in their lap
     const uint32_t dice = Crowd::scramble(std::bit_cast<uint32_t>(s.who));
     float pick = Crowd::share(dice, 0);
     for (const Kind &k : BAGS) {
