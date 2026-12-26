@@ -96,3 +96,22 @@ for d in (18, 38, 58, 78, 98, 122, 146):
     framed(Q, (wall_x(d + 6), d + 7.1), (wall_x(d + 6), d + 6), 'map', .8, 1.35)
 for d in (28, 72, 108, 138): prop(Q, 'bags', wall_x(d) - .8, d, zone_d(d), 90, BAGS)
 for d in (52, 92, 128): prop(Q, 'wet_floor', BX + 2, d, zone_d(d))
+# the green mezzanine is busy even without people: paper on the walls, bins at the
+# columns, benches and totems between the stair wells
+for d in np.arange(20., 150, 9.):
+    for x, u in ((2 * BX - wall_x(d) + .015, (0, 1)), (wall_x(d + 4) - .015, (0, -1))):
+        y = d if u[1] > 0 else d + 4; Q.quad((x, y, 1.25), (0, u[1] * .32, 0), (0, 0, .44), 'notice', ((int(d / 9) % 4 / 4, 1), (.25, 0), (0, -1)), 40)
+        Q.quad((x, y + u[1] * .42, 1.32), (0, u[1] * .26, 0), (0, 0, .36), 'notice', (((int(d / 9) + 2) % 4 / 4, 1), (.25, 0), (0, -1)), 40)
+for d in (25.5, 43.5, 70.5, 88.5, 106.5, 124.5, 142.5):
+    prop(Q, 'bin', BX - 3.6 + .45, d, zone_d(d), 0, BIN); prop(Q, 'bin', BX + 3.6 - .45, d + 9, zone_d(d + 9), 0, BIN)
+for d in (34, 64, 98, 128, 152): prop(Q, 'bench', 2 * BX - wall_x(d) + 1.0, d, zone_d(d), 0, BENCH)
+for d in (52, 84, 116, 146): prop(Q, 'kiosk', wall_x(d) - .8, d, zone_d(d), 180, KIOSK)
+for d in (22, 56, 90, 120, 148): framed(Q, (wall_x(d), d + .8), (wall_x(d), d - .8), 'map', .75, 1.6)
+# platform density: another bench, bin and totem in the long empty stretches
+for x, z in ((BX - BO, 'bway_down'), (BX + BO, 'bway_up')):
+    p = Part(bway, x, 0, PL)
+    for d in (34, 122): prop(p, 'bench', 0, d, z, 0, BENCH)
+    for d in (48, 132, 190): prop(p, 'bin', .8, d, z, 0, BIN)
+    for d in (80, 158): prop(p, 'kiosk', 0, d, z, 0, KIOSK)
+for d in (-58, 24, 68): prop(P, 'bench', 0, at(d), 'l', 0, BENCH)
+for d in (-44, 34, 76): prop(P, 'bin', .8, at(d), 'l', 0, BIN)

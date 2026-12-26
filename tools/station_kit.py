@@ -253,9 +253,9 @@ def open_stairs(p, x0, x1, up, lower, upper, me, m, ceil=TOP, cut=True):
     q = Part(p.room if isinstance(p, Part) else p); q.o, q.c, q.s = p.o + V(0, 0, up), p.c, p.s   # steel rails round the hole upstairs
     railing(q, (x0 - .06, ln), (x0 - .06, mouth - .06), None); railing(q, (x1 + .06, mouth - .06), (x1 + .06, ln), None); railing(q, (x0 - .06, mouth - .06), (x1 + .06, mouth - .06), None)
     for x in (x0 - .10, x1 + .10):
-        for d in (mouth - .10, ln + .05): q.box(x - .075, x + .075, d - .075, d + .075, 0, 2.42, 'red_steel', 1, 'h+h-', 16)
-        q.box(x - .04, x + .04, mouth - .10, ln + .05, 2.36, 2.44, 'red_steel', 1, 'h+h-', 14)
-    q.box(x0 - .14, x1 + .14, ln, ln + .09, 2.36, 2.44, 'red_steel', 1, 'h+h-', 14); q.box(x0 - .14, x1 + .14, mouth - .15, mouth - .06, 2.36, 2.44, 'red_steel', 1, 'h+h-', 14)
+        for d in (mouth - .10, ln + .05): q.box(x - .075, x + .075, d - .075, d + .075, 0, 2.14, 'red_steel', 1, 'h+h-', 16)
+        q.box(x - .04, x + .04, mouth - .10, ln + .05, 2.08, 2.16, 'red_steel', 1, 'h+h-', 14)
+    q.box(x0 - .14, x1 + .14, ln, ln + .09, 2.08, 2.16, 'red_steel', 1, 'h+h-', 14); q.box(x0 - .14, x1 + .14, mouth - .15, mouth - .06, 2.08, 2.16, 'red_steel', 1, 'h+h-', 14)
     block(p, a, x0, mouth - .12, ln, upper); block(p, x1, b, mouth - .12, ln, upper); block(p, a, b, mouth - .12, ln - 1.12, upper)
     return hole
 
@@ -324,6 +324,16 @@ def island(p, wide, nb, zone, holes, columns, paint, skip=(), T=TOP, inset=1.0, 
     for d in (1.0, L - 1.0): lamp(p, 0, d, T - .42, T, True, min(5.6, wide - 1))
     for x, h, r, m in ((X0 + 1.45, .30, .045, 'cream'), (X0 + 1.57, .28, .028, 'cream'), (X0 + 1.65, .28, .028, 'cream'), (X0 + .80, .30, .035, 'steel'), (X1 - 1.50, .30, .05, 'cream'), (X1 - 1.62, .28, .025, 'cream'), (X1 - .80, .30, .035, 'steel')) if not flat else ((X0 + .72, .05, .03, 'cream'), (X1 - .72, .05, .03, 'cream'), (0, .05, .035, 'cream')):
         for a, b in cuts(0, L): over(x - .1, x + .1, a, b, holes) or p.tube((x, a, T - h), 'd', r, b - a, m, 6)
+    for x in (X0 + 1.25, X1 - 1.25):   # cable tray over each edge, on hangers
+        for a, b in cuts(0, L):
+            if over(x - .2, x + .2, a, b, off): continue
+            p.box(x - .16, x + .16, a, b, T - .40, T - .36, 'dark', 1, 'h+', 10)
+            for q in (-.16, .16): p.box(x + q - .012, x + q + .012, a, b, T - .40, T - .30, 'steel', 1, 'h+h-', 10)
+            for q in (-.13, .13): p.tube((x + q, a + .2, T - .40), 'h', .008, .40, 'steel', 4, 8)
+    for d in np.arange(6., L - 4, 9.):   # crossings, boxes and drops to the columns
+        if over(X0, X1, d - .2, d + .2, off): continue
+        conduits(p, d, X0 + .3, X1 - .3, T - .48, True, (.034, .024, .02), 'cream' if int(d) % 18 else 'steel')
+        x = X0 + 1.25 if int(d / 9) % 2 else X1 - 1.25; p.box(x - .18, x + .18, d - .24, d + .24, T - .34, T - .10, 'steel', 1, 'h+', 12); p.tube((x, d, T - .34), 'h', .016, -.5, 'dark', 5, 8)
 
 def street(p, x0, x1, up, me, out, kind='sidewalk'):
     """Stairs up to the street, climbing toward +d.  me is the stairs and out is the sidewalk.  The last part is open to the
@@ -405,18 +415,33 @@ def services(p, x0, x1, d0, d1, h, across=False):
     with hangers, and crossings that do not line up with anything."""
     lo, hi = (d0, d1) if across else (x0, x1); a0, a1 = (x0, x1) if across else (d0, d1)
     for f, m, sizes in ((.08, 'steel', (.03, .03, .02)), (.16, 'cream', (.05, .032, .032, .022)), (.30, 'cream', (.06, .04)), (.38, 'steel', (.028, .028, .02, .02)), (.52, 'steel', (.045, .03, .03)), (.68, 'cream', (.042, .03, .03, .02)), (.82, 'cream', (.07, .04)), (.88, 'steel', (.035, .022, .022)), (.96, 'steel', (.028, .02))):
-        conduits(p, lo + (hi - lo) * f, a0, a1, h - .30, across, sizes, m)
+        conduits(p, lo + (hi - lo) * f, a0, a1, h - .14 - .26 * ((f * 37) % 1), across, tuple(q * 1.25 for q in sizes), m)
     for f in (.28, .78):   # cable tray: a dark channel on threaded hangers
         at = lo + (hi - lo) * f
         for a, b in cuts(a0, a1, 4.5):
             q = (a, b, at - .17, at + .17) if across else (at - .17, at + .17, a, b)
-            p.box(q[0], q[1], q[2], q[3], h - .34, h - .30, 'dark', 1, 'h+', 10)
+            p.box(q[0], q[1], q[2], q[3], h - .36, h - .32, 'dark', 1, 'h+', 10)
             for s in (-1, 1):
                 q = (a, b, at + s * .17 - .012, at + s * .17 + .012) if across else (at + s * .17 - .012, at + s * .17 + .012, a, b)
-                p.box(q[0], q[1], q[2], q[3], h - .34, h - .24, 'steel', 1, 'h+h-', 10)
-            for s in (-.14, .14): p.tube((a + .2, at + s, h - .34) if across else (at + s, a + .2, h - .34), 'h', .008, .34, 'steel', 4, 8)
-    for a in np.arange(a0 + 4, a1 - 3, 7.5): conduits(p, a, lo, hi, h - .42, not across, (.038, .026), 'cream')
+                p.box(q[0], q[1], q[2], q[3], h - .36, h - .26, 'steel', 1, 'h+h-', 10)
+            for s in (-.14, .14): p.tube((a + .2, at + s, h - .36) if across else (at + s, a + .2, h - .36), 'h', .009, .36, 'steel', 4, 8)
+    for a in np.arange(a0 + 4, a1 - 3, 7.5): conduits(p, a, lo, hi, h - .44, not across, (.055, .038, .026), 'cream')
+    for a in np.arange(a0 + 7, a1 - 5, 11.): conduits(p, a, lo, hi, h - .28, not across, (.045, .032, .032), 'steel')
+    for f in (.16, .82):   # a fat pipe on hangers, dropping down the wall here and there
+        at = lo + (hi - lo) * f
+        for a in np.arange(a0 + 3, a1 - 2, 4.5): p.tube((a, at, h - .38) if across else (at, a, h - .38), 'h', .009, .38, 'steel', 4, 8)
+        for a in np.arange(a0 + 9, a1 - 6, 18.):
+            q = (a, at, h - .38) if across else (at, a, h - .38); p.tube(q, 'h', .035, -.55, 'cream', 6, 10); conduits(p, a + .5, at - .6, at + .6, h - .55, not across, (.02, .02), 'steel')
+    for a in np.arange(a0 + 5, a1 - 6, 13.):   # cables that sag between their hangers, and one diagonal
+        for f, drop in ((.24, .16), (.58, .22), (.86, .13)):
+            at = lo + (hi - lo) * f; pts = [(a + k * 1.6, at, h - .36 - drop * math.sin(math.pi * k / 5)) if across else (at, a + k * 1.6, h - .36 - drop * math.sin(math.pi * k / 5)) for k in range(6)]
+            for q, r in zip(pts, pts[1:]): p.rod(q, r, .013, 'dark', 5, 8)
     for a in np.arange(a0 + 2.5, a1 - 2, 5.5):   # junction boxes
         at = lo + (hi - lo) * (.2 + .6 * ((a * 37) % 10) / 10)
         q = (at - .16, at + .16, a - .22, a + .22) if not across else (a - .22, a + .22, at - .16, at + .16)
         p.box(q[0], q[1], q[2], q[3], h - .28, h - .06, 'steel', 1, 'h+', 12)
+        p.tube((a, at, h - .28) if across else (at, a, h - .28), 'h', .014, -.22, 'dark', 5, 8)   # a drop to whatever it feeds
+    for a in np.arange(a0 + 8, a1 - 6, 17.):   # speakers and a camera, each on its own drop
+        at = lo + (hi - lo) * .5; q = (a, at) if across else (at, a)
+        p.tube((*q, h - .55), 'h', .016, .55, 'dark', 5, 8); p.box(q[0] - .13, q[0] + .13, q[1] - .09, q[1] + .09, h - .72, h - .55, 'dark', 1, '', 12)
+        at = lo + (hi - lo) * .78; q = (a + 6, at) if across else (at, a + 6); p.tube((*q, h - .42), 'h', .014, .42, 'dark', 5, 8); p.box(q[0] - .09, q[0] + .09, q[1] - .09, q[1] + .09, h - .58, h - .42, 'cream', 1, '', 12)

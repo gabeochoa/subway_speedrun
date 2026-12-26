@@ -28,7 +28,7 @@ cd "$GAME"
 "$BLENDER" -b --python tools/union_sq.py -- "$TEX" "$WORK/union_sq" 0 | grep plan  # where everything is and what the signs say, first
 python3 tools/textures_union_sq.py "$TEX" "$WORK/union_sq"
 "$BLENDER" -b --python tools/union_sq.py -- "$TEX" "$WORK/union_sq" 260 | grep wrote
-cp "$WORK"/union_sq/us_*.room "$WORK/union_sq/union_sq.plan" resources/rooms/
+cp "$WORK"/union_sq/us_*.room "$WORK"/union_sq/up_*.room "$WORK/union_sq/union_sq.plan" resources/rooms/
 "$BLENDER" -b --python tools/train.py -- "$TEX" resources/rooms 300 | grep wrote
 "$BLENDER" -b --python tools/hall.py -- "$TEX" resources/rooms 300 | grep wrote
 "$BLENDER" -b --python tools/props.py -- resources/rooms | grep triangles

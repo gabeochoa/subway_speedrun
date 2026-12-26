@@ -109,7 +109,7 @@ if want('ceiling_us', 'ceiling_flat', 'ceiling_mezz'):
 # ---- painted steel, from the green
 if want('steel'):
     a = np.asarray(Image.open(O + 'green.png').convert('RGB')).astype('f4') / 255; l = a.mean(-1, keepdims=True); l = l / l.mean()
-    for n, c, k in (('ochre', rgb(.70, .47, .12), .5), ('slate', rgb(.150, .205, .235), .5), ('grass', rgb(.150, .305, .185), .5), ('navy', rgb(.125, .165, .275), .55), ('cream', rgb(.74, .71, .63), .40), ('tie', rgb(.135, .108, .082), .8), ('red_steel', rgb(.62, .05, .085), .45), ('iron', rgb(.062, .060, .060), .5)): save(n, c * (1 - k + k * l))
+    for n, c, k in (('ochre', rgb(.70, .47, .12), .5), ('slate', rgb(.150, .205, .235), .5), ('grass', rgb(.150, .305, .185), .5), ('navy', rgb(.125, .165, .275), .55), ('cream', rgb(.74, .71, .63), .40), ('tie', rgb(.135, .108, .082), .8), ('red_steel', rgb(.47, .06, .08), .5), ('iron', rgb(.062, .060, .060), .5)): save(n, c * (1 - k + k * l))
 
 # ---- riveted steel, 0.36 m wide and 0.72 m tall: two rows of round heads under a lot of paint
 if want('rivets'):

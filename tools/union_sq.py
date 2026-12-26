@@ -44,7 +44,7 @@ v = E2.spin((0, .433, 0)); PLAN.rect('belt', 'belt', E2.area(.30, 1.30, .3, 8.8)
 prop(E2, 'escalator', .8, .9, 'belt')
 
 # ---- the little mezzanine over the L
-X0, X1, D0, D1 = 13.2, 27.2, -6., 6.; I = Part(low, 0, 0, IM); ground(I, X0, X1, D0, D1, 'im'); roof(I, X0, X1, D0, D1, 2.6)
+X0, X1, D0, D1 = 13.2, 27.2, -6., 6.; I = Part(low, 0, 0, IM); ground(I, X0, X1, D0, D1, 'im'); roof(I, X0, X1, D0, D1, 2.6); services(I, X0 + .3, X1 - .3, D0 + .3, D1 - .3, 2.6, True)
 wall(I, (X1, D0), (X0, D0), 2.6, 'wall_mezz'); wall(I, (X0, D0), (X0, D1), 2.6, 'wall_mezz', [(4.4, 7.6, 2.5)]); wall(I, (X0, D1), (X1, D1), 2.6, 'wall_mezz', [(1., 4.2, 2.5)]); wall(I, (X1, D1), (X1, D0), 2.6, 'wall_mezz', [(.5, 3.5, 2.5), (4.25, 7.75, 2.5)])
 for x in (16.2, 20.2, 24.2):
     for d in (-3.2, .5, 4.2): lamp(I, x, d, 2.45, 2.6)
@@ -104,7 +104,7 @@ for c, d, w in MEZZ:
         side(BX - old, c, BX - w, c); side(BX + w, c, BX + old, c)
 side(BX - 8.4, MEZZ_N, BX + 8.4, MEZZ_N, [(8.4 - 3.5, 8.4 + 3.5, 2.6)])
 for x in (BX - 3.6, BX + 3.6):
-    for d in np.arange(16.5, MEZZ_N - 2, 4.5): column(Q, x, d, CEIL, 'hall' if d < 66 else 'gallery' if d < 134 else 'north', m='grass', wide=.17)
+    for d in np.arange(16.5, MEZZ_N - 2, 4.5): column(Q, x, d, CEIL, 'hall' if d < 66 else 'gallery' if d < 134 else 'north', m='grass', wide=.17, notice=int(d // 4.5) if int(d // 4.5) % 2 else None)
 TURNED.append((_a, len(mezz.q)))
 # the wide way across to Lexington, sloping down the whole way, red tile band and all
 a0, a1, L0, L1 = x1 - 2, 38.2, 17.95, 24.05; LINK_Z = lambda x: (MX - MZ) * min(1, max(0, (x - 24) / 6))
@@ -116,7 +116,7 @@ for a, b in cuts(a0, a1, at=(24, 30)):
     for y0, y1 in ((L0, L0 + .45), (L1 - .45, L1)): Q.quad((a, y0, LINK_Z(a) + .004), (b - a, 0, LINK_Z(b) - LINK_Z(a)), (0, y1 - y0, 0), 'floor_edge', ((0, 0), ((b - a) / BAY, 0), (0, .1)), 26)
 ground(Q, 14.2, 17.4, 16., L0 + .6, 'link', 'floor_mezz')   # the stair from the little mezzanine actually lands in the corridor
 wall(Q, (a1, L0), (a0, L0), 2.85, 'wall_red', [(a1 - 17.4, a1 - 14.2, 2.5)], low=-.5); wall(Q, (a0, L1), (a1, L1), 2.85, 'wall_red', low=-.5)
-services(Q, a0 + 1, a1 - 1, L0 + .3, L1 - .3, 2.72, True)
+services(Q, a0 + 1, a1 - 1, L0 + .3, L1 - .3, 2.85, True)
 for q, r in cuts(a0, a1):
     if q > a0 + 1: column(Part(mezz, 0, 0, MZ + LINK_Z(q)), q, 21, 2.85, 'link', m='navy' if q > 12 else 'grass', wide=.17)
     lamp(Q, (q + r) / 2, 19.4, 2.38 + LINK_Z((q + r) / 2), 2.85 + LINK_Z((q + r) / 2), True, 2.5); lamp(Q, (q + r) / 2, 22.6, 2.38 + LINK_Z((q + r) / 2), 2.85 + LINK_Z((q + r) / 2), True, 2.5); beam(Q, q - .09, q + .09, L0, L1, 2.85 + LINK_Z(q))
@@ -185,7 +185,8 @@ def way_out(x, w, d, way, z, frm, name, busy, label, paint='grass', main=False, 
     for y in (1.5, 4., 6.5, 9.):
         for cx in (-w / 4, w / 4): lamp(p, cx, y, CEIL - .48, CEIL, ln=2.2)
     for cx in (-w / 2 + .4, .8, w / 2 - .7): conduits(p, cx, 0, 10, CEIL - .05)
-    if kind == 'building': prop(p, 'escalator', w / 2 - 1.15, 1.2, z, 0, (1.7, 8.5))
+    if kind == 'building':
+        for cx in (-2.7, 2.7): prop(p, 'escalator', cx, 5.2, z)
     s, u = 'st_' + z[4:], 'up_' + z[4:]; q = Part(mezz, *(p.o + p.spin((0, 10, 0)))[:2], lv, turn); ln = street(q, -1.5, 1.5, MZ + 3.81 - lv, s, u, kind); services(p, -w / 2 + .3, w / 2 - .3, .5, 9.5, CEIL); foot(q, -1.5, 1.5, z, s)
     PLAN.spot(f'goal {name} {busy} spot @ {label.replace(" ", "_")} {u}', s, *(q.o + q.spin((0, ln - 1.4, 0)))[:2]); near(frm, z); near(z, s); near(s, u); return p
 OUT_SW = way_out(-26.8, 10., 13, -1, 'out_sw', 'hall', 'street_sw', 14, '14 St & Broadway', kind='park'); OUT_SE = way_out((c0 + c1) / 2, 12., -7, -1, 'out_se', 'corridor', 'street_se', 20, '14 St & 4 Av', 'navy', True, lv=MX); OUT_N = way_out(-57.1, 10., 154, 1, 'out_n', 'north', 'street_n', 9, '16 St', kind='park')
