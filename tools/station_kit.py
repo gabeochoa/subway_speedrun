@@ -253,7 +253,7 @@ def open_stairs(p, x0, x1, up, lower, upper, me, m, ceil=TOP, cut=True):
     q = Part(p.room if isinstance(p, Part) else p); q.o, q.c, q.s = p.o + V(0, 0, up), p.c, p.s   # steel rails round the hole upstairs
     railing(q, (x0 - .06, ln), (x0 - .06, mouth - .06), None); railing(q, (x1 + .06, mouth - .06), (x1 + .06, ln), None); railing(q, (x0 - .06, mouth - .06), (x1 + .06, mouth - .06), None)
     for x in (x0 - .10, x1 + .10):
-        for d in (mouth - .10, ln + .05): q.box(x - .045, x + .045, d - .045, d + .045, 0, 2.42, 'red_steel', 1, 'h+h-', 16)
+        for d in (mouth - .10, ln + .05): q.box(x - .075, x + .075, d - .075, d + .075, 0, 2.42, 'red_steel', 1, 'h+h-', 16)
         q.box(x - .04, x + .04, mouth - .10, ln + .05, 2.36, 2.44, 'red_steel', 1, 'h+h-', 14)
     q.box(x0 - .14, x1 + .14, ln, ln + .09, 2.36, 2.44, 'red_steel', 1, 'h+h-', 14); q.box(x0 - .14, x1 + .14, mouth - .15, mouth - .06, 2.36, 2.44, 'red_steel', 1, 'h+h-', 14)
     block(p, a, x0, mouth - .12, ln, upper); block(p, x1, b, mouth - .12, ln, upper); block(p, a, b, mouth - .12, ln - 1.12, upper)
@@ -338,7 +338,7 @@ def street(p, x0, x1, up, me, out, kind='sidewalk'):
         for x, t in ((-4.6, 90), (4.6, 270), (-7, 0), (7, 180)): prop(q, 'bench_park', x, ln + 2.2, out, t)
         prop(q, 'canopy', 0, ln, out)
     if kind == 'building':
-        for x in (-8, 8): q.box(x - 2.5, x + 2.5, ln + 3.2, ln + 5.5, 0, 4.5, 'dark', 1, '', 10)
+        prop(q, 'building_front', 0, ln + 3.6, out); prop(q, 'elevator', 5.8, ln + 2.6, out, 0, (3.1, 2.5)); prop(q, 'planter', -4.5, ln + 2.8, out); prop(q, 'planter', 3.2, ln + 2.8, out)
     for D, s in ((far, 1), (-5., -1)): q.quad((-wide * s, D, -.16), (2 * wide * s, 0, 0), (0, 0, 18), 'street_front', ((0 if s > 0 else .37, 1), (1, 0), (0, -1)), 2)
     for s in (-1, 1): a, b = (far, -5.) if s > 0 else (-5., far); q.quad((wide * s, a, -.16), (0, b - a, 0), (0, 0, 18), 'street_front', ((.2 if s > 0 else .6, 1), ((far + 5) / 48, 0), (0, -1)), 2)
     q.quad((-wide, far, 17.8), (2 * wide, 0, 0), (0, -5 - far, 0), 'sky', ((0, 1), (1, 0), (0, -1)), 2)
@@ -346,6 +346,8 @@ def street(p, x0, x1, up, me, out, kind='sidewalk'):
         a, b = sorted((s * 11., s * 17.)); d0, d1 = ln - .6, ln + 3.2; q.box(a, b, d0, d1, 2.55, 2.70, 'grass', 1.2, '', 10); q.box(a, b, d1 - .06, d1, 0, 3.7, 'grass', 1.2, 'h-', 10); q.box(a, b, d0, d0 + .06, 0, 3.7, 'grass', 1.2, 'h-', 10); q.box(*sorted((s * 11., s * 11.08)), d0, d1, 2.55, 3.7, 'grass', 1.2, 'h-', 10); q.quad((s * 17, d0 if s < 0 else d1, 0), (0, (d1 - d0) * (1 if s < 0 else -1), 0), (0, 0, 2.6), 'dark', ((0, 0), (1, 0), (0, 1)), 8)
         for d in (d0 + .12, d1 - .12): q.tube((s * 11.1, d, 0), 'h', .03, 2.55, 'steel', 6, 10)
         PLAN.spot(f'away {out} @', out, *(q.o + q.spin((s * 15.5, ln + 1.3, 0)))[:2])
+    for x, t in ((-6, 0), (6, 180), (-13, 0), (13, 180)): prop(q, 'street_lamp', x, ln + 2.6, out, t)
+    prop(q, 'hydrant', -3.4, ln + 2.7, out); prop(q, 'bike_rack', 8.5, ln + 1.2, out, 90); prop(q, 'bin', 3.2, ln + 2.5, out); prop(q, 'planter', -8.5, ln + .8, out, 90)
     walk(q, -16.5, 16.5, ln, ln + 3.0, out); top(p, x0, x1, ln, up, me, out); prop(q, 'entrance', 0, ln, out); return ln
 
 def turnstiles(p, d, x0, lanes, zone, out):
@@ -396,7 +398,7 @@ def services(p, x0, x1, d0, d1, h, across=False):
     """What a mezzanine ceiling actually carries: cable tray, conduit bundles, a fat pipe
     with hangers, and crossings that do not line up with anything."""
     lo, hi = (d0, d1) if across else (x0, x1); a0, a1 = (x0, x1) if across else (d0, d1)
-    for f, m, sizes in ((.16, 'cream', (.05, .032, .032, .022)), (.38, 'steel', (.028, .028, .02)), (.68, 'cream', (.042, .03, .03)), (.88, 'steel', (.035, .022))):
+    for f, m, sizes in ((.08, 'steel', (.03, .03, .02)), (.16, 'cream', (.05, .032, .032, .022)), (.30, 'cream', (.06, .04)), (.38, 'steel', (.028, .028, .02, .02)), (.52, 'steel', (.045, .03, .03)), (.68, 'cream', (.042, .03, .03, .02)), (.82, 'cream', (.07, .04)), (.88, 'steel', (.035, .022, .022)), (.96, 'steel', (.028, .02))):
         conduits(p, lo + (hi - lo) * f, a0, a1, h - .30, across, sizes, m)
     for f in (.28, .78):   # cable tray: a dark channel on threaded hangers
         at = lo + (hi - lo) * f
@@ -407,8 +409,8 @@ def services(p, x0, x1, d0, d1, h, across=False):
                 q = (a, b, at + s * .17 - .012, at + s * .17 + .012) if across else (at + s * .17 - .012, at + s * .17 + .012, a, b)
                 p.box(q[0], q[1], q[2], q[3], h - .34, h - .24, 'steel', 1, 'h+h-', 10)
             for s in (-.14, .14): p.tube((a + .2, at + s, h - .34) if across else (at + s, a + .2, h - .34), 'h', .008, .34, 'steel', 4, 8)
-    for a in np.arange(a0 + 7, a1 - 3, 13.5): conduits(p, a, lo, hi, h - .42, not across, (.038, .026), 'cream')
-    for a in np.arange(a0 + 3.5, a1 - 2, 9.):   # junction boxes
+    for a in np.arange(a0 + 4, a1 - 3, 7.5): conduits(p, a, lo, hi, h - .42, not across, (.038, .026), 'cream')
+    for a in np.arange(a0 + 2.5, a1 - 2, 5.5):   # junction boxes
         at = lo + (hi - lo) * (.2 + .6 * ((a * 37) % 10) / 10)
         q = (at - .16, at + .16, a - .22, a + .22) if not across else (a - .22, a + .22, at - .16, at + .16)
         p.box(q[0], q[1], q[2], q[3], h - .28, h - .06, 'steel', 1, 'h+', 12)

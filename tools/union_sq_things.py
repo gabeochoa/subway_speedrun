@@ -91,3 +91,8 @@ prop(QX, 'cctv', 40, 20, 'corridor', h=CEIL - .56); prop(QX, 'drain', 40.5, 16, 
 prop(QX, 'elevator', 80.4, 3.5, 'bridge_s', 270, (3.1, 2.5)); prop(QX, 'boarding', 76, 3.5, 'bridge_s', 90)
 for d in (24.5, 27.8): prop(Q, 'storefront', x1 - .02, d, 'hall', 270)
 prop(Q, 'bench', x1 - 1.2, 30.5, 'hall', 0, BENCH)
+for d in (18, 38, 58, 78, 98, 122, 146):
+    framed(Q, (2 * BX - wall_x(d), d), (2 * BX - wall_x(d), d + 1.1), 'poster_2', .85, 1.25)
+    framed(Q, (wall_x(d + 6), d + 7.1), (wall_x(d + 6), d + 6), 'map', .8, 1.35)
+for d in (28, 72, 108, 138): prop(Q, 'bags', wall_x(d) - .8, d, zone_d(d), 90, BAGS)
+for d in (52, 92, 128): prop(Q, 'wet_floor', BX + 2, d, zone_d(d))

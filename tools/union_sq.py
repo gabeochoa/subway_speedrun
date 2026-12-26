@@ -162,7 +162,7 @@ def way_out(x, w, d, way, z, frm, name, busy, label, paint='grass', main=False, 
     if high:
         for cx in (-2.45, -.85):
             prop(p, 'high_turnstile', cx, 4, z, 180 if way < 0 else 0)
-            for a, b in ((cx - .78, cx - .30), (cx + .30, cx + .78)): block(p, a, b, 3.2, 4.8, z)
+            for a, b in ((cx - .78, cx - .38), (cx + .38, cx + .78)): block(p, a, b, 3.2, 4.8, z)
             v = p.spin((0, 1, 0)); PLAN.spot(f'gate @ {v[0]:.0f} {v[1]:.0f}', z, *(p.o + p.spin((cx, 4, 0)))[:2])
         lo = -3.23; fence(p, -.07, .56, 4, z)
     for a, b in ((-w / 2, lo - .14), (hi + .14, w / 2)):
@@ -181,6 +181,7 @@ def way_out(x, w, d, way, z, frm, name, busy, label, paint='grass', main=False, 
     for y in (1.5, 4., 6.5, 9.):
         for cx in (-w / 4, w / 4): lamp(p, cx, y, CEIL - .48, CEIL, ln=2.2)
     for cx in (-w / 2 + .4, .8, w / 2 - .7): conduits(p, cx, 0, 10, CEIL - .05)
+    if kind == 'building': prop(p, 'escalator', w / 2 - 1.15, 1.2, z, 0, (1.7, 8.5))
     s, u = 'st_' + z[4:], 'up_' + z[4:]; q = Part(mezz, *(p.o + p.spin((0, 10, 0)))[:2], lv, turn); ln = street(q, -1.5, 1.5, MZ + 3.81 - lv, s, u, kind); services(p, -w / 2 + .3, w / 2 - .3, .5, 9.5, CEIL); foot(q, -1.5, 1.5, z, s)
     PLAN.spot(f'goal {name} {busy} spot @ {label.replace(" ", "_")} {u}', s, *(q.o + q.spin((0, ln - 1.4, 0)))[:2]); near(frm, z); near(z, s); near(s, u); return p
 OUT_SW = way_out(BX, 10., 12, -1, 'out_sw', 'hall', 'street_sw', 14, '14 St & Broadway', kind='park'); OUT_SE = way_out((c0 + c1) / 2, 12., -7, -1, 'out_se', 'corridor', 'street_se', 20, '14 St & 4 Av', 'navy', True, lv=MX); OUT_N = way_out(BX, 10., MEZZ_N, 1, 'out_n', 'north', 'street_n', 9, '16 St', kind='park')
@@ -196,7 +197,7 @@ near('hall', 'gallery', 'link', 'west'); near('gallery', 'north'); near('link', 
 
 OUT_PK = way_out(wall_x(100), 8., 100, 1, 'out_pk', 'gallery', 'street_pk', 7, '15 St & Union Sq', high=True, kind='park', turn=3)
 
-OUT_PW = way_out(2 * BX - wall_x(140), 8., 140, 1, 'out_pw', 'north', 'street_pw', 6, '16 St & Union Sq West', high=True, kind='park', turn=1)
+OUT_PW = way_out(2 * BX - wall_x(140), 8., 140, 1, 'out_pw', 'north', 'street_16w', 6, '16 St & Union Sq West', high=True, kind='park', turn=1)
 
 # ---- trains.  letter, color, ring, ink, where it goes, which way, its row on the sheet of train signs, seats
 T = lambda l, c, ring, ink, to, way, row, seats: (l, '#' + c, ring, ink, to.replace(' ', '_'), way.replace(' ', '_'), row, seats)

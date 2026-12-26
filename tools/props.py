@@ -971,16 +971,23 @@ def tree():
         a = k * 2.7; ball(m, (1.3 * math.cos(a), 1.3 * math.sin(a), 3.9 + (k % 5) * .28), (.85, .85, .62), 'grass', (0, 0, 1, 1), 9, 6)
     return m
 def canopy():
-    """The polygonal metal and glass canopy over a park stair."""
-    m = Mesh()
-    for x in (-2.2, 2.2):
-        for d in (-4.4, .4): tube(m, (x, d, 0), 'h', .055, 3.0, 'grass', 10)
-    for i in range(7):
-        a = -2.6 + i * .87; h = 3.55 - abs(a) * .22
-        m.box(a, a + .82, -4.8, .8, h, h + .07, 'booth_glass', scale=.8)
-        m.box(a + .80, a + .87, -4.8, .8, h - .04, h + .10, 'grass', scale=.5)
-    for d in (-4.8, -.2, .8): m.box(-2.65, 2.65, d - .05, d + .05, 3.02, 3.14, 'grass', scale=.5)
+    """The polygonal park kiosk: a dark green octagon on columns, sign bands, and a low dome."""
+    m = Mesh(); G = IRON['green']
+    pts = [(4.6 * math.cos(math.radians(22.5 + k * 45)), -2 + 3.4 * math.sin(math.radians(22.5 + k * 45))) for k in range(8)]
+    for x, d in pts[::2]: tube(m, (x * .82, d, 0), 'h', .07, 3.1, 'entrance', 10, rr=G)
+    for (x0, d0), (x1, d1) in zip(pts, pts[1:] + pts[:1]):
+        rod(m, (x0, d0, 3.55), (x1, d1, 3.55), .07, 'entrance', 6)
+        rod(m, (x0, d0, 2.75), (x1, d1, 2.75), .045, 'entrance', 6)
+        rod(m, (0, -2, 3.9), (x0, d0, 3.55), .04, 'entrance', 6)
+        # sign band and roof panel as thin boxes along each side
+        cx, cd = (x0 + x1) / 2, (d0 + d1) / 2; ln = math.hypot(x1 - x0, d1 - d0)
+        for t in np.arange(-.45, .5, .16): rod(m, (cx + (x1 - x0) * t, cd + (d1 - d0) * t, 2.78), (cx + (x1 - x0) * t, cd + (d1 - d0) * t, 3.5), .025, 'entrance', 5)
+    m.box(-2.4, 2.4, .95, 1.08, 2.78, 3.42, 'entrance', r=IRON['black'], faces={'d+': IRON['subway']})
+    m.box(-2.4, 2.4, -5.08, -4.95, 2.78, 3.42, 'entrance', r=IRON['black'])
+    ball(m, (0, -2, 3.72), (2.6, 1.9, .55), 'entrance', G, 16, 8, squash_top=.5)
+    tube(m, (0, -2, 4.2), 'h', .035, .45, 'entrance', 8, rr=G); ball(m, (0, -2, 4.7), (.12, .12, .12), 'entrance', G, 10, 7)
     return m
+
 def bench_park():
     m = Mesh()
     for d in (-.28, -.08, .12, .32): m.box(-1.1, 1.1, d, d + .13, .45, .50, 'bench_wood', scale=.7)
@@ -988,11 +995,41 @@ def bench_park():
     for x in (-1.0, 1.0): m.box(x - .05, x + .05, -.35, .48, 0, .45, 'grass', scale=.5); m.box(x - .05, x + .05, .40, .48, .45, 1.02, 'grass', scale=.5)
     return m
 
+def building_front():
+    """A brick in-building entrance: teal band, triangular glass, retail glass and an elevator bay.
+    Made-up lettering only, and the front faces -d."""
+    m = Mesh()
+    m.box(-7, 7, -.25, .25, 0, 7.5, 'street_front', scale=6)
+    m.box(-5.2, 5.2, -.42, -.18, 3.15, 3.95, 'grass', scale=.8)
+    for h in (3.32, 3.55, 3.78): m.box(-5.2, 5.2, -.46, -.40, h, h + .07, 'cream', scale=.5)
+    m.box(-3.4, 3.4, -.34, -.20, 4.05, 5.7, 'booth_glass', scale=1.2)
+    rod(m, (-3.4, -.38, 4.05), (0, -.38, 5.85), .07, 'grass', 6); rod(m, (0, -.38, 5.85), (3.4, -.38, 4.05), .07, 'grass', 6); rod(m, (-3.4, -.38, 4.05), (3.4, -.38, 4.05), .07, 'grass', 6)
+    ball(m, (0, -.42, 6.25), (.22, .10, .22), 'prop_glow', GLOWS['tube'], 12, 8)
+    for x0, x1 in ((-6.4, -3.8), (3.8, 6.4)): m.front(-.28, x0, x1, .25, 2.9, 'booth_glass', (0, 0, 1, 1), -1)
+    m.box(-1.7, 1.7, -.30, -.22, 0, 3.1, 'dark', scale=.8)
+    return m
+def street_lamp():
+    m = Mesh(); tube(m, (0, 0, 0), 'h', .055, 4.4, 'grass', 10); rod(m, (0, 0, 4.4), (1.5, 0, 4.75), .035, 'grass', 7); m.box(1.25, 1.85, -.14, .14, 4.62, 4.78, 'dark', scale=.4); m.box(1.32, 1.78, -.10, .10, 4.56, 4.63, 'prop_glow', r=GLOWS['tube'])
+    return m
+def planter():
+    m = Mesh(); m.box(-1.1, 1.1, -.4, .4, 0, .55, 'dark', scale=.6)
+    for k in range(9): ball(m, (-.9 + k * .22, (k % 3 - 1) * .16, .72), (.26, .24, .22), 'grass', (0, 0, 1, 1), 8, 6)
+    return m
+def hydrant():
+    m = Mesh(); tube(m, (0, 0, 0), 'h', .13, .55, 'red_steel', 12); ball(m, (0, 0, .58), (.13, .13, .12), 'red_steel', (0, 0, 1, 1), 12, 7)
+    for s in (-1, 1): tube(m, (s * .10, 0, .38), 'x', .075, s * .12, 'red_steel', 10)
+    return m
+def bike_rack():
+    m = Mesh()
+    for x in np.arange(-1.2, 1.3, .6):
+        rod(m, (x, -.35, 0), (x, -.35, .8), .022, 'steel', 7); rod(m, (x, -.35, .8), (x, .35, .8), .022, 'steel', 7); rod(m, (x, .35, .8), (x, .35, 0), .022, 'steel', 7)
+    return m
+
 BUILD = {'entrance': entrance, 'fan': fan, 'escalator': escalator, 'escalator_step': escalator_step, 'clock': clock, 'zebra': zebra, 'bin': bin_, 'bags': bags, 'barrier': barrier, 'wet_floor': wet_floor, 'machine': machine, 'help': help_point, 'booth': booth, 'plywood': plywood, 'newsstand': newsstand, 'rat': rat, 'turnstile': turnstile, 'turnstile_end': turnstile_end, 'cage': cage, 'ad_0': lambda: ad_panel('ad_0'), 'ad_1': lambda: ad_panel('ad_1'), 'ad_2': lambda: ad_panel('ad_2'), 'kiosk': kiosk, 'pillar': pillar, 'bench': bench, 'elevator': elevator, 'elevator_bway': lambda: elevator(3.08), 'ad_wide_0': lambda: ad_wide(0), 'ad_wide_1': lambda: ad_wide(1),
          'column_wrap': column_wrap, 'high_turnstile': high_turnstile, 'shutter': shutter, 'storefront': storefront,
          'hoarding': hoarding, 'fence_circle': fence_circle, 'door_a': lambda: service_door('door_a'),
          'door_b': lambda: service_door('door_b'), 'cabinet': cabinet, 'cctv': cctv, 'emergency': emergency,
-         'boarding': boarding, 'do_not_enter': do_not_enter, 'drain': drain, 'cover': cover, 'red_recess': red_recess, 'eagle': eagle, 'tree': tree, 'canopy': canopy, 'bench_park': bench_park}
+         'boarding': boarding, 'do_not_enter': do_not_enter, 'drain': drain, 'cover': cover, 'red_recess': red_recess, 'eagle': eagle, 'tree': tree, 'canopy': canopy, 'bench_park': bench_park, 'building_front': building_front, 'street_lamp': street_lamp, 'planter': planter, 'hydrant': hydrant, 'bike_rack': bike_rack}
 for name, fn in BUILD.items():
     if ONLY and name not in ONLY: continue
     got = fn(); mesh, floors = got if isinstance(got, tuple) else (got, None)
