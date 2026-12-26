@@ -227,6 +227,10 @@ def housing(p, x0, x1, d0, d1, h, zone, m, front=2.35):
     p.quad((a, d0, front), (b - a, 0, 0), (0, 0, h - front), 'dark', ((0, 0), (1, 0), (0, .2)), 20)
     for q, w in ((a, .12), (x1, .12)): p.quad((q, d0, 0), (w, 0, 0), (0, 0, front), 'steel', ((0, 0), (.1, 0), (0, 1)), 20)
     block(p, a, x0, d0, d1, zone); block(p, x1, b, d0, d1, zone); block(p, a, b, d0 + 1.12, d1 + .12, zone)
+    if d1 - d0 > 5:
+        prop(p, 'door_a', a - .02, d0 + 2.2, zone, 270); prop(p, 'door_b', b + .02, d1 - 2.2, zone, 90); prop(p, 'red_recess', b + .02, d0 + 1.2, zone, 90)
+        framed(p, (a, d1 - 1.2), (a, d1 - 2.4), 'poster_0', .8, 1.3); framed(p, (b, d0 + 3.2), (b, d0 + 4.4), 'map', .75, 1.4)
+    prop(p, 'door_b', (x0 + x1) / 2 - .6, d1 + .13, zone, 180)
 
 def open_stairs(p, x0, x1, up, lower, upper, me, m, ceil=TOP, cut=True):
     """From a platform up to a mezzanine, with tiled sides you can see over.  Climbs toward +d.  Returns the hole it needs."""
@@ -294,7 +298,7 @@ def track(p, x, side, L, wide, wallname=None, tab=None, post='cream', half=1.5, 
     p.quad((lo, A1, -1.15), (hi - lo, 0, 0), (0, 0, UP + 1.15), 'dark', ((0, 0), (1, 0), (0, 1)), 6); p.quad((hi, A0, -1.15), (lo - hi, 0, 0), (0, 0, UP + 1.15), 'dark', ((0, 0), (1, 0), (0, 1)), 6)
     p.quad(*(((x, 0, T - .02), (0, L, 0)) if side < 0 else ((x, L, T - .02), (0, -L, 0))), (0, 0, .32), 'cream', ((0, 0), (L / 3, 0), (0, .3)), 12)
 
-def island(p, wide, nb, zone, holes, columns, paint, skip=(), T=TOP, inset=1.0, thick=.14, foot=None, flat=False, floor='floor_tile', length=None, cut_h=None):
+def island(p, wide, nb, zone, holes, columns, paint, skip=(), T=TOP, inset=1.0, thick=.14, foot=None, flat=False, floor='floor_tile', length=None, cut_h=None, dark=False):
     """The platform itself: floor, yellow edges, columns a metre in under two girders, lamps and pipes.  skip is where there is no roof.
     flat is one smooth painted ceiling, with nothing under it but the lamps."""
     L = length or nb * BAY; X0, X1 = -wide / 2, wide / 2; plate(p, X0 + .62, X1 - .62, 0, L, 0, floor, holes=holes); walk(p, X0, X1, 0, L, zone); roof(p, X0, X1, 0, L, T, 'ceiling_flat' if flat else 'ceiling_us', holes=[*holes, *skip]); off = [*holes, *skip]
@@ -307,8 +311,11 @@ def island(p, wide, nb, zone, holes, columns, paint, skip=(), T=TOP, inset=1.0, 
         for i in range(3): e = d + .75 + i * 1.5; flat or over(X0, X1, e - .1, e + .1, off) or joist(p, X0, X1, e, T)
         for x in (X0 + inset, X1 - inset):
             if columns and 1 < d < L - 1: column(p, x, d, cut_h if cut_h and over(x - .3, x + .3, d - .3, d + .3, skip) else T if flat else T - .15, zone, m=paint, name=b // 2 % 2 if b % 2 else None, wide=thick, foot=foot, notice=b if b % 6 == (2 if x < 0 else 4) else None)
+        if dark and d + 2.25 < L and not over(X0 + 1, X1 - 1, d + 2, d + 2.5, holes):
+            plate(p, X0 + .25, X1 - .25, d + .25, min(L, d + BAY - .25), T - .035, 'iron', True, holes=holes, den=12)
+            lamp(p, 0, d + 2.25, T - .42, T, True, 5.6)
         for x, n in ((X0 + .45, 4.0), (0, 1.24), (X1 - .45, 4.0)):
-            if d + 2.25 < L: lamp(p, x, d + 2.25, T - (.22 if flat else .56), T, ln=n, holes=holes)
+            if d + 2.25 < L and not dark: lamp(p, x, d + 2.25, T - (.22 if flat else .56), T, ln=n, holes=holes)
     for x, h, r, m in ((X0 + 1.45, .30, .045, 'cream'), (X0 + 1.57, .28, .028, 'cream'), (X0 + 1.65, .28, .028, 'cream'), (X0 + .80, .30, .035, 'steel'), (X1 - 1.50, .30, .05, 'cream'), (X1 - 1.62, .28, .025, 'cream'), (X1 - .80, .30, .035, 'steel')) if not flat else ((X0 + .72, .05, .03, 'cream'), (X1 - .72, .05, .03, 'cream'), (0, .05, .035, 'cream')):
         for a, b in cuts(0, L): over(x - .1, x + .1, a, b, holes) or p.tube((x, a, T - h), 'd', r, b - a, m, 6)
 
@@ -331,8 +338,7 @@ def street(p, x0, x1, up, me, out, kind='sidewalk'):
         for x, t in ((-4.6, 90), (4.6, 270), (-7, 0), (7, 180)): prop(q, 'bench_park', x, ln + 2.2, out, t)
         prop(q, 'canopy', 0, ln, out)
     if kind == 'building':
-        for x in (-7, 7): q.box(x - 3, x + 3, ln + 1, ln + 3.4, 0, 3.2, 'dark', 1, '', 10)
-        q.box(-10, 10, ln + 3.4, ln + 3.7, 0, 6, 'entrance', 1, '', 8)
+        for x in (-8, 8): q.box(x - 2.5, x + 2.5, ln + 3.2, ln + 5.5, 0, 4.5, 'dark', 1, '', 10)
     for D, s in ((far, 1), (-5., -1)): q.quad((-wide * s, D, -.16), (2 * wide * s, 0, 0), (0, 0, 18), 'street_front', ((0 if s > 0 else .37, 1), (1, 0), (0, -1)), 2)
     for s in (-1, 1): a, b = (far, -5.) if s > 0 else (-5., far); q.quad((wide * s, a, -.16), (0, b - a, 0), (0, 0, 18), 'street_front', ((.2 if s > 0 else .6, 1), ((far + 5) / 48, 0), (0, -1)), 2)
     q.quad((-wide, far, 17.8), (2 * wide, 0, 0), (0, -5 - far, 0), 'sky', ((0, 1), (1, 0), (0, -1)), 2)
@@ -382,7 +388,7 @@ def bend(room, f, straight=()):
         n = max(1, math.ceil(abs(U[1]) / 2.2)); k = max(1, math.ceil(abs(W[1]) / 2.2))
         for a in range(n):
             for b in range(k):
-                q = P + U * a / n + W * b / k; u, w = U / n, W / k; c = f(q)
+                q = P + U * a / n + W * b / k; u, w = U / n * (1.04 if abs(U[1]) > .1 else 1), W / k * (1.04 if abs(W[1]) > .1 else 1); c = f(q)
                 out.append((c, f(q + u) - c, f(q + w) - c, m, [uv[0] + uv[1] * a / n + uv[2] * b / k, uv[1] / n, uv[2] / k], den))
     room.q = out
 

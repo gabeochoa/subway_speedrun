@@ -329,9 +329,9 @@ def clock():
     m.box(-1.02, 1.02, -.078, .078, 2.62, 2.655, 'brushed', scale=.6)      # top channel
     m.box(-1.02, 1.02, -.06, .06, 2.125, 2.16, 'car_dark', scale=.5)
     for s in (-1, 1): m.box(s * 1.0 - .012, s * 1.0 + .012, -.078, .078, 2.16, 2.62, 'brushed', scale=.4)
-    hang(m, (-.66, .66), 2.64, 3.49)
+    hang(m, (-.66, .66), 2.64, 2.80)
     for x in (-.66, .66): m.box(x - .05, x + .05, -.045, .045, 2.62, 2.70, 'steel', scale=.3)
-    rod(m, (.80, 0, 2.65), (.86, .02, 3.49), .009, 'car_dark', 6)          # power and network
+    rod(m, (.80, 0, 2.65), (.86, .02, 2.80), .009, 'car_dark', 6)          # power and network
     return m
 
 def zebra():
@@ -341,7 +341,7 @@ def zebra():
     m.box(-.48, .48, -.026, .026, 2.28, 2.62, 'prop_paint', r=PAINT['galv'], faces={'d-': PAINT['zebra'], 'd+': PAINT['zebra']})
     for h0, h1 in ((2.615, 2.65), (2.25, 2.285)): m.box(-.505, .505, -.034, .034, h0, h1, 'brushed', scale=.4)
     for s in (-1, 1): m.box(s * .49 - .015, s * .49 + .015, -.034, .034, 2.25, 2.65, 'brushed', scale=.4)
-    hang(m, (-.32, .32), 2.64, 3.49)
+    hang(m, (-.32, .32), 2.64, 2.80)
     return m
 
 def bin_():
@@ -734,7 +734,7 @@ def bench():
 
 def fan():
     """The big platform fan: a cage just under a metre across, low enough for the Lexington ceiling."""
-    m = Mesh(); c, R0 = 2.62, .46
+    m = Mesh(); c, R0 = 2.32, .44
     ring = lambda r, d, w, n=20: [rod(m, (r * math.cos(2 * math.pi * i / n), d, c + r * math.sin(2 * math.pi * i / n)), (r * math.cos(2 * math.pi * (i + 1) / n), d, c + r * math.sin(2 * math.pi * (i + 1) / n)), w, 'car_dark', 5) for i in range(n)]
     for d in (-.11, .11): ring(R0, d, .012); ring(R0 * .66, d * 1.25, .006, 16); ring(R0 * .33, d * 1.4, .006, 12)
     for i in range(20):
@@ -746,7 +746,7 @@ def fan():
         P = V3((0, 0, c)) + u * .09 - v * .085 + V3((0, .045, 0)); w = v * .19 + V3((0, -.09, 0)); q = [P, P + u * .34, P + u * .34 + w * 1.15, P + w]
         for k in (q, q[::-1]): m.poly(k, 'esc_steel', corners_uv((0, 0, .3, .2)))
     m.box(-.10, .10, -.10, .16, c - .10, c + .10, 'car_dark', scale=.4)
-    for x in (-.46, .46): rod(m, (x, 0, c + .16), (x * .5, 0, 3.49), .014, 'steel', 6)
+    for x in (-.46, .46): rod(m, (x, 0, c + .16), (x * .5, 0, 2.80), .014, 'steel', 6)
     return m
 
 HARD = {'glass': reg(0, 0, 256, 384), 'mesh': reg(256, 0, 256, 384), 'shutter': reg(512, 0, 512, 384),
@@ -930,7 +930,7 @@ def boarding():
     """The blue Boarding Area sign, both faces, rods to a platform ceiling at h 3.49."""
     m = Mesh(); m.box(-.76, .76, -.035, .035, 2.20, 2.62, 'car_dark', scale=.5)
     for s in (-1, 1): m.front(s * .041, -.73, .73, 2.23, 2.59, 'prop_hardware', HARD['boarding'], s)
-    hang(m, (-.52, .52), 2.62, 3.49); return m
+    hang(m, (-.52, .52), 2.62, 2.80); return m
 
 def do_not_enter():
     """The red platform-end sign on its post, readable from either side."""

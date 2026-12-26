@@ -11,10 +11,10 @@ IM, MZ, MX = 4.2, 8.05, 7.60   # the little mezzanine, Broadway's, and the IRT's
 PL, PX = 4.94, 4.55            # Broadway is 3.11 below the mezzanine. Lexington is a little lower again
 WIDE, WL = 5.69, 8.6; BO, LO = 3.55 + WIDE / 2, 3.55 + WL / 2; BO0 = BO
 NB = 35; LEN = NB * BAY; LEN_B, LEN_X = 187.5, 160.   # the L, Broadway, and Lexington platforms
-CEIL, TOP_B, TOP_X = 3.0, 2.72, 3.05                  # mezzanine ceiling, then the two platform ceilings under it
+CEIL, TOP_B, TOP_X = 3.0, 2.72, 2.55                  # mezzanine ceiling, then the two platform ceilings under it
 Y, G, SL = 'F6BC26', '009952', '7C858C'
 NQRW, LEXI, ELL = ('N', 'Q', 'R', 'W'), ('4', '5', '6'), ('L',)
-for z, s in (('l', 'L'), ('bway_down', 'P'), ('bway_up', 'P'), ('lex_down', 'P'), ('lex_up', 'P'), ('im', 'im'), ('hall', 'M'), ('gallery', 'M'), ('north', 'M'), ('link', 'M'), ('corridor', 'M'), ('bridge_s', 'M'), ('bridge_n', 'M'), ('west', 'M'), ('out_sw', 'M'), ('out_se', 'M'), ('out_n', 'M'), ('out_lw', 'M'), ('out_15', 'M'), ('out_zk', 'M'), ('out_pk', 'M')): PLAN.zone(z, s)
+for z, s in (('l', 'L'), ('bway_down', 'P'), ('bway_up', 'P'), ('lex_down', 'P'), ('lex_up', 'P'), ('im', 'im'), ('hall', 'M'), ('gallery', 'M'), ('north', 'M'), ('link', 'M'), ('corridor', 'M'), ('bridge_s', 'M'), ('bridge_n', 'M'), ('west', 'M'), ('out_sw', 'M'), ('out_se', 'M'), ('out_n', 'M'), ('out_lw', 'M'), ('out_15', 'M'), ('out_zk', 'M'), ('out_pk', 'M'), ('out_pw', 'M')): PLAN.zone(z, s)
 NEXT = []
 def near(a, *b): NEXT.extend((a, c) for c in b)
 
@@ -22,7 +22,7 @@ def near(a, *b): NEXT.extend((a, c) for c in b)
 P = Part(low, -LEN / 2, 0, 0, 3); at = lambda x: x + LEN / 2      # along the platform is east
 W1 = Part(low, -46, 0, 0, 1); B1 = Part(low, BX - BO0 - 5.85, 0, 0, 3); B2 = Part(low, BX + BO0 + 5.85, 0, 0, 1); E1 = Part(low, 6, 0, 0, 3); E2 = Part(low, 36.3, 0, 0, 1)
 feet = [(-1.5, 1.5, at(-64.2), at(-46)), (-1.2, 1.2, at(BX - BO0 - 5.85), at(BX - BO0 + 1.05)), (-1.2, 1.2, at(BX + BO0 - 1.05), at(BX + BO0 + 5.85)), (-1.6, 1.6, at(6), at(13.2)), (-1.75, 1.75, at(27.2), at(36.3))]
-island(P, 8., NB, 'l', feet, True, 'ochre', thick=.18); track(P, -4., -1, LEN, 4.1, 'wall_l', 0); track(P, 4., 1, LEN, 4.1, 'wall_l', 0)
+island(P, 8., NB, 'l', feet, True, 'ochre', thick=.18, dark=True); track(P, -4., -1, LEN, 4.1, 'wall_l', 0); track(P, 4., 1, LEN, 4.1, 'wall_l', 0)
 for p, a, b, ln, z in ((W1, -1.5, 1.5, 18.2, 'w1'), (B1, -1.2, 1.2, 6.9, 'b1'), (B2, -1.2, 1.2, 6.9, 'b2'), (E1, -1.6, 1.6, 7.2, 'e1')): PLAN.zone(z); housing(p, a, b, 0, ln, TOP, 'l', 'wall_plain'); foot(p, a, b, 'l', z)
 shaft(W1, -1.5, 1.5, ((0, 4.6), (4.4, 0), (0, 3.45)), 'w1', middle=True); top(W1, -1.5, 1.5, 18.2, MZ, 'w1', 'west')
 for p, x, z, up, turn in ((B1, BX - BO0, 'b1', 'bway_down', -1), (B2, BX + BO0, 'b2', 'bway_up', 1)):
@@ -95,7 +95,7 @@ for c, d, w in MEZZ:
 W = 'wall_mezz'; side = lambda a, b, c, d, gaps=(): wall(Q, (a, b), (c, d), CEIL, W, gaps)
 side(x1, 12, x0, 12, [((x1 - x0) / 2 - 3.5, (x1 - x0) / 2 + 3.5, 2.6)])
 for c, d, w in MEZZ:
-    side(BX - w, c, BX - w, d, [(16.4, 20., 2.4)] if c == 12 else []); side(BX + w, d, BX + w, c, [(d - 24.05, d - 17.95, 2.85)] if c == 12 else [(13.5, 18.5, 2.6)] if c == 66 else [])
+    side(BX - w, c, BX - w, d, [(16.4, 20., 2.4)] if c == 12 else [(21.5, 26.5, 2.6)] if c == 116 else []); side(BX + w, d, BX + w, c, [(d - 24.05, d - 17.95, 2.85)] if c == 12 else [(13.5, 18.5, 2.6)] if c == 66 else [])
     border(Q, BX - w, BX - w + .45, c + (20.2 if c == 12 else 0), d); border(Q, BX + w - .45, BX + w, c + (12.2 if c == 12 else 0), d)
     if c > 12:
         old = next(v for a, e, v in MEZZ if e == c)
@@ -118,8 +118,7 @@ for q, r in cuts(a0, a1):
     lamp(Q, (q + r) / 2, 19.4, 2.38 + LINK_Z((q + r) / 2), 2.85 + LINK_Z((q + r) / 2), True, 2.5); lamp(Q, (q + r) / 2, 22.6, 2.38 + LINK_Z((q + r) / 2), 2.85 + LINK_Z((q + r) / 2), True, 2.5); beam(Q, q - .09, q + .09, L0, L1, 2.85 + LINK_Z(q))
 # over the Lexington tracks: a corridor down the west side and two bridges, with the trains right there below
 c0, c1 = 38.2, VOID[0]; e1 = VOID[1]; SB, NBR = (1., 6.), (33., 38.)
-ground(QX, c0, c1, -7, 44, 'corridor', 'floor_mezz'); roof(QX, c0, c1, -7, 44, CEIL, 'ceiling_mezz'); wall(QX, (c0, -7), (c0, 44), CEIL, 'wall_red', [(9.5, 12.5, 2.5), (24.95, 31.05, 2.85)]); wall(QX, (c0, 44), (c1, 44), CEIL, 'wall_red')
-services(QX, c0 + .3, c1 - .3, -6, 43, CEIL)
+ground(QX, c0, c1, -7, 44, 'corridor', 'floor_mezz'); roof(QX, c0, c1, -7, 44, CEIL, 'ceiling_mezz'); services(QX, c0 + .3, c1 - .3, -6, 43, CEIL); wall(QX, (c0, -7), (c0, 44), CEIL, 'wall_red', [(9.5, 12.5, 2.5), (24.95, 31.05, 2.85)]); wall(QX, (c0, 44), (c1, 44), CEIL, 'wall_red')
 for d in np.arange(-4.75, 44, 4.5): lamp(QX, (c0 + c1) / 2, d, CEIL - .48, CEIL, ln=2.5); beam(QX, c0, c1, d + 2.16, d + 2.34, CEIL); any(b[0] - .3 < d + 2.25 < b[1] + .3 for b in (SB, NBR)) or column(QX, c1 - .45, d + 2.25, CEIL, 'corridor', m='navy', wide=.17)
 for a, b in ((-7, SB[0]), (SB[1], NBR[0]), (NBR[1], 44)): iron_fence(QX, (c1, a), (c1, b), 'corridor', girder=(2.30, CEIL))
 xd, xu = LX - LO, LX + LO
@@ -197,6 +196,8 @@ near('hall', 'gallery', 'link', 'west'); near('gallery', 'north'); near('link', 
 
 OUT_PK = way_out(wall_x(100), 8., 100, 1, 'out_pk', 'gallery', 'street_pk', 7, '15 St & Union Sq', high=True, kind='park', turn=3)
 
+OUT_PW = way_out(2 * BX - wall_x(140), 8., 140, 1, 'out_pw', 'north', 'street_pw', 6, '16 St & Union Sq West', high=True, kind='park', turn=1)
+
 # ---- trains.  letter, color, ring, ink, where it goes, which way, its row on the sheet of train signs, seats
 T = lambda l, c, ring, ink, to, way, row, seats: (l, '#' + c, ring, ink, to.replace(' ', '_'), way.replace(' ', '_'), row, seats)
 w = '#FFFFFF'; k = '#000000'
@@ -270,7 +271,7 @@ for a, b in NEXT: link[a].add(b); link[b].add(a)
 for z in zones: PLAN.sees.append([z, *sorted(set().union(*(link[y] for y in link[z])) - {z})])
 stairs = lambda t, n: [f'{t}{i + 1}' for i in range(n)]
 PIECES = {'us_l': (low, ['l', 'train_l1', 'train_l2', 'w1', 'b1', 'b2', 'e1', 'e2', 'belt', 'im']), 'us_bway': (bway, ['bway_down', 'bway_up', *(z for z in zones if z.startswith(('train_down', 'train_up'))), *stairs('d', 5), *stairs('u', 5)]),
-          'us_lex': (lex, ['lex_down', 'lex_up', *(z for z in zones if z.startswith('train_lex')), *stairs('x', 3), *stairs('y', 3)]), 'us_mezz': (mezz, ['hall', 'gallery', 'north', 'link', 'corridor', 'bridge_s', 'bridge_n', 'west', 's1', 's2', 'out_sw', 'out_se', 'out_n', 'out_lw', 'out_15', 'out_zk', 'out_pk', 'st_sw', 'st_se', 'st_n', 'st_lw', 'st_15', 'st_zk', 'st_pk', 'up_sw', 'up_se', 'up_n', 'up_lw', 'up_15', 'up_zk', 'up_pk'])}
+          'us_lex': (lex, ['lex_down', 'lex_up', *(z for z in zones if z.startswith('train_lex')), *stairs('x', 3), *stairs('y', 3)]), 'us_mezz': (mezz, ['hall', 'gallery', 'north', 'link', 'corridor', 'bridge_s', 'bridge_n', 'west', 's1', 's2', 'out_sw', 'out_se', 'out_n', 'out_lw', 'out_15', 'out_zk', 'out_pk', 'out_pw', 'st_sw', 'st_se', 'st_n', 'st_lw', 'st_15', 'st_zk', 'st_pk', 'st_pw', 'up_sw', 'up_se', 'up_n', 'up_lw', 'up_15', 'up_zk', 'up_pk', 'up_pw'])}
 os.makedirs(OUT, exist_ok=True); PLAN.pack()
 SHINE = [f'shine us_l 0 {TOP - .56} {BAY} 1000 0 0 .62 .07 0 {1000 - 3.55} 2 .07 0 3.55 2 .07',
          f'shine us_bway {PL} {TOP_B - .22} {2 * BO} {BAY} ' + ' '.join(f'{(BX + BO + o) % (2 * BO):.3f} {(BD + 2.25) % BAY} .07 {l}' for o, l in ((0, .62), (-WIDE / 2 + .45, 2), (WIDE / 2 - .45, 2))),

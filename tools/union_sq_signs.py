@@ -44,3 +44,4 @@ for x, d0, side, ds in ((xd, DN, 1, tuple(range(0, 140, 15))),):   # downtown ex
     for d in ds: X = side * (WL / 2 - .02); p.quad(*(((X, d, .012), (0, 2.4, 0), (1.2, 0, 0)) if side < 0 else ((X, d + 2.4, .012), (0, -2.4, 0), (-1.2, 0, 0))), 'gap', ((1, 0), (0, 1), (-1, 0)), 40)
 sign(QX, 77.75, 37.8, ((), 'Exit 15 St &\nUnion Sq East', 'up', 'left', None), None, 0, 2.2, w=3.0); sign(Q, -69.5, -6.8, None, ((), 'Exit 14 St & Broadway', 'up', 'left', None), 0, 2.2, w=3.2)
 sign(QX, 78.75, 1.2, None, ((), 'Exit 14 St & 4 Av @', 'up', 'left', None), 0, 2.2, w=3.2)
+q = Part(mezz, x1 - .2, 26.2, MZ, 1); sign(q, 0, 0, ((), 'Transit District 4', None, 'left', None), None, 0, 2.35, w=2.6)
