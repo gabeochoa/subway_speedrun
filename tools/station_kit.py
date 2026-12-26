@@ -308,7 +308,7 @@ def island(p, wide, nb, zone, holes, columns, paint, skip=(), T=TOP, inset=1.0, 
         for x in (X0 + inset, X1 - inset):
             if columns and 1 < d < L - 1: column(p, x, d, cut_h if cut_h and over(x - .3, x + .3, d - .3, d + .3, skip) else T if flat else T - .15, zone, m=paint, name=b // 2 % 2 if b % 2 else None, wide=thick, foot=foot, notice=b if b % 6 == (2 if x < 0 else 4) else None)
         for x, n in ((X0 + .45, 4.0), (0, 1.24), (X1 - .45, 4.0)):
-            if d + 2.25 < L: lamp(p, x, d + 2.25, T - (.22 if flat else .56), T, ln=n, holes=off)
+            if d + 2.25 < L: lamp(p, x, d + 2.25, T - (.22 if flat else .56), T, ln=n, holes=holes)
     for x, h, r, m in ((X0 + 1.45, .30, .045, 'cream'), (X0 + 1.57, .28, .028, 'cream'), (X0 + 1.65, .28, .028, 'cream'), (X0 + .80, .30, .035, 'steel'), (X1 - 1.50, .30, .05, 'cream'), (X1 - 1.62, .28, .025, 'cream'), (X1 - .80, .30, .035, 'steel')) if not flat else ((X0 + .72, .05, .03, 'cream'), (X1 - .72, .05, .03, 'cream'), (0, .05, .035, 'cream')):
         for a, b in cuts(0, L): over(x - .1, x + .1, a, b, holes) or p.tube((x, a, T - h), 'd', r, b - a, m, 6)
 
@@ -346,15 +346,15 @@ def turnstiles(p, d, x0, lanes, zone, out):
     """A row of cabinets one metre apart.  The street is at +d and out is which way that is.  Whoever comes in from there has the reader of their lane on the right."""
     for i in range(lanes + 1):
         prop(p, 'turnstile' if i < lanes else 'turnstile_end', x0 + i, d, zone, 180); block(p, x0 + i - .115, x0 + i + .115, d - .75, d + .75, zone)
-        if i < lanes: PLAN.spot(f'gate @ {out}', zone, *(p.o + p.spin((x0 + i + .5, d, 0)))[:2])
+        if i < lanes: v = p.spin((0, 1, 0)); PLAN.spot(f'gate @ {v[0]:.0f} {v[1]:.0f}', zone, *(p.o + p.spin((x0 + i + .5, d, 0)))[:2])
 def fence(p, x0, x1, d, zone, tall=2.05):
     for z in (.10, 1.05, tall): p.box(x0, x1, d - .02, d + .02, z, z + .04, 'dark', 1, 'x+x-', 12)
     for i in range(int((x1 - x0) / .13) + 1): x = x0 + i * .13; p.box(x - .011, x + .011, d - .011, d + .011, .1, tall + .04, 'steel', 1, 'h+h-', 8)
     if zone: block(p, x0, x1, d - .1, d + .1, zone)
 
-def train(p, name, x, d0, kind, side, drives, zone, stop, L, services):
+def train(p, name, x, d0, kind, side, drives, zone, stop, L, services, count=None):
     """Cars along +d with their middle at x, and the platform on that side.  L is how much of them the platform reaches."""
-    PLAN.zone(zone, PLAN.sheet[stop[1]]); long, half, doors, cars = CARS[kind]; q = p.o + p.spin((x, d0, 0)); axis = 'd' if abs(p.spin((0, 1, 0))[1]) > .5 else 'x'; PLAN.spot(f'train {name} @ {axis} {side} {cars} {drives} {zone} {stop[0]} {kind}', zone, q[0], q[1])
+    PLAN.zone(zone, PLAN.sheet[stop[1]]); long, half, doors, cars = CARS[kind]; cars = count or cars; q = p.o + p.spin((x, d0, 0)); axis = 'd' if abs(p.spin((0, 1, 0))[1]) > .5 else 'x'; PLAN.spot(f'train {name} @ {axis} {side} {cars} {drives} {zone} {stop[0]} {kind}', zone, q[0], q[1])
     for s in services: PLAN.after.append((f'service {name} ' + ' '.join(map(str, s)), zone, 0, 0))
     aisle = half - (.55 if kind != 'r68' else .85); edges = [.45, *(v for c in doors for v in (c - .95, c + .95)), long - BETWEEN - .45]
     for c in range(cars):
@@ -363,9 +363,9 @@ def train(p, name, x, d0, kind, side, drives, zone, stop, L, services):
             if 0 < d + a and d + b < L: walk(p, x - aisle, x + aisle, d + a, d + b, zone); PLAN.spot(f'seat {name} @', zone, *(p.o + p.spin((x, d + (a + b) / 2, 0)))[:2])
         for k in doors:
             if 0 < d + k - .7 and d + k + .7 < L: walk(p, x - half + .1, x + half - .1, d + k - 1., d + k + 1., zone); PLAN.rect('door ' + name, zone, p.area(min(x + side * (half - .15), x + side * (half + GAP + .12)), max(x + side * (half - .15), x + side * (half + GAP + .12)), d + k - .6, d + k + .6))
-def lit_train(cars, p, x, d0, kind, side):
+def lit_train(cars, p, x, d0, kind, side, count=None):
     """A stand-in, so the platforms are lit the way they are with a train in."""
-    q = Part(cars); q.o, q.c, q.s = p.o, p.c, p.s; long, half, _, n = CARS[kind]; ln = long - BETWEEN
+    q = Part(cars); q.o, q.c, q.s = p.o, p.c, p.s; long, half, _, n = CARS[kind]; n = count or n; ln = long - BETWEEN
     for c in range(n):
         d = d0 + c * long
         for s in (-1, 1): X = x + s * half; q.quad((X, d if s > 0 else d + ln, 0), (0, ln * s, 0), (0, 0, 2.55), 'train', ((0, 1), (1, 0), (0, -1)), 20)

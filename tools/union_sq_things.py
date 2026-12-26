@@ -45,8 +45,8 @@ for d in (20, 60, 100, 140): tablet(Q, (wall_x(d) - .01, d), (0, -1), 3, 1.55)
 for d in (50, 82, 112, 152): tablet(Q, (2 * BX - wall_x(d) + .01, d), (0, 1), 3, 1.55)
 framed(Q, (x0, 53), (x0, 54.6), 'map', .75, 1.6); framed(Q, (wall_x(140), 140.6), (wall_x(140), 139), 'map', .75, 1.6)
 for i, d in enumerate((105, 112.5, 130)): framed(Q, (wall_x(d), d + .52), (wall_x(d), d - .53), f'poster_{i}')
-for p, s in ((OUT_SW, 5.), (OUT_N, 5.), (OUT_SE, 6.), (OUT_LW, 4.5), (OUT_15, 4.)):
-    for d in (7.3, 8.5): prop(p, 'machine', s - .33, d, {id(OUT_SW): 'out_sw', id(OUT_N): 'out_n', id(OUT_SE): 'out_se', id(OUT_LW): 'out_lw', id(OUT_15): 'out_15'}[id(p)], 270, (.96, .62))
+for p, s in ((OUT_SW, 5.), (OUT_N, 5.), (OUT_SE, 6.), (OUT_LW, 4.5), (OUT_15, 4.), (OUT_ZK, 4.5), (OUT_PK, 4.)):
+    for d in (7.3, 8.5): prop(p, 'machine', s - .33, d, {id(OUT_SW): 'out_sw', id(OUT_N): 'out_n', id(OUT_SE): 'out_se', id(OUT_LW): 'out_lw', id(OUT_15): 'out_15', id(OUT_ZK): 'out_zk', id(OUT_PK): 'out_pk'}[id(p)], 270, (.96, .62))
 # lit screens on the walls, and the ones that stand on the platforms. The corridor west is
 # a row of the wide ones, all the same campaign, the way it is in the footage.
 def ads(p, x, d, zone, turn, order=(0, 1, 2)):
@@ -88,3 +88,4 @@ prop(QX, 'door_b', c0 + .02, -4, 'corridor', 90); prop(Q, 'door_b', w1 - .02, 8,
 for x, d, z in ((BX, 24, 'hall'), (BX - 5, 58, 'hall'), (BX + 5, 96, 'gallery'), (BX, 130, 'gallery'), (BX - 5, 150, 'north'), (4, 21, 'link')):
     prop(Q, 'cctv', x, d, z, h=CEIL - .56 + (LINK_Z(x) if z == 'link' else 0)); prop(Q, 'drain', x + 1.5, d + 3, z, h=LINK_Z(x + 1.5) if z == 'link' else 0); prop(Q, 'cover', x - 1.5, d - 4, z, h=LINK_Z(x - 1.5) if z == 'link' else 0)
 prop(QX, 'cctv', 40, 20, 'corridor', h=CEIL - .56); prop(QX, 'drain', 40.5, 16, 'corridor'); prop(QX, 'cover', 39.5, 30, 'corridor')
+prop(QX, 'elevator', 80.4, 3.5, 'bridge_s', 270, (3.1, 2.5)); prop(QX, 'boarding', 76, 3.5, 'bridge_s', 90)

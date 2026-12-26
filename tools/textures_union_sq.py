@@ -95,9 +95,9 @@ def floor(name, base, seed, vary, odd=None, gum=90):
     im = Image.fromarray((np.clip(c, 0, 1) * 255).astype('u1')); d = ImageDraw.Draw(im, 'RGBA')
     for _ in range(gum): a, b = r.random(2) * S; s = r.uniform(4, 10); d.ellipse((a - s, b - s * r.uniform(.6, 1), a + s, b + s * r.uniform(.6, 1)), fill=(24, 22, 20, int(r.uniform(60, 170))))
     normal(name, blur(g, 1.2) * .9 + n2 * .25 + t[tid] * .05, 1.1); save(name, np.asarray(im).astype('f4') / 255)
-if want('floor_tile'): floor('floor_tile', rgb(.435, .405, .395), 71, .030, rgb(.55, .515, .48), 60)
-if want('floor_lex'): floor('floor_lex', rgb(.335, .315, .285), 113, .045, rgb(.52, .50, .46), 80)
-if want('floor_mezz'): floor('floor_mezz', rgb(.545, .480, .425), 83, .035)
+if want('floor_tile'): floor('floor_tile', rgb(.445, .425, .380), 71, .012, rgb(.53, .505, .455), 60)
+if want('floor_lex'): floor('floor_lex', rgb(.350, .335, .300), 113, .016, rgb(.48, .46, .42), 80)
+if want('floor_mezz'): floor('floor_mezz', rgb(.565, .525, .440), 83, .012)
 if want('floor_edge'): floor('floor_edge', rgb(.335, .315, .285), 97, .05)
 
 # ---- ceilings, 3 m each way: painted over many times, with old leaks
