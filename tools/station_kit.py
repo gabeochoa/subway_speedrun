@@ -129,9 +129,9 @@ def board(b):
     b = tuple(tuple(v) if isinstance(v, list) else v for v in b)
     if b not in BOARDS: BOARDS.append(b)
     return BOARDS.index(b)
-def sign(p, x, d, front, back, up, h=2.18, zone=None):
+def sign(p, x, d, front, back, up, h=2.18, zone=None, w=2.4):
     """front faces people walking toward +d, back faces people coming the other way."""
-    w, hh = 2.4, .45
+    hh = .45
     for b, P, U, way in ((front, (x - w / 2, d, h), (w, 0, 0), 1), (back, (x + w / 2, d + .06, h), (-w, 0, 0), -1)):
         if b is None: p.quad(P, U, (0, 0, hh), 'dark', ((0, 0), (1, 0), (0, .2)), 20); continue
         i = board(b); u, v = i % 2 * .5, i // 2 * 3 / 64; p.quad(P, U, (0, 0, hh), 'sign_board', ((u, v + 3 / 64), (.5, 0), (0, -3 / 64)), 50)
@@ -139,7 +139,7 @@ def sign(p, x, d, front, back, up, h=2.18, zone=None):
             q = p.o + p.spin((x, d - .8 * way, 0)); f = p.spin((0, way, 0)); PLAN.spot(f'sign @ {f[0]:.0f} {f[1]:.0f} {b[2].replace(" ", "_")} {",".join(b[4])}', zone, q[0], q[1])
     p.box(x - w / 2, x + w / 2, d, d + .06, h, h + hh, 'dark', 1, 'd+d-', 20)
     if up > h + hh + .03:
-        for q in (-.9, .9): p.tube((x + q, d + .03, h + hh), 'h', .011, up - h - hh, 'steel', 5, 12)
+        for q in (-w/2+.3, w/2-.3): p.tube((x + q, d + .03, h + hh), 'h', .011, up - h - hh, 'steel', 5, 12)
 def framed(p, a, b, m, z=.85, tall=1.40, edge='steel'):
     """A picture on a wall, from a to b, seen from the right-hand side."""
     a, b = V(*a, 0), V(*b, 0); u = b - a; n = V(u[1], -u[0], 0) / np.linalg.norm(u); e = u / np.linalg.norm(u) * .05
@@ -241,6 +241,7 @@ def open_stairs(p, x0, x1, up, lower, upper, me, m, ceil=TOP, cut=True):
         if cut: wall(p, *(((x, ln + .12), (x, d1)) if s < 0 else ((x, d1), (x, ln + .12))), ceil, m, den=32)
         x2 = min(x, x - s * .12); p.quad((x2, 0, side), (.12, 0, 0), (0, d1, k * d1), 'steel', ((0, 0), (.1, 0), (0, d1)), 24); p.quad((x2, 0, 0), (.12, 0, 0), (0, 0, side), 'steel', ((0, 0), (.1, 0), (0, 1)), 24)
     wall(p, (b, ln + .12), (a, ln + .12), ceil if cut else up - .2, m, den=32)
+    prop(p, 'door_a', (x0 + x1) / 2 - .65, ln + .13, lower, 180); framed(p, ((x0 + x1) / 2 + .25, ln + .12), ((x0 + x1) / 2 + 1.05, ln + .12), 'poster_1', .85, 1.15)
     block(p, a, x0, 0, ln, lower); block(p, x1, b, 0, ln, lower); block(p, a, b, 1.12, ln + .12, lower)
     if not cut: return None
     hole = (x0, x1, mouth, ln)         # through the ceiling, the slab and the floor above
@@ -251,11 +252,11 @@ def open_stairs(p, x0, x1, up, lower, upper, me, m, ceil=TOP, cut=True):
     return hole
 
 BORE = 15.75     # the tunnel carries on this far past each end of a platform, so trains stick out into the dark
-def track(p, x, side, L, wide, wallname=None, tab=None, post='cream', half=1.5):
+def track(p, x, side, L, wide, wallname=None, tab=None, post='cream', half=1.5, T=TOP):
     """Rails and bed beside a platform edge at x.  With a wall name it has a tiled wall on its far side."""
-    far = x + side * wide; lo, hi = min(x, far), max(x, far); A0, A1 = -BORE, L + BORE; UP = TOP + .3; along = lambda a, b: ((far, a), (far, b)) if side < 0 else ((far, b), (far, a))
+    far = x + side * wide; lo, hi = min(x, far), max(x, far); A0, A1 = -BORE, L + BORE; UP = T + .3; along = lambda a, b: ((far, a), (far, b)) if side < 0 else ((far, b), (far, a))
     for a, b in cuts(A0, A1): p.quad((lo, a, -1.15), (hi - lo, 0, 0), (0, b - a, 0), 'bed', ((0, 0), ((hi - lo) / 3, 0), (0, (b - a) / 4.5)), 14); p.quad((lo, b, UP), (hi - lo, 0, 0), (0, a - b, 0), 'iron', ((0, 0), (1.3, 0), (0, 1.5)), 12)
-    for i in range(int((A1 - A0) / 1.5)): d = A0 + .75 + i * 1.5; p.box(lo, hi, d - .06, d + .06, TOP + .02, UP, 'iron', 1, 'h+x+x-', 10)
+    for i in range(int((A1 - A0) / 1.5)): d = A0 + .75 + i * 1.5; p.box(lo, hi, d - .06, d + .06, T + .02, UP, 'iron', 1, 'h+x+x-', 10)
     p.quad(*(((x, L, -1.15), (0, -L, 0)) if side < 0 else ((x, 0, -1.15), (0, L, 0))), (0, 0, 1.15), 'dark', ((0, .5), (L / 2, 0), (0, -.5)), 12)
     for s, t in ((A0, 0), (L, A1)): wall(p, *(((x, t), (x, s)) if side < 0 else ((x, s), (x, t))), UP, 'stair', low=-1.15, den=12)
     if wallname:
@@ -269,24 +270,25 @@ def track(p, x, side, L, wide, wallname=None, tab=None, post='cream', half=1.5):
     q = c + side * 1.33; p.box(q - .04, q + .04, A0, A1, -1.0, -.90, 'steel', 1, 'h-d+d-', 8); p.box(q - .12, q + .12, A0, A1, -.80, -.75, 'cream', 1, 'd+d-', 10)   # the third rail and its cover
     for i in range(int((A1 - A0) / .75)): d = A0 + i * .75 + .2; p.box(c - 1.2, c + 1.2, d, d + .22, -1.15, -1.03, 'tie', 1, 'h-x+x-', 6)
     p.quad((lo, A1, -1.15), (hi - lo, 0, 0), (0, 0, UP + 1.15), 'dark', ((0, 0), (1, 0), (0, 1)), 6); p.quad((hi, A0, -1.15), (lo - hi, 0, 0), (0, 0, UP + 1.15), 'dark', ((0, 0), (1, 0), (0, 1)), 6)
-    p.quad(*(((x, 0, TOP - .02), (0, L, 0)) if side < 0 else ((x, L, TOP - .02), (0, -L, 0))), (0, 0, .32), 'cream', ((0, 0), (L / 3, 0), (0, .3)), 12)
+    p.quad(*(((x, 0, T - .02), (0, L, 0)) if side < 0 else ((x, L, T - .02), (0, -L, 0))), (0, 0, .32), 'cream', ((0, 0), (L / 3, 0), (0, .3)), 12)
 
-def island(p, wide, nb, zone, holes, columns, paint, skip=(), T=TOP, inset=1.0, thick=.14, foot=None, flat=False, floor='floor_tile'):
+def island(p, wide, nb, zone, holes, columns, paint, skip=(), T=TOP, inset=1.0, thick=.14, foot=None, flat=False, floor='floor_tile', length=None, cut_h=None):
     """The platform itself: floor, yellow edges, columns a metre in under two girders, lamps and pipes.  skip is where there is no roof.
     flat is one smooth painted ceiling, with nothing under it but the lamps."""
-    L = nb * BAY; X0, X1 = -wide / 2, wide / 2; plate(p, X0 + .62, X1 - .62, 0, L, 0, floor, holes=holes); walk(p, X0, X1, 0, L, zone); roof(p, X0, X1, 0, L, T, 'ceiling_flat' if flat else 'ceiling_us', holes=[*holes, *skip]); off = [*holes, *skip]
+    L = length or nb * BAY; X0, X1 = -wide / 2, wide / 2; plate(p, X0 + .62, X1 - .62, 0, L, 0, floor, holes=holes); walk(p, X0, X1, 0, L, zone); roof(p, X0, X1, 0, L, T, 'ceiling_flat' if flat else 'ceiling_us', holes=[*holes, *skip]); off = [*holes, *skip]
     for a, b in cuts(0, L, 3.72):
         for x in (X0, X1 - .62): p.quad((x, a, .004), (.62, 0, 0), (0, b - a, 0), 'tactile', ((0, a / 1.24), (1, 0), (0, (b - a) / 1.24)))
     for x in (X0 + inset, X1 - inset):
-        for a, b in cuts(0, L): flat or over(x - .1, x + .1, a, b, off) or girder(p, x, a, b, T)
+        for a, b in cuts(0, L): flat or over(x - .1, x + .1, a, b, holes) or girder(p, x, a, b, T)
     for b in range(nb):
         d = b * BAY
         for i in range(3): e = d + .75 + i * 1.5; flat or over(X0, X1, e - .1, e + .1, off) or joist(p, X0, X1, e, T)
         for x in (X0 + inset, X1 - inset):
-            if columns and 1 < d < L - 1 and not over(x - .3, x + .3, d - .3, d + .3, skip): column(p, x, d, T if flat else T - .15, zone, m=paint, name=b // 2 % 2 if b % 2 else None, wide=thick, foot=foot, notice=b if b % 6 == (2 if x < 0 else 4) else None)
-        for x, n in ((X0 + .45, 4.0), (0, 1.24), (X1 - .45, 4.0)): lamp(p, x, d + 2.25, T - (.22 if flat else .56), T, ln=n, holes=off)
+            if columns and 1 < d < L - 1: column(p, x, d, cut_h if cut_h and over(x - .3, x + .3, d - .3, d + .3, skip) else T if flat else T - .15, zone, m=paint, name=b // 2 % 2 if b % 2 else None, wide=thick, foot=foot, notice=b if b % 6 == (2 if x < 0 else 4) else None)
+        for x, n in ((X0 + .45, 4.0), (0, 1.24), (X1 - .45, 4.0)):
+            if d + 2.25 < L: lamp(p, x, d + 2.25, T - (.22 if flat else .56), T, ln=n, holes=off)
     for x, h, r, m in ((X0 + 1.45, .30, .045, 'cream'), (X0 + 1.57, .28, .028, 'cream'), (X0 + 1.65, .28, .028, 'cream'), (X0 + .80, .30, .035, 'steel'), (X1 - 1.50, .30, .05, 'cream'), (X1 - 1.62, .28, .025, 'cream'), (X1 - .80, .30, .035, 'steel')) if not flat else ((X0 + .72, .05, .03, 'cream'), (X1 - .72, .05, .03, 'cream'), (0, .05, .035, 'cream')):
-        for a, b in cuts(0, L): over(x - .1, x + .1, a, b, off) or p.tube((x, a, T - h), 'd', r, b - a, m, 6)
+        for a, b in cuts(0, L): over(x - .1, x + .1, a, b, holes) or p.tube((x, a, T - h), 'd', r, b - a, m, 6)
 
 def street(p, x0, x1, up, me, out):
     """Stairs up to the street, climbing toward +d.  me is the stairs and out is the sidewalk.  The last part is open to the

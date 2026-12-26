@@ -168,12 +168,19 @@ FACE = {s['letter']: (s['color'], s['ink']) for s in SERVICE}
 def bullet(d, x, y, r, letter, diamond=False):
     c, ink = FACE[letter]; d.polygon([(x, y - r * 1.2), (x + r * 1.2, y), (x, y + r * 1.2), (x - r * 1.2, y)], fill=c) if diamond else d.ellipse((x - r, y - r, x + r, y + r), fill=c); d.text((x, y + r * .02), letter, font=font(r * 1.42), fill=ink, anchor='mm')
 def arrow(d, x, y, r, way):
+    if way == 'uturn': d.arc((x - r * .72, y - r * .85, x + r * .72, y + r * .55), 0, 180, fill='white', width=int(r * .26)); d.line((x + r * .72, y - r * .15, x + r * .72, y + r * .75), fill='white', width=int(r * .26)); d.line((x - r * .72, y - r * .15, x - r * .72, y + r * .35), fill='white', width=int(r * .26)); d.polygon([(x + r * .72, y + r * .95), (x + r * .34, y + r * .52), (x + r * 1.10, y + r * .52)], fill='white'); return
     a = {'up': 0, 'right': 90, 'down': 180, 'left': 270, 'up right': 45, 'up left': -45}[way] * math.pi / 180; c, s = math.cos(a), math.sin(a); t = lambda px, py: (x + (px * c - py * s) * r, y + (px * s + py * c) * r); d.line([t(0, 1), t(0, -.8)], fill='white', width=int(r * .26)); d.line([t(-.72, -.18), t(0, -.92), t(.72, -.18)], fill='white', width=int(r * .26), joint='curve')
 def write(d, x, y, words, s):
     """Words, with any Exit at the start in its red box.  Returns where they end."""
     if words.startswith('Exit'): w = font(s).getlength('Exit'); d.rectangle((x, y - s * .60, x + w + s * .34, y + s * .56), fill=(184, 28, 24)); d.text((x + s * .17, y), 'Exit', font=font(s), fill='white', anchor='lm'); x += w + s * .34 + s * .22; words = words[4:].lstrip()
-    d.text((x, y), words, font=font(s), fill=(242, 242, 238), anchor='lm'); return x + font(s).getlength(words)
-def width(words, s): return font(s).getlength(words) + (s * .5 if words.startswith('Exit') else 0)
+    chair = words.endswith(' @'); words = words[:-2] if chair else words
+    d.text((x, y), words, font=font(s), fill=(242, 242, 238), anchor='lm'); x += font(s).getlength(words)
+    if chair:   # the blue wheelchair square
+        x += s * .22; d.rectangle((x, y - s * .58, x + s * 1.02, y + s * .58), fill=(14, 82, 170)); c, r = x + s * .51, s * .10
+        d.ellipse((c - r, y - s * .50, c + r, y - s * .30), fill='white'); d.line((c, y - s * .28, c - s * .06, y + s * .02), fill='white', width=max(3, int(s * .09))); d.line((c - s * .06, y + s * .02, c + s * .30, y + s * .02), fill='white', width=max(3, int(s * .09))); d.line((c + s * .30, y + s * .02, c + s * .36, y + s * .38), fill='white', width=max(3, int(s * .09)))
+        d.arc((c - s * .38, y - s * .12, c + s * .18, y + s * .50), 300, 190, fill='white', width=max(3, int(s * .09))); x += s * 1.02
+    return x
+def width(words, s): return font(s).getlength(words.removesuffix(' @')) + (s * .5 if words.startswith('Exit') else 0) + (s * 1.3 if words.endswith(' @') else 0)
 def board(letters, words, way, side, plats=None, letters2=(), words2=''):
     warn = words.startswith('!'); W2, H2 = 1024, 192; im = Image.new('RGB', (W2, H2), (150, 22, 16) if warn else (15, 15, 16)); d = ImageDraw.Draw(im); d.rectangle((0, 12, W2, 15), fill=(232, 232, 228)); y, x, end = 104, 26, W2 - 26
     if way == 'both':   # left edge | right edge
@@ -187,9 +194,11 @@ def board(letters, words, way, side, plats=None, letters2=(), words2=''):
         d.line((W2 / 2, 40, W2 / 2, 168), fill=(90, 90, 90), width=3); return im
     if way and side == 'left': arrow(d, x + 48, y, 46, way); x += 130
     if way and side == 'right': arrow(d, end - 48, y, 46, way); end -= 130
-    if side == 'right' and way: x = max(x, end - len(letters) * 132 - 20 - max(width(w, 64 if '\n' in words else 92) for w in words.split('\n')))
-    for l in letters: bullet(d, x + 56, y, 50, l); x += 132
-    x += 6 if letters else 0; lines = words.lstrip('!').split('\n'); s = 92 if len(lines) == 1 else 68
+    lines = words.lstrip('!').split('\n'); s = 92 if len(lines) == 1 else 68; r = 50
+    while letters and r > 30 and max(width(w, s) for w in lines) + len(letters) * (2.64 * r) > end - x - 10: r -= 2
+    if side == 'right' and way: x = max(x, end - len(letters) * 2.64 * r - 20 - max(width(w, s) for w in lines))
+    for l in letters: bullet(d, x + r + 6, y, r, l); x += 2.64 * r
+    x += 6 if letters else 0
     while max(width(w, s) for w in lines) > end - x: s -= 2
     for i, w in enumerate(lines): write(d, x, y - 3 + (i - (len(lines) - 1) / 2) * s * 1.10, w, s)
     return im

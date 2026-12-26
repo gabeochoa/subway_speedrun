@@ -598,7 +598,7 @@ SCR = {'ad_0': reg(0, 0, 256, 512), 'ad_1': reg(256, 0, 256, 512), 'ad_2': reg(5
 GATE = {'steel': reg(0, 0, 1024, 420), 'bar': reg(300, 200, 90, 3), 'entry': reg(0, 430, 256, 370), 'exit': reg(270, 430, 256, 520), 'beak': reg(540, 430, 180, 580), 'black': reg(744, 434, 52, 52)}
 def turnstile_cabinet(reader=True):
     """A New York turnstile, from the walk through this station.  You come from -d with the passage on your left, so the
-    reader, the arms and the green arrow are on your right.  The arch over the passage lands on the next cabinet, 1.0 away."""
+    reader, the arms and the green arrow are on your right.  The dull pipe over the passage lands on the next cabinet, 1.0 away."""
     m = Mesh(); S = GATE['steel']; a, b, wide = -.14, .14, .21; steel = ('gate', S, 1.7); tw = .135
     def strip(x0, x1, p, q, r, x2=None, x3=None): x2, x3 = (x0, x1) if x2 is None else (x2, x3); m.poly([(x0, *p), (x1, *p), (x3, *q), (x2, *q)], 'gate', corners_uv(r))
     def flat(x, pts):   # a piece of one side, corners as (d, h)
@@ -625,7 +625,7 @@ def turnstile_cabinet(reader=True):
     hub = V3((-.165, .03, .87)); tube(m, (-.05, .03, .87), 'x', .050, -.115, 'gate', 10, rr=GATE['black']); ball(m, hub, (.052, .052, .052), 'gate', GATE['black'], 10, 6)
     for q in ((-1, 0, .02), (-.25, .612, -.75), (-.25, -.612, -.75)): e = hub + V3(q) * .515; rod(m, hub, e, .0195, 'gate', 9, rr=GATE['bar']); ball(m, e, (.0205,) * 3, 'gate', GATE['bar'], 9, 4)
     arch = [(-.055, 1.55), (-.055, 1.80), (-.070, 1.875), (-.115, 1.935), (-.190, 1.96)]; arch += [(-1 - x, h) for x, h in arch[::-1]]
-    for p, q in zip(arch, arch[1:]): rod(m, (p[0], .64, p[1]), (q[0], .64, q[1]), .029, 'gate', 9, rr=GATE['bar'])
+    for p, q in zip(arch, arch[1:]): rod(m, (p[0], .64, p[1]), (q[0], .64, q[1]), .020, 'steel', 9)
     return m
 def turnstile(): return turnstile_cabinet()
 def turnstile_end():
@@ -733,8 +733,8 @@ def bench():
     return m
 
 def fan():
-    """The big platform fan: a cage a metre across, hung from h 3.49, blowing down the platform."""
-    m = Mesh(); c, R0 = 2.98, .50
+    """The big platform fan: a cage just under a metre across, low enough for the Lexington ceiling."""
+    m = Mesh(); c, R0 = 2.62, .46
     ring = lambda r, d, w, n=20: [rod(m, (r * math.cos(2 * math.pi * i / n), d, c + r * math.sin(2 * math.pi * i / n)), (r * math.cos(2 * math.pi * (i + 1) / n), d, c + r * math.sin(2 * math.pi * (i + 1) / n)), w, 'car_dark', 5) for i in range(n)]
     for d in (-.11, .11): ring(R0, d, .012); ring(R0 * .66, d * 1.25, .006, 16); ring(R0 * .33, d * 1.4, .006, 12)
     for i in range(20):
@@ -755,30 +755,30 @@ HARD = {'glass': reg(0, 0, 256, 384), 'mesh': reg(256, 0, 256, 384), 'shutter': 
         'boarding': reg(180, 744, 332, 132), 'emergency': reg(180, 876, 150, 148), 'drain': reg(330, 876, 182, 148),
         'cabinet': reg(512, 704, 256, 320), 'cover': reg(768, 704, 256, 320)}
 
-def elevator():
+def elevator(top=3.49):
     """A glass and perforated-metal elevator shaft, 3.0 m across and 2.4 m deep. The doors
     face -d, with the big sidelight on the left and the call panel on the right, the way the
-    L and Broadway elevators are built. The shaft runs past the header to h 3.49, so a low
+    L and Broadway elevators are built. The shaft runs past the header past the header, so a low
     mezzanine ceiling simply cuts it off where it should."""
     m = Mesh(); X, D = 1.50, 1.20
     m.box(-X - .03, X + .03, -D - .03, D + .03, 0, .07, 'car_dark', scale=.7)
     # sides and back: framed perforated panels, split by a mid rail
     for s in (-1, 1):
         for d0, d1 in ((-D, -.03), (.03, D)):
-            for h0, h1 in ((.10, 1.04), (1.12, 2.28), (2.70, 3.49)):
+            for h0, h1 in ((.10, 1.04), (1.12, 2.28), (2.70, top)):
                 m.side(s * X, d0 + .04, d1 - .04, h0, h1, 'prop_hardware', HARD['mesh'], s)
                 m.side(s * (X - .035), d0 + .04, d1 - .04, h0, h1, 'car_dark', (0, 0, 1, 1), -s)
-        for d in (-D, 0, D): m.box(s * X - .045, s * X + .045, d - .045, d + .045, 0, 3.49, 'brushed', scale=.5)
+        for d in (-D, 0, D): m.box(s * X - .045, s * X + .045, d - .045, d + .045, 0, top, 'brushed', scale=.5)
         for h in (.07, 1.05, 2.28, 2.64): m.box(s * X - .035, s * X + .035, -D, D, h, h + .075, 'brushed', scale=.5)
     for x0, x1 in ((-X, -.52), (-.48, .48), (.52, X)):
-        for h0, h1 in ((.10, 1.04), (1.12, 2.28), (2.70, 3.49)): m.front(D, x0 + .04, x1 - .04, h0, h1, 'prop_hardware', HARD['mesh'], 1)
-    for x in (-.50, .50): m.box(x - .045, x + .045, D - .045, D + .045, 0, 3.49, 'brushed', scale=.5)
+        for h0, h1 in ((.10, 1.04), (1.12, 2.28), (2.70, top)): m.front(D, x0 + .04, x1 - .04, h0, h1, 'prop_hardware', HARD['mesh'], 1)
+    for x in (-.50, .50): m.box(x - .045, x + .045, D - .045, D + .045, 0, top, 'brushed', scale=.5)
     for h in (.07, 1.05, 2.28, 2.64): m.box(-X, X, D - .035, D + .035, h, h + .075, 'brushed', scale=.5)
-    m.box(-X, X, -D, D, 3.44, 3.49, 'car_dark', scale=1)
+    m.box(-X, X, -D, D, top - .05, top, 'car_dark', scale=1)
     # the front
     m.box(-X - .04, X + .04, -D - .06, -D + .04, 2.32, 2.68, 'car_dark', scale=.6)
     m.front(-D - .066, -X, X, 2.34, 2.66, 'prop_hardware', HARD['header'], -1)
-    m.front(-D, -X + .05, X - .05, 2.70, 3.49, 'prop_hardware', HARD['mesh'], -1)
+    m.front(-D, -X + .05, X - .05, 2.70, top, 'prop_hardware', HARD['mesh'], -1)
     for x in (-X + .02, -.52, .82, X - .02): m.box(x - .04, x + .04, -D - .04, -D + .05, 0, 2.34, 'brushed', scale=.5)
     m.box(-X, X, -D - .04, -D + .05, 2.26, 2.34, 'brushed', scale=.5); m.box(-X, X, -D - .04, -D + .05, 0, .08, 'brushed', scale=.5)
     for h0, h1 in ((.10, .66), (.76, 2.24)): m.front(-D + .01, -X + .08, -.58, h0, h1, 'prop_hardware', HARD['glass'], -1)
@@ -799,7 +799,7 @@ def elevator():
     for h, mat in ((1.28, 'car_dark'), (1.08, 'car_dark')): tube(m, (1.16, -D - .055, h), 'd', .032, -.022, mat, 12, cap=(mat, (0, 0, 1, 1)))
     m.front(-D - .058, 1.08, 1.24, 1.34, 1.40, 'prop_glow', GLOWS['blue'], -1)
     m.front(-D - .020, .96, 1.36, 1.58, 1.92, 'prop_hardware', reg(286, 518, 104, 118), -1)
-    tube(m, (1.38, D - .12, 2.66), 'h', .018, .83, 'steel', 7)                 # conduit up the back corner
+    tube(m, (1.38, D - .12, 2.66), 'h', .018, top - 2.66, 'steel', 7)                 # conduit up the back corner
     return m
 
 def ad_wide(which):
@@ -814,8 +814,8 @@ def ad_wide(which):
     return m
 
 def column_wrap():
-    """A teal advertising sleeve over a mezzanine column, floor to the 2.85 m ceiling."""
-    m = Mesh(); m.box(-.215, .215, -.175, .175, 0, 2.85, 'prop_screens', r=reg(352, 768, 160, 256), skip='h+h-')
+    """A teal advertising sleeve over a mezzanine column, floor to the 3.0 m ceiling."""
+    m = Mesh(); m.box(-.215, .215, -.175, .175, 0, 3.0, 'prop_screens', r=reg(352, 768, 160, 256), skip='h+h-')
     m.box(-.225, .225, -.185, .185, 0, .035, 'car_dark', scale=.4); return m
 
 def high_turnstile():
@@ -960,7 +960,7 @@ def eagle():
     m = Mesh(); m.box(-.40, .40, -.07, 0, 1.18, 2.26, 'car_dark', scale=.5)
     m.front(-.076, -.38, .38, 1.20, 2.24, 'prop_art', (0, 0, 1, 1), -1); return m
 
-BUILD = {'entrance': entrance, 'fan': fan, 'escalator': escalator, 'escalator_step': escalator_step, 'clock': clock, 'zebra': zebra, 'bin': bin_, 'bags': bags, 'barrier': barrier, 'wet_floor': wet_floor, 'machine': machine, 'help': help_point, 'booth': booth, 'plywood': plywood, 'newsstand': newsstand, 'rat': rat, 'turnstile': turnstile, 'turnstile_end': turnstile_end, 'cage': cage, 'ad_0': lambda: ad_panel('ad_0'), 'ad_1': lambda: ad_panel('ad_1'), 'ad_2': lambda: ad_panel('ad_2'), 'kiosk': kiosk, 'pillar': pillar, 'bench': bench, 'elevator': elevator, 'ad_wide_0': lambda: ad_wide(0), 'ad_wide_1': lambda: ad_wide(1),
+BUILD = {'entrance': entrance, 'fan': fan, 'escalator': escalator, 'escalator_step': escalator_step, 'clock': clock, 'zebra': zebra, 'bin': bin_, 'bags': bags, 'barrier': barrier, 'wet_floor': wet_floor, 'machine': machine, 'help': help_point, 'booth': booth, 'plywood': plywood, 'newsstand': newsstand, 'rat': rat, 'turnstile': turnstile, 'turnstile_end': turnstile_end, 'cage': cage, 'ad_0': lambda: ad_panel('ad_0'), 'ad_1': lambda: ad_panel('ad_1'), 'ad_2': lambda: ad_panel('ad_2'), 'kiosk': kiosk, 'pillar': pillar, 'bench': bench, 'elevator': elevator, 'elevator_bway': lambda: elevator(3.08), 'ad_wide_0': lambda: ad_wide(0), 'ad_wide_1': lambda: ad_wide(1),
          'column_wrap': column_wrap, 'high_turnstile': high_turnstile, 'shutter': shutter, 'storefront': storefront,
          'hoarding': hoarding, 'fence_circle': fence_circle, 'door_a': lambda: service_door('door_a'),
          'door_b': lambda: service_door('door_b'), 'cabinet': cabinet, 'cctv': cctv, 'emergency': emergency,
