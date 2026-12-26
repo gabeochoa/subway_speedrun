@@ -4,7 +4,7 @@ float grain(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32
 vec2 bend(vec2 f) { vec2 c = (f - .5) * vec2(aspect, 1); float r = dot(c, c); c *= (1.0 + lens.x * r + lens.y * r * r) * lens.z; return c / vec2(aspect, 1) + .5; }
 #ifdef DOTS
 vec3 film(vec3 c, vec2 f, vec2 u) {
-  c = (c + texture(glare, u).rgb * .22) * vec3(.97, 1, 1.05); c = mix(vec3(dot(c, vec3(.3, .59, .11))), c, .86) * mix(1.0, .42, smoothstep(.35, 1.08, length((f - .5) * vec2(aspect, 1)))) * 1.42;
+  c = (c + texture(glare, u).rgb * .22) * vec3(1.0, .985, 1.08); c = mix(vec3(dot(c, vec3(.3, .59, .11))), c, .86) * mix(1.0, .42, smoothstep(.35, 1.08, length((f - .5) * vec2(aspect, 1)))) * 1.26;
   c = pow(clamp((c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14), 0.0, 1.0), vec3(1.0 / 2.2)); c = mix(c, smoothstep(0.0, 1.0, c), .22) * .965 + .018;
   float n = grain(floor(gl_FragCoord.xy / 1.6) + fract(time * 7.13) * vec2(311, 173)) - .5, m = grain(floor(gl_FragCoord.xy / 3.2) + fract(time * 3.7) * vec2(97, 41)) - .5; return c + (n * .055 + vec3(m, -m * .4, m * .7) * .03) * (1.15 - dot(c, vec3(.33)));
 }

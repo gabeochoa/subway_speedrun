@@ -234,7 +234,7 @@ private:
       const Spot d = t.doors[door], out{t.along.z * -t.side, t.along.x * t.side};
       return Spot{d.x + out.x * off + t.along.x * along, d.z + out.z * off + t.along.z * along};
     };
-    const Spot start = a.train < 0 ? a.spots[0] : beside(a.train, rng() % plan->trains[static_cast<size_t>(a.train)].doors.size(), .9f, 0);
+    const Spot start = a.train < 0 ? a.spots[rng() % a.spots.size()] : beside(a.train, rng() % plan->trains[static_cast<size_t>(a.train)].doors.size(), .9f, 0);
     const float whole = plan->left(r, static_cast<size_t>(plan->cell(start.x, start.z))), gone = rnd(0, whole + (b.train < 0 ? 0 : 50 * pace[i]));
     if (gone < whole) return follow(r, start, whole - gone);
     const std::vector<Spot> &doors = plan->trains[static_cast<size_t>(b.train)].doors;
@@ -291,12 +291,13 @@ private:
     last_x[i] = x[i], last_z[i] = z[i], last_yaw[i] = yaw[i] = off ? std::atan2(b.along.z * -b.side, b.along.x * b.side) + rnd(-.6f, .6f) : rnd(-PI_F, PI_F);
   }
 
-  // Out to the street, and somebody new comes in from another one. Friends make the same choices without asking.
+  // Gone, down the street and out of sight. Somebody new comes in from another one. Friends make the same choices without asking.
   void leave(size_t i) {
     const uint32_t dice = group[i] ? scramble(static_cast<uint32_t>(group[i]) * 1024 + ++trips[i]) : rng();
     const uint8_t in = pick(dice, -1, true);
     become(i, dice, in);
-    const Spot e = plan->goals[in].spots[0];
+    const std::vector<Spot> &ends = plan->goals[in].spots;
+    const Spot e = ends[dice % ends.size()];
     float ox = static_cast<float>(dice >> 16 & 255) / 58.f - 2.2f, oz = static_cast<float>(dice >> 24) / 58.f - 2.2f;
     for (int t = 0; t < 40; t++) {
       float nx = e.x + ox, nz = e.z + oz;

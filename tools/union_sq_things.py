@@ -1,8 +1,11 @@
 # What stands around at Union Sq.  Run by union_sq.py.
-BIN, HELP, BAGS, BENCH, KIOSK, PILLAR = (.62, .62), (.46, .32), (1.6, 1.0), (.62, 2.44), (.80, .30), (.90, .30)
+BIN, HELP, BAGS, BENCH, KIOSK, PILLAR = (.62, .62), (.46, .32), (1.6, 1.0), (1.30, 2.44), (.80, .30), (.90, .30)
 def furnish(p, zone, benches, clocks, bins, help_at, edges, bags=()):
     """Along the middle of an island platform.  edges are where the conductors' boards hang."""
-    for d in benches: prop(p, 'bench', 0, d + 1.2, zone, 0, BENCH)
+    for d in benches:
+        prop(p, 'bench', 0, d + 1.2, zone, 0, BENCH)
+        for s in (-1, 1):   # room for eight, back to back
+            for e in (.3, .9, 1.5, 2.1): q, f = p.o + p.spin((s * .10, d + e, 0)), p.spin((s, 0, 0)); PLAN.spot(f'stool {zone} @ {f[0]:.0f} {f[1]:.0f}', zone, q[0], q[1])
     for d in clocks: prop(p, 'clock', 0, d, zone)
     for d in bins: prop(p, 'bin', 0, d, zone, 0, BIN)
     for d in help_at: prop(p, 'help', 0, d, zone, 0, HELP)

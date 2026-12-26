@@ -28,6 +28,8 @@ struct Goal {
   std::vector<Spot> spots;
   int train = -1;
   std::string label;  // what the sign says, for a way out
+  Spot front{};       // the top of its stairs, which is as far as you have to go
+  int street = -1;    // and the zone past that. People go on until they are out of sight
 };
 
 struct Service {  // what a sign says about a train
@@ -35,10 +37,13 @@ struct Service {  // what a sign says about a train
   int row = 0;        // its line on the sheet of train signs
 };
 
+struct Chair { float x, z, to_x, to_z; };  // and which way you look from it
+
 struct Car {  // one kind of subway car
   std::string name;
   float pitch = 18.75f, half = 1.5f;  // from one car to the next, and half its width
   std::vector<float> doors;           // how far along the car the middle of each is
+  std::vector<Chair> chairs;          // x across the car and z along it
 };
 
 struct Berth {  // where trains stop
@@ -82,6 +87,8 @@ struct FloorPlan {
   std::vector<Car> cars;
   struct Gate { float x, z, out; };       // out is the way that leaves the station, +1 or -1 along z
   std::vector<Gate> gates;
+  struct Stool { size_t zone; Chair at; };  // a place to sit on a platform bench
+  std::vector<Stool> stools;
   std::vector<std::string> zones;
   std::vector<uint64_t> sees;             // for each zone, the zones that can be seen from it
   std::vector<int8_t> car;                // for each zone, the train it is inside, or -1
@@ -362,6 +369,10 @@ inline FloorPlan FloorPlan::read(const std::string &path) {
       for (size_t i = 4; i < l.size(); i++) p.cars.back().doors.push_back(num(l[i]));
     }
   for (auto &l : lines)
+    if (l[0] == "chair")
+      for (Car &c : p.cars)
+        if (c.name == l[1]) c.chairs.push_back({num(l[2]), num(l[3]), num(l[4]), num(l[5])});
+  for (auto &l : lines)
     if (l[0] == "zone") p.sees.push_back(uint64_t{1} << p.zones.size()), p.zones.push_back(l[1]), p.car.push_back(-1), p.shift.push_back({l.size() > 3 ? num(l[2]) : 0, l.size() > 3 ? -num(l[3]) : 0});
   for (auto &l : lines) {
     auto each = [&](auto fn) { p.each(num(l[1]), -num(l[4]), num(l[3]), -num(l[2]), fn); };
@@ -395,6 +406,8 @@ inline FloorPlan FloorPlan::read(const std::string &path) {
       p.trains.push_back(std::move(b));
     } else if (l[0] == "service") {
       p.trains[train_of(l[1])].services.push_back({l[2], l[3], l[4], l[5], plain(l[6]), plain(l[7]), std::stoi(l[8])});
+    } else if (l[0] == "stool") {
+      p.stools.push_back({zone_of(l[1]), {num(l[2]), -num(l[3]), num(l[4]), -num(l[5])}});
     } else if (l[0] == "gate") {
       p.gates.push_back({num(l[1]), -num(l[2]), -num(l[3])});
     }
@@ -412,8 +425,11 @@ inline FloorPlan FloorPlan::read(const std::string &path) {
     if (l[0] != "goal") continue;
     Goal g{l[1], num(l[2])};
     if (l[3] == "spot") {
-      g.spots.push_back({num(l[4]), -num(l[5])});
-      if (l.size() > 6) g.label = plain(l[6]);
+      g.front = {num(l[4]), -num(l[5])};
+      if (l.size() > 7) g.label = plain(l[6]), g.street = static_cast<int>(zone_of(l[7]));
+      for (auto &s : lines)
+        if (l.size() > 7 && s[0] == "away" && s[1] == l[7]) g.spots.push_back({num(s[2]), -num(s[3])});
+      if (g.spots.empty()) g.spots = {g.front};
     } else {
       g.train = static_cast<int>(train_of(l[4]));
       for (auto &s : lines)

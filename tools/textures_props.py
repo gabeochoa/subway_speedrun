@@ -1,9 +1,9 @@
 # Surfaces for the loose props: worn stainless, printed plastic, bagged trash, a kiosk full of made-up snacks.
-#   python3 tools/textures_props.py OUT_DIR
+#   python3 tools/textures_props.py OUT_DIR [name ...]
 # Big faces get their own picture and small ones share rows of an atlas, the way tools/props.py names them.
 import sys, os, math, numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageEnhance
-O = sys.argv[1] + '/'; os.makedirs(O, exist_ok=True); R = np.random.default_rng(7)
+O = sys.argv[1] + '/'; ONLY = sys.argv[2:]; os.makedirs(O, exist_ok=True); R = np.random.default_rng(7)
 EN = '/System/Library/Fonts/HelveticaNeue.ttc'
 F = lambda s, i=1: ImageFont.truetype(EN, int(s), index=i)     # 0 regular, 1 bold, 5 condensed bold
 
@@ -19,6 +19,7 @@ def blur(a, k):
         for _ in range(3): a = sum(np.roll(a, i, ax) for i in range(-k, k + 1)) / (2 * k + 1)
     return a
 def save(n, c):
+    if ONLY and n not in ONLY: return
     c = np.asarray(c, 'f4')
     if c.ndim == 2: c = np.stack([c] * 3, -1)
     Image.fromarray((np.clip(c, 0, 1) * 255 + R.uniform(0, .99, c.shape)).clip(0, 255).astype('u1')).save(O + n + '.png', compress_level=1); print(n, c.shape[1], c.shape[0])
@@ -598,3 +599,30 @@ for _ in range(14):
     x, y = r.uniform(660, 1000), r.uniform(530, 750); d.ellipse((x - 9, y - 4, x + 9, y + 4), outline=(110, 84, 52), width=3)
 save('prop_screens', ar(i))
 save('bench_wood', ar(i.crop((640, 512, 1024, 768)).resize((512, 256))) * np.array([.74, .62, .46]))
+
+# ---- turnstiles, from the walk through Union Sq: brushed steel, the panel with the lamps, the back that says Exit, and the reader
+def pointer(d, x, y, r, way, fill):
+    """A fat arrow to the lower left or the lower right, on its green disc."""
+    d.ellipse((x - r, y - r, x + r, y + r), fill=(26, 92, 58)); a = math.radians(135 if way == 'left' else 45); c, s = math.cos(a), math.sin(a)
+    d.polygon([(x + (px * c - py * s) * r, y + (px * s + py * c) * r) for px, py in ((-.62, -.17), (.02, -.17), (.02, -.50), (.70, 0), (.02, .50), (.02, .17), (-.62, .17))], fill=fill)
+def lens(d, x, y, r):
+    d.ellipse((x - r - 3, y - r - 3, x + r + 3, y + r + 3), fill=(120, 121, 120)); d.ellipse((x - r, y - r, x + r, y + r), fill=(15, 16, 18))
+    for a in range(-r, r, 6):
+        for b in range(-r, r, 6): a * a + b * b < (r - 5) ** 2 and d.ellipse((x + a, y + b, x + a + 2, y + b + 2), fill=(40, 42, 46))
+G = metal(1024, 1024, (.62, .61, .59), 901, rough=1.1) * (.62 + .76 * blur(noise(4, 1024, [(230, 1), (90, .7), (34, .3)], 903)[:1], 12))[..., None]   # the soft light and dark that steel picks up from a room
+i = im(scuffs(G, 170, 902, .18, .1, 1.0, ln=(4, 40))); d = ImageDraw.Draw(i); ORANGE = (238, 92, 48)
+d.rounded_rectangle((40, 438, 216, 792), 6, fill=(203, 202, 198), outline=(120, 120, 118), width=2)      # coming in
+d.rectangle((70, 456, 186, 514), fill=(20, 21, 24)); lens(d, 128, 562, 34); lens(d, 128, 642, 34)
+d.rectangle((62, 688, 194, 724), fill=(16, 16, 17)); d.text((128, 706), 'Entry', font=F(34), fill=(240, 240, 236), anchor='mm'); pointer(d, 128, 758, 29, 'left', ORANGE)
+d.rectangle((324, 470, 472, 526), fill=(16, 16, 17)); d.text((398, 498), 'Exit', font=F(50), fill=(240, 240, 236), anchor='mm'); pointer(d, 398, 582, 42, 'right', ORANGE)   # and going out
+d.rectangle((296, 650, 500, 930), outline=(96, 97, 96), width=3); screws(d, [(310, 664), (486, 664), (310, 916), (486, 916)], 5); d.ellipse((388, 762, 408, 782), fill=(60, 60, 60)); d.rectangle((396, 766, 400, 778), fill=(20, 20, 20))
+seam(d, 548, 430, 548, 1010); seam(d, 712, 430, 712, 1010); d.ellipse((618, 470, 642, 494), fill=(150, 150, 148), outline=(70, 70, 70), width=3); d.rectangle((628, 475, 632, 489), fill=(30, 30, 30))
+d.rectangle((740, 430, 800, 490), fill=(17, 17, 19))
+save('gate', ar(i))
+i = Image.new('RGB', (384, 512), (7, 8, 12)); d = ImageDraw.Draw(i); d.rounded_rectangle((36, 34, 348, 478), 30, fill=(10, 13, 26))
+for w, c in ((26, (18, 46, 150)), (15, (52, 118, 255)), (6, (170, 208, 255))):
+    for x, y, sx, sy in ((62, 62, 1, 1), (322, 62, -1, 1), (62, 450, 1, -1), (322, 450, -1, -1)): d.line([(x, y + 62 * sy), (x, y + 14 * sy), (x + 14 * sx, y), (x + 62 * sx, y)], fill=c, width=w, joint='curve')
+for k, c in enumerate(((60, 120, 220), (228, 96, 40), (236, 236, 236), (70, 170, 120))): d.rounded_rectangle((106 + k * 46, 104, 140 + k * 46, 126), 5, fill=c); d.rounded_rectangle((106 + k * 46, 398, 140 + k * 46, 420), 5, fill=(190, 194, 204))
+for k in range(4): r = 22 + k * 20; d.arc((160 - r, 226 - r, 160 + r, 226 + r), -48, 48, fill=(240, 244, 250), width=9)
+d.text((192, 336), 'TAP HERE', font=F(46), fill=(244, 246, 250), anchor='mm')
+save('gate_screen', ar(i))

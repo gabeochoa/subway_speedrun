@@ -28,6 +28,12 @@ struct Trip {
   // Tracks on the same platform share the first half of their name. Crossing a platform is not much of a trip.
   static std::string platform(const Berth &b) { return b.name.substr(0, b.name.find('/')); }
 
+  // How far it is to a train, or to the top of the stairs for a way out.
+  static float far(const FloorPlan &f, size_t goal, Spot from) {
+    auto left = [&](Spot s) { return f.left(goal * f.tastes, static_cast<size_t>(f.cell(s.x, s.z))); };
+    return left(from) - (f.goals[goal].train < 0 ? left(f.goals[goal].front) : 0.f);
+  }
+
   void plan(const FloorPlan &f, unsigned seed) {
     std::mt19937 rng(seed * 7919u + 17);
     // Mostly changing trains. Now and then you come in off the street, or go up to it.
@@ -41,7 +47,7 @@ struct Trip {
         if (a == b || (came < 0) != from_street || (boards < 0) != to_street) continue;
         if (came >= 0 && boards >= 0 && platform(f.trains[static_cast<size_t>(came)]) == platform(f.trains[static_cast<size_t>(boards)])) continue;
         const Spot door = first_step(f);
-        const float takes = f.left(to * f.tastes, static_cast<size_t>(f.cell(door.x, door.z))) / PACE;
+        const float takes = far(f, to, door) / PACE;
         if (takes * PACE > 37.8f && takes * PACE < 420) ways.push_back({a, b, takes});
       }
     const Way &way = ways[rng() % ways.size()];
@@ -77,11 +83,7 @@ struct Trip {
   // Off the street, you start at the top of the stairs.
   Spot first_step(const FloorPlan &f) const {
     const size_t route = to * f.tastes;
-    if (came < 0) {
-      Spot s = f.goals[from].spots[0];
-      const float a = static_cast<float>(f.way(route, static_cast<size_t>(f.cell(s.x, s.z)))) / 254.f * 6.2831853f;
-      return {s.x + std::sin(a) * 1.2f, s.z + std::cos(a) * 1.2f};
-    }
+    if (came < 0) return f.goals[from].front;
     const Berth &b = f.trains[static_cast<size_t>(came)];
     const Spot out{b.along.z * -b.side, b.along.x * b.side};  // from the train to the platform
     auto left = [&](Spot d) { return f.left(route, static_cast<size_t>(f.cell(d.x + out.x * .5f, d.z + out.z * .5f))); };

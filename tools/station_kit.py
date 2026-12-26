@@ -2,7 +2,7 @@
 # where people can walk.  Each floor and each staircase goes on its own sheet of the plan, because they overlap.
 import json, os, sys
 from rooms import *
-from cars import CARS, BETWEEN, GAP
+from cars import CARS, BETWEEN, GAP, chairs
 BAY, TILE = 4.5, 3.05
 RISE, RUN = .175, .30
 TOP = 3.5         # from a platform up to its ceiling.  Over the tracks it is black, and 0.3 m higher
@@ -271,26 +271,47 @@ def track(p, x, side, L, wide, wallname=None, tab=None, post='cream', half=1.5):
     p.quad((lo, A1, -1.15), (hi - lo, 0, 0), (0, 0, UP + 1.15), 'dark', ((0, 0), (1, 0), (0, 1)), 6); p.quad((hi, A0, -1.15), (lo - hi, 0, 0), (0, 0, UP + 1.15), 'dark', ((0, 0), (1, 0), (0, 1)), 6)
     p.quad(*(((x, 0, TOP - .02), (0, L, 0)) if side < 0 else ((x, L, TOP - .02), (0, -L, 0))), (0, 0, .32), 'cream', ((0, 0), (L / 3, 0), (0, .3)), 12)
 
-def island(p, wide, nb, zone, holes, columns, paint, skip=(), T=TOP, inset=1.0, thick=.14, foot=None):
-    """The platform itself: floor, yellow edges, columns a metre in under two girders, lamps and pipes.  skip is where there is no roof."""
-    L = nb * BAY; X0, X1 = -wide / 2, wide / 2; plate(p, X0 + .62, X1 - .62, 0, L, 0, 'floor_tile', holes=holes); walk(p, X0, X1, 0, L, zone); roof(p, X0, X1, 0, L, T, holes=[*holes, *skip]); off = [*holes, *skip]
+def island(p, wide, nb, zone, holes, columns, paint, skip=(), T=TOP, inset=1.0, thick=.14, foot=None, flat=False, floor='floor_tile'):
+    """The platform itself: floor, yellow edges, columns a metre in under two girders, lamps and pipes.  skip is where there is no roof.
+    flat is one smooth painted ceiling, with nothing under it but the lamps."""
+    L = nb * BAY; X0, X1 = -wide / 2, wide / 2; plate(p, X0 + .62, X1 - .62, 0, L, 0, floor, holes=holes); walk(p, X0, X1, 0, L, zone); roof(p, X0, X1, 0, L, T, 'ceiling_flat' if flat else 'ceiling_us', holes=[*holes, *skip]); off = [*holes, *skip]
     for a, b in cuts(0, L, 3.72):
         for x in (X0, X1 - .62): p.quad((x, a, .004), (.62, 0, 0), (0, b - a, 0), 'tactile', ((0, a / 1.24), (1, 0), (0, (b - a) / 1.24)))
     for x in (X0 + inset, X1 - inset):
-        for a, b in cuts(0, L): over(x - .1, x + .1, a, b, off) or girder(p, x, a, b, T)
+        for a, b in cuts(0, L): flat or over(x - .1, x + .1, a, b, off) or girder(p, x, a, b, T)
     for b in range(nb):
         d = b * BAY
-        for i in range(3): e = d + .75 + i * 1.5; over(X0, X1, e - .1, e + .1, off) or joist(p, X0, X1, e, T)
+        for i in range(3): e = d + .75 + i * 1.5; flat or over(X0, X1, e - .1, e + .1, off) or joist(p, X0, X1, e, T)
         for x in (X0 + inset, X1 - inset):
-            if columns and 1 < d < L - 1 and not over(x - .3, x + .3, d - .3, d + .3, skip): column(p, x, d, T - .15, zone, m=paint, name=b // 2 % 2 if b % 2 else None, wide=thick, foot=foot, notice=b if b % 6 == (2 if x < 0 else 4) else None)
-        for x, n in ((X0 + .45, 4.0), (0, 1.24), (X1 - .45, 4.0)): lamp(p, x, d + 2.25, T - .56, T, ln=n, holes=off)
-    for x, h, r, m in ((X0 + 1.45, .30, .045, 'cream'), (X0 + 1.57, .28, .028, 'cream'), (X0 + 1.65, .28, .028, 'cream'), (X0 + .80, .30, .035, 'steel'), (X1 - 1.50, .30, .05, 'cream'), (X1 - 1.62, .28, .025, 'cream'), (X1 - .80, .30, .035, 'steel')):
+            if columns and 1 < d < L - 1 and not over(x - .3, x + .3, d - .3, d + .3, skip): column(p, x, d, T if flat else T - .15, zone, m=paint, name=b // 2 % 2 if b % 2 else None, wide=thick, foot=foot, notice=b if b % 6 == (2 if x < 0 else 4) else None)
+        for x, n in ((X0 + .45, 4.0), (0, 1.24), (X1 - .45, 4.0)): lamp(p, x, d + 2.25, T - (.22 if flat else .56), T, ln=n, holes=off)
+    for x, h, r, m in ((X0 + 1.45, .30, .045, 'cream'), (X0 + 1.57, .28, .028, 'cream'), (X0 + 1.65, .28, .028, 'cream'), (X0 + .80, .30, .035, 'steel'), (X1 - 1.50, .30, .05, 'cream'), (X1 - 1.62, .28, .025, 'cream'), (X1 - .80, .30, .035, 'steel')) if not flat else ((X0 + .72, .05, .03, 'cream'), (X1 - .72, .05, .03, 'cream'), (0, .05, .035, 'cream')):
         for a, b in cuts(0, L): over(x - .1, x + .1, a, b, off) or p.tube((x, a, T - h), 'd', r, b - a, m, 6)
 
+def street(p, x0, x1, up, me, out):
+    """Stairs up to the street, climbing toward +d.  me is the stairs and out is the sidewalk.  The last part is open to the
+    sky.  Up there people go off both ways, under the sheds round somebody's building work, and out of the game."""
+    n = round(up / RISE); ln = n * RUN; k = up / ln; head = 2.5; mouth = (up - head) / k; W = 'wall_mezz'; far = 24.; wide = 24.; PLAN.zone(me); PLAN.zone(out)
+    treads(p, x0, x1, 0, n, up / n); rail(p, x0 + .09, 0, ln, 0, up, -1); rail(p, x1 - .09, 0, ln, 0, up, 1); walk(p, x0, x1, 0, ln, me, 0, up)
+    for x, s in ((x0, 1), (x1, -1)):   # tiles as far as the roof goes, then paint
+        a, b = (0, mouth) if s > 0 else (mouth, 0); p.quad((x, a, k * a - .3), (0, b - a, k * (b - a)), (0, 0, head + .3), W, ((a / BAY, 1 - (k * a - .3) / TILE), ((b - a) / BAY, -k * (b - a) / TILE), (0, -(head + .3) / TILE)), 32)
+        a, b = (mouth, ln) if s > 0 else (ln, mouth); p.quad((x, a, k * a - .3), (0, b - a, k * (b - a)), (0, 0, .3 + .02), 'dark', ((0, 0), (1.4, 0), (0, .1)), 24); p.quad((x, a, k * mouth), (0, b - a, 0), (0, 0, up - k * mouth), 'dark', ((0, .1), (1.4, 0), (0, .6)), 24)
+    p.quad((x0, mouth, up), (x1 - x0, 0, 0), (0, -mouth, head - up), 'ceiling_us', ((0, 0), ((x1 - x0) / 3, 0), (0, mouth / 3)), 28); lamp(p, (x0 + x1) / 2, mouth * .45, k * mouth * .45 + head - .13, k * mouth * .45 + head, True); p.box(x0, x1, mouth - .12, mouth, up - .36, up + .02, 'iron', 1, 'x+x-', 20)
+    q = Part(p.room, *(p.o + p.spin((0, 0, 0)))[:2], p.o[2] + up); q.c, q.s = p.c, p.s
+    plate(q, -wide, wide, -5, ln + 5.4, 0, 'sidewalk', holes=[(x0, x1, mouth, ln)], den=9); plate(q, -wide, wide, ln + 5.4, far, -.16, 'road', den=5); q.quad((-wide, ln + 5.4, -.16), (2 * wide, 0, 0), (0, 0, .16), 'sidewalk', ((0, 0), (10, 0), (0, .04)), 6)
+    for D, s in ((far, 1), (-5., -1)): q.quad((-wide * s, D, -.16), (2 * wide * s, 0, 0), (0, 0, 18), 'street_front', ((0 if s > 0 else .37, 1), (1, 0), (0, -1)), 2)
+    for s in (-1, 1): a, b = (far, -5.) if s > 0 else (-5., far); q.quad((wide * s, a, -.16), (0, b - a, 0), (0, 0, 18), 'street_front', ((.2 if s > 0 else .6, 1), ((far + 5) / 48, 0), (0, -1)), 2)
+    q.quad((-wide, far, 17.8), (2 * wide, 0, 0), (0, -5 - far, 0), 'sky', ((0, 1), (1, 0), (0, -1)), 2)
+    for s in (-1, 1):   # a plywood tunnel round the building work, with one bulb at the near end
+        a, b = sorted((s * 9., s * 16.)); d0, d1 = ln - .6, ln + 5.; q.box(a, b, d0, d1, 2.55, 2.70, 'grass', 1.2, '', 10); q.box(a, b, d1 - .06, d1, 0, 3.7, 'grass', 1.2, 'h-', 10); q.box(a, b, d0, d0 + .06, 0, 3.7, 'grass', 1.2, 'h-', 10); q.box(*sorted((s * 9., s * 9.08)), d0, d1, 2.55, 3.7, 'grass', 1.2, 'h-', 10); q.quad((s * 16, d0 if s < 0 else d1, 0), (0, (d1 - d0) * (1 if s < 0 else -1), 0), (0, 0, 2.6), 'dark', ((0, 0), (1, 0), (0, 1)), 8)
+        for d in (d0 + .12, d1 - .12): q.tube((s * 9.1, d, 0), 'h', .03, 2.55, 'steel', 6, 10)
+        PLAN.spot(f'away {out} @', out, *(q.o + q.spin((s * 14.6, ln + 2.4, 0)))[:2])
+    walk(q, -15.5, 15.5, ln, ln + 4.8, out); top(p, x0, x1, ln, up, me, out); prop(q, 'entrance', 0, ln, out); return ln
+
 def turnstiles(p, d, x0, lanes, zone, out):
-    """A row of cabinets one metre apart.  Their readers look at the street, and out is which way that is."""
+    """A row of cabinets one metre apart.  The street is at +d and out is which way that is.  Whoever comes in from there has the reader of their lane on the right."""
     for i in range(lanes + 1):
-        prop(p, 'turnstile' if i else 'turnstile_end', x0 + i, d, zone, 180); block(p, x0 + i - .115, x0 + i + .115, d - .75, d + .75, zone)
+        prop(p, 'turnstile' if i < lanes else 'turnstile_end', x0 + i, d, zone, 180); block(p, x0 + i - .115, x0 + i + .115, d - .75, d + .75, zone)
         if i < lanes: PLAN.spot(f'gate @ {out}', zone, *(p.o + p.spin((x0 + i + .5, d, 0)))[:2])
 def fence(p, x0, x1, d, zone, tall=2.05):
     for z in (.10, 1.05, tall): p.box(x0, x1, d - .02, d + .02, z, z + .04, 'dark', 1, 'x+x-', 12)

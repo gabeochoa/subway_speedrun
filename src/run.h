@@ -86,7 +86,7 @@ struct Run {
   // The way out you have just walked up, or -1.
   int in_the_street() const {
     for (size_t g = 0; g < floor->goals.size(); g++)
-      if (floor->goals[g].train < 0 && floor->left(g * floor->tastes, here()) < .8f) return static_cast<int>(g);
+      if (floor->goals[g].street == floor->zone[here()]) return static_cast<int>(g);
     return -1;
   }
 

@@ -122,7 +122,11 @@ private:
     if (const int bound = f.goals[static_cast<size_t>(goal)].train; bound >= 0) {
       const float left = f.left(static_cast<size_t>(goal) * f.tastes, here);
       const bool in = !c.doors.shut[static_cast<size_t>(bound)] && (want < 0 || c.doors.showing[static_cast<size_t>(bound)] == want);
-      if (left < .6f || (left < 4.5f && !in && f.car[f.zone[here]] < 0)) return void((vx *= .9f, vz *= .9f));
+      if (left < .6f) return void((vx *= .9f, vz *= .9f));
+      if (left < 4.5f && !in && (f.car[f.zone[here]] < 0 || f.door[here])) {  // wait for it, but not in the way of everyone else's
+        const float a = static_cast<float>(f.way(static_cast<size_t>(goal) * f.tastes, here)) / 254.f * 2 * PI_F, back = left < 4.f ? -1.f : 0.f;
+        return void((vx += (std::sin(a) * back - vx) * .1f, vz += (std::cos(a) * back - vz) * .1f));
+      }
     }
     float to = static_cast<float>(f.way(static_cast<size_t>(goal) * f.tastes, here)) / 254.f * 2 * PI_F, best = 1e9f, take = to, pace = 0;
     float now = std::atan2(vx, vz), snug = 1;

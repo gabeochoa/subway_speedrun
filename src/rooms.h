@@ -77,7 +77,7 @@ class Rooms {
     if (m == "iron") return {.45f, .04f, 0, .5f, 0};
     if (m == "gap") return {.45f, .05f, 0, 0, .3f};
     if (m == "screens") return {.3f, .03f, .35f, 0, 0};
-    if (m == "ceiling_us") return {.8f, .015f, 0, .35f, 0, 1};
+    if (m.starts_with("ceiling_")) return {.8f, .015f, 0, m == "ceiling_us" ? .35f : .15f, 0, 1};
     if (m == "glass") return {.02f, .07f, 0, 0, 0};
     if (m.starts_with("sign")) return {.95f, .006f, m == "signs" ? .55f : .22f, 0, 0};
     if (m.starts_with("poster")) return {.12f, .04f, 0, 0, 0};
@@ -100,7 +100,12 @@ class Rooms {
     if (m == "car_roof") return {.55f, .04f, 0, 0, 0};
     if (m == "car_dark") return {.55f, .03f, 0, 0, .25f};
     if (m == "tablets" || m == "map" || m == "plates") return {.3f, .04f, 0, 0, 0};
-    if (m == "go" || m == "night") return {.4f, .03f, m == "go" ? 1.6f : .5f, 0, 0};
+    if (m == "go") return {.4f, .03f, 1.6f, 0, 0};
+    if (m == "sky" || m == "street_front") return {1, 0, m == "sky" ? 1.1f : .8f, 0, 0};
+    if (m == "sidewalk" || m == "road") return {.8f, .015f, 0, 0, 0, .8f};
+    if (m == "gate") return {.24f, .07f, 0, 0, .80f};
+    if (m == "gate_screen") return {.15f, .05f, 1.6f, 0, 0};
+    if (m == "entrance") return {.30f, .05f, 0, 0, 0, .5f};
     if (m == "esc_steel") return {.34f, .06f, 0, 0, .46f};
     if (m == "esc_step") return {.44f, .05f, 0, 0, .36f};
     if (m == "prop_rubber") return {.26f, .055f, 0, 0, 0};
@@ -126,7 +131,7 @@ class Rooms {
   Piece::Part part(const std::string &name, GLsizei count, size_t first) {
     Surface s = look(name);
     GLuint bumps = 0;
-    static const std::map<std::string, std::string> SAME{{"wall_l", "wall_plain"}, {"wall_bway", "wall_plain"}, {"wall_mezz", "wall_plain"}, {"wall_red", "wall_plain"}, {"floor_mezz", "floor_tile"}, {"floor_edge", "floor_tile"}, {"ochre", "green"}, {"slate", "green"}, {"grass", "green"}, {"navy", "green"}, {"red_steel", "green"}, {"iron", "green"}, {"cream", "green"}, {"tie", "green"}, {"ceiling_us", "ceiling"}};
+    static const std::map<std::string, std::string> SAME{{"wall_l", "wall_plain"}, {"wall_bway", "wall_plain"}, {"wall_mezz", "wall_plain"}, {"wall_red", "wall_plain"}, {"floor_mezz", "floor_tile"}, {"floor_edge", "floor_tile"}, {"ochre", "green"}, {"slate", "green"}, {"grass", "green"}, {"navy", "green"}, {"red_steel", "green"}, {"iron", "green"}, {"cream", "green"}, {"tie", "green"}, {"floor_lex", "floor_tile"}, {"ceiling_us", "ceiling"}, {"ceiling_flat", "ceiling"}, {"ceiling_mezz", "ceiling"}};
     if (s.bump > 0) bumps = picture((SAME.contains(name) ? SAME.at(name) : name) + "_n");
     if (!bumps) s.bump = 0, bumps = blank;
     return {count, first, s, name == "lamp" || name == "glass" ? blank : picture(name == "car_led" ? "car_sign" : name), bumps, name};

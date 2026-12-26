@@ -58,8 +58,8 @@ def decal(r, x, d0, d1, h0, h1, n, name, den=14, flip=False): a, b, va, vb = uv_
 def decal_end(r, d, x0, x1, h0, h1, n, name, den=14): a, b, va, vb = uv_of(name); end(r, d, x0, x1, h0, h1, n, on(name), b if n > 0 else a, a if n > 0 else b, va, vb, den)
 
 def build(kind):
-    pitch, half, doors, _ = CARS[kind]; L = pitch - BETWEEN; R = Room(1.0); out, inn = half, half - WALL; new = kind != 'r68'; body = 'car_steel' if new else 'car_steel_r68'; wall = 'car_white' if new else 'car_wall'; H0, H1, RAD = .84, 1.70, .15; bays = [(a + .65, b - .65) for a, b in zip(doors, doors[1:])]
-    wide = 1.74 if kind != 'r68' else 1.62; wins = [((a + b) / 2 - wide / 2, (a + b) / 2 + wide / 2) for a, b in bays] if new else [w for a, b in bays for w in ((a + 1.40, a + 1.40 + wide),)]
+    pitch, half, doors, _ = CARS[kind]; L = pitch - BETWEEN; R = Room(1.0); out, inn = half, half - WALL; new = kind != 'r68'; body = 'car_steel' if new else 'car_steel_r68'; wall = 'car_white' if new else 'car_wall'; H0, H1, RAD = .84, 1.70, .15; gaps = bays(kind)
+    wide = 1.74 if kind != 'r68' else 1.62; wins = [((a + b) / 2 - wide / 2, (a + b) / 2 + wide / 2) for a, b in gaps] if new else [w for a, b in gaps for w in ((a + 1.40, a + 1.40 + wide),)]
     ends = {'r160': (), 'r68': ((.42, 1.00), (L - 1.00, L - .42)), 'r142': ((.30, .86), (L - .86, L - .30))}[kind]; signs = {'r160': (0, 2), 'r68': (0, 2), 'r142': (0, 1)}[kind]
     for s in (1, -1):
         holes = sorted([(c - .65, c + .65, 0., 1.98, 'door') for c in doors] + [(a, b, H0, H1, 'win') for a, b in wins] + [(a, b, H0 - .02, H1 - .02, 'end') for a, b in ends]); at = 0.
@@ -86,7 +86,7 @@ def build(kind):
         for a, b in (disc, (L - disc[1], L - disc[0])): side(R, s * (out + .003), a, b, 1.10, 1.10 + (b - a), s, 'frame_disc', *((0, 1) if s > 0 else (1, 0)), 1, 0, 22)
         if kind == 'r142':   # a band of red that breaks up into dots
             for a, b, f in ((.10, 1.86, s < 0), (L - 1.86, L - .10, s > 0)): decal(R, s * (out + .002), a, b, .62, .76, s, 'stripe', 14, f)
-            for a, b in bays: decal(R, s * (out + .002), a + .08, a + 1.0, .62, .76, s, 'stripe', 14, s < 0); decal(R, s * (out + .002), b - 1.0, b - .08, .62, .76, s, 'stripe', 14, s > 0)
+            for a, b in gaps: decal(R, s * (out + .002), a + .08, a + 1.0, .62, .76, s, 'stripe', 14, s < 0); decal(R, s * (out + .002), b - 1.0, b - .08, .62, .76, s, 'stripe', 14, s > 0)
         bx(R, s, out - .04, out + .010, 0, L, 2.055, 2.10, 'brushed', .8, 'd+d-', 10)
         # over the windows: the wall leans in, with ads on it, then the lamps
         A0, A1 = (inn, 1.74), (inn - .27, 2.03); B1 = (inn - .42, 2.10); segs = []
@@ -121,14 +121,13 @@ def build(kind):
                 seat(R, (lo, d, 0), (1, 0, 0), (0, way, 0), w, 'car_seat', u); Q(R, (lo, d + way * .10, .40), (w, 0, 0), (0, -way * .10, .50), (0, -way, 0), 'car_seat', ((u, .625), (.5, 0), (0, -.60)), 20)   # and the back of it
             bx(R, s, inn - .60, inn, d + way * .20 - .1, d + way * .20 + .1, .02, .43, 'brushed', .8, '', 12); pole(inn - .97, d + way * .03, .45)
         if new:
-            runs = [(a + .16, b - .16) for a, b in bays] + [(.14, doors[0] - .81), (doors[-1] + .81, L - .14)]
-            for a, b in runs: bench(a, b, 'car_bench'); (a > .2) and slats(a - .05); (b < L - .2) and slats(b + .05); pole(front - .01, (a + b) / 2, .44) if b - a > 2 else None
+            for a, b, _ in benches(kind): bench(a, b, 'car_bench'); (a > .2) and slats(a - .05); (b < L - .2) and slats(b + .05); pole(front - .01, (a + b) / 2, .44) if b - a > 2 else None
         else:
-            for a, b in bays: a0 = a + .28; bench(a0, a0 + 1.35, 'car_seat'); across(a0 + 1.40, 1); across(b - 1.18, -1) if b - a > 4 else None; bench(b - 1.16, b - .26, 'car_seat', 1)
-            for a, b in ((.16, doors[0] - .92), (doors[-1] + .92, L - .16)): bench(a, b, 'car_seat')
+            for a, b, c in benches(kind): bench(a, b, 'car_seat', c)
+            for d, way in pairs(kind): across(d, way)
             for c in doors:
                 for q in (-.74, .74): bx(R, s, inn - .44, inn, c + q - .012, c + q + .012, .02, 1.12, 'brushed', .6, '', 14); pole(inn - .45, c + q)
-            for a, b in bays:   # ads in brown frames beside the doors
+            for a, b in gaps:   # ads in brown frames beside the doors
                 for d in (a + .72,): bx(R, s, inn - .022, inn, d, d + .60, .96, 1.62, 'wood', 1, 'x+' if s > 0 else 'x-', 14); Q(R, (s * (inn - .024), d + .07 if s < 0 else d + .53, 1.03), (0, .46 if s < 0 else -.46, 0), (0, 0, .52), (-s, 0, 0), 'poster_0', ((0, 1), (1, 0), (0, -1)), 26)
         rail = inn - .60; R.tube((s * rail, .30, 1.93), 'd', .016, L - .6, 'brushed', 7, 10)
         for i in range(n + 1): R.tube((s * rail, min(L - .32, max(.32, i * step)), 1.93), 'h', .011, .20, 'brushed', 5, 8)
@@ -137,7 +136,7 @@ def build(kind):
             for e, w in ((0, -1), (L, 1)):
                 p = [(s * (out - .06), e, h), (s * (out - .04), e + w * .045, h - .07), (s * (out - .03), e + w * .11, h - .14), (s * (out - .03), e + w * .178, h - .165)]; [R.rod(a, b, r, 'spring', 9, 16) for a, b in zip(p, p[1:])]; bx(R, s, out - .10, out + .012, e - .05 * (w > 0) , e + .05 * (w < 0), h - .05, h + .05, 'steel', .4, '', 10)
     # poles down the middle, with the yellow loops, and the signs that hang from the ceiling
-    for i, (a, b) in enumerate(bays):
+    for i, (a, b) in enumerate(gaps):
         m = (a + b) / 2
         if kind == 'r142': R.tube((0, m, 0), 'h', .019, 2.15, 'brushed', 8, 12)
         else:

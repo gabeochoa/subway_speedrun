@@ -45,7 +45,8 @@ It all happens in the New York subway, as close to the real one as we can get it
 - You turn sideways by yourself to squeeze through a gap. Try it and see.
 - Staying behind a fast walker keeps your path clear.
 - You can skip the last few stairs and walk up escalators.
-- Turnstiles want a tap at the right moment. They are only at the street, because changing trains never takes you out.
+- Turnstiles want a tap at the right moment, and the reader is on your right, like in New York. They are only at the street, because changing trains never takes you out.
+- The street stairs come up on a real street at five past seven in the evening. People walk off down the sidewalk and are gone, and new ones come in the same way.
 - You see your hands, your feet and your reflection. Your hands are empty. Carrying a coffee could be a harder mode later.
 - The camera is held low and tilted down, like a phone in one hand. Look down and you see yourself: hands, legs and shoes.
 - A hit throws you off for a few seconds, not just for a moment.

@@ -595,38 +595,67 @@ SCR = {'ad_0': reg(0, 0, 256, 512), 'ad_1': reg(256, 0, 256, 512), 'ad_2': reg(5
        'kiosk': reg(768, 0, 256, 512), 'map': reg(0, 512, 256, 512), 'spine': reg(256, 512, 96, 512),
        'reader': reg(352, 512, 160, 256), 'entry': reg(512, 512, 128, 384)}
 
-def turnstile_cabinet(m, arms=True):
-    """One stainless cabinet, .28 wide and 1.5 long, from the mezzanine frames. The low body
-    slopes down at the street end, the tall fin at the back carries the entry panel, and the
-    black tap reader sits tilted on top where your hand lands."""
-    def section(d, top, w=.14):
-        return [(-w, d, .035), (-w, d, top - .05), (-w + .025, d, top), (w - .025, d, top), (w, d, top - .05), (w, d, .035), (w - .02, d, 0.), (-w + .02, d, 0.)]
-    ds = [-.75, -.68, -.55, .30, .68, .75]; tops = [.72, .90, .985, 1.0, .98, .90]
-    loft(m, [section(d, t) for d, t in zip(ds, tops)], [('esc_steel', ESC['panel'], 1.4)] * 8, [d + .75 for d in ds], caps=('brushed', (0, 0, 1, 1)))
-    ds = [.32, .38, .58, .75]; tops = [1.42, 1.48, 1.48, 1.28]
-    loft(m, [[(-.115, d, .96), (-.115, d, t - .04), (-.09, d, t), (.09, d, t), (.115, d, t - .04), (.115, d, .96), (.09, d, .94), (-.09, d, .94)] for d, t in zip(ds, tops)],
-         [('esc_steel', ESC['panel'], 1.4)] * 8, [d for d in ds], caps=('brushed', (0, 0, 1, 1)))
-    m.front(.315, -.085, .085, 1.00, 1.44, 'prop_screens', SCR['entry'], -1)
-    m.box(-.07, .07, -.02, .22, 1.0, 1.035, 'car_dark', scale=.25)       # the old card slot on top
-    m.box(-.012, .012, .02, .18, 1.035, 1.045, 'brushed', scale=.2)
-    if arms:
-        # reader, tilted up toward the street side
-        slab(m, V3((-.11, -.72, .94)), (.22, 0, 0), (0, .22, .12), (0, .020, -.036), 'car_dark', r=(0, 0, 1, 1),
-             faces={'f': ('prop_screens', SCR['reader'])})
-        m.box(-.07, .07, -.64, -.50, .88, 1.0, 'car_dark', scale=.25)
-        tube(m, (.14, -.04, .74), 'x', .055, .045, 'car_dark', 12)
-        for a in (0, 2.094, 4.189):
-            x, h = .17 + math.cos(a) * .47, .74 + math.sin(a) * .49
-            if x < .10 and h > .74: continue       # the third arm is inside the cabinet
-            rod(m, (.17, -.04, .74), (x, -.04, h), .016, 'brushed', 8)
-            ball(m, (x, -.04, h), (.020, .020, .020), 'car_dark', (0, 0, 1, 1), 8, 4)
+GATE = {'steel': reg(0, 0, 1024, 420), 'bar': reg(300, 200, 90, 3), 'entry': reg(0, 430, 256, 370), 'exit': reg(270, 430, 256, 520), 'beak': reg(540, 430, 180, 580), 'black': reg(744, 434, 52, 52)}
+def turnstile_cabinet(reader=True):
+    """A New York turnstile, from the walk through this station.  You come from -d with the passage on your left, so the
+    reader, the arms and the green arrow are on your right.  The arch over the passage lands on the next cabinet, 1.0 away."""
+    m = Mesh(); S = GATE['steel']; a, b, wide = -.14, .14, .21; steel = ('gate', S, 1.7); tw = .135
+    def strip(x0, x1, p, q, r, x2=None, x3=None): x2, x3 = (x0, x1) if x2 is None else (x2, x3); m.poly([(x0, *p), (x1, *p), (x3, *q), (x2, *q)], 'gate', corners_uv(r))
+    def flat(x, pts):   # a piece of one side, corners as (d, h)
+        P = [(x, *p) for p in pts]; uv = [((p[0] + .8) / 1.7, p[1] / 1.6 * S[3]) for p in pts]
+        if normal_of([V3(q) for q in P])[0] * x < 0: P, uv = P[::-1], uv[::-1]
+        m.poly(P, 'gate', uv)
+    front = .98 if reader else .86
+    cut = lambda d, t: [(a, d, 0), (a, d, t), (b, d, t), (b, d, .62), (wide, d, .50), (wide, d, 0)]     # there is a wide foot on the side of the next passage
+    for D in (((-.50, front), (-.28, .98)), ((.34, .98), (.72, .98))): loft(m, [cut(*q) for q in D], [steel] * 6, [q[0] + .8 for q in D], caps=('gate', S))
+    m.box(a, wide, -.28, .34, 0, .10, 'gate', r=S, skip='d+d-h-'); m.box(a, b, -.28, .34, .80, .98, 'gate', r=S, skip='d+d-')   # open below the arms
+    m.side(-.05, -.28, .34, .10, .80, 'gate', S, -1); m.side(b, -.28, .34, .62, .80, 'gate', S, 1); m.side(wide, -.28, .34, .10, .50, 'gate', S, 1)
+    m.quad((b, .34, .62), (0, -.62, 0), (wide - b, 0, -.12), 'gate', ((0, .2), (.4, 0), (0, .05)))
+    for x in (-tw, tw): flat(x, [(.30, .98), (.72, .98), (.72, 1.42), (.35, 1.42)]); flat(x, [(.35, 1.42), (.72, 1.42), (.72, 1.56), (.56, 1.56)])
+    strip(-tw, tw, (.30, 1.04), (.35, 1.42), GATE['entry'] if reader else S); strip(-tw, tw, (.22, .98), (.30, 1.04), S); strip(-tw, tw, (.35, 1.42), (.56, 1.56), S); strip(-tw, tw, (.56, 1.56), (.72, 1.56), S)
+    m.front(.722, -tw, tw, 1.0, 1.56, 'gate', GATE['exit'] if reader else S, 1)
+    m.box(a - .012, wide + .012, -.512, .732, 0, .035, 'gate', r=GATE['black'], skip='h-')
+    if not reader: return m
+    strip(-.05, .05, (.243, 1.001), (.284, 1.031), GATE['black'])                       # the little window that says go
+    m.box(-.01, .12, -.46, -.13, .98, .990, 'gate', r=S, skip='h-')                    # where a MetroCard goes
+    for x0, x1, d0 in ((.005, .040, -.45), (.068, .103, -.42)): m.box(x0, x1, d0, -.15, .990, 1.030, 'gate', r=S, skip='h-')
+    strip(-.075, .075, (-.535, .05), (-.715, .785), GATE['beak'], -.105, .105)
+    for x in (-1, 1): P = [(x * .075, -.50, .05), (x * .105, -.50, .80), (x * .105, -.715, .785), (x * .075, -.535, .05)]; m.poly(P if x < 0 else P[::-1], 'gate', corners_uv(S))
+    slab(m, (-.118, -.750, .800), (.236, 0, 0), (0, .252, .192), (0, .030, -.050), 'gate', r=GATE['black'], faces={'f': ('gate_screen', (0, 0, 1, 1))})
+    hub = V3((-.165, .03, .87)); tube(m, (-.05, .03, .87), 'x', .050, -.115, 'gate', 10, rr=GATE['black']); ball(m, hub, (.052, .052, .052), 'gate', GATE['black'], 10, 6)
+    for q in ((-1, 0, .02), (-.25, .612, -.75), (-.25, -.612, -.75)): e = hub + V3(q) * .515; rod(m, hub, e, .0195, 'gate', 9, rr=GATE['bar']); ball(m, e, (.0205,) * 3, 'gate', GATE['bar'], 9, 4)
+    arch = [(-.055, 1.55), (-.055, 1.80), (-.070, 1.875), (-.115, 1.935), (-.190, 1.96)]; arch += [(-1 - x, h) for x, h in arch[::-1]]
+    for p, q in zip(arch, arch[1:]): rod(m, (p[0], .64, p[1]), (q[0], .64, q[1]), .029, 'gate', 9, rr=GATE['bar'])
     return m
-def turnstile():
-    """Arms reach to x .66 at h .74, so cabinets 1.0 apart make a row."""
-    return turnstile_cabinet(Mesh(), True)
+def turnstile(): return turnstile_cabinet()
 def turnstile_end():
-    """The cabinet that closes the row: no arms, and no reader for a lane that is not there."""
-    return turnstile_cabinet(Mesh(), False)
+    """The one that closes the row, with no lane of its own."""
+    return turnstile_cabinet(False)
+
+IRON = {'green': reg(0, 0, 1024, 240), 'black': reg(0, 256, 240, 60), 'subway': reg(256, 256, 500, 62), 'stone': reg(770, 256, 250, 62), 'name': reg(0, 330, 1024, 500), 'board': reg(0, 840, 1024, 180)}
+def entrance():
+    """The green iron railing round the stairs down from the street.  The top step is at d 0 and the hole goes back to d -4.29.
+    Two globes at the mouth, and at the far end the name of the station, with a lit screen over it."""
+    m = Mesh(); G = IRON['green']; X, L = 1.68, 4.29; g = lambda *q, **k: m.box(*q, 'entrance', r=G, **k)
+    def run(p, q, signs):   # railing from p to q, seen from both sides
+        p, q = V3(p), V3(q); ln = np.linalg.norm(q - p); u = (q - p) / ln; n = max(1, round(ln / 1.07)); wide = lambda c, k, t: (min(c[0] - u[0] * k, c[0] + u[0] * k) - abs(u[1]) * t, max(c[0] - u[0] * k, c[0] + u[0] * k) + abs(u[1]) * t, min(c[1] - u[1] * k, c[1] + u[1] * k) - abs(u[0]) * t, max(c[1] - u[1] * k, c[1] + u[1] * k) + abs(u[0]) * t)
+        mid = (p + q) / 2; m.box(*wide(mid, ln / 2 + .10, .11), 0, .13, 'entrance', r=IRON['stone'], skip='h-')
+        for h0, h1, t in ((.17, .22, .025), (.86, .90, .022), (1.05, 1.11, .055)): g(*wide(mid, ln / 2, t), h0, h1)
+        for i in range(n):
+            c = p + u * ln * (i + .5) / n; half = ln / n / 2
+            for k in range(7): e = p + u * (ln * i / n + ln / n * (k + 1) / 8); g(*wide(e, .011, .011), .22, .86, skip='h+h-')
+            r = IRON['subway'] if signs and i == n // 2 else IRON['black']; w = wide(c, half - .06, .012)
+            if abs(u[1]) > .5: m.box(*w, .90, 1.05, 'entrance', r=IRON['black'], faces={'x+': r, 'x-': r})
+            else: m.box(*w, .90, 1.05, 'entrance', r=IRON['black'], faces={'d+': r, 'd-': r})
+        for i in range(n + 1): c = p + u * ln * i / n; g(c[0] - .062, c[0] + .062, c[1] - .062, c[1] + .062, 0, 1.16); g(c[0] - .080, c[0] + .080, c[1] - .080, c[1] + .080, 1.16, 1.20)
+    for x in (-X, X):
+        run((x, -L, 0), (x, 0, 0), True); tube(m, (x, 0, 1.20), 'h', .040, 1.25, 'entrance', 10, rr=G); tube(m, (x, 0, 2.42), 'h', .075, .06, 'entrance', 10, rr=G)
+        ball(m, (x, 0, 2.66), (.185, .185, .185), 'prop_glow', GLOWS['tube'], 14, 9); ball(m, (x, 0, 2.70), (.189, .189, .160), 'entrance', G, 14, 8, flat=.05)
+    run((-X, -L, 0), (X, -L, 0), False)
+    for x in (-1.12, 1.12): g(x - .05, x + .05, -L - .05, -L + .05, 1.2, 3.30)
+    m.box(-1.06, 1.06, -L - .04, -L + .05, .24, 1.30, 'entrance', r=G, faces={'d+': IRON['name']}); g(-1.12, 1.12, -L - .06, -L + .07, 1.30, 1.38)
+    m.box(-1.16, 1.16, -L - .10, -L + .08, 1.98, 3.26, 'entrance', r=IRON['black']); m.front(-L + .086, -1.10, 1.10, 2.04, 3.20, 'ads', (.75, 0, 1, .5), 1)
+    return m
 
 def cage():
     """The black bar gate beside the turnstiles, 1.2 wide, 2.5 tall and .1 deep, with a lock
@@ -720,7 +749,7 @@ def fan():
     for x in (-.46, .46): rod(m, (x, 0, c + .16), (x * .5, 0, 3.49), .014, 'steel', 6)
     return m
 
-BUILD = {'fan': fan, 'escalator': escalator, 'escalator_step': escalator_step, 'clock': clock, 'zebra': zebra, 'bin': bin_, 'bags': bags, 'barrier': barrier, 'wet_floor': wet_floor, 'machine': machine, 'help': help_point, 'booth': booth, 'plywood': plywood, 'newsstand': newsstand, 'rat': rat, 'turnstile': turnstile, 'turnstile_end': turnstile_end, 'cage': cage, 'ad_0': lambda: ad_panel('ad_0'), 'ad_1': lambda: ad_panel('ad_1'), 'ad_2': lambda: ad_panel('ad_2'), 'kiosk': kiosk, 'pillar': pillar, 'bench': bench}
+BUILD = {'entrance': entrance, 'fan': fan, 'escalator': escalator, 'escalator_step': escalator_step, 'clock': clock, 'zebra': zebra, 'bin': bin_, 'bags': bags, 'barrier': barrier, 'wet_floor': wet_floor, 'machine': machine, 'help': help_point, 'booth': booth, 'plywood': plywood, 'newsstand': newsstand, 'rat': rat, 'turnstile': turnstile, 'turnstile_end': turnstile_end, 'cage': cage, 'ad_0': lambda: ad_panel('ad_0'), 'ad_1': lambda: ad_panel('ad_1'), 'ad_2': lambda: ad_panel('ad_2'), 'kiosk': kiosk, 'pillar': pillar, 'bench': bench}
 for name, fn in BUILD.items():
     if ONLY and name not in ONLY: continue
     got = fn(); mesh, floors = got if isinstance(got, tuple) else (got, None)
