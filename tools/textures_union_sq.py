@@ -266,7 +266,7 @@ if want('street_front'):   # 48 m of the far side, 18 m tall
         for _ in range(420): q, z = r.normal(0, m(.95)), r.normal(0, m(.95)); d.ellipse((a + q - 4, g - m(5.0) + z - 3, a + q + 4, g - m(5.0) + z + 3), fill=(int(r.uniform(30, 74)), int(r.uniform(48, 88)), int(r.uniform(26, 44)), 150))
     a = np.asarray(im).astype('f4') / 255; a = np.stack([blur(a[..., k], 1) for k in range(3)], -1); save('street_front', a * (.86 + .20 * noise(H2, W2, [(120, 1), (14, .6), (3, .5)], 632))[..., None])
 if want('entrance'):
-    n = noise(240, 1024, [(120, 1), (30, .6), (6, .5)], 641); runs = noise(4, 1024, [(18, 1), (6, .7)], 642)[:1]; E = np.zeros((1024, 1024, 3), 'f4'); E[:240] = rgb(.060, .215, .165)[None, None] * (.74 + .36 * n + .12 * runs)[..., None]; E[250:330] = rgb(.045, .045, .048); E[250:330, 764:] = rgb(.21, .20, .19) * (.7 + .5 * noise(80, 260, [(30, 1), (6, .6)], 643))[..., None]
+    n = noise(240, 1024, [(120, 1), (30, .6), (6, .5)], 641); runs = noise(4, 1024, [(18, 1), (6, .7)], 642)[:1]; E = np.zeros((1024, 1024, 3), 'f4'); E[:240] = rgb(.10, .34, .26)[None, None] * (.74 + .36 * n + .12 * runs)[..., None]; E[250:330] = rgb(.045, .045, .048); E[250:330, 764:] = rgb(.21, .20, .19) * (.7 + .5 * noise(80, 260, [(30, 1), (6, .6)], 643))[..., None]
     im = Image.fromarray((np.clip(E, 0, 1) * 255).astype('u1')); d = ImageDraw.Draw(im); d.text((506, 288), 'Subway', font=font(50), fill=(240, 240, 236), anchor='mm')
     d.rectangle((0, 330, 1024, 830), fill=(15, 15, 16)); d.rectangle((0, 346, 1024, 350), fill=(232, 232, 228)); [d.text((44, 420 + 92 * k), w, font=font(98), fill=(242, 242, 238), anchor='lm') for k, w in enumerate(('14 Street-', 'Union Sq Station'))]
     for k, l in enumerate('NQRW456L'): bullet(d, 92 + k * 104, 640, 45, l)
