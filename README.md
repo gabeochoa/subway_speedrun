@@ -2,7 +2,7 @@
 
 You are dropped in the New York subway and told which train to catch. Read the signs, get through the crowd, and make it before the doors close.
 
-![Off the L and onto a downtown W](concept_art/engine_test/trip.webp)
+![The computer's perfect run: off the L and onto a downtown W](concept_art/engine_test/trip.webp)
 
 This is early. You can play one station, 14 St-Union Sq, laid out like the real one: the L at the bottom, the N Q R W and the 4 5 6 above it, and a mezzanine on top. The trains are modeled on the ones that really stop there. The seed picks which train you step off, or which street you come in from, and where you have to be.
 

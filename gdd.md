@@ -73,7 +73,7 @@ Everybody comes in somewhere and is trying to get somewhere: a train, or the str
 
 You can tell a tourist by the clothes: shorts, bright shirts, white sneakers. Suits and dark coats are locals. Friends stay together, so when one gets lost they all do.
 
-Every train lets people off and takes people on, at every car. Most people waiting let the others off first. The ones on their phone do not.
+Every train takes people on, and lets people off out of every car. Most people waiting let the others off first. The ones on their phone do not.
 
 These are the walkers still to come, and the ones that are in already:
 
@@ -153,7 +153,7 @@ The longer notes are in [research/trackmania.md](research/trackmania.md).
 
 Footage, picked from six styles. This is the game running in Afterhours, not a sketch:
 
-![Off the L and onto a downtown W](concept_art/engine_test/trip.webp)
+![The computer's perfect run: off the L and onto a downtown W](concept_art/engine_test/trip.webp)
 
 ![A walk through a hall with 8,000 people in it](concept_art/engine_test/crowd.webp)
 
@@ -265,7 +265,7 @@ What is not like the real one yet: the 4 5 6 platforms are straight, and the rea
 
 The perfect run is played by the computer while you play yours. It has your walking speed, your breath and the same crowd. Every two seconds it goes back to its three best attempts and carries on from each of them in six ways, and the fastest one that gets there is the perfect run. A search three times as big was only about 1% faster.
 
-One ordinary good run by the computer, with no going back, gets gold on most trips. One that never hurries gets bronze.
+One ordinary good run by the computer, with no going back, got gold or better on 11 of 12 trips. One that never hurries gets bronze.
 
 Next: suitcases and photo stops, things that go wrong (a closed stair, a dead escalator), ghosts, and a second station to ride to.
 
