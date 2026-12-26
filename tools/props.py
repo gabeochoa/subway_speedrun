@@ -644,6 +644,7 @@ def entrance():
         for i in range(n):
             c = p + u * ln * (i + .5) / n; half = ln / n / 2
             for k in range(7): e = p + u * (ln * i / n + ln / n * (k + 1) / 8); g(*wide(e, .011, .011), .22, .86, skip='h+h-')
+            g(*wide(c, half - .09, .018), .24, .30); g(*wide(c, half - .09, .018), .78, .84)   # panelled iron, not bare bars
             r = IRON['subway'] if signs and i == n // 2 else IRON['black']; w = wide(c, half - .06, .012)
             if abs(u[1]) > .5: m.box(*w, .90, 1.05, 'entrance', r=IRON['black'], faces={'x+': r, 'x-': r})
             else: m.box(*w, .90, 1.05, 'entrance', r=IRON['black'], faces={'d+': r, 'd-': r})
@@ -982,6 +983,8 @@ def canopy():
         # sign band and roof panel as thin boxes along each side
         cx, cd = (x0 + x1) / 2, (d0 + d1) / 2; ln = math.hypot(x1 - x0, d1 - d0)
         for t in np.arange(-.45, .5, .16): rod(m, (cx + (x1 - x0) * t, cd + (d1 - d0) * t, 2.78), (cx + (x1 - x0) * t, cd + (d1 - d0) * t, 3.5), .025, 'entrance', 5)
+        m.poly([(x0, d0, 3.52), (x1, d1, 3.52), (0, -2, 4.15)], 'entrance', [(0, 0), (1, 0), (.5, .2)])
+        m.poly([(x0, d0, 2.78), (x1, d1, 2.78), (x1, d1, 3.52), (x0, d0, 3.52)], 'entrance', [(0, 0), (1, 0), (1, .2), (0, .2)])
     m.box(-2.4, 2.4, .95, 1.08, 2.78, 3.42, 'entrance', r=IRON['black'], faces={'d+': IRON['subway']})
     m.box(-2.4, 2.4, -5.08, -4.95, 2.78, 3.42, 'entrance', r=IRON['black'])
     ball(m, (0, -2, 3.72), (2.6, 1.9, .55), 'entrance', G, 16, 8, squash_top=.5)
@@ -1025,11 +1028,26 @@ def bike_rack():
         rod(m, (x, -.35, 0), (x, -.35, .8), .022, 'steel', 7); rod(m, (x, -.35, .8), (x, .35, .8), .022, 'steel', 7); rod(m, (x, .35, .8), (x, .35, 0), .022, 'steel', 7)
     return m
 
+def car(color='car_dark'):
+    """A parked car, plain enough to be nobody's."""
+    m = Mesh(); m.box(-.88, .88, -2.3, 2.3, .22, .72, color, scale=.7); m.box(-.80, .80, -1.05, .85, .72, 1.28, 'booth_glass', scale=.8); m.box(-.84, .84, -1.15, .95, 1.26, 1.34, color, scale=.7); m.box(-.90, .90, -2.32, -2.05, .18, .42, 'dark', scale=.5); m.box(-.90, .90, 2.05, 2.32, .18, .42, 'dark', scale=.5)
+    for x in (-.92, .92):
+        for d in (-1.55, 1.55): tube(m, (x, d, .34), 'x', .34, .08 if x > 0 else -.08, 'dark', 14)
+    m.box(-.75, .75, 2.28, 2.34, .48, .66, 'prop_glow', r=GLOWS['tube']); m.box(-.75, .75, -2.34, -2.28, .50, .66, 'red_steel', scale=.5)
+    return m
+def traffic_light():
+    m = Mesh(); tube(m, (0, 0, 0), 'h', .055, 4.6, 'grass', 10); rod(m, (0, 0, 4.6), (2.6, 0, 4.9), .04, 'grass', 7)
+    for x in (1.2, 2.4):
+        m.box(x - .16, x + .16, -.12, .12, 3.75, 4.75, 'dark', scale=.4)
+        for h, c in ((4.55, 'red_steel'), (4.25, 'ochre'), (3.95, 'grass')): ball(m, (x, -.14, h), (.10, .04, .10), c, (0, 0, 1, 1), 10, 7)
+    m.box(-.28, .28, -.06, .06, 3.1, 3.45, 'grass', scale=.5)
+    return m
+
 BUILD = {'entrance': entrance, 'fan': fan, 'escalator': escalator, 'escalator_step': escalator_step, 'clock': clock, 'zebra': zebra, 'bin': bin_, 'bags': bags, 'barrier': barrier, 'wet_floor': wet_floor, 'machine': machine, 'help': help_point, 'booth': booth, 'plywood': plywood, 'newsstand': newsstand, 'rat': rat, 'turnstile': turnstile, 'turnstile_end': turnstile_end, 'cage': cage, 'ad_0': lambda: ad_panel('ad_0'), 'ad_1': lambda: ad_panel('ad_1'), 'ad_2': lambda: ad_panel('ad_2'), 'kiosk': kiosk, 'pillar': pillar, 'bench': bench, 'elevator': elevator, 'elevator_bway': lambda: elevator(3.08), 'ad_wide_0': lambda: ad_wide(0), 'ad_wide_1': lambda: ad_wide(1),
          'column_wrap': column_wrap, 'high_turnstile': high_turnstile, 'shutter': shutter, 'storefront': storefront,
          'hoarding': hoarding, 'fence_circle': fence_circle, 'door_a': lambda: service_door('door_a'),
          'door_b': lambda: service_door('door_b'), 'cabinet': cabinet, 'cctv': cctv, 'emergency': emergency,
-         'boarding': boarding, 'do_not_enter': do_not_enter, 'drain': drain, 'cover': cover, 'red_recess': red_recess, 'eagle': eagle, 'tree': tree, 'canopy': canopy, 'bench_park': bench_park, 'building_front': building_front, 'street_lamp': street_lamp, 'planter': planter, 'hydrant': hydrant, 'bike_rack': bike_rack}
+         'boarding': boarding, 'do_not_enter': do_not_enter, 'drain': drain, 'cover': cover, 'red_recess': red_recess, 'eagle': eagle, 'tree': tree, 'canopy': canopy, 'bench_park': bench_park, 'building_front': building_front, 'street_lamp': street_lamp, 'planter': planter, 'hydrant': hydrant, 'bike_rack': bike_rack, 'car_dark2': lambda: car('car_dark'), 'car_red': lambda: car('red_steel'), 'car_taxi': lambda: car('ochre'), 'traffic_light': traffic_light}
 for name, fn in BUILD.items():
     if ONLY and name not in ONLY: continue
     got = fn(); mesh, floors = got if isinstance(got, tuple) else (got, None)

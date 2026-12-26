@@ -29,7 +29,7 @@ shaft(W1, -1.5, 1.5, ((0, 4.6), (4.4, 0), (0, 3.45)), 'w1', middle=True); top(W1
 for p, x, z, up, turn in ((B1, BX - BO0 + 2.1, 'b1', 'bway_down', -1), (B2, BX + BO0 + 2.1, 'b2', 'bway_up', 1)):
     shaft(p, -1.2, 1.2, ((0, PL / 2), (.6, 0)), z); q = Part(low, x, 1.2, PL / 2); x0, x1 = -1.05, 1.05      # halfway up it turns to face uptown
     plate(p, -1.2, 1.2, 4.8, 6.9, PL / 2, 'floor_tile'); walk(p, -1.2, 1.2, 4.8, 6.9, z, PL / 2); roof(p, -1.2, 1.2, 4.8, 6.9, PL / 2 + 2.5); s = -turn
-    wall(q, (x1, -2.4), (x0, -2.4), 2.5, 'wall_plain'); wall(q, *(((x1, 0), (x1, -2.4)) if s > 0 else ((x0, -2.4), (x0, 0))), 2.5, 'wall_plain'); lamp(q, 0, -1.2, 2.37, 2.5, True)
+    wall(q, (x1, -2.4), (x0, -2.4), 2.5, 'wall_plain'); wall(q, *(((x1, 0), (x1, -2.4)) if s > 0 else ((x0, -2.4), (x0, 0))), 2.5, 'wall_plain'); roof(q, x0 - .3, x1 + .3, -2.6, .4, 2.5); lamp(q, 0, -1.2, 2.37, 2.5, True)
     shaft(q, x0, x1, ((0, PL / 2), (.6, 0)), z); top(q, x0, x1, 4.8, PL / 2, z, up); walk(q, x0 - 1.2, x1 + 1.2, 3.8, 10., up, PL / 2)
 shaft(E1, -1.6, 1.6, ((0, IM),), 'e1'); top(E1, -1.6, 1.6, 7.2, IM, 'e1', 'im')
 # by the escalator, a narrow stair
@@ -119,7 +119,7 @@ wall(Q, (a1, L0), (a0, L0), 2.85, 'wall_red', [(a1 - 17.4, a1 - 14.2, 2.5)], low
 services(Q, a0 + 1, a1 - 1, L0 + .3, L1 - .3, 2.85, True)
 for q, r in cuts(a0, a1):
     if q > a0 + 1: column(Part(mezz, 0, 0, MZ + LINK_Z(q)), q, 21, 2.85, 'link', m='navy' if q > 12 else 'grass', wide=.17)
-    lamp(Q, (q + r) / 2, 19.4, 2.38 + LINK_Z((q + r) / 2), 2.85 + LINK_Z((q + r) / 2), True, 2.5); lamp(Q, (q + r) / 2, 22.6, 2.38 + LINK_Z((q + r) / 2), 2.85 + LINK_Z((q + r) / 2), True, 2.5); beam(Q, q - .09, q + .09, L0, L1, 2.85 + LINK_Z(q))
+    lamp(Q, (q + r) / 2, 18.7, 2.38 + LINK_Z((q + r) / 2), 2.85 + LINK_Z((q + r) / 2), True, 2.5); lamp(Q, (q + r) / 2, 21, 2.32 + LINK_Z((q + r) / 2), 2.85 + LINK_Z((q + r) / 2), True, 3.8); lamp(Q, (q + r) / 2, 23.3, 2.38 + LINK_Z((q + r) / 2), 2.85 + LINK_Z((q + r) / 2), True, 2.5); beam(Q, q - .09, q + .09, L0, L1, 2.85 + LINK_Z(q))
 # over the Lexington tracks: a corridor down the west side and two bridges, with the trains right there below
 c0, c1 = 38.2, VOID[0]; e1 = VOID[1]; SB, NBR = (1., 6.), (33., 38.)
 ground(QX, c0, c1, -7, 44, 'corridor', 'floor_mezz'); roof(QX, c0, c1, -7, 44, CEIL, 'ceiling_mezz'); services(QX, c0 + .3, c1 - .3, -6, 43, CEIL); wall(QX, (c0, -7), (c0, 44), CEIL, 'wall_red', [(9.5, 12.5, 2.5), (24.95, 31.05, 2.85)]); wall(QX, (c0, 44), (c1, 44), CEIL, 'wall_red')
@@ -186,7 +186,7 @@ def way_out(x, w, d, way, z, frm, name, busy, label, paint='grass', main=False, 
         for cx in (-w / 4, w / 4): lamp(p, cx, y, CEIL - .48, CEIL, ln=2.2)
     for cx in (-w / 2 + .4, .8, w / 2 - .7): conduits(p, cx, 0, 10, CEIL - .05)
     if kind == 'building':
-        for cx in (-2.7, 2.7): prop(p, 'escalator', cx, 5.2, z)
+        for cx in (-3.3, 3.3): prop(p, 'escalator', cx, 6.0, z)
     s, u = 'st_' + z[4:], 'up_' + z[4:]; q = Part(mezz, *(p.o + p.spin((0, 10, 0)))[:2], lv, turn); ln = street(q, -1.5, 1.5, MZ + 3.81 - lv, s, u, kind); services(p, -w / 2 + .3, w / 2 - .3, .5, 9.5, CEIL); foot(q, -1.5, 1.5, z, s)
     PLAN.spot(f'goal {name} {busy} spot @ {label.replace(" ", "_")} {u}', s, *(q.o + q.spin((0, ln - 1.4, 0)))[:2]); near(frm, z); near(z, s); near(s, u); return p
 OUT_SW = way_out(-26.8, 10., 13, -1, 'out_sw', 'hall', 'street_sw', 14, '14 St & Broadway', kind='park'); OUT_SE = way_out((c0 + c1) / 2, 12., -7, -1, 'out_se', 'corridor', 'street_se', 20, '14 St & 4 Av', 'navy', True, lv=MX); OUT_N = way_out(-57.1, 10., 154, 1, 'out_n', 'north', 'street_n', 9, '16 St', kind='park')
@@ -230,6 +230,21 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'union_sq_thi
 
 # ---- signs.  Every arrow is checked by the game's tests: follow it and you have to get closer
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'union_sq_signs.py')).read())
+
+# Nothing may cover a sign or a clock. Service pieces that fall in the space in front
+# of one, eight metres out and from its bottom to its top, come out again.
+def blocked(room, quad):
+    P, U, W = quad[:3]; pts = [P, P + U, P + W, P + U + W]
+    for r, c, side, fwd, half, lo, hi, z in READABLE:
+        if r is not room or max(q[2] for q in pts) < lo or min(q[2] for q in pts) > hi: continue
+        local = [((q - c) @ side, (q - c) @ fwd) for q in pts]
+        if min(q[0] for q in local) < half and max(q[0] for q in local) > -half and min(q[1] for q in local) < 8 and max(q[1] for q in local) > -8 and not (max(q[1] for q in local) < .2 and min(q[1] for q in local) > -.2): return z, c
+    return None
+pieces = [(room, q) for room, a, b in SERVICES for q in room.q[a:b]]
+bad = {id(q) for room, q in pieces if blocked(room, q)}
+for room in {r for r, *_ in SERVICES}: room.q = [(P, V(0, 0, 0), V(0, 0, 0), m, uv, den) if id(q) in bad else q for q in room.q for P, U, W, m, uv, den in [q]]   # degenerate, so recorded ranges keep their indices
+for room, q in pieces:
+    if id(q) not in bad and blocked(room, q): z, c = blocked(room, q); raise SystemExit(f'a pipe covers a sign or clock in {z} at {c}')
 
 # ---- the Lexington curve. Everything above was built straight, then bent around one centre
 # west of the station, tangent under the cut so the stairs still meet the bridges.

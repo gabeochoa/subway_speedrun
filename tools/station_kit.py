@@ -56,7 +56,8 @@ class Plan:
             if far < best: t = min(1, max(0, (d - b) / (e - b) if axis == 'd' else (x - a) / (c - a))); best, h = far, lo + (hi - lo) * t
         return h, best
 
-PLAN = Plan(); BOARDS = []; STREETS = {}
+PLAN = Plan(); BOARDS = []; STREETS = {}; READABLE = []; SERVICES = []
+def noted(p, start): SERVICES.append((p.room, start, len(p.room.q)))
 def walk(p, x0, x1, d0, d1, zone, h0=0., h1=None):
     a = p.area(x0, x1, d0, d1); up = p.spin((0, 1, 0)); axis = 'd' if abs(up[1]) > .5 else 'x'; lo, hi = h0 + p.o[2], (h0 if h1 is None else h1) + p.o[2]
     if up[0] + up[1] < 0: lo, hi = hi, lo
@@ -131,7 +132,7 @@ def board(b):
     return BOARDS.index(b)
 def sign(p, x, d, front, back, up, h=2.18, zone=None, w=2.4):
     """front faces people walking toward +d, back faces people coming the other way."""
-    hh = .45
+    hh = .45; READABLE.append((p.room, p.o + p.spin((x, d + .03, 0)), p.spin((1, 0, 0)), p.spin((0, 1, 0)), w / 2, p.o[2] + h, p.o[2] + h + hh, zone or 'sign'))
     for b, P, U, way in ((front, (x - w / 2, d, h), (w, 0, 0), 1), (back, (x + w / 2, d + .06, h), (-w, 0, 0), -1)):
         if b is None: p.quad(P, U, (0, 0, hh), 'dark', ((0, 0), (1, 0), (0, .2)), 20); continue
         i = board(b); u, v = i % 2 * .5, i // 2 * 3 / 64; p.quad(P, U, (0, 0, hh), 'sign_board', ((u, v + 3 / 64), (.5, 0), (0, -3 / 64)), 50)
@@ -186,6 +187,7 @@ def border(p, x0, x1, d0, d1): plate(p, x0, x1, d0, d1, .004, 'floor_edge', den=
 def prop(p, name, x, d, zone, turn=0, foot=None, h=0.):
     """Something from props.py.  Its front looks toward -d until it is turned.  foot is the floor it takes up, across and deep."""
     q = p.o + p.spin((x, d, 0)); PLAN.spot(f'prop {name} @ {(turn + round(math.degrees(math.atan2(p.s, p.c)))) % 360:.0f} {p.o[2]:.2f} {h:.2f} {zone}', zone, q[0], q[1])
+    if name == 'clock': READABLE.append((p.room, q, p.spin((1, 0, 0)), p.spin((0, 1, 0)), 1.0, p.o[2] + 2.16, p.o[2] + 2.62, zone))
     if foot: w, l = foot if turn % 180 == 0 else foot[::-1]; block(p, x - w / 2, x + w / 2, d - l / 2, d + l / 2, zone)
 def old_wall(p, a, b, z=.35, tall=1.75):
     """A piece of the first station, left showing inside a red steel frame."""
@@ -322,18 +324,20 @@ def island(p, wide, nb, zone, holes, columns, paint, skip=(), T=TOP, inset=1.0, 
         for x, n in ((X0 + .45, 4.0), (0, 1.24), (X1 - .45, 4.0)):
             if d + 2.25 < L and not dark: lamp(p, x, d + 2.25, T - (.22 if flat else .56), T, ln=n, holes=holes)
     for d in (1.0, L - 1.0): lamp(p, 0, d, T - .42, T, True, min(5.6, wide - 1))
+    _s = len(p.room.q)
     for x, h, r, m in ((X0 + 1.45, .30, .045, 'cream'), (X0 + 1.57, .28, .028, 'cream'), (X0 + 1.65, .28, .028, 'cream'), (X0 + .80, .30, .035, 'steel'), (X1 - 1.50, .30, .05, 'cream'), (X1 - 1.62, .28, .025, 'cream'), (X1 - .80, .30, .035, 'steel')) if not flat else ((X0 + .72, .05, .03, 'cream'), (X1 - .72, .05, .03, 'cream'), (0, .05, .035, 'cream')):
         for a, b in cuts(0, L): over(x - .1, x + .1, a, b, holes) or p.tube((x, a, T - h), 'd', r, b - a, m, 6)
     for x in (X0 + 1.25, X1 - 1.25):   # cable tray over each edge, on hangers
         for a, b in cuts(0, L):
             if over(x - .2, x + .2, a, b, off): continue
-            p.box(x - .16, x + .16, a, b, T - .40, T - .36, 'dark', 1, 'h+', 10)
+            p.box(x - .16, x + .16, a, b, T - .40, T - .36, 'cream', 1, 'h+', 10)
             for q in (-.16, .16): p.box(x + q - .012, x + q + .012, a, b, T - .40, T - .30, 'steel', 1, 'h+h-', 10)
             for q in (-.13, .13): p.tube((x + q, a + .2, T - .40), 'h', .008, .40, 'steel', 4, 8)
     for d in np.arange(6., L - 4, 9.):   # crossings, boxes and drops to the columns
         if over(X0, X1, d - .2, d + .2, off): continue
-        conduits(p, d, X0 + .3, X1 - .3, T - .48, True, (.034, .024, .02), 'cream' if int(d) % 18 else 'steel')
-        x = X0 + 1.25 if int(d / 9) % 2 else X1 - 1.25; p.box(x - .18, x + .18, d - .24, d + .24, T - .34, T - .10, 'steel', 1, 'h+', 12); p.tube((x, d, T - .34), 'h', .016, -.5, 'dark', 5, 8)
+        conduits(p, d, X0 + .3, X1 - .3, T - .32, True, (.034, .024, .02), 'cream' if int(d) % 18 else 'steel')
+        x = X0 + 1.25 if int(d / 9) % 2 else X1 - 1.25; p.box(x - .18, x + .18, d - .24, d + .24, T - .34, T - .10, 'steel', 1, 'h+', 12); p.tube((x, d, T - .34), 'h', .016, -.22, 'dark', 5, 8)
+    noted(p, _s)
 
 def street(p, x0, x1, up, me, out, kind='sidewalk'):
     """Stairs up to the street, climbing toward +d.  me is the stairs and out is the sidewalk.  The last part is open to the
@@ -354,8 +358,15 @@ def street(p, x0, x1, up, me, out, kind='sidewalk'):
         for x, t in ((-4.6, 90), (4.6, 270), (-7, 0), (7, 180)): prop(q, 'bench_park', x, ln + 2.2, out, t)
         prop(q, 'canopy', 0, ln, out)
     if kind == 'building':
-        prop(q, 'building_front', 0, ln + 3.6, out); prop(q, 'elevator', 5.8, ln + 2.6, out, 0, (3.1, 2.5)); prop(q, 'planter', -4.5, ln + 2.8, out); prop(q, 'planter', 3.2, ln + 2.8, out)
-    for D, s in ((far, 1), (-5., -1)): q.quad((-wide * s, D, -.16), (2 * wide * s, 0, 0), (0, 0, 18), 'street_front', ((0 if s > 0 else .37, 1), (1, 0), (0, -1)), 2)
+        prop(q, 'building_front', 0, ln + 3.6, out); prop(q, 'building_front', -6, -4.6, out, 180); prop(q, 'elevator', 5.8, ln + 2.6, out, 0, (3.1, 2.5)); prop(q, 'planter', -4.5, ln + 2.8, out); prop(q, 'planter', 3.2, ln + 2.8, out)
+    off = (sum(out.encode()) % 40) / 100   # every corner gets a different stretch of block
+    # the corner itself: a cross street, crosswalks both ways, parked cars and a light
+    plate(q, 10.5, wide, -5, curb, -.15, 'road', den=5)
+    for x in np.arange(11.2, 19, 1.1): plate(q, x, x + .55, curb - 3.2, curb - .4, -.13, 'cream', den=6)
+    for d in np.arange(curb + .6, far - 1, 1.1): plate(q, 7.2, 10.2, d, d + .55, -.13, 'cream', den=6)
+    for x, n in ((-14, 'car_dark2'), (-8.5, 'car_taxi'), (-3, 'car_red'), (3.5, 'car_dark2')): prop(q, n, x + off * 4, curb + 1.4, out, 90)
+    prop(q, 'traffic_light', 10.2, curb - .4, out, 180); prop(q, 'traffic_light', -10, curb - .4, out, 0)
+    for D, s in ((far, 1), (-5., -1)): q.quad((-wide * s, D, -.16), (2 * wide * s, 0, 0), (0, 0, 18), 'street_front', ((off if s > 0 else .37 + off, 1), (1, 0), (0, -1)), 2)
     for s in (-1, 1): a, b = (far, -5.) if s > 0 else (-5., far); q.quad((wide * s, a, -.16), (0, b - a, 0), (0, 0, 18), 'street_front', ((.2 if s > 0 else .6, 1), ((far + 5) / 48, 0), (0, -1)), 2)
     q.quad((-wide, far, 17.8), (2 * wide, 0, 0), (0, -5 - far, 0), 'sky', ((0, 1), (1, 0), (0, -1)), 2)
     for s in (-1, 1):   # a plywood tunnel round the building work, with one bulb at the near end
@@ -363,7 +374,7 @@ def street(p, x0, x1, up, me, out, kind='sidewalk'):
         for d in (d0 + .12, d1 - .12): q.tube((s * 11.1, d, 0), 'h', .03, 2.55, 'steel', 6, 10)
         PLAN.spot(f'away {out} @', out, *(q.o + q.spin((s * 15.5, ln + 1.3, 0)))[:2])
     for x, t in ((-6, 0), (6, 180), (-13, 0), (13, 180)): prop(q, 'street_lamp', x, ln + 2.6, out, t)
-    prop(q, 'hydrant', -3.4, ln + 2.7, out); prop(q, 'bike_rack', 8.5, ln + 1.2, out, 90); prop(q, 'bin', 3.2, ln + 2.5, out); prop(q, 'planter', -8.5, ln + .8, out, 90)
+    prop(q, 'hydrant', -3.4, ln + 2.7, out); prop(q, 'bike_rack', 8.5, ln + 1.2, out, 90); prop(q, 'bin', -6.5, ln + 1.0, out); prop(q, 'bike_rack', -8.5, ln + .8, out, 90)
     walk(q, -16.5, 16.5, ln, ln + 3.0, out); top(p, x0, x1, ln, up, me, out); prop(q, 'entrance', 0, ln, out); return ln
 
 def turnstiles(p, d, x0, lanes, zone, out):
@@ -413,14 +424,14 @@ def bend(room, f, straight=()):
 def services(p, x0, x1, d0, d1, h, across=False):
     """What a mezzanine ceiling actually carries: cable tray, conduit bundles, a fat pipe
     with hangers, and crossings that do not line up with anything."""
-    lo, hi = (d0, d1) if across else (x0, x1); a0, a1 = (x0, x1) if across else (d0, d1)
-    for f, m, sizes in ((.08, 'steel', (.03, .03, .02)), (.16, 'cream', (.05, .032, .032, .022)), (.30, 'cream', (.06, .04)), (.38, 'steel', (.028, .028, .02, .02)), (.52, 'steel', (.045, .03, .03)), (.68, 'cream', (.042, .03, .03, .02)), (.82, 'cream', (.07, .04)), (.88, 'steel', (.035, .022, .022)), (.96, 'steel', (.028, .02))):
+    lo, hi = (d0, d1) if across else (x0, x1); a0, a1 = (x0, x1) if across else (d0, d1); _s = len(p.room.q)
+    for f, m, sizes in ((.08, 'cream', (.03, .03, .02)), (.16, 'cream', (.05, .032, .032, .022)), (.30, 'cream', (.06, .04)), (.38, 'cream', (.028, .028, .02, .02)), (.52, 'cream', (.045, .03, .03)), (.68, 'cream', (.042, .03, .03, .02)), (.82, 'cream', (.07, .04)), (.88, 'steel', (.035, .022, .022)), (.96, 'cream', (.028, .02))):
         conduits(p, lo + (hi - lo) * f, a0, a1, h - .14 - .26 * ((f * 37) % 1), across, tuple(q * 1.25 for q in sizes), m)
     for f in (.28, .78):   # cable tray: a dark channel on threaded hangers
         at = lo + (hi - lo) * f
         for a, b in cuts(a0, a1, 4.5):
             q = (a, b, at - .17, at + .17) if across else (at - .17, at + .17, a, b)
-            p.box(q[0], q[1], q[2], q[3], h - .36, h - .32, 'dark', 1, 'h+', 10)
+            p.box(q[0], q[1], q[2], q[3], h - .36, h - .32, 'cream', 1, 'h+', 10)
             for s in (-1, 1):
                 q = (a, b, at + s * .17 - .012, at + s * .17 + .012) if across else (at + s * .17 - .012, at + s * .17 + .012, a, b)
                 p.box(q[0], q[1], q[2], q[3], h - .36, h - .26, 'steel', 1, 'h+h-', 10)
@@ -445,3 +456,4 @@ def services(p, x0, x1, d0, d1, h, across=False):
         at = lo + (hi - lo) * .5; q = (a, at) if across else (at, a)
         p.tube((*q, h - .55), 'h', .016, .55, 'dark', 5, 8); p.box(q[0] - .13, q[0] + .13, q[1] - .09, q[1] + .09, h - .72, h - .55, 'dark', 1, '', 12)
         at = lo + (hi - lo) * .78; q = (a + 6, at) if across else (at, a + 6); p.tube((*q, h - .42), 'h', .014, .42, 'dark', 5, 8); p.box(q[0] - .09, q[0] + .09, q[1] - .09, q[1] + .09, h - .58, h - .42, 'cream', 1, '', 12)
+    noted(p, _s)

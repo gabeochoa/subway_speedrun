@@ -15511,6 +15511,12 @@ prop bench_park 126.100 337.200 90 11.86 0.00 up_sw
 prop bench_park 137.700 337.200 180 11.86 0.00 up_sw
 prop bench_park 123.700 337.200 0 11.86 0.00 up_sw
 prop canopy 130.700 339.400 180 11.86 0.00 up_sw
+prop car_dark2 143.180 329.000 270 11.86 0.00 up_sw
+prop car_taxi 137.680 329.000 270 11.86 0.00 up_sw
+prop car_red 132.180 329.000 270 11.86 0.00 up_sw
+prop car_dark2 125.680 329.000 270 11.86 0.00 up_sw
+prop traffic_light 120.500 330.800 0 11.86 0.00 up_sw
+prop traffic_light 140.700 330.800 180 11.86 0.00 up_sw
 away up_sw 146.200 338.100
 away up_sw 115.200 338.100
 prop street_lamp 136.700 336.800 180 11.86 0.00 up_sw
@@ -15519,8 +15525,8 @@ prop street_lamp 143.700 336.800 180 11.86 0.00 up_sw
 prop street_lamp 117.700 336.800 0 11.86 0.00 up_sw
 prop hydrant 134.100 336.700 180 11.86 0.00 up_sw
 prop bike_rack 122.200 338.200 270 11.86 0.00 up_sw
-prop bin 127.500 336.900 180 11.86 0.00 up_sw
-prop planter 139.200 338.600 270 11.86 0.00 up_sw
+prop bin 137.200 338.400 180 11.86 0.00 up_sw
+prop bike_rack 139.200 338.600 270 11.86 0.00 up_sw
 prop entrance 130.700 339.400 180 11.86 0.00 up_sw
 goal street_sw 14 spot 245.200 299.800 14_St_&_Broadway up_sw
 prop turnstile 276.125 10.000 0 7.60 0.00 out_se
@@ -15551,6 +15557,12 @@ prop ad_1 278.205 12.020 270 7.60 0.00 out_se
 prop ad_2 278.205 10.840 270 7.60 0.00 out_se
 prop red_recess 266.245 5.400 90 7.60 0.00 out_se
 prop door_b 278.205 5.200 270 7.60 0.00 out_se
+prop car_dark2 182.925 334.300 270 11.86 0.00 up_se
+prop car_taxi 177.425 334.300 270 11.86 0.00 up_se
+prop car_red 171.925 334.300 270 11.86 0.00 up_se
+prop car_dark2 165.425 334.300 270 11.86 0.00 up_se
+prop traffic_light 159.525 336.100 0 11.86 0.00 up_se
+prop traffic_light 179.725 336.100 180 11.86 0.00 up_se
 away up_se 185.225 338.000
 away up_se 154.225 338.000
 prop street_lamp 175.725 336.700 180 11.86 0.00 up_se
@@ -15559,8 +15571,8 @@ prop street_lamp 182.725 336.700 180 11.86 0.00 up_se
 prop street_lamp 156.725 336.700 0 11.86 0.00 up_se
 prop hydrant 173.125 336.600 180 11.86 0.00 up_se
 prop bike_rack 161.225 338.100 270 11.86 0.00 up_se
-prop bin 166.525 336.800 180 11.86 0.00 up_se
-prop planter 178.225 338.500 270 11.86 0.00 up_se
+prop bin 176.225 338.300 180 11.86 0.00 up_se
+prop bike_rack 178.225 338.500 270 11.86 0.00 up_se
 prop entrance 169.725 339.300 180 11.86 0.00 up_se
 goal street_se 20 spot 218.225 299.700 14_St_&_4_Av up_se
 prop turnstile 172.650 179.000 180 8.05 0.00 out_n
@@ -15608,6 +15620,12 @@ prop bench_park 213.250 339.550 270 11.86 0.00 up_n
 prop bench_park 201.650 339.550 0 11.86 0.00 up_n
 prop bench_park 215.650 339.550 180 11.86 0.00 up_n
 prop canopy 208.650 337.350 0 11.86 0.00 up_n
+prop car_dark2 196.010 347.750 90 11.86 0.00 up_n
+prop car_taxi 201.510 347.750 90 11.86 0.00 up_n
+prop car_red 207.010 347.750 90 11.86 0.00 up_n
+prop car_dark2 213.510 347.750 90 11.86 0.00 up_n
+prop traffic_light 218.850 345.950 180 11.86 0.00 up_n
+prop traffic_light 198.650 345.950 0 11.86 0.00 up_n
 away up_n 193.150 338.650
 away up_n 224.150 338.650
 prop street_lamp 202.650 339.950 0 11.86 0.00 up_n
@@ -15616,8 +15634,8 @@ prop street_lamp 195.650 339.950 0 11.86 0.00 up_n
 prop street_lamp 221.650 339.950 180 11.86 0.00 up_n
 prop hydrant 205.250 340.050 0 11.86 0.00 up_n
 prop bike_rack 217.150 338.550 90 11.86 0.00 up_n
-prop bin 211.850 339.850 0 11.86 0.00 up_n
-prop planter 200.150 338.150 90 11.86 0.00 up_n
+prop bin 202.150 338.350 0 11.86 0.00 up_n
+prop bike_rack 200.150 338.150 90 11.86 0.00 up_n
 prop entrance 208.650 337.350 0 11.86 0.00 up_n
 goal street_n 9 spot 254.150 303.450 16_St up_n
 prop turnstile 162.050 10.000 0 8.05 0.00 out_lw
@@ -15639,6 +15657,12 @@ prop ad_1 167.230 12.020 270 8.05 0.00 out_lw
 prop ad_2 167.230 10.840 270 8.05 0.00 out_lw
 prop red_recess 158.270 5.400 90 8.05 0.00 out_lw
 prop door_b 167.230 5.200 270 8.05 0.00 out_lw
+prop car_dark2 260.260 334.400 270 11.86 0.00 up_lw
+prop car_taxi 254.760 334.400 270 11.86 0.00 up_lw
+prop car_red 249.260 334.400 270 11.86 0.00 up_lw
+prop car_dark2 242.760 334.400 270 11.86 0.00 up_lw
+prop traffic_light 237.300 336.200 0 11.86 0.00 up_lw
+prop traffic_light 257.500 336.200 180 11.86 0.00 up_lw
 away up_lw 263.000 338.100
 away up_lw 232.000 338.100
 prop street_lamp 253.500 336.800 180 11.86 0.00 up_lw
@@ -15647,8 +15671,8 @@ prop street_lamp 260.500 336.800 180 11.86 0.00 up_lw
 prop street_lamp 234.500 336.800 0 11.86 0.00 up_lw
 prop hydrant 250.900 336.700 180 11.86 0.00 up_lw
 prop bike_rack 239.000 338.200 270 11.86 0.00 up_lw
-prop bin 244.300 336.900 180 11.86 0.00 up_lw
-prop planter 256.000 338.600 270 11.86 0.00 up_lw
+prop bin 254.000 338.400 180 11.86 0.00 up_lw
+prop bike_rack 256.000 338.600 270 11.86 0.00 up_lw
 prop entrance 247.500 339.400 180 11.86 0.00 up_lw
 goal street_lw 8 spot 236.250 299.800 14_St_&_Broadway up_lw
 prop turnstile 310.700 63.000 180 7.60 0.00 out_15
@@ -15669,12 +15693,19 @@ prop ad_1 306.020 60.980 90 7.60 0.00 out_15
 prop ad_2 306.020 62.160 90 7.60 0.00 out_15
 prop red_recess 313.980 67.600 270 7.60 0.00 out_15
 prop door_b 306.020 67.800 90 7.60 0.00 out_15
-prop escalator 307.300 64.200 0 7.60 0.00 out_15
-prop escalator 312.700 64.200 0 7.60 0.00 out_15
+prop escalator 306.700 65.000 0 7.60 0.00 out_15
+prop escalator 313.300 65.000 0 7.60 0.00 out_15
 prop building_front 286.500 341.050 0 11.86 0.00 up_15
+prop building_front 280.500 325.650 180 11.86 0.00 up_15
 prop elevator 292.300 340.050 0 11.86 0.00 up_15
 prop planter 282.000 340.250 0 11.86 0.00 up_15
 prop planter 289.700 340.250 0 11.86 0.00 up_15
+prop car_dark2 273.540 342.450 90 11.86 0.00 up_15
+prop car_taxi 279.040 342.450 90 11.86 0.00 up_15
+prop car_red 284.540 342.450 90 11.86 0.00 up_15
+prop car_dark2 291.040 342.450 90 11.86 0.00 up_15
+prop traffic_light 296.700 340.650 180 11.86 0.00 up_15
+prop traffic_light 276.500 340.650 0 11.86 0.00 up_15
 away up_15 271.000 338.750
 away up_15 302.000 338.750
 prop street_lamp 280.500 340.050 0 11.86 0.00 up_15
@@ -15683,8 +15714,8 @@ prop street_lamp 273.500 340.050 0 11.86 0.00 up_15
 prop street_lamp 299.500 340.050 180 11.86 0.00 up_15
 prop hydrant 283.100 340.150 0 11.86 0.00 up_15
 prop bike_rack 295.000 338.650 90 11.86 0.00 up_15
-prop bin 289.700 339.950 0 11.86 0.00 up_15
-prop planter 278.000 338.250 90 11.86 0.00 up_15
+prop bin 280.000 338.450 0 11.86 0.00 up_15
+prop bike_rack 278.000 338.250 90 11.86 0.00 up_15
 prop entrance 286.500 337.450 0 11.86 0.00 up_15
 goal street_15 6 spot 209.250 304.050 15_St up_15
 prop turnstile 313.500 18.000 0 7.60 0.00 out_zk
@@ -15709,12 +15740,19 @@ prop ad_1 315.480 20.020 270 7.60 0.00 out_zk
 prop ad_2 315.480 18.840 270 7.60 0.00 out_zk
 prop red_recess 306.520 13.400 90 7.60 0.00 out_zk
 prop door_b 315.480 13.200 270 7.60 0.00 out_zk
-prop escalator 313.700 16.800 180 7.60 0.00 out_zk
-prop escalator 308.300 16.800 180 7.60 0.00 out_zk
+prop escalator 314.300 16.000 180 7.60 0.00 out_zk
+prop escalator 307.700 16.000 180 7.60 0.00 out_zk
 prop building_front 19.500 349.450 180 11.86 0.00 up_zk
+prop building_front 25.500 364.850 0 11.86 0.00 up_zk
 prop elevator 13.700 350.450 180 11.86 0.00 up_zk
 prop planter 24.000 350.250 180 11.86 0.00 up_zk
 prop planter 16.300 350.250 180 11.86 0.00 up_zk
+prop car_dark2 32.180 348.050 270 11.86 0.00 up_zk
+prop car_taxi 26.680 348.050 270 11.86 0.00 up_zk
+prop car_red 21.180 348.050 270 11.86 0.00 up_zk
+prop car_dark2 14.680 348.050 270 11.86 0.00 up_zk
+prop traffic_light 9.300 349.850 0 11.86 0.00 up_zk
+prop traffic_light 29.500 349.850 180 11.86 0.00 up_zk
 away up_zk 35.000 351.750
 away up_zk 4.000 351.750
 prop street_lamp 25.500 350.450 180 11.86 0.00 up_zk
@@ -15723,8 +15761,8 @@ prop street_lamp 32.500 350.450 180 11.86 0.00 up_zk
 prop street_lamp 6.500 350.450 0 11.86 0.00 up_zk
 prop hydrant 22.900 350.350 180 11.86 0.00 up_zk
 prop bike_rack 11.000 351.850 270 11.86 0.00 up_zk
-prop bin 16.300 350.550 180 11.86 0.00 up_zk
-prop planter 28.000 352.250 270 11.86 0.00 up_zk
+prop bin 26.000 352.050 180 11.86 0.00 up_zk
+prop bike_rack 28.000 352.250 270 11.86 0.00 up_zk
 prop entrance 19.500 353.050 180 11.86 0.00 up_zk
 goal street_zk 12 spot 227.250 299.700 14_St_&_4_Av up_zk
 prop turnstile 198.750 120.300 90 8.05 0.00 out_pk
@@ -15768,6 +15806,12 @@ prop bench_park 324.800 14.900 180 11.86 0.00 up_pk
 prop bench_park 324.800 26.500 270 11.86 0.00 up_pk
 prop bench_park 324.800 12.500 90 11.86 0.00 up_pk
 prop canopy 322.600 19.500 270 11.86 0.00 up_pk
+prop car_dark2 333.000 32.580 0 11.86 0.00 up_pk
+prop car_taxi 333.000 27.080 0 11.86 0.00 up_pk
+prop car_red 333.000 21.580 0 11.86 0.00 up_pk
+prop car_dark2 333.000 15.080 0 11.86 0.00 up_pk
+prop traffic_light 331.200 9.300 90 11.86 0.00 up_pk
+prop traffic_light 331.200 29.500 270 11.86 0.00 up_pk
 away up_pk 323.900 35.000
 away up_pk 323.900 4.000
 prop street_lamp 325.200 25.500 270 11.86 0.00 up_pk
@@ -15776,8 +15820,8 @@ prop street_lamp 325.200 32.500 270 11.86 0.00 up_pk
 prop street_lamp 325.200 6.500 90 11.86 0.00 up_pk
 prop hydrant 325.300 22.900 270 11.86 0.00 up_pk
 prop bike_rack 323.800 11.000 0 11.86 0.00 up_pk
-prop bin 325.100 16.300 270 11.86 0.00 up_pk
-prop planter 323.400 28.000 0 11.86 0.00 up_pk
+prop bin 323.600 26.000 270 11.86 0.00 up_pk
+prop bike_rack 323.400 28.000 0 11.86 0.00 up_pk
 prop entrance 322.600 19.500 270 11.86 0.00 up_pk
 goal street_pk 7 spot 108.700 351.750 15_St_&_Union_Sq up_pk
 prop turnstile 167.750 157.700 270 8.05 0.00 out_pw
@@ -15821,6 +15865,12 @@ prop bench_park 3.950 318.350 0 11.86 0.00 up_pw
 prop bench_park 3.950 306.750 90 11.86 0.00 up_pw
 prop bench_park 3.950 320.750 270 11.86 0.00 up_pw
 prop canopy 6.150 313.750 90 11.86 0.00 up_pw
+prop car_dark2 -4.250 301.150 180 11.86 0.00 up_pw
+prop car_taxi -4.250 306.650 180 11.86 0.00 up_pw
+prop car_red -4.250 312.150 180 11.86 0.00 up_pw
+prop car_dark2 -4.250 318.650 180 11.86 0.00 up_pw
+prop traffic_light -2.450 323.950 270 11.86 0.00 up_pw
+prop traffic_light -2.450 303.750 90 11.86 0.00 up_pw
 away up_pw 4.850 298.250
 away up_pw 4.850 329.250
 prop street_lamp 3.550 307.750 90 11.86 0.00 up_pw
@@ -15829,8 +15879,8 @@ prop street_lamp 3.550 300.750 90 11.86 0.00 up_pw
 prop street_lamp 3.550 326.750 270 11.86 0.00 up_pw
 prop hydrant 3.450 310.350 90 11.86 0.00 up_pw
 prop bike_rack 4.950 322.250 180 11.86 0.00 up_pw
-prop bin 3.650 316.950 90 11.86 0.00 up_pw
-prop planter 5.350 305.250 180 11.86 0.00 up_pw
+prop bin 5.150 307.250 90 11.86 0.00 up_pw
+prop bike_rack 5.350 305.250 180 11.86 0.00 up_pw
 prop entrance 6.150 313.750 90 11.86 0.00 up_pw
 goal street_16w 6 spot 119.800 351.750 16_St_&_Union_Sq_West up_pw
 train l/west 16.925 310.130 x 1 8 -1 train_l1 14_St-Union_Sq r160
