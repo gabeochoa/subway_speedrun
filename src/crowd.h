@@ -63,8 +63,7 @@ struct Crowd {
   size_t route(size_t i, size_t to) const { return to * plan->tastes + (minds[i] ? proper[i] : taste[i]); }
   // On stairs and in the gates: is this the half that belongs to people coming the other way?
   bool wrong_half(size_t c, float hx, float hz) const {
-    const int on = plan->lane[c];
-    return on && static_cast<float>(on) * (std::abs(on) == 1 ? -hz : hx * .5f) < -.3f;
+    return plan->keeps_right(c, hx, hz) < -.3f;
   }
   float time() const { return static_cast<float>(steps) * TICK; }
 
@@ -241,9 +240,13 @@ private:
     auto beside = [&](int train, size_t door, float off, float along) {
       const Berth &t = plan->trains[static_cast<size_t>(train)];
       const Spot d = t.doors[door];
-      return Frame{d.x + t.home.x, d.z + t.home.z, t.track(t.how_far(d)).turn}.at(off * t.side, along);
+      const Frame at{d.x + t.home.x, d.z + t.home.z, t.track(t.how_far(d)).at.turn};
+      Spot s = at.at(off * t.side, along);
+      for (float more = .25f; more < 2 && !walkable(s.x, s.z); more += .25f) s = at.at((off + more) * t.side, along);  // the platform is further off on a curve
+      return s;
     };
-    const Spot start = a.train < 0 ? a.spots[rng() % a.spots.size()] : beside(a.train, rng() % plan->trains[static_cast<size_t>(a.train)].doors.size(), .9f, 0);
+    Spot start{};
+    for (int t = 0; t < 40 && (t == 0 || !walkable(start.x, start.z)); t++) start = a.train < 0 ? a.spots[rng() % a.spots.size()] : beside(a.train, rng() % plan->trains[static_cast<size_t>(a.train)].doors.size(), .9f, 0);
     const float whole = plan->left(r, static_cast<size_t>(plan->cell(start.x, start.z))), gone = rnd(0, whole + (b.train < 0 ? 0 : 50 * pace[i]));
     if (gone < whole) return follow(r, start, whole - gone);
     const std::vector<Spot> &doors = plan->trains[static_cast<size_t>(b.train)].doors;
@@ -289,7 +292,7 @@ private:
   // A place in this car: by the doors for people getting off, further in for the rest.
   void board(size_t i, const Berth &b, size_t car, bool off, uint32_t dice, int place) {
     const Car &c = plan->cars[static_cast<size_t>(b.car)];
-    const Frame f = b.car_at(static_cast<int>(car), c);
+    const Frame f = b.car_at(static_cast<int>(car), c).at;
     const float door = c.doors[static_cast<size_t>(share(dice, 6) * static_cast<float>(c.doors.size()))];  // friends get off at the same one
     for (int t = 0; t < 40; t++) {
       const float from_door = off ? rnd(-.9f, .9f) : rnd(-2.4f, 2.4f), room = std::fabs(from_door) < .6f ? .9f : .28f;  // between the knees of people sitting down
@@ -427,8 +430,8 @@ private:
       }
     const size_t taste = route(i, heading[i]);
     const float left = plan->left(taste, spot);
-    // On the platform with no train in, or not the one they want. Most people let others off first.
-    const bool waits = bound >= 0 && riding < 0 && left < 3 + luck[i] * 9 && (doors.shut[static_cast<size_t>(bound)] || !wants(i, bound) || doors.opened[static_cast<size_t>(bound)] < room * (1.5f + 3 * luck[i]));
+    // On the platform with no train in, or not the one they want: a step or more back from the doors. Most people let others off first.
+    const bool waits = bound >= 0 && riding < 0 && left < 4.6f + luck[i] * 9 && (doors.shut[static_cast<size_t>(bound)] || !wants(i, bound) || doors.opened[static_cast<size_t>(bound)] < room * (1.5f + 3 * luck[i]));
     const bool rides = plan->belt[spot] && luck[i] < RIDES;
     const bool aboard = riding >= 0 && !plan->door[spot] && (doors.shut[static_cast<size_t>(riding)] || (bound == riding && (from[i] == goal[i] || left < .3f + luck[i] * 1.6f)));
     const bool still = pause[i] > 0 || waits || aboard || rides;

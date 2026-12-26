@@ -1,6 +1,6 @@
-in vec3 P; in vec3 G; in vec3 N; in vec2 uv; in vec2 lm; flat in vec3 tint; flat in vec4 frame; flat in vec4 lifted; uniform float inner, dirt; uniform int is_glass, holes, yellow;
+in vec3 P; in vec3 G; in vec3 N; in vec2 uv; in vec2 lm; flat in vec3 tint; flat in vec4 frame; flat in vec4 lifted; flat in vec2 climb; uniform float inner, dirt; uniform int is_glass, holes, yellow;
 uniform sampler2D color, bumps, baked, hue; uniform float brightest; uniform vec3 cam; uniform vec4 look; uniform float metal, tinted; uniform int use_grid, is_lamp;
-uniform vec2 bay; uniform float ceiling, level; uniform vec4 walls; uniform vec3 floor_c, wall_c, roof_c, lamp_c; uniform vec4 lamps[8]; uniform int lamp_count;
+uniform vec2 bay; uniform float ceiling, level; uniform vec4 walls, lie; uniform vec3 floor_c, wall_c, roof_c, lamp_c; uniform vec4 lamps[8]; uniform int lamp_count;
 out vec4 result;
 // What a shiny surface sees: a box with the bay's lamps repeated along it.
 vec3 mirror(vec3 p, vec3 r, float rough) {
@@ -44,14 +44,14 @@ vec3 cabin(vec3 p, vec3 r, float along, float way, float smear) {
 }
 // A car turns everything round to face the way it does.  For a door leaf, lifted.w says which of its faces looks out.
 vec3 car_shine(vec3 n, vec3 r, float rough, bool sharp) {
-  float s = sin(frame.w), c = cos(frame.w); vec3 v = P - frame.xyz; v = vec3(c * v.x - s * v.z, v.y, s * v.x + c * v.z); n = vec3(c * n.x - s * n.z, n.y, s * n.x + c * n.z); r = vec3(c * r.x - s * r.z, r.y, s * r.x + c * r.z);
+  float s = sin(frame.w), c = cos(frame.w); vec3 v = P - frame.xyz; v.y -= dot(climb, v.xz); v = vec3(c * v.x - s * v.z, v.y, s * v.x + c * v.z); n = vec3(c * n.x - s * n.z, n.y, s * n.x + c * n.z); r = vec3(c * r.x - s * r.z, r.y, s * r.x + c * r.z);
   bool leaf = lifted.w < 0.0, outer = leaf || abs(v.x) > inner; float side = leaf ? lifted.w + 2.0 : sign(v.x), along = lifted.x - lifted.z * v.z;
   if (abs(n.y) > .6 || abs(n.z) > .8) { if (!outer) { vec3 k = vec3(2.16, 1.29, 1); v *= k; r *= k; } return mirror(v, r, rough) * (abs(n.z) > .8 && outer ? .7 : 1.0); }
   r.z += sharp ? 0.0 : .10 * (cloud(vec2(along * 2.3, 1.0)) - .5) * abs(r.x);
   if (outer && n.x * side > 0.0) return platform(v, r, along, -lifted.z, sharp ? .015 : .42);
   return cabin(v, r, along, -lifted.z, sharp ? .02 : .34);
 }
-vec3 shine_at(vec3 n, vec3 r, float rough, bool sharp) { return inner == 0.0 ? mirror(P - vec3(0, level + lifted.y, 0), r, rough) : car_shine(n, r, rough, sharp); }
+vec3 shine_at(vec3 n, vec3 r, float rough, bool sharp) { if (inner != 0.0) return car_shine(n, r, rough, sharp); vec3 p = P - vec3(0, level + lifted.y + dot(lie.zw, P.xz), 0); mat2 t = mat2(lie.x, -lie.y, lie.y, lie.x); p.xz = t * p.xz; r.xz = t * r.xz; if (n.y > .7) p.y = 0.0; return mirror(p, r, rough); }
 // Years of feet, leaks and steel dust.  It follows the station, so no two tiles of a picture look the same.
 float grime(vec3 n) {
   if (abs(n.y) > .6) {

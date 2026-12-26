@@ -74,9 +74,9 @@ struct Player {
   }
 
   // Held in one hand in front of the chest and tilted down, the way people film themselves walking.
-  // where and turned: from the plan to the real station, plus however far the train has carried us.
-  View eyes(float aspect, float between, const FloorPlan &f, Spot where, float turned = 0) const {
-    const float facing = yaw - turned;
+  // where, up and turned: from the plan to the real station, plus however far the train has carried us.
+  View eyes(float aspect, float between, const FloorPlan &f, Spot where, float higher = 0, float turned = 0) const {
+    const float facing = yaw + turned;
     float px = last_x + (x - last_x) * between, pz = last_z + (z - last_z) * between, st = (last_steps + (steps - last_steps) * between) * PI_F;
     float speed = std::min(1.f, std::hypot(vx, vz) / 1.6f), loose = 1 + 1.3f * shaken, bob = (std::sin(st) * .032f + std::fabs(std::sin(st * .5f)) * .014f) * speed, sway = std::sin(st * .5f) * .028f * speed;
     float across = std::cos(yaw) * vx - std::sin(yaw) * vz, kick = since_hit < 2 ? std::exp(-since_hit * 4.2f) * std::cos(since_hit * 10) : 0;
@@ -87,7 +87,7 @@ struct Player {
     View v;
     v.aspect = aspect;
     raylib::Vector3 look{std::sin(a) * std::cos(up), std::sin(up), std::cos(a) * std::cos(up)}, side = afterhours::vector3_normalize({-look.z, 0, look.x});
-    v.cam.position = {px + where.x + side.x * sway + std::sin(facing) * ahead, f.height(px, pz) + HEIGHT + bob - std::fabs(kick) * .05f, pz + side.z * sway + std::cos(facing) * ahead + where.z};
+    v.cam.position = {px + where.x + side.x * sway + std::sin(facing) * ahead, f.height(px, pz) + higher + HEIGHT + bob - std::fabs(kick) * .05f, pz + side.z * sway + std::cos(facing) * ahead + where.z};
     v.cam.target = afterhours::vector3_add(v.cam.position, look);
     v.cam.up = {side.x * std::sin(roll), std::cos(roll), side.z * std::sin(roll)};
     v.cam.fovy = tall ? 110 : 86;
@@ -113,6 +113,8 @@ private:
     }
   }
 
+  float was_left = 0, waited = 0;  // how far it was the last time we got anywhere, and how long ago that is
+
   // Tries a fan of directions and takes the one that costs least: off course, near a wall, or into somebody.
   void find_way(const Crowd &c) {
     const FloorPlan &f = *c.plan;
@@ -124,8 +126,9 @@ private:
       const float left = f.left(static_cast<size_t>(goal) * f.tastes, here);
       const bool in = !c.doors.shut[static_cast<size_t>(bound)] && (want < 0 || c.doors.showing[static_cast<size_t>(bound)] == want);
       if (left < .6f) return void((vx *= .9f, vz *= .9f));
-      if (left < 4.5f && !in && (f.car[f.zone[here]] < 0 || f.door[here])) {  // wait for it, but not in the way of everyone else's
-        const float a = static_cast<float>(f.way(static_cast<size_t>(goal) * f.tastes, here)) / 254.f * 2 * PI_F, back = left < 4.f ? -1.f : 0.f;
+      if (left < 6 && !in && (f.car[f.zone[here]] < 0 || f.door[here])) {  // wait for it, but not in the way of everyone else's
+        const float a = static_cast<float>(f.way(static_cast<size_t>(goal) * f.tastes, here)) / 254.f * 2 * PI_F, back = left < 5.5f ? -1.f : 0.f;
+        waited = 0;
         return void((vx += (std::sin(a) * back - vx) * .1f, vz += (std::cos(a) * back - vz) * .1f));
       }
     }
@@ -136,11 +139,16 @@ private:
     for (const FloorPlan::Gate &g : f.gates) {
       const float gap = g.past(x, z), on = g.out.x * std::sin(to) + g.out.z * std::cos(to) > 0 ? 1.f : -1.f, off = g.aside(x, z);  // on: out or in
       if (std::fabs(off) > 7 || std::fabs(gap) > 4 || (gap * on > 0 && std::fabs(gap) > .9f)) continue;
+      const float nearer = f.left(static_cast<size_t>(goal) * f.tastes, here) - f.left(static_cast<size_t>(goal) * f.tastes, static_cast<size_t>(f.cell(g.x, g.z)));
+      if (nearer < -1.5f || nearer > std::hypot(off, gap) * 1.5f + 1) continue;  // just the other side of a wall, or not on the way
       float busy = 0;
       for (const Near &i : close) busy += std::fabs(g.aside(c.x[i.who] + i.x, c.z[i.who] + i.z)) < .5f && std::fabs(g.past(c.x[i.who] + i.x, c.z[i.who] + i.z)) < 2.2f;
       const float cost = std::fabs(off) + busy * .8f + (c.wrong_half(static_cast<size_t>(f.cell(g.x, g.z)), g.out.x * on, g.out.z * on) ? 4.f : 0.f);
       if (cost < least) least = cost, to = std::atan2(g.x + g.out.x * on * 1.1f - x, g.z + g.out.z * on * 1.1f - z), snug = std::fabs(gap) < 2 ? .1f : 1.f;
     }
+    if (const float left = f.left(static_cast<size_t>(goal) * f.tastes, here); std::fabs(left - was_left) > .5f) was_left = left, waited = 0;
+    waited += STEP;
+    const float manners = 5.5f / (1 + 2 * std::max(0.f, waited - 1.5f));  // nobody dances round somebody for ever
     best = 1e9f, take = to;
     for (int k = -9; k <= 9; k++)
       for (float speed : {WALK, WALK * .65f, WALK * .3f}) {
@@ -155,7 +163,7 @@ private:
         for (const Near &i : seen) {
           size_t j = i.who;
           float dx = c.x[j] + i.x - x, dz = c.z[j] + i.z - z, wx = hx - c.vx[j], wz = hz - c.vz[j], t = std::clamp((dx * wx + dz * wz) / (wx * wx + wz * wz + .03f), 0.f, 2.6f), miss = std::hypot(dx - wx * t, dz - wz * t);
-          if (miss < .72f) cost += (.72f - miss) * 5.5f * (1.f - t / 3.2f);
+          if (miss < .72f) cost += (.72f - miss) * manners * (1.f - t / 3.2f);
         }
         if (cost < best) best = cost, take = a, pace = speed;
       }
@@ -181,7 +189,7 @@ private:
     const size_t route = static_cast<size_t>(goal) * f.tastes, here = static_cast<size_t>(f.cell(x, z));
     const int bound = f.goals[static_cast<size_t>(goal)].train;
     push = 0;
-    if (bound >= 0 && f.car[f.zone[here]] != bound && f.left(route, here) < 3.2f && (c.doors.shut[static_cast<size_t>(bound)] || c.doors.showing[static_cast<size_t>(bound)] != want)) return;
+    if (bound >= 0 && f.car[f.zone[here]] != bound && f.left(route, here) < 4.7f && (c.doors.shut[static_cast<size_t>(bound)] || c.doors.showing[static_cast<size_t>(bound)] != want)) return;
     keys.hurry = f.steep[here] || !s.save_breath;
     boxed = std::hypot(vx, vz) < .6f ? boxed + 4 * STEP : 0.f;
     const float care = 7 / (1 + 2 * boxed);  // nobody waits for ever
@@ -264,7 +272,7 @@ private:
     for (const Near &i : close) {
       size_t j = i.who;
       float dx = nx - i.x - (c.last_x[j] + (c.x[j] - c.last_x[j]) * between), dz = nz - i.z - (c.last_z[j] + (c.z[j] - c.last_z[j]) * between), d = std::hypot(dx, dz);
-      if (d > .5f || d < 1e-4f) continue;
+      if (d > .5f || d < 1e-4f || held) continue;  // nobody shoves you before it has started
       dx /= d, dz /= d;
       float rx = vx - c.vx[j], rz = vz - c.vz[j], fast = std::hypot(rx, rz);
       if (d < .41f && fast > 1.5f && since_hit > .9f && rx * dx + rz * dz < .2f) {
@@ -279,8 +287,19 @@ private:
     }
     if (!f.gates.empty()) gates(f, nx, nz);
     if (!c.walkable(x, z)) squeeze_out(c, nx, nz);
-    if (c.walkable(nx, z) && c.walkable(nx + std::copysign(GIRTH, nx - x), z)) x = nx; else vx = 0;
-    if (c.walkable(x, nz) && c.walkable(x, nz + std::copysign(GIRTH, nz - z))) z = nz; else vz = 0;
+    // Straight on if there is room, or along whatever is in the way.
+    const float dx = nx - x, dz = nz - z, step = std::hypot(dx, dz);
+    if (step > 1e-6f) {
+      bool free = false;
+      for (float turn : {0.f, .35f, -.35f, .7f, -.7f, 1.05f, -1.05f, 1.35f, -1.35f}) {
+        const float co = std::cos(turn), si = std::sin(turn), ux = (dx * co + dz * si) / step, uz = (dz * co - dx * si) / step, rx = ux * step * co, rz = uz * step * co;
+        if (!c.walkable(x + rx, z + rz) || !c.walkable(x + rx + ux * GIRTH, z + rz + uz * GIRTH)) continue;
+        if (const float along = vx * ux + vz * uz; turn != 0) vx = ux * along, vz = uz * along;
+        x += rx, z += rz, free = true;
+        break;
+      }
+      if (!free) vx = vz = 0;
+    }
     const bool east = c.walkable(x + GIRTH, z), west = c.walkable(x - GIRTH, z), south = c.walkable(x, z + GIRTH), north = c.walkable(x, z - GIRTH);
     if (east != west) x += (east ? .8f : -.8f) * STEP;  // brushing along a wall eases you off it
     if (south != north) z += (south ? .8f : -.8f) * STEP;

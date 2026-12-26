@@ -5,8 +5,14 @@ T0 = time.time(); V = lambda *a: np.array(a, 'f8')
 
 class Room:
     """Rectangles with a material, plus where the light is measured for people."""
-    def __init__(self, density=.72): self.q = []; self.density = density
+    def __init__(self, density=.72): self.q = []; self.density = density; self.other = {}   # which triangle each triangle was cut apart from
     def quad(self, P, U, W, m, uv, den=40): self.q.append((V(*P), V(*U), V(*W), m, [V(*x) for x in uv], den * self.density))
+    def tri(self, A, B, C, m, uv, den=40): self.quad(A, V(*B) - V(*A), V(*C) - V(*A), m + '*', (uv[0], V(*uv[1]) - V(*uv[0]), V(*uv[2]) - V(*uv[0])), den)   # half a rectangle, with the picture given at each corner
+    def face(self, A, B, C, D, m, uv, den=40):
+        """Any four corners in order.  One rectangle if they make one, or two triangles."""
+        A, B, C, D = (V(*p) for p in (A, B, C, D)); a, b, c, d = (V(*p) for p in uv)
+        if np.abs(A + C - B - D).max() < .003: self.quad(A, B - A, D - A, m, (a, b - a, d - a), den)
+        else: r = getattr(self, 'room', self); n = len(r.q); self.tri(A, B, D, m, (a, b, d), den); self.tri(C, D, B, m, (c, d, b), den); r.other[n], r.other[n + 1] = n + 1, n
     def box(self, x0, x1, d0, d1, h0, h1, m, s=1.0, skip='', den=30):
         a, b, c = x1 - x0, d1 - d0, h1 - h0
         f = {'x+': ((x1, d0, h0), (0, b, 0), (0, 0, c), b, c), 'x-': ((x0, d1, h0), (0, -b, 0), (0, 0, c), b, c), 'd+': ((x1, d1, h0), (-a, 0, 0), (0, 0, c), a, c), 'd-': ((x0, d0, h0), (a, 0, 0), (0, 0, c), a, c), 'h+': ((x0, d0, h1), (a, 0, 0), (0, b, 0), a, b), 'h-': ((x0, d1, h0), (a, 0, 0), (0, -b, 0), a, b)}
@@ -37,10 +43,35 @@ class Room:
 
 class Part(Room):
     """The same tools, but standing somewhere else in the room and turned by quarter turns."""
-    def __init__(self, room, x=0, d=0, h=0, turn=0): self.room = room; self.o = V(x, d, h); self.c, self.s = ((1, 0), (0, 1), (-1, 0), (0, -1))[turn % 4]; self.density = room.density
+    def __init__(self, room, x=0, d=0, h=0, turn=0): self.room = room; self.o = V(x, d, h); self.c, self.s = ((1, 0), (0, 1), (-1, 0), (0, -1))[turn % 4]; self.climb = 0.; self.density = room.density
     def spin(self, a): return V(a[0] * self.c - a[1] * self.s, a[0] * self.s + a[1] * self.c, a[2])
     def quad(self, P, U, W, m, uv, den=40): self.room.quad(self.o + self.spin(P), self.spin(U), self.spin(W), m, uv, den)
-    def area(self, x0, x1, d0, d1): a, b = (self.o + self.spin((x, d, 0)) for x, d in ((x0, d0), (x1, d1))); return min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1])
+    def put(self, x, d, h=0.): return self.o + self.spin((x, d, h))                                   # where that is in the station
+    def back(self, x, d): a, b = x - self.o[0], d - self.o[1]; return a * self.c + b * self.s, b * self.c - a * self.s   # and from the station to here
+    def level(self, x, d): return self.o[2] + self.climb * self.back(x, d)[1]                            # how high its floor is at a spot in the station
+    def heading(self, d=0.): return math.degrees(math.atan2(self.s, self.c))                            # and which way it is turned there
+    def area(self, x0, x1, d0, d1): return [tuple(self.put(x, d)) for x, d in ((x0, d0), (x1, d0), (x1, d1), (x0, d1))]
+
+class Place(Part):
+    """Turned by any angle, counterclockwise from uptown, and climbing that much for every metre it goes."""
+    def __init__(self, room, x=0, d=0, h=0, angle=0., climb=0.): self.room = room.room if isinstance(room, Part) else room; self.o = V(x, d, h); self.c, self.s, self.climb = math.cos(angle), math.sin(angle), climb; self.density = self.room.density
+    def spin(self, a): return V(a[0] * self.c - a[1] * self.s, a[0] * self.s + a[1] * self.c, a[2] + self.climb * a[1])
+
+class Bent(Part):
+    """Built straight, and every point of it carried onto a curve.  f takes (across, along, up) to a place in the station, back
+    takes a place to (across, along), and level says how high the floor is there."""
+    def __init__(self, room, f, back, level): self.room = room; self.f = f; self.back = back; self.level = level; self.density = room.density
+    def put(self, x, d, h=0.): return self.f(V(x, d, h))
+    def heading(self, d=0.): a, b = self.f(V(0, d - .5, 0)), self.f(V(0, d + .5, 0)); return math.degrees(math.atan2(a[0] - b[0], b[1] - a[1]))
+    def spin(self, a): raise SystemExit('a bent part has no one direction: use put and heading')
+    def quad(self, P, U, W, m, uv, den=40):
+        P, U, W = V(*P), V(*U), V(*W); a, b, c = (V(*x) for x in uv); n, k = (max(1, math.ceil(abs(v[1]) / 2.)) for v in (U, W))
+        for i in range(n):
+            for j in range(k):
+                at = lambda s, t: (self.f(P + U * s + W * t), a + b * s + c * t); q = [at(i / n, j / k), at((i + 1) / n, j / k), at((i + 1) / n, (j + 1) / k), at(i / n, (j + 1) / k)]
+                self.room.face(*(p for p, _ in q), m, [t for _, t in q], den)
+    def area(self, x0, x1, d0, d1):
+        n = max(1, math.ceil((d1 - d0) / 2.)); return [tuple(self.put(x0, d0 + (d1 - d0) * i / n)) for i in range(n + 1)] + [tuple(self.put(x1, d1 - (d1 - d0) * i / n)) for i in range(n + 1)]
 
 def start(samples):
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'
@@ -52,6 +83,7 @@ def material(n, img, tex, glow, tint):
     m = bpy.data.materials.new(n); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); o = t.nodes.new('ShaderNodeOutputMaterial'); b = t.nodes.new('ShaderNodeBsdfDiffuse'); add = t.nodes.new('ShaderNodeAddShader'); e = t.nodes.new('ShaderNodeEmission')
     if img: u = t.nodes.new('ShaderNodeUVMap'); u.uv_map = 'lm'; k = t.nodes.new('ShaderNodeTexImage'); k.image = img; t.links.new(u.outputs[0], k.inputs[0]); t.nodes.active = k; k.select = True
     t.links.new(b.outputs[0], add.inputs[0]); t.links.new(e.outputs[0], add.inputs[1]); t.links.new(add.outputs[0], o.inputs[0]); e.inputs[1].default_value = 0
+    n = n.rstrip('*')
     if n == 'glass': t.links.new(t.nodes.new('ShaderNodeBsdfTransparent').outputs[0], o.inputs[0])
     elif n in glow and glow[n][0] is not None: e.inputs[0].default_value = (*glow[n][0], 1); e.inputs[1].default_value = glow[n][1]; b.inputs[0].default_value = (.8, .8, .8, 1)
     elif n != 'probe':
@@ -65,7 +97,8 @@ def material(n, img, tex, glow, tint):
     return m
 
 def mesh(sc, name, quads, uv0, lmuv, ms, ids):
-    n = len(quads); v = np.concatenate([[q[0], q[0] + q[1], q[0] + q[1] + q[2], q[0] + q[2]] for q in quads]); me = bpy.data.meshes.new(name); me.from_pydata(v.tolist(), [], [(4 * i, 4 * i + 1, 4 * i + 2, 4 * i + 3) for i in range(n)])
+    n = len(quads); v = np.concatenate([[q[0], q[0] + q[1], q[0] + q[1] + q[2], q[0] + q[2]] for q in quads]); cut = [len(q) > 3 and q[3].endswith('*') for q in quads]; me = bpy.data.meshes.new(name)
+    me.from_pydata(v.tolist(), [], [(4 * i, 4 * i + 1, 4 * i + 3) if c else (4 * i, 4 * i + 1, 4 * i + 2, 4 * i + 3) for i, c in enumerate(cut)]); uv0, lmuv = ([np.asarray(u)[[0, 1, 3]] if c else u for u, c in zip(us, cut)] for us in (uv0, lmuv))
     a = me.uv_layers.new(name='uv0'); a.data.foreach_set('uv', np.concatenate(uv0).astype('f4').ravel()); b = me.uv_layers.new(name='lm'); b.data.foreach_set('uv', np.concatenate(lmuv).astype('f4').ravel())
     for m in ms: me.materials.append(m)
     me.polygons.foreach_set('material_index', ids); o = bpy.data.objects.new(name, me); sc.collection.objects.link(o); return o
@@ -110,7 +143,13 @@ def denoise(a):
     bpy.ops.render.render(scene='dn', write_still=True); o = bpy.data.images.load(p); v = np.array(o.pixels[:], 'f4').reshape(h, w, -1)[..., :3]; bpy.data.images.remove(o); bpy.data.images.remove(im); os.remove(p); return v
 
 def finish(room, img):
-    raw = pixels(img); A = np.ascontiguousarray(denoise(raw))
+    raw = pixels(img).copy()
+    for i, (x, y, w, h) in room.rect.items():   # the empty half of a triangle's picture gets the light of the triangle next door, so no seam shows, or a mirror image of its own
+        if not room.q[i][3].endswith('*'): continue
+        r = raw[y + 1:y + h - 1, x + 1:x + w - 1]; hh, ww = r.shape[:2]; b, a = np.mgrid[0:hh, 0:ww]; s, t = (a + .5) / ww, (b + .5) / hh; over = s + t > 1 - .5 / max(ww, hh); at = lambda v, n: np.clip((v * n).astype(int), 0, n - 1)[over]
+        if i in room.other: X, Y, W, H = room.rect[room.other[i]]; q = raw[Y + 1:Y + H - 1, X + 1:X + W - 1]; r[over] = q[at(1 - t, H - 2), at(1 - s, W - 2)]
+        else: r[over] = r[at(1 - s, hh), at(1 - t, ww)]
+    A = np.ascontiguousarray(denoise(raw))
     for i, (x, y, w, h) in room.rect.items():
         if min(w, h) - 2 < 8:   # too thin to denoise as a picture: average across, smooth along
             r = raw[y + 1:y + h - 1, x + 1:x + w - 1]; ax = 0 if r.shape[0] <= r.shape[1] else 1; m = r.mean(ax, keepdims=True); k = max(1, min(6, m.shape[1 - ax] // 4)); p = np.concatenate([m.take([0] * k, 1 - ax), m, m.take([-1] * k, 1 - ax)], 1 - ax); m = sum(p.take(range(j, j + m.shape[1 - ax]), 1 - ax) for j in range(2 * k + 1)) / (2 * k + 1); A[y + 1:y + h - 1, x + 1:x + w - 1] = np.broadcast_to(m, r.shape)

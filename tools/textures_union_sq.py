@@ -99,14 +99,14 @@ def floor(name, base, seed, vary, odd=None, gum=90):
     normal(name, blur(g, 1.2) * .9 + n2 * .25 + t[tid] * .05, 1.1); save(name, np.asarray(im).astype('f4') / 255)
 if want('floor_tile'): floor('floor_tile', rgb(.445, .425, .380), 71, .008)
 if want('floor_lex'): floor('floor_lex', rgb(.350, .335, .300), 113, .016, rgb(.48, .46, .42), 80)
-if want('floor_mezz'): floor('floor_mezz', rgb(.565, .525, .440), 83, .008)
-if want('floor_edge'): floor('floor_edge', rgb(.335, .315, .285), 97, .05)
+if want('floor_mezz'): floor('floor_mezz', rgb(.385, .350, .280), 83, .012)
+if want('floor_edge'): floor('floor_edge', rgb(.285, .270, .245), 97, .05)
 
 # ---- ceilings, 3 m each way: painted over many times, with old leaks
 if want('ceiling_us', 'ceiling_flat', 'ceiling_mezz'):
     S = 2048; y, x = np.mgrid[0:S, 0:S].astype('f4'); n1 = noise(S, S, [(700, 1), (240, .6), (80, .3)], 91); n2 = noise(S, S, [(40, 1), (13, .8), (5, .5)], 92); c = rgb(.86, .835, .765)[None, None] * (.86 + .14 * n1 + .05 * n2)[..., None]; leak = np.clip(noise(S, S, [(520, 1), (130, .5), (36, .3)], 93) * 1.7 - 1.12, 0, 1); c = c * (1 - leak[..., None] * rgb(.10, .13, .19)); edge = np.exp(-((leak - .10) / .05) ** 2) * .08; c = c * (1 - edge[..., None] * rgb(.5, .8, 1.)); chip = np.clip(noise(S, S, [(60, 1), (16, .8)], 94) * 3 - 2.45, 0, 1); c = c * (1 - .45 * chip)[..., None]
     for q in (0, S // 2): d = np.minimum(np.abs(y - q), S - np.abs(y - q)); c *= (1 - .35 * np.exp(-(d / 2.2) ** 2))[..., None]
-    save('ceiling_us', c * rgb(.36, .33, .31)); save('ceiling_flat', c * rgb(.55, .51, .47)); save('ceiling_mezz', c * rgb(.48, .44, .41))
+    save('ceiling_us', c * rgb(.50, .47, .43)); save('ceiling_flat', c * rgb(.55, .51, .47)); save('ceiling_mezz', c * rgb(.80, .755, .665))
 
 # ---- painted steel, from the green
 if want('steel'):
@@ -120,6 +120,24 @@ if want('rivets'):
         for b in np.arange(.06, .72, .12): dx, dz = X - a, Z - b; r = np.hypot(dx, dz) / .021; h = np.maximum(h, np.sqrt(np.clip(1 - r ** 2, 0, 1))); near = np.minimum(near, r); lit += np.exp(-(((dx + .006) / .008) ** 2 + ((dz + .008) / .008) ** 2))
     lumps = noise(H2, W2, [(150, 1), (52, .8), (20, .5)], 201); chips = np.clip(noise(H2, W2, [(60, 1), (18, .8)], 202) * 3.2 - 2.55, 0, 1); runs = noise(6, W2, [(40, 1), (12, .7)], 203)[:1].repeat(H2, 0); normal('rivets', h * 9 + lumps * 2.2 + runs * .8, 1.0)
     shade = (1 - .42 * np.exp(-((near - 1.05) / .28) ** 2) * (near > .9)) * (1 - .16 * np.exp(-((near - 1.6) / .7) ** 2)); k = (.86 + .20 * lumps + .06 * runs) * shade; c = rgb(.72, .485, .105)[None, None] * k[..., None] + (lit * .10)[..., None]; c = c * (1 - chips[..., None] * rgb(.35, .5, .3)); save('rivets', c)
+
+# ---- by the open cut: pebbles set in cement on the piers, 1.5 m each way, and the riveted girder over the fence, 2.6 m by 0.74 m, with something bright behind it
+if want('speckle'):
+    S = 1024; r = np.random.default_rng(601); im = Image.new('RGB', (S, S), (70, 64, 54)); up = Image.new('L', (S, S), 40); d, e = ImageDraw.Draw(im), ImageDraw.Draw(up); tones = [(52, 46, 40), (98, 86, 70), (132, 120, 102), (34, 31, 29), (156, 144, 124), (86, 64, 50), (112, 104, 92)]
+    for _ in range(11000):
+        a, b = r.random(2) * S; q = r.uniform(2.5, 8); k = tones[r.integers(0, len(tones))]; w = r.uniform(.6, 1.1, 6); z = int(r.uniform(110, 255))
+        for ox in ((0, S) if a < 9 else (0, -S) if a > S - 9 else (0,)):
+            for oy in ((0, S) if b < 9 else (0, -S) if b > S - 9 else (0,)): pts = [(a + ox + math.cos(i * 1.047) * q * v, b + oy + math.sin(i * 1.047) * q * v) for i, v in enumerate(w)]; d.polygon(pts, fill=k); e.polygon(pts, fill=z)
+    h = blur(np.asarray(up).astype('f4') / 255, 1); n1 = noise(S, S, [(400, 1), (120, .6)], 602); normal('speckle', h * 3.2, 1.0); save('speckle', np.asarray(im).astype('f4') / 255 * (.55 + .6 * h)[..., None] * (.8 + .35 * n1)[..., None])
+if want('girder'):
+    W2, H2 = 2048, 584; k = W2 / 2.6; y, x = np.mgrid[0:H2, 0:W2].astype('f4'); X, Z = x / k, (H2 - y) / k; r = np.random.default_rng(611); near = np.full((H2, W2), 9., 'f4'); h = np.zeros((H2, W2), 'f4'); lit = np.zeros((H2, W2), 'f4')
+    heads = [(a, b) for b in (.035, .105, .645, .705) for a in np.arange(.04, 2.6, .0745)] + [(a, b) for a in (.04, .115, .20, 2.40, 2.485, 2.56) for b in np.arange(.175, .62, .0745)]
+    for a, b in heads: i0, i1, j0, j1 = int((a - .04) * k), int((a + .04) * k), int(H2 - (b + .04) * k), int(H2 - (b - .04) * k); w = (slice(max(0, j0), j1), slice(max(0, i0), i1)); dx, dz = X[w] - a, Z[w] - b; q = np.hypot(dx, dz) / .019; h[w] = np.maximum(h[w], np.sqrt(np.clip(1 - q ** 2, 0, 1))); near[w] = np.minimum(near[w], q); lit[w] += np.exp(-(((dx + .006) / .008) ** 2 + ((dz - .008) / .008) ** 2))
+    hole = (X > .27) & (X < 2.33) & (Z > .165) & (Z < .585); rim = np.minimum.reduce([np.abs(X - .27), np.abs(X - 2.33), np.abs(Z - .165), np.abs(Z - .585)]); lumps = noise(H2, W2, [(200, 1), (60, .8), (20, .5)], 612); runs = noise(4, W2, [(50, 1), (14, .7)], 613)[:1].repeat(H2, 0); rust = np.clip(noise(H2, W2, [(90, 1), (24, .8)], 614) * 3 - 2.35, 0, 1)
+    shade = (1 - .40 * np.exp(-((near - 1.05) / .28) ** 2) * (near > .9)) * (1 - .14 * np.exp(-((near - 1.6) / .7) ** 2)); c = rgb(.76, .73, .64)[None, None] * ((.84 + .18 * lumps + .08 * runs) * shade)[..., None] + (lit * .10)[..., None]; c = c * (1 - rust[..., None] * rgb(.25, .45, .55)); c = np.where((rim < .012)[..., None] & ~hole[..., None], c * .72, c)
+    A = Image.new('RGB', (W2, H2), (10, 11, 13)); d = ImageDraw.Draw(A); hue = [(32, 118, 122), (40, 74, 150), (176, 44, 40), (222, 218, 204), (206, 158, 46), (74, 128, 66), (120, 132, 140)]; mids = [(r.uniform(.45, 2.15), r.uniform(.25, .5)) for _ in range(7)]
+    for _ in range(520): (a, b), v = mids[r.integers(0, 7)], hue[r.integers(0, 7)]; a, b = (a + r.normal(0, .13)) * k, H2 - (b + r.normal(0, .075)) * k; q = r.uniform(6, 34); t = r.uniform(0, 6.28); f = r.uniform(.45, 1); d.polygon([(a + math.cos(t + o) * q * w, b + math.sin(t + o) * q * w * .7) for o, w in ((0, 1), (1.5, .6), (3.0, 1), (4.5, .5))], fill=tuple(int(u * f) for u in v))
+    a = np.asarray(A).astype('f4') / 255 * np.clip((.60 - Z) * 6, .35, 1)[..., None]; c = np.where(hole[..., None], a, c); normal('girder', np.where(hole, -2., h * 8 + lumps * 1.6), 1.0); save('girder', c)
 
 # ---- the edge of the platform, 0.62 m by 1.24 m: yellow tiles with domes, some of them newer than others
 if want('tactile'):
@@ -205,9 +223,9 @@ def board(letters, words, way, side, plats=None, letters2=(), words2=''):
     for i, w in enumerate(lines): write(d, x, y - 3 + (i - (len(lines) - 1) / 2) * s * 1.10, w, s)
     return im
 if want('sign_board'):
-    B = json.load(open(WHERE + '/boards.json')); S = Image.new('RGB', (2048, 4096), (15, 15, 16)); assert len(B) <= 42, len(B)
+    B = json.load(open(WHERE + '/boards.json')); S = Image.new('RGB', (2048, 8192), (15, 15, 16)); assert len(B) <= 84, len(B)
     for i, b in enumerate(B): S.paste(board(*b), (1024 * (i % 2), 192 * (i // 2)))
-    a = np.asarray(S).astype('f4') / 255; q = noise(4096, 2048, [(300, 1), (60, .6)], 5); save('sign_board', a * (.88 + .12 * q[..., None]) + .012 * q[..., None])
+    a = np.asarray(S).astype('f4') / 255; q = noise(8192, 2048, [(300, 1), (60, .6)], 5); save('sign_board', a * (.88 + .12 * q[..., None]) + .012 * q[..., None])
 
 # ---- the wall map, and the plate over the gap
 if want('small'):

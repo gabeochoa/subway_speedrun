@@ -106,12 +106,16 @@ inline std::unique_ptr<Station> union_sq() {
       Placed q{x + to.x, level + up, -d + to.z, turn * DEG2RAD};
       q.sx = to.x, q.floor = level, q.sz = to.z, q.own = static_cast<float>(z + 1);
       s->rooms.piece(name).placed.push_back(q);
-      if (name == "escalator") s->escalators.push_back(q);
+      if (name == "escalator_long") s->escalators.push_back(q);
     }
     if (word == "shine") {  // floor, lamps over it, how often the pattern repeats across and along, then each lamp: where, and half its size
       Shine &m = s->rooms.shines[static_cast<size_t>(shine_of(name))];
       in >> m.level >> m.ceiling >> m.bay_x >> m.bay_d, m.lamps.clear();
       for (decltype(m.lamps)::value_type q{}; in >> q.x >> q.d >> q.half_w >> q.half_l;) m.lamps.push_back(q);
+    }
+    if (word == "lie") {  // which way the bays of a piece run, clockwise from uptown, and how the floor climbs going east and uptown
+      Shine &m = s->rooms.shines[static_cast<size_t>(shine_of(name))];
+      in >> m.turn >> m.lean_x >> m.lean_z, m.turn *= DEG2RAD, m.lean_z = -m.lean_z;
     }
     if (word != "piece") continue;
     Piece &p = s->rooms.load(name);

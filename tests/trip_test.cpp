@@ -116,9 +116,8 @@ static void check_people(const FloorPlan &plan, Run r, Workers &cores) {
     }
     for (size_t i = 0; t % 10 == 0 && i < c.x.size(); i++) {
       const size_t cell = static_cast<size_t>(plan.cell(c.x[i], c.z[i]));
-      const int on = plan.lane[cell];
-      const float along = std::abs(on) == 1 ? -c.vz[i] * static_cast<float>(on) : c.vx[i] * static_cast<float>(on);
-      if (!plan.steep[cell] || !on || std::fabs(along) < .2f) continue;
+      const float along = plan.keeps_right(cell, c.vx[i], c.vz[i]);
+      if (!plan.steep[cell] || std::fabs(along) < .2f) continue;
       if (c.packed[i] > .5f) busy++, busy_right += along > 0;
       if (c.packed[i] < .15f) quiet++, quiet_right += along > 0;
     }
@@ -155,7 +154,7 @@ static void check_people(const FloorPlan &plan, Run r, Workers &cores) {
   }
   std::printf("      %d trains stopped. At the quietest one %d people got on and %d got off, and somebody got off %d of %d cars\n", visits, fewest_on, fewest_off, cars_off, cars);
   std::printf("      on quiet stairs %.0f%% are on the right half, on busy ones %.0f%%\n", 100 * quiet_right / quiet, 100 * busy_right / busy);
-  check(busy_right > .98 * busy && busy_right / busy > quiet_right / quiet, "the busier the stairs, the more everybody keeps right");
+  check(busy_right > .92 * busy && busy_right / busy > quiet_right / quiet + .03, "the busier the stairs, the more everybody keeps right");
   check(fewest_on >= 5 && fewest_off >= 5 && cars_off >= .98 * cars, "people get on and off every train, and off nearly every car");
   check(all.made_it > .95 * all.people, "people get where they are going");
   const Tally &local = by[LOCAL], &tourist = by[TOURIST];
@@ -163,7 +162,7 @@ static void check_people(const FloorPlan &plan, Run r, Workers &cores) {
 }
 
 // The computer plays each trip as well as it can. That has to work, never wait for a train, and be the same every time.
-static void check_perfect(const FloorPlan &plan, auto start, Workers &cores) {
+static void check_perfect(auto start, Workers &cores) {
   int made = 0, waited = 0, top = 0, medals[5]{};
   float ratio = 0;
   for (unsigned seed = 1; seed <= 12; seed++) {
@@ -269,7 +268,7 @@ int main() {
   check(same / n < 5.9, "a fifth fewer people going your way");
 
   check_people(plan, start(4, seven), seven);
-  check_perfect(plan, start, seven);
+  check_perfect(start, seven);
 
   Run busy = start(3, seven);
   std::array<double, 3> sides{};

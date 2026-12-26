@@ -6,11 +6,11 @@
 struct EscalatorPoint { float d, h; };
 
 struct Escalator {
-  static constexpr float RISE = 4.20f;                 // floor to floor
-  static constexpr float RUN = 7.2746134f;             // RISE / tan(30 degrees), so the climb starts at d 0
+  static constexpr float RISE = 8.03f;                 // floor to floor
+  static constexpr float RUN = 13.908368f;             // RISE / tan(30 degrees), so the climb starts at d 0
   static constexpr float LANDING = .90f;               // flat landing past each end of the climb
   static constexpr float PITCH = .40f;                 // one step every 40 cm of chain
-  static constexpr int STEPS = 52;
+  static constexpr int STEPS = 90;
   static constexpr float LOOP = PITCH * STEPS;         // the flats below are solved to make this exact
   static constexpr float SPEED = .50f;                 // metres a second along the chain
   static constexpr float BEND = 1.20f;                 // radius where the steps flatten out
@@ -22,7 +22,7 @@ private:
   static constexpr float ARC = BEND * ANGLE;
   static constexpr float STRAIGHT = 2 * RISE - 2 * TANGENT;        // the 30 degree part between the bends
   static constexpr float UPPER = (LOOP - 2 * 3.14159265f * TURN) / 2;
-  static constexpr float FLAT = (UPPER - 2 * ARC - STRAIGHT) / 2;  // about .269, the level run at each end
+  static constexpr float FLAT = (UPPER - 2 * ARC - STRAIGHT) / 2;  // about .239, the level run at each end
   static constexpr float FIRST = -TANGENT - FLAT;                  // centre of a step as it leaves the bottom comb
 
   // The run people stand on: level, a round bend onto the slope, the slope, a bend back to level, level.

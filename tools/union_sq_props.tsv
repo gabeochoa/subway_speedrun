@@ -1,0 +1,1020 @@
+id	kind	u	v	facing	height	words
+bench_map1	bench	292.9	545.4	160	0.45	platform
+bench_map2	bench	371.2	771.4	160	0.45	platform
+bench_map3	bench	326.0	783.6	160	0.45	platform
+bench_uptown_16st	bench	218.2	325.0	160	0.45	platform
+bench_downtown_south	bench	291.8	690.0	160	0.45	platform
+trash_map1	trash_can	270.5	480.1	0	0.9	platform
+trash_map2	trash_can	221.8	495.7	0	0.9	platform
+trash_map3	trash_can	304.8	576.7	0	0.9	platform
+trash_map4	trash_can	258.1	593.5	0	0.9	platform
+trash_map5	trash_can	322.4	774.2	0	0.9	platform
+trash_map6	trash_can	373.7	779.0	0	0.9	platform
+turn_north_1	turnstile_lane	147.0	237.0	160	1.05	
+turn_north_2	turnstile_lane	151.0	235.5	160	1.05	
+turn_north_3	turnstile_lane	155.0	234.0	160	1.05	
+turn_north_4	turnstile_lane	159.0	232.5	160	1.05	
+turn_north_5	turnstile_lane	163.0	231.0	160	1.05	
+turn_south_northbank_1	turnstile_lane	285.0	677.0	70	1.05	
+turn_south_northbank_2	turnstile_lane	287.0	680.0	70	1.05	
+turn_south_northbank_3	turnstile_lane	289.0	683.0	70	1.05	
+turn_south_southbank_1	turnstile_lane	273.0	705.0	70	1.05	
+turn_south_southbank_2	turnstile_lane	277.0	703.0	70	1.05	
+turn_rotunda_1	turnstile_lane	406.0	637.0	180	1.05	
+turn_rotunda_2	turnstile_lane	410.0	639.0	180	1.05	
+turn_rotunda_3	turnstile_lane	413.5	640.5	180	1.05	
+turn_rotunda_4	turnstile_lane	417.0	642.0	180	1.05	
+tall_turn_north1	tall_turnstile	130.5	241.0	160	2.3	
+tall_turn_north2	tall_turnstile	137.5	239.0	160	2.3	
+tall_turn_north3	tall_turnstile	176.0	226.0	160	2.3	
+tall_turn_north4	tall_turnstile	183.0	224.0	160	2.3	
+tall_turn_rotunda	tall_turnstile	424.0	648.0	180	2.3	
+gate_south_access	gate	282.0	701.0	70	2.2	
+fence_north_west	fence	124.0	244.0	80	2.3	to=145.0,239.0
+fence_north_east	fence	164.0	230.0	80	2.3	to=176.0,227.0
+fence_south_north	fence	280.0	660.0	160	2.3	to=286.0,675.0
+fence_south_booth	fence	289.0	697.0	250	2.3	to=282.0,701.0
+fence_rotunda_zigzag	fence	418.0	642.0	110	2.3	to=433.0,650.0
+railing_corridor_ramp	railing	389.0	668.0	68	1.1	to=433.0,650.0
+fence_lex_overlook_north	fence	505.0	660.0	75	2.4	to=595.0,635.0
+fence_lex_overlook_south	fence	510.0	700.0	85	2.4	to=585.0,690.0
+railing_stair_uptown_n1_a	railing	183.7	243.5	160	1.0	platform; to=187.3,263.5
+railing_stair_uptown_n1_b	railing	195.1	239.5	160	1.0	platform; to=198.6,259.5
+railing_stair_uptown_n1_centre	railing	189.4	241.5	160	1.0	platform; to=193.0,261.5
+railing_stair_uptown_n1_wellend	railing	183.7	242.5	70	1.1	to=195.1,238.5
+railing_stair_uptown_n2_a	railing	197.5	279.9	160	1.0	platform; to=201.1,299.9
+railing_stair_uptown_n2_b	railing	208.9	275.9	160	1.0	platform; to=212.4,295.9
+railing_stair_uptown_n2_centre	railing	203.2	277.9	160	1.0	platform; to=206.8,297.9
+railing_stair_uptown_n2_wellend	railing	197.5	278.9	70	1.1	to=208.9,274.9
+railing_stair_downtown_n1_a	railing	138.3	259.0	160	1.0	platform; to=141.9,279.0
+railing_stair_downtown_n1_b	railing	149.7	255.0	160	1.0	platform; to=153.2,275.0
+railing_stair_downtown_n1_centre	railing	144.0	257.0	160	1.0	platform; to=147.6,277.0
+railing_stair_downtown_n1_wellend	railing	138.3	258.0	70	1.1	to=149.7,254.0
+railing_stair_downtown_n2_a	railing	152.5	297.5	160	1.0	platform; to=156.1,317.5
+railing_stair_downtown_n2_b	railing	163.9	293.5	160	1.0	platform; to=167.4,313.5
+railing_stair_downtown_n2_centre	railing	158.2	295.5	160	1.0	platform; to=161.8,315.5
+railing_stair_downtown_n2_wellend	railing	152.5	296.5	70	1.1	to=163.9,292.5
+railing_stair_uptown_mid_a	railing	312.1	601.8	160	1.0	platform; to=315.7,621.8
+railing_stair_uptown_mid_b	railing	323.5	597.8	160	1.0	platform; to=327.0,617.8
+railing_stair_uptown_mid_centre	railing	317.8	599.8	160	1.0	platform; to=321.4,619.8
+railing_stair_uptown_mid_wellend	railing	312.1	600.8	70	1.1	to=323.5,596.8
+railing_stair_downtown_mid_a	railing	262.9	618.9	160	1.0	platform; to=266.5,638.9
+railing_stair_downtown_mid_b	railing	274.3	614.9	160	1.0	platform; to=277.8,634.9
+railing_stair_downtown_mid_centre	railing	268.6	616.9	160	1.0	platform; to=272.2,636.9
+railing_stair_downtown_mid_wellend	railing	262.9	617.9	70	1.1	to=274.3,613.9
+railing_stair_uptown_s1_a	railing	346.1	699.9	160	1.0	platform; to=349.7,719.9
+railing_stair_uptown_s1_b	railing	357.5	695.9	160	1.0	platform; to=361.0,715.9
+railing_stair_uptown_s1_centre	railing	351.8	697.9	160	1.0	platform; to=355.4,717.9
+railing_stair_uptown_s1_wellend	railing	346.1	698.9	70	1.1	to=357.5,694.9
+railing_stair_uptown_s2_a	railing	356.7	731.4	160	1.0	platform; to=360.3,751.4
+railing_stair_uptown_s2_b	railing	368.1	727.4	160	1.0	platform; to=371.6,747.4
+railing_stair_uptown_s2_centre	railing	362.4	729.4	160	1.0	platform; to=365.9,749.4
+railing_stair_uptown_s2_wellend	railing	356.7	730.4	70	1.1	to=368.1,726.4
+railing_stair_downtown_s1_a	railing	298.5	712.7	160	1.0	platform; to=302.1,732.7
+railing_stair_downtown_s1_b	railing	309.9	708.7	160	1.0	platform; to=313.4,728.7
+railing_stair_downtown_s1_centre	railing	304.2	710.7	160	1.0	platform; to=307.8,730.7
+railing_stair_downtown_s1_wellend	railing	298.5	711.7	70	1.1	to=309.9,707.7
+railing_stair_downtown_s2_a	railing	310.4	746.2	160	1.0	platform; to=314.0,766.2
+railing_stair_downtown_s2_b	railing	321.8	742.2	160	1.0	platform; to=325.3,762.2
+railing_stair_downtown_s2_centre	railing	316.1	744.2	160	1.0	platform; to=319.7,764.2
+railing_stair_downtown_s2_wellend	railing	310.4	745.2	70	1.1	to=321.8,741.2
+kiosk_park_rotunda	entrance_kiosk	418.7	599.0	180	4.5	
+kiosk_west_14st	entrance_kiosk	205.2	722.3	90	4.5	
+fence_street_stair1	fence	108.9	152.7	160	1.1	to=124.9,180.7
+fence_street_stair2	fence	100.9	238.0	160	1.1	to=116.9,266.0
+mvm_north_east	ticket_machine	176.0	214.0	250	1.8	
+mvm_north_west1	ticket_machine	128.0	228.0	70	1.8	
+mvm_north_west2	ticket_machine	124.0	232.0	70	1.8	
+mvm_south1	ticket_machine	256.0	688.0	70	1.8	
+mvm_south2	ticket_machine	258.0	692.0	70	1.8	
+mvm_rotunda	ticket_machine	424.0	634.0	250	1.8	
+booth_south_agent	station_booth	293.0	689.0	250	2.6	
+elevator_uptown	elevator	338.0	671.0	250	2.7	platform
+elevator_downtown	elevator	288.0	662.0	70	2.7	platform
+structure_uptown_mid	platform_structure	281.3	507.0	160	2.6	platform
+booth_conductor_nb	conductor_booth	286.0	528.0	70	2.4	platform
+kiosk_closed_south	closed_kiosk	265.0	610.0	70	2.4	
+barriers_nypd	barrier	275.0	595.0	160	1.1	to=292.0,630.0
+col_uptown_express_01	column	160.1	182.3	160	3.1	platform
+col_uptown_express_02	column	166.7	198.3	160	3.1	platform
+col_uptown_express_03	column	172.6	214.3	160	3.1	platform
+col_uptown_express_04	column	178.2	230.3	160	3.1	platform
+col_uptown_express_05	column	183.8	246.3	160	3.1	platform
+col_uptown_express_06	column	189.4	262.3	160	3.1	platform
+col_uptown_express_07	column	195.0	278.3	160	3.1	platform
+col_uptown_express_08	column	200.6	294.3	160	3.1	platform
+col_uptown_express_09	column	206.0	310.3	160	3.1	platform
+col_uptown_express_10	column	211.3	326.3	160	3.1	platform
+col_uptown_express_11	column	216.6	342.3	160	3.1	platform
+col_uptown_express_12	column	221.9	358.3	160	3.1	platform
+col_uptown_express_13	column	227.2	374.3	160	3.1	platform
+col_uptown_express_14	column	232.4	390.3	160	3.1	platform
+col_uptown_express_15	column	237.8	406.3	160	3.1	platform
+col_uptown_express_16	column	243.4	422.3	160	3.1	platform
+col_uptown_express_17	column	249.0	438.3	160	3.1	platform
+col_uptown_express_18	column	254.6	454.3	160	3.1	platform
+col_uptown_express_19	column	260.2	470.3	160	3.1	platform
+col_uptown_express_20	column	265.8	486.3	160	3.1	platform
+col_uptown_express_21	column	271.4	502.3	160	3.1	platform
+col_uptown_express_22	column	277.0	518.3	160	3.1	platform
+col_uptown_express_23	column	282.6	534.3	160	3.1	platform
+col_uptown_express_24	column	288.2	550.3	160	3.1	platform
+col_uptown_express_25	column	293.8	566.3	160	3.1	platform
+col_uptown_express_26	column	299.4	582.3	160	3.1	platform
+col_uptown_express_27	column	304.8	598.3	160	3.1	platform
+col_uptown_express_28	column	310.3	614.3	160	3.1	platform
+col_uptown_express_29	column	315.7	630.3	160	3.1	platform
+col_uptown_express_30	column	321.2	646.3	160	3.1	platform
+col_uptown_express_31	column	326.6	662.3	160	3.1	platform
+col_uptown_express_32	column	332.0	678.3	160	3.1	platform
+col_uptown_express_33	column	337.6	694.3	160	3.1	platform
+col_uptown_express_34	column	343.2	710.3	160	3.1	platform
+col_uptown_express_35	column	348.8	726.3	160	3.1	platform
+col_uptown_express_36	column	354.4	742.3	160	3.1	platform
+col_uptown_express_37	column	360.0	758.3	160	3.1	platform
+col_uptown_express_38	column	365.4	774.3	160	3.1	platform
+col_uptown_local_01	column	173.3	177.7	160	3.1	platform
+col_uptown_local_02	column	179.9	193.7	160	3.1	platform
+col_uptown_local_03	column	185.8	209.7	160	3.1	platform
+col_uptown_local_04	column	191.4	225.7	160	3.1	platform
+col_uptown_local_05	column	197.0	241.7	160	3.1	platform
+col_uptown_local_06	column	202.6	257.7	160	3.1	platform
+col_uptown_local_07	column	208.2	273.7	160	3.1	platform
+col_uptown_local_08	column	213.8	289.7	160	3.1	platform
+col_uptown_local_09	column	219.2	305.7	160	3.1	platform
+col_uptown_local_10	column	224.5	321.7	160	3.1	platform
+col_uptown_local_11	column	229.8	337.7	160	3.1	platform
+col_uptown_local_12	column	235.1	353.7	160	3.1	platform
+col_uptown_local_13	column	240.4	369.7	160	3.1	platform
+col_uptown_local_14	column	245.6	385.7	160	3.1	platform
+col_uptown_local_15	column	251.0	401.7	160	3.1	platform
+col_uptown_local_16	column	256.6	417.7	160	3.1	platform
+col_uptown_local_17	column	262.2	433.7	160	3.1	platform
+col_uptown_local_18	column	267.8	449.7	160	3.1	platform
+col_uptown_local_19	column	273.4	465.7	160	3.1	platform
+col_uptown_local_20	column	279.0	481.7	160	3.1	platform
+col_uptown_local_21	column	284.6	497.7	160	3.1	platform
+col_uptown_local_22	column	290.2	513.7	160	3.1	platform
+col_uptown_local_23	column	295.8	529.7	160	3.1	platform
+col_uptown_local_24	column	301.4	545.7	160	3.1	platform
+col_uptown_local_25	column	307.0	561.7	160	3.1	platform
+col_uptown_local_26	column	312.6	577.7	160	3.1	platform
+col_uptown_local_27	column	318.0	593.7	160	3.1	platform
+col_uptown_local_28	column	323.5	609.7	160	3.1	platform
+col_uptown_local_29	column	328.9	625.7	160	3.1	platform
+col_uptown_local_30	column	334.4	641.7	160	3.1	platform
+col_uptown_local_31	column	339.8	657.7	160	3.1	platform
+col_uptown_local_32	column	345.2	673.7	160	3.1	platform
+col_uptown_local_33	column	350.8	689.7	160	3.1	platform
+col_uptown_local_34	column	356.4	705.7	160	3.1	platform
+col_uptown_local_35	column	362.0	721.7	160	3.1	platform
+col_uptown_local_36	column	367.6	737.7	160	3.1	platform
+col_uptown_local_37	column	373.2	753.7	160	3.1	platform
+col_uptown_local_38	column	378.6	769.7	160	3.1	platform
+col_downtown_local_01	column	108.9	192.3	160	3.1	platform
+col_downtown_local_02	column	114.5	208.3	160	3.1	platform
+col_downtown_local_03	column	120.1	224.3	160	3.1	platform
+col_downtown_local_04	column	125.7	240.3	160	3.1	platform
+col_downtown_local_05	column	131.3	256.3	160	3.1	platform
+col_downtown_local_06	column	136.9	272.3	160	3.1	platform
+col_downtown_local_07	column	142.5	288.3	160	3.1	platform
+col_downtown_local_08	column	148.1	304.3	160	3.1	platform
+col_downtown_local_09	column	153.7	320.3	160	3.1	platform
+col_downtown_local_10	column	159.3	336.3	160	3.1	platform
+col_downtown_local_11	column	164.9	352.3	160	3.1	platform
+col_downtown_local_12	column	170.5	368.3	160	3.1	platform
+col_downtown_local_13	column	176.1	384.3	160	3.1	platform
+col_downtown_local_14	column	181.7	400.3	160	3.1	platform
+col_downtown_local_15	column	187.3	416.3	160	3.1	platform
+col_downtown_local_16	column	192.9	432.3	160	3.1	platform
+col_downtown_local_17	column	198.5	448.3	160	3.1	platform
+col_downtown_local_18	column	204.1	464.3	160	3.1	platform
+col_downtown_local_19	column	209.7	480.3	160	3.1	platform
+col_downtown_local_20	column	215.3	496.3	160	3.1	platform
+col_downtown_local_21	column	220.9	512.3	160	3.1	platform
+col_downtown_local_22	column	226.5	528.3	160	3.1	platform
+col_downtown_local_23	column	232.1	544.3	160	3.1	platform
+col_downtown_local_24	column	237.7	560.3	160	3.1	platform
+col_downtown_local_25	column	243.3	576.3	160	3.1	platform
+col_downtown_local_26	column	249.0	592.3	160	3.1	platform
+col_downtown_local_27	column	254.8	608.3	160	3.1	platform
+col_downtown_local_28	column	260.5	624.3	160	3.1	platform
+col_downtown_local_29	column	266.3	640.3	160	3.1	platform
+col_downtown_local_30	column	272.0	656.3	160	3.1	platform
+col_downtown_local_31	column	277.8	672.3	160	3.1	platform
+col_downtown_local_32	column	283.7	688.3	160	3.1	platform
+col_downtown_local_33	column	289.7	704.3	160	3.1	platform
+col_downtown_local_34	column	295.7	720.3	160	3.1	platform
+col_downtown_local_35	column	301.7	736.3	160	3.1	platform
+col_downtown_local_36	column	307.7	752.3	160	3.1	platform
+col_downtown_local_37	column	313.4	768.3	160	3.1	platform
+col_downtown_local_38	column	318.7	784.3	160	3.1	platform
+col_downtown_local_39	column	324.1	800.3	160	3.1	platform
+col_downtown_express_01	column	122.1	187.7	160	3.1	platform
+col_downtown_express_02	column	127.7	203.7	160	3.1	platform
+col_downtown_express_03	column	133.3	219.7	160	3.1	platform
+col_downtown_express_04	column	138.9	235.7	160	3.1	platform
+col_downtown_express_05	column	144.5	251.7	160	3.1	platform
+col_downtown_express_06	column	150.1	267.7	160	3.1	platform
+col_downtown_express_07	column	155.7	283.7	160	3.1	platform
+col_downtown_express_08	column	161.3	299.7	160	3.1	platform
+col_downtown_express_09	column	166.9	315.7	160	3.1	platform
+col_downtown_express_10	column	172.5	331.7	160	3.1	platform
+col_downtown_express_11	column	178.1	347.7	160	3.1	platform
+col_downtown_express_12	column	183.7	363.7	160	3.1	platform
+col_downtown_express_13	column	189.3	379.7	160	3.1	platform
+col_downtown_express_14	column	194.9	395.7	160	3.1	platform
+col_downtown_express_15	column	200.5	411.7	160	3.1	platform
+col_downtown_express_16	column	206.1	427.7	160	3.1	platform
+col_downtown_express_17	column	211.7	443.7	160	3.1	platform
+col_downtown_express_18	column	217.3	459.7	160	3.1	platform
+col_downtown_express_19	column	222.9	475.7	160	3.1	platform
+col_downtown_express_20	column	228.5	491.7	160	3.1	platform
+col_downtown_express_21	column	234.1	507.7	160	3.1	platform
+col_downtown_express_22	column	239.7	523.7	160	3.1	platform
+col_downtown_express_23	column	245.3	539.7	160	3.1	platform
+col_downtown_express_24	column	250.9	555.7	160	3.1	platform
+col_downtown_express_25	column	256.5	571.7	160	3.1	platform
+col_downtown_express_26	column	262.2	587.7	160	3.1	platform
+col_downtown_express_27	column	268.0	603.7	160	3.1	platform
+col_downtown_express_28	column	273.7	619.7	160	3.1	platform
+col_downtown_express_29	column	279.5	635.7	160	3.1	platform
+col_downtown_express_30	column	285.2	651.7	160	3.1	platform
+col_downtown_express_31	column	291.0	667.7	160	3.1	platform
+col_downtown_express_32	column	296.8	683.7	160	3.1	platform
+col_downtown_express_33	column	302.8	699.7	160	3.1	platform
+col_downtown_express_34	column	308.8	715.7	160	3.1	platform
+col_downtown_express_35	column	314.8	731.7	160	3.1	platform
+col_downtown_express_36	column	320.8	747.7	160	3.1	platform
+col_downtown_express_37	column	326.6	763.7	160	3.1	platform
+col_downtown_express_38	column	331.9	779.7	160	3.1	platform
+col_downtown_express_39	column	337.3	795.7	160	3.1	platform
+col_track_centre_01	track_column	139.3	180.0	160	4.5	platform
+col_track_centre_02	track_column	142.4	188.0	160	4.5	platform
+col_track_centre_03	track_column	145.5	196.0	160	4.5	platform
+col_track_centre_04	track_column	148.4	204.0	160	4.5	platform
+col_track_centre_05	track_column	151.2	212.0	160	4.5	platform
+col_track_centre_06	track_column	154.0	220.0	160	4.5	platform
+col_track_centre_07	track_column	156.8	228.0	160	4.5	platform
+col_track_centre_08	track_column	159.6	236.0	160	4.5	platform
+col_track_centre_09	track_column	162.4	244.0	160	4.5	platform
+col_track_centre_10	track_column	165.2	252.0	160	4.5	platform
+col_track_centre_11	track_column	168.0	260.0	160	4.5	platform
+col_track_centre_12	track_column	170.8	268.0	160	4.5	platform
+col_track_centre_13	track_column	173.6	276.0	160	4.5	platform
+col_track_centre_14	track_column	176.4	284.0	160	4.5	platform
+col_track_centre_15	track_column	179.2	292.0	160	4.5	platform
+col_track_centre_16	track_column	182.0	300.0	160	4.5	platform
+col_track_centre_17	track_column	184.7	308.0	160	4.5	platform
+col_track_centre_18	track_column	187.4	316.0	160	4.5	platform
+col_track_centre_19	track_column	190.2	324.0	160	4.5	platform
+col_track_centre_20	track_column	192.9	332.0	160	4.5	platform
+col_track_centre_21	track_column	195.6	340.0	160	4.5	platform
+col_track_centre_22	track_column	198.3	348.0	160	4.5	platform
+col_track_centre_23	track_column	201.0	356.0	160	4.5	platform
+col_track_centre_24	track_column	203.8	364.0	160	4.5	platform
+col_track_centre_25	track_column	206.5	372.0	160	4.5	platform
+col_track_centre_26	track_column	209.2	380.0	160	4.5	platform
+col_track_centre_27	track_column	211.9	388.0	160	4.5	platform
+col_track_centre_28	track_column	214.6	396.0	160	4.5	platform
+col_track_centre_29	track_column	217.4	404.0	160	4.5	platform
+col_track_centre_30	track_column	220.2	412.0	160	4.5	platform
+col_track_centre_31	track_column	223.0	420.0	160	4.5	platform
+col_track_centre_32	track_column	225.8	428.0	160	4.5	platform
+col_track_centre_33	track_column	228.6	436.0	160	4.5	platform
+col_track_centre_34	track_column	231.4	444.0	160	4.5	platform
+col_track_centre_35	track_column	234.2	452.0	160	4.5	platform
+col_track_centre_36	track_column	237.0	460.0	160	4.5	platform
+col_track_centre_37	track_column	239.8	468.0	160	4.5	platform
+col_track_centre_38	track_column	242.6	476.0	160	4.5	platform
+col_track_centre_39	track_column	245.4	484.0	160	4.5	platform
+col_track_centre_40	track_column	248.2	492.0	160	4.5	platform
+col_track_centre_41	track_column	251.0	500.0	160	4.5	platform
+col_track_centre_42	track_column	253.8	508.0	160	4.5	platform
+col_track_centre_43	track_column	256.6	516.0	160	4.5	platform
+col_track_centre_44	track_column	259.4	524.0	160	4.5	platform
+col_track_centre_45	track_column	262.2	532.0	160	4.5	platform
+col_track_centre_46	track_column	265.0	540.0	160	4.5	platform
+col_track_centre_47	track_column	267.8	548.0	160	4.5	platform
+col_track_centre_48	track_column	270.6	556.0	160	4.5	platform
+col_track_centre_49	track_column	273.4	564.0	160	4.5	platform
+col_track_centre_50	track_column	276.2	572.0	160	4.5	platform
+col_track_centre_51	track_column	279.0	580.0	160	4.5	platform
+col_track_centre_52	track_column	281.8	588.0	160	4.5	platform
+col_track_centre_53	track_column	284.6	596.0	160	4.5	platform
+col_track_centre_54	track_column	287.4	604.0	160	4.5	platform
+col_track_centre_55	track_column	290.2	612.0	160	4.5	platform
+col_track_centre_56	track_column	293.0	620.0	160	4.5	platform
+col_track_centre_57	track_column	295.8	628.0	160	4.5	platform
+col_track_centre_58	track_column	298.6	636.0	160	4.5	platform
+col_track_centre_59	track_column	301.4	644.0	160	4.5	platform
+col_track_centre_60	track_column	304.2	652.0	160	4.5	platform
+col_track_centre_61	track_column	307.0	660.0	160	4.5	platform
+col_track_centre_62	track_column	309.8	668.0	160	4.5	platform
+col_track_centre_63	track_column	312.6	676.0	160	4.5	platform
+col_track_centre_64	track_column	315.4	684.0	160	4.5	platform
+col_track_centre_65	track_column	318.4	692.0	160	4.5	platform
+col_track_centre_66	track_column	321.2	700.0	160	4.5	platform
+col_track_centre_67	track_column	324.1	708.0	160	4.5	platform
+col_track_centre_68	track_column	327.1	716.0	160	4.5	platform
+col_track_centre_69	track_column	329.9	724.0	160	4.5	platform
+col_track_centre_70	track_column	332.9	732.0	160	4.5	platform
+col_track_centre_71	track_column	335.8	740.0	160	4.5	platform
+col_track_centre_72	track_column	338.6	748.0	160	4.5	platform
+col_track_centre_73	track_column	341.6	756.0	160	4.5	platform
+col_track_centre_74	track_column	344.3	764.0	160	4.5	platform
+col_track_centre_75	track_column	347.0	772.0	160	4.5	platform
+col_track_centre_76	track_column	349.7	780.0	160	4.5	platform
+col_track_centre_77	track_column	352.3	788.0	160	4.5	platform
+col_mezz_west_01	column	143.2	228.0	160	2.9	
+col_mezz_west_02	column	148.5	244.0	160	2.9	
+col_mezz_west_03	column	153.9	260.0	160	2.9	
+col_mezz_west_04	column	159.2	276.0	160	2.9	
+col_mezz_west_05	column	164.2	292.0	160	2.9	
+col_mezz_west_06	column	169.0	308.0	160	2.9	
+col_mezz_west_07	column	173.8	324.0	160	2.9	
+col_mezz_west_08	column	178.6	340.0	160	2.9	
+col_mezz_west_09	column	183.4	356.0	160	2.9	
+col_mezz_west_10	column	188.2	372.0	160	2.9	
+col_mezz_west_11	column	193.0	388.0	160	2.9	
+col_mezz_west_12	column	197.9	404.0	160	2.9	
+col_mezz_west_13	column	203.3	420.0	160	2.9	
+col_mezz_west_14	column	208.7	436.0	160	2.9	
+col_mezz_west_15	column	214.2	452.0	160	2.9	
+col_mezz_west_16	column	219.6	468.0	160	2.9	
+col_mezz_west_17	column	225.1	484.0	160	2.9	
+col_mezz_west_18	column	230.5	500.0	160	2.9	
+col_mezz_west_19	column	236.4	516.0	160	2.9	
+col_mezz_west_20	column	242.4	532.0	160	2.9	
+col_mezz_west_21	column	248.4	548.0	160	2.9	
+col_mezz_west_22	column	254.4	564.0	160	2.9	
+col_mezz_west_23	column	260.4	580.0	160	2.9	
+col_mezz_west_24	column	268.0	596.0	160	2.9	
+col_mezz_west_25	column	276.0	612.0	160	2.9	
+col_mezz_west_26	column	284.0	628.0	160	2.9	
+col_mezz_west_27	column	291.9	644.0	160	2.9	
+col_mezz_west_28	column	297.9	660.0	160	2.9	
+col_mezz_west_29	column	303.9	676.0	160	2.9	
+col_mezz_west_30	column	309.9	692.0	160	2.9	
+col_mezz_west_31	column	315.9	708.0	160	2.9	
+col_mezz_west_32	column	321.9	724.0	160	2.9	
+col_mezz_east_01	column	160.1	222.0	160	2.9	
+col_mezz_east_02	column	165.5	238.0	160	2.9	
+col_mezz_east_03	column	170.8	254.0	160	2.9	
+col_mezz_east_04	column	176.1	270.0	160	2.9	
+col_mezz_east_05	column	181.2	286.0	160	2.9	
+col_mezz_east_06	column	186.0	302.0	160	2.9	
+col_mezz_east_07	column	190.8	318.0	160	2.9	
+col_mezz_east_08	column	195.6	334.0	160	2.9	
+col_mezz_east_09	column	200.4	350.0	160	2.9	
+col_mezz_east_10	column	205.2	366.0	160	2.9	
+col_mezz_east_11	column	210.0	382.0	160	2.9	
+col_mezz_east_12	column	214.8	398.0	160	2.9	
+col_mezz_east_13	column	220.3	414.0	160	2.9	
+col_mezz_east_14	column	225.7	430.0	160	2.9	
+col_mezz_east_15	column	231.1	446.0	160	2.9	
+col_mezz_east_16	column	236.6	462.0	160	2.9	
+col_mezz_east_17	column	242.0	478.0	160	2.9	
+col_mezz_east_18	column	247.5	494.0	160	2.9	
+col_mezz_east_19	column	253.4	510.0	160	2.9	
+col_mezz_east_20	column	259.4	526.0	160	2.9	
+col_mezz_east_21	column	265.4	542.0	160	2.9	
+col_mezz_east_22	column	271.4	558.0	160	2.9	
+col_mezz_east_23	column	277.4	574.0	160	2.9	
+col_mezz_east_24	column	285.0	590.0	160	2.9	
+col_mezz_east_25	column	293.0	606.0	160	2.9	
+col_mezz_east_26	column	301.0	622.0	160	2.9	
+col_mezz_east_27	column	308.9	638.0	160	2.9	
+col_mezz_east_28	column	314.9	654.0	160	2.9	
+col_mezz_east_29	column	320.9	670.0	160	2.9	
+col_mezz_east_30	column	326.9	686.0	160	2.9	
+col_mezz_east_31	column	332.9	702.0	160	2.9	
+col_mezz_east_32	column	338.9	718.0	160	2.9	
+col_corridor_01	column	360.0	669.0	83	2.9	
+col_corridor_02	column	376.9	666.9	83	2.9	
+col_corridor_03	column	393.7	664.8	83	2.9	
+col_corridor_04	column	410.5	666.1	101	2.9	
+col_corridor_05	column	427.2	669.4	101	2.9	
+col_corridor_06	column	443.8	672.9	104	2.9	
+col_corridor_07	column	460.3	677.1	104	2.9	
+col_corridor_08	column	476.8	681.2	104	2.9	
+col_corridor_09	column	493.6	681.0	86	2.9	
+col_corridor_10	column	510.6	679.7	86	2.9	
+col_corridor_11	column	527.2	676.7	72	2.9	
+col_corridor_12	column	543.4	671.4	72	2.9	
+col_corridor_13	column	559.5	666.2	72	2.9	
+col_corridor_14	column	575.2	659.5	67	2.9	
+col_corridor_15	column	590.8	652.9	67	2.9	
+col_corridor_south_01	column	480.0	700.0	85	2.9	
+col_corridor_south_02	column	496.9	698.6	85	2.9	
+col_corridor_south_03	column	513.9	697.2	85	2.9	
+col_corridor_south_04	column	530.8	695.8	85	2.9	
+col_corridor_south_05	column	547.4	692.5	72	2.9	
+col_corridor_south_06	column	563.5	687.2	72	2.9	
+col_corridor_south_07	column	579.6	681.8	72	2.9	
+col_corridor_south_08	column	595.8	676.4	72	2.9	
+lamp_uptown_express	lamp_row	152.1	173.7	160	3.0	platform; to=366.0,788.7
+lamp_uptown_local	lamp_row	172.9	166.3	160	3.0	platform; to=386.7,781.3
+lamp_downtown_local	lamp_row	101.6	183.7	160	3.0	platform; to=321.0,803.7
+lamp_downtown_express	lamp_row	122.4	176.3	160	3.0	platform; to=341.7,796.3
+lamp_uptown_centre	lamp_row	189.0	240.0	160	3.0	platform; to=368.0,760.0
+lamp_downtown_centre	lamp_row	136.5	250.0	160	3.0	platform; to=321.3,770.0
+lamp_mezz_centre	lamp_row	148.3	215.0	160	2.8	to=337.5,740.0
+lamp_corridor	lamp_row	365.0	672.0	85	2.8	to=600.0,652.0
+lamp_rotunda	lamp_row	415.0	615.0	180	2.8	to=415.0,645.0
+sign_entrance_north	sign	115.0	172.0	160	2.2	
+sign_entry_north	sign	155.0	232.0	340	2.5	
+sign_entry_south	sign	287.0	679.0	250	2.5	
+sign_entry_south2	sign	275.0	704.0	250	2.5	
+sign_police_north	sign	189.5	345.0	340	2.4	
+sign_exit_mezz_mid	sign	203.0	390.0	340	2.4	
+sign_exit_mezz_south	sign	280.0	600.0	340	2.4	
+sign_stair_uptown_n1	sign	189.4	243.5	340	2.4	
+sign_platform_stair_uptown_n1	sign	189.4	259.5	160	2.3	platform
+sign_stair_uptown_n2	sign	203.2	279.9	340	2.4	
+sign_platform_stair_uptown_n2	sign	203.2	295.9	160	2.3	platform
+sign_stair_downtown_n1	sign	144.0	259.0	340	2.4	
+sign_platform_stair_downtown_n1	sign	144.0	275.0	160	2.3	platform
+sign_stair_downtown_n2	sign	158.2	297.5	340	2.4	
+sign_platform_stair_downtown_n2	sign	158.2	313.5	160	2.3	platform
+sign_stair_uptown_mid	sign	317.8	601.8	160	2.4	
+sign_platform_stair_uptown_mid	sign	317.8	617.8	160	2.3	platform
+sign_stair_downtown_mid	sign	268.6	618.9	160	2.4	
+sign_platform_stair_downtown_mid	sign	268.6	634.9	160	2.3	platform
+sign_stair_uptown_s1	sign	351.8	699.9	160	2.4	
+sign_platform_stair_uptown_s1	sign	351.8	715.9	160	2.3	platform
+sign_stair_uptown_s2	sign	362.4	731.4	160	2.4	
+sign_platform_stair_uptown_s2	sign	362.4	747.4	160	2.3	platform
+sign_stair_downtown_s1	sign	304.2	712.7	160	2.4	
+sign_platform_stair_downtown_s1	sign	304.2	728.7	160	2.3	platform
+sign_stair_downtown_s2	sign	316.1	746.2	160	2.4	
+sign_platform_stair_downtown_s2	sign	316.1	762.2	160	2.3	platform
+sign_exit_16st_uptown	sign	219.9	330.0	160	2.4	platform
+sign_exit_16st_uptown2	sign	210.0	300.0	160	2.4	platform
+sign_name_uptown_north	sign	230.8	345.0	70	2.6	platform
+sign_name_downtown	sign	291.8	690.0	250	2.6	platform
+sign_name_uptown_south	sign	357.5	730.0	70	2.6	platform
+sign_track_uptown_local	sign	366.0	720.0	250	2.5	platform
+sign_track_uptown_express	sign	199.7	305.0	70	2.5	platform
+sign_exit_corridor_west	sign	390.0	665.0	270	2.4	
+sign_exit_corridor_east	sign	555.0	670.0	270	2.4	
+sign_corridor_lex	sign	585.0	660.0	180	2.4	
+sign_exit_union_sq_east_wall	sign	430.0	655.0	180	2.0	
+sign_elevator_downtown	sign	288.0	662.0	70	2.5	
+sign_navilens_stair	navilens_plaque	345.0	700.0	250	1.8	
+clock_countdown_south_mezz	countdown_clock	315.0	645.0	160	2.4	
+clock_countdown_rotunda	countdown_clock	418.0	655.0	180	2.4	
+clock_countdown_corridor	countdown_clock	500.0	680.0	270	2.4	
+clock_countdown_lex_end	countdown_clock	570.0	660.0	270	2.4	
+help_north_mezz	help_point	172.0	275.0	250	1.6	
+totem_uptown_16st	digital_totem	223.2	340.0	160	2.1	platform
+totem_uptown_stair	digital_totem	214.9	315.0	160	2.1	platform
+info_case_downtown	information_case	295.5	700.0	160	2.0	platform
+rack_newspaper_corridor	newspaper_rack	470.0	680.0	180	1.1	
+trash_north_mezz	trash_can	170.0	278.0	0	0.9	
+trash_uptown_16st	trash_can	217.3	322.0	0	0.9	platform
+trash_south_mezz	trash_can	355.0	675.0	0	0.9	
+trash_corridor	trash_can	435.0	672.0	0	0.9	
+trash_corridor_east	trash_can	565.0	685.0	0	0.9	
+ad_digital_north1	digital_ad_panel	132.0	214.0	160	1.7	
+ad_digital_north2	digital_ad_panel	139.0	212.0	160	1.7	
+ad_digital_north3	digital_ad_panel	146.0	210.0	160	1.7	
+ad_digital_north_exit1	digital_ad_panel	184.0	220.0	250	1.7	
+ad_digital_north_exit2	digital_ad_panel	190.0	220.0	250	1.7	
+ad_mezz_east_01	ad_panel	210.0	354.3	250	1.6	
+ad_mezz_east_02	ad_panel	223.7	399.3	250	1.6	
+ad_mezz_east_03	ad_panel	239.0	444.3	250	1.6	
+ad_mezz_east_04	ad_panel	254.3	489.3	250	1.6	
+ad_mezz_east_05	ad_panel	271.0	534.3	250	1.6	
+ad_mezz_east_06	ad_panel	288.5	579.3	250	1.6	
+ad_mezz_east_07	ad_panel	311.0	624.3	250	1.6	
+ad_mezz_east_08	ad_panel	329.1	669.3	250	1.6	
+ad_mezz_east_09	ad_panel	346.0	714.3	250	1.6	
+ad_mezz_west_01	ad_panel	184.0	385.7	70	1.6	
+ad_mezz_west_02	ad_panel	204.9	449.7	70	1.6	
+ad_mezz_west_03	ad_panel	227.0	513.7	70	1.6	
+ad_mezz_west_04	ad_panel	251.0	577.7	70	1.6	
+ad_mezz_west_05	ad_panel	282.0	641.7	70	1.6	
+ad_mezz_west_06	ad_panel	306.5	705.7	70	1.6	
+ad_corridor_south_1	ad_panel	390.0	692.0	0	1.6	
+ad_corridor_south_2	ad_panel	425.0	695.0	0	1.6	
+ad_corridor_south_3	ad_panel	460.0	700.0	0	1.6	
+ad_corridor_south_4	ad_panel	495.0	702.0	0	1.6	
+ad_corridor_south_5	ad_panel	530.0	700.0	0	1.6	
+ad_corridor_south_6	ad_panel	565.0	692.0	0	1.6	
+ad_digital_corridor_1	digital_ad_panel	380.0	655.0	180	1.7	
+ad_digital_corridor_2	digital_ad_panel	470.0	665.0	180	1.7	
+ad_digital_corridor_3	digital_ad_panel	545.0	650.0	180	1.7	
+ad_digital_south_mezz1	digital_ad_panel	360.0	700.0	250	1.7	
+ad_digital_south_mezz2	digital_ad_panel	366.0	700.0	250	1.7	
+ad_digital_south_mezz3	digital_ad_panel	372.0	700.0	250	1.7	
+tablet_union_sq_east_01	tile_tablet	201.0	324.3	250	2.2	
+tablet_14_east_01	tile_tablet	206.4	342.3	250	2.3	
+tablet_union_sq_west_01	tile_tablet	169.0	335.7	70	2.2	
+tablet_14_west_01	tile_tablet	174.4	353.7	70	2.3	
+tablet_union_sq_east_02	tile_tablet	216.0	374.3	250	2.2	
+tablet_14_east_02	tile_tablet	221.4	392.3	250	2.3	
+tablet_union_sq_west_02	tile_tablet	184.0	385.7	70	2.2	
+tablet_14_west_02	tile_tablet	189.4	403.7	70	2.3	
+tablet_union_sq_east_03	tile_tablet	232.2	424.3	250	2.2	
+tablet_14_east_03	tile_tablet	238.3	442.3	250	2.3	
+tablet_union_sq_west_03	tile_tablet	200.2	435.7	70	2.2	
+tablet_14_west_03	tile_tablet	206.3	453.7	70	2.3	
+tablet_union_sq_east_04	tile_tablet	249.2	474.3	250	2.2	
+tablet_14_east_04	tile_tablet	255.3	492.3	250	2.3	
+tablet_union_sq_west_04	tile_tablet	217.2	485.7	70	2.2	
+tablet_14_west_04	tile_tablet	223.3	503.7	70	2.3	
+tablet_union_sq_east_05	tile_tablet	267.3	524.3	250	2.2	
+tablet_14_east_05	tile_tablet	274.0	542.3	250	2.3	
+tablet_union_sq_west_05	tile_tablet	235.2	535.7	70	2.2	
+tablet_14_west_05	tile_tablet	242.0	553.7	70	2.3	
+tablet_union_sq_east_06	tile_tablet	286.0	574.3	250	2.2	
+tablet_14_east_06	tile_tablet	295.0	592.3	250	2.3	
+tablet_union_sq_west_06	tile_tablet	254.0	585.7	70	2.2	
+tablet_14_west_06	tile_tablet	263.0	603.7	70	2.3	
+tablet_union_sq_east_07	tile_tablet	311.0	624.3	250	2.2	
+tablet_14_east_07	tile_tablet	319.0	642.3	250	2.3	
+tablet_union_sq_west_07	tile_tablet	279.0	635.7	70	2.2	
+tablet_14_west_07	tile_tablet	287.0	653.7	70	2.3	
+tablet_union_sq_east_08	tile_tablet	331.0	674.3	250	2.2	
+tablet_14_east_08	tile_tablet	337.8	692.3	250	2.3	
+tablet_union_sq_west_08	tile_tablet	299.0	685.7	70	2.2	
+tablet_14_west_08	tile_tablet	305.7	703.7	70	2.3	
+tablet_union_sq_east_09	tile_tablet	349.8	724.3	250	2.2	
+tablet_14_east_09	tile_tablet	356.5	742.3	250	2.3	
+tablet_union_sq_west_09	tile_tablet	317.7	735.7	70	2.2	
+tablet_14_west_09	tile_tablet	324.5	753.7	70	2.3	
+tablet_14_corridor_1	tile_tablet	400.0	690.0	0	2.3	
+tablet_14_corridor_2	tile_tablet	455.0	698.0	0	2.3	
+tablet_14_corridor_3	tile_tablet	510.0	700.0	0	2.3	
+tablet_14_corridor_4	tile_tablet	560.0	688.0	0	2.3	
+tablet_14_corridor_5	tile_tablet	430.0	655.0	180	2.3	
+tablet_14_corridor_6	tile_tablet	520.0	665.0	180	2.3	
+tablet_union_sq_blue	tile_tablet	365.0	715.0	250	2.0	
+tablet_exit_to_street	tile_tablet	300.0	655.0	250	2.1	
+red_frame_mezz_1	red_panel	216.0	374.3	250	1.7	
+red_frame_mezz_2	red_panel	235.6	434.3	250	1.7	
+red_frame_mezz_3	red_panel	256.0	494.3	250	1.7	
+red_frame_mezz_4	red_panel	278.5	554.3	250	1.7	
+red_frame_mezz_5	red_panel	306.0	614.3	250	1.7	
+red_frame_mezz_6	red_panel	331.0	674.3	250	1.7	
+mosaic_track_wall_east	tile_mosaic_band	182.5	170.0	160	2.6	platform; to=396.3,785.0
+mosaic_track_wall_west	tile_mosaic_band	92.0	180.0	160	2.6	platform; to=311.3,800.0
+mosaic_tablet_east_1	tile_tablet	216.0	260.0	250	2.6	
+mosaic_tablet_west_1	tile_tablet	120.0	260.0	70	2.6	
+mosaic_tablet_east_2	tile_tablet	238.2	325.0	250	2.6	
+mosaic_tablet_west_2	tile_tablet	142.8	325.0	70	2.6	
+mosaic_tablet_east_3	tile_tablet	259.7	390.0	250	2.6	
+mosaic_tablet_west_3	tile_tablet	165.5	390.0	70	2.6	
+mosaic_tablet_east_4	tile_tablet	282.2	455.0	250	2.6	
+mosaic_tablet_west_4	tile_tablet	188.2	455.0	70	2.6	
+mosaic_tablet_east_5	tile_tablet	305.0	520.0	250	2.6	
+mosaic_tablet_west_5	tile_tablet	211.0	520.0	70	2.6	
+mosaic_tablet_east_6	tile_tablet	327.7	585.0	250	2.6	
+mosaic_tablet_west_6	tile_tablet	233.8	585.0	70	2.6	
+mosaic_tablet_east_7	tile_tablet	349.8	650.0	250	2.6	
+mosaic_tablet_west_7	tile_tablet	257.2	650.0	70	2.6	
+mosaic_tablet_east_8	tile_tablet	372.2	715.0	250	2.6	
+mosaic_tablet_west_8	tile_tablet	281.1	715.0	70	2.6	
+mosaic_tablet_east_9	tile_tablet	394.7	780.0	250	2.6	
+mosaic_tablet_west_9	tile_tablet	304.7	780.0	70	2.6	
+tile_stripe_corridor_north	tile_mosaic_band	400.0	652.0	85	2.2	to=590.0,640.0
+camera_north_entrance	camera	145.0	205.0	160	2.8	
+camera_north_fare	camera	160.0	230.0	160	2.8	
+camera_north_mezz	camera	175.0	270.0	160	2.8	
+camera_uptown_16st1	camera	222.5	338.0	340	2.8	platform
+camera_uptown_16st2	camera	226.5	350.0	160	2.8	platform
+camera_south_mezz	camera	340.0	700.0	160	2.8	
+camera_uptown_south	camera	355.8	725.0	340	2.8	platform
+camera_corridor_ramp	camera	425.0	660.0	90	2.8	
+door_south_mezz_grey	door	370.0	685.0	270	2.1	
+door_police	door	278.0	600.0	70	2.1	
+door_uptown_south_end	door	380.0	792.0	340	2.1	platform
+panel_access_mezz_west	access_panel	178.0	360.0	70	1.1	
+red_cabinet_south_mezz	red_panel	300.0	650.0	70	1.1	platform
+red_sign_platform_end	red_panel	378.0	788.0	340	1.1	platform
+red_frame_lex_fence_1	red_panel	525.0	652.0	180	1.4	
+red_frame_lex_fence_2	red_panel	560.0	645.0	180	1.4	
+red_frame_lex_fence_3	red_panel	590.0	638.0	180	1.4	
+plate_uptown_14st	column_name_plate	217.8	345.0	250	2.2	platform
+plate_uptown_union	column_name_plate	212.9	330.0	250	2.2	platform
+plate_downtown_14st	column_name_plate	284.2	650.0	70	2.2	platform
+plate_downtown_union	column_name_plate	284.8	690.0	250	2.2	platform
+plate_uptown_union_2026	column_name_plate	204.7	305.0	250	2.2	platform
+sign_alternate_L	sign	315.0	635.0	250	1.7	
+sign_service_notices_rotunda	sign	430.0	640.0	250	1.7	
+stair_dt_north_gallery	stair	513.0	533.0	180	3.00	platform
+stair_dt_15st	stair	530.0	638.0	150	3.00	platform
+stair_dt_cross	stair	542.0	662.0	60	3.00	
+stair_dt_mid	stair	580.0	742.0	148	3.00	platform
+stair_dt_south_mezz	stair	607.0	802.0	148	3.00	platform
+stair_dt_far_south	stair	647.0	845.0	148	3.00	platform
+stair_ut_cross	stair	596.0	663.0	60	3.00	
+stair_ut_15st	stair	606.0	686.0	148	3.00	platform
+stair_ut_mid	stair	637.0	726.0	148	3.00	platform
+stair_ut_south_gallery	stair	670.0	790.0	148	3.00	platform
+stair_ut_south_mezz	stair	688.0	820.0	148	3.00	platform
+stair_ut_far_south	stair	721.0	889.0	148	3.00	platform
+stair_street_15st_east	stair	594.0	594.0	328	4.50	
+stair_street_zeckendorf_south	stair	790.0	895.0	90	4.50	
+stair_zeckendorf_internal	stair	792.0	790.0	90	4.00	
+escalator_zeckendorf_1	escalator	788.0	792.0	90	4.00	
+escalator_zeckendorf_2	escalator	788.0	798.0	270	4.00	
+elevator_zeckendorf_street	elevator	742.0	790.0	180	2.40	platform
+sign_zeckendorf_entrance	sign	782.0	800.0	180	0.45	
+sign_decker_subway	sign	594.0	582.0	328	0.80	
+turnstile_east_1	turnstile_lane	712.5	837.5	238	1.05	
+turnstile_east_2	turnstile_lane	714.7	840.2	238	1.05	
+turnstile_east_3	turnstile_lane	716.9	842.9	238	1.05	
+turnstile_east_4	turnstile_lane	719.1	845.6	238	1.05	
+turnstile_east_5	turnstile_lane	721.3	848.3	238	1.05	
+gate_east_service	gate	709.0	833.0	238	2.10	
+booth_east	booth	713.0	820.0	148	2.60	
+fence_east_fare_nw	fence	706.0	826.0	158	2.40	to=710.0,836.0
+fence_east_fare_se1	fence	722.0	852.0	127	2.40	to=730.0,858.0
+fence_east_fare_se2	fence	730.0	858.0	144	2.40	to=738.0,869.0
+ticket_machine_east_1	ticket_machine	743.0	867.0	0	1.70	
+ticket_machine_east_2	ticket_machine	749.0	867.0	0	1.70	
+ticket_machines_east_bank	ticket_machine	736.0	860.0	238	1.70	
+sign_east_entry	sign	716.0	843.0	58	0.35	
+countdown_east_fare	countdown_sign	708.0	838.0	58	0.50	
+trash_east_corridor	trash_can	766.8	873.1	0	0.90	
+trash_south_mezz_dt	trash_can	606.7	812.7	0	0.90	
+lean_rail_east_unpaid	railing	732.0	845.0	58	0.90	
+turnstile_15st_1	turnstile_lane	601.0	630.0	328	1.05	
+turnstile_15st_2	turnstile_lane	604.0	628.0	328	1.05	
+turnstile_15st_3	turnstile_lane	607.0	626.0	328	1.05	
+tall_turnstile_15st	tall_turnstile	610.0	624.0	328	2.30	
+gate_15st_service	gate	598.0	633.0	328	2.20	
+fence_15st_fare	fence	596.0	635.0	51	2.40	to=612.0,622.0
+sign_15st_entry	sign	604.0	627.0	148	0.35	
+ticket_machine_15st	ticket_machine	633.0	632.0	328	1.70	
+countdown_15st	countdown_sign	607.0	620.0	148	0.60	
+ad_panel_15st_wall	ad_panel	614.0	618.0	148	1.60	
+bench_dt_map_694	bench	553.4	694.1	148	0.55	platform
+trash_dt_north_ext	trash_can	510.6	483.2	0	0.90	platform
+room_dt_690	platform_room	568.0	690.0	148	3.00	platform
+room_dt_742	platform_room	590.0	742.0	148	3.00	
+room_dt_north_ext_460	platform_room	518.0	460.0	0	3.00	
+columns_dt_ne_1	column_row	551.6	669.9	152	3.20	platform; to=578.6,719.9
+lamps_dt_edge_ne_1	lamp_row	553.3	668.9	152	0.12	platform; to=580.3,718.9
+columns_dt_sw_1	column_row	534.4	680.1	152	3.20	platform; to=561.4,730.1
+lamps_dt_edge_sw_1	lamp_row	532.7	681.1	152	0.12	platform; to=559.7,731.1
+lamps_dt_center_1	lamp_row	543.0	675.0	152	0.12	platform; to=570.0,725.0
+columns_dt_ne_2	column_row	578.6	719.9	155	3.20	platform; to=601.6,769.9
+lamps_dt_edge_ne_2	lamp_row	580.3	718.9	155	0.12	platform; to=603.3,768.9
+columns_dt_sw_2	column_row	561.4	730.1	155	3.20	platform; to=584.4,780.1
+lamps_dt_edge_sw_2	lamp_row	559.7	731.1	155	0.12	platform; to=582.7,781.1
+lamps_dt_center_2	lamp_row	570.0	725.0	155	0.12	platform; to=593.0,775.0
+columns_dt_ne_3	column_row	601.6	769.9	151	3.20	platform; to=626.6,814.9
+lamps_dt_edge_ne_3	lamp_row	603.3	768.9	151	0.12	platform; to=628.3,813.9
+columns_dt_sw_3	column_row	584.4	780.1	151	3.20	platform; to=609.4,825.1
+lamps_dt_edge_sw_3	lamp_row	582.7	781.1	151	0.12	platform; to=607.7,826.1
+lamps_dt_center_3	lamp_row	593.0	775.0	151	0.12	platform; to=618.0,820.0
+columns_ut_ne_1	column_row	593.6	634.9	153	3.20	platform; to=624.6,694.9
+lamps_ut_edge_ne_1	lamp_row	595.3	633.9	153	0.12	platform; to=626.3,693.9
+columns_ut_sw_1	column_row	576.4	645.1	153	3.20	platform; to=607.4,705.1
+lamps_ut_edge_sw_1	lamp_row	574.7	646.1	153	0.12	platform; to=605.7,706.1
+lamps_ut_center_1	lamp_row	585.0	640.0	153	0.12	platform; to=616.0,700.0
+columns_ut_ne_2	column_row	624.6	694.9	151	3.20	platform; to=652.6,744.9
+lamps_ut_edge_ne_2	lamp_row	626.3	693.9	151	0.12	platform; to=654.3,743.9
+columns_ut_sw_2	column_row	607.4	705.1	151	3.20	platform; to=635.4,755.1
+lamps_ut_edge_sw_2	lamp_row	605.7	706.1	151	0.12	platform; to=633.7,756.1
+lamps_ut_center_2	lamp_row	616.0	700.0	151	0.12	platform; to=644.0,750.0
+columns_ut_ne_3	column_row	652.6	744.9	148	3.20	platform; to=683.6,794.9
+lamps_ut_edge_ne_3	lamp_row	654.3	743.9	148	0.12	platform; to=685.3,793.9
+columns_ut_sw_3	column_row	635.4	755.1	148	3.20	platform; to=666.4,805.1
+lamps_ut_edge_sw_3	lamp_row	633.7	756.1	148	0.12	platform; to=664.7,806.1
+lamps_ut_center_3	lamp_row	644.0	750.0	148	0.12	platform; to=675.0,800.0
+columns_ut_ne_4	column_row	683.6	794.9	152	3.20	platform; to=718.6,859.9
+lamps_ut_edge_ne_4	lamp_row	685.3	793.9	152	0.12	platform; to=720.3,858.9
+columns_ut_sw_4	column_row	666.4	805.1	152	3.20	platform; to=701.4,870.1
+lamps_ut_edge_sw_4	lamp_row	664.7	806.1	152	0.12	platform; to=699.7,871.1
+lamps_ut_center_4	lamp_row	675.0	800.0	152	0.12	platform; to=710.0,865.0
+columns_ut_ne_5	column_row	718.6	859.9	146	3.20	platform; to=768.6,934.9
+lamps_ut_edge_ne_5	lamp_row	720.3	858.9	146	0.12	platform; to=770.3,933.9
+columns_ut_sw_5	column_row	701.4	870.1	146	3.20	platform; to=751.4,945.1
+lamps_ut_edge_sw_5	lamp_row	699.7	871.1	146	0.12	platform; to=749.7,946.1
+lamps_ut_center_5	lamp_row	710.0	865.0	146	0.12	platform; to=760.0,940.0
+columns_ut_south_ne	column_row	768.6	934.9	146	3.20	to=843.6,1044.9
+columns_ut_south_sw	column_row	751.4	945.1	146	3.20	to=826.4,1055.1
+lamps_ut_south	lamp_row	760.0	940.0	146	0.12	platform; to=835.0,1050.0
+columns_express_track_1	column_row	575.0	670.0	151	3.50	to=625.0,760.0
+columns_express_track_2	column_row	625.0	760.0	149	3.50	to=680.0,850.0
+wall_columns_local_1	column_row	530.0	680.0	153	3.50	to=580.0,780.0
+wall_columns_local_2	column_row	630.0	650.0	155	3.50	to=690.0,780.0
+wall_columns_local_3	column_row	690.0	780.0	149	3.50	to=750.0,880.0
+columns_east_gallery	column_row	600.0	670.0	149	3.00	platform; to=675.0,795.0
+columns_west_corridor	column_row	530.0	680.0	157	3.00	platform; to=580.0,795.0
+columns_cross_passage	column_row	510.0	670.0	72	3.00	to=600.0,640.0
+columns_south_mezz_east	column_row	620.0	820.0	104	3.00	to=720.0,845.0
+lamps_east_gallery	lamp_row	595.0	655.0	150	0.12	to=680.0,800.0
+lamps_west_corridor	lamp_row	525.0	675.0	154	0.12	to=585.0,800.0
+lamps_cross_passage	lamp_row	500.0	675.0	71	0.12	to=610.0,638.0
+lamps_south_mezz	lamp_row	600.0	810.0	106	0.12	to=740.0,850.0
+fence_east_gallery_ne	fence	604.5	649.4	150	2.20	to=684.5,789.4
+fence_east_gallery_sw	fence	585.5	660.6	150	2.20	to=665.5,800.6
+fence_west_corridor_east	fence	548.0	675.0	157	2.20	to=600.0,795.0
+fence_cross_passage_north	fence	505.0	660.0	72	2.20	to=605.0,628.0
+fence_cross_passage_south	fence	515.0	685.0	74	2.20	to=600.0,660.0
+railing_stair_dt_north_gallery	railing	509.0	526.0	150	1.05	to=517.0,540.0
+railing_stair_dt_15st	railing	526.0	631.0	150	1.05	to=534.0,645.0
+railing_stair_dt_mid	railing	576.0	735.0	150	1.05	to=584.0,749.0
+railing_stair_dt_south_mezz	railing	603.0	795.0	150	1.05	to=611.0,809.0
+railing_stair_dt_far_south	railing	643.0	838.0	150	1.05	to=651.0,852.0
+railing_stair_ut_15st	railing	602.0	679.0	150	1.05	to=610.0,693.0
+railing_stair_ut_mid	railing	633.0	719.0	150	1.05	to=641.0,733.0
+railing_stair_ut_south_gallery	railing	666.0	783.0	150	1.05	to=674.0,797.0
+railing_stair_ut_south_mezz	railing	684.0	813.0	150	1.05	to=692.0,827.0
+railing_stair_ut_far_south	railing	717.0	882.0	150	1.05	to=725.0,896.0
+fence_ut_north_end	railing	572.0	638.0	66	1.10	platform; to=590.0,630.0
+sign_ut_north_end_1	sign	577.0	636.0	148	0.50	
+sign_ut_north_end_2	sign	585.0	632.0	148	0.50	
+countdown_ut_north	countdown_sign	590.0	650.0	328	0.50	platform
+red_panels_east_gallery_ne	red_wall_panel_row	609.5	659.4	151	1.70	to=679.5,784.4
+red_panels_east_gallery_sw	red_wall_panel_row	590.5	670.6	151	1.70	to=660.5,795.6
+red_panels_ut_gallery_wall	red_wall_panel_row	620.0	700.0	150	1.20	to=660.0,770.0
+red_panels_west_corridor	red_wall_panel_row	520.0	680.0	156	1.20	to=565.0,780.0
+red_panels_east_entrance	red_wall_panel_row	745.0	830.0	66	1.70	to=790.0,810.0
+gap_filler_dt_express	moving_platform	561.2	678.4	153	0.08	to=621.2,798.4
+gap_filler_dt_local	moving_platform	538.8	691.6	155	0.08	to=588.8,796.6
+gap_filler_ut_express	moving_platform	578.8	656.6	150	0.08	platform; to=658.8,796.6
+signs_stand_clear_dt	sign_row	565.0	700.0	156	0.55	platform; to=605.0,790.0
+signs_stand_clear_ut	sign_row	600.0	670.0	149	0.55	platform; to=660.0,770.0
+help_point_dt	help_point	599.0	789.0	238	2.20	
+countdown_dt_south	countdown_sign	602.0	793.0	328	0.50	platform
+totem_dt_info	totem	601.0	786.0	328	2.00	
+bench_dt_1	bench	594.0	778.0	148	0.55	platform
+trash_dt_mid	trash_can	590.0	769.0	0	0.90	
+bench_dt_2	bench	587.0	760.0	148	0.55	
+door_dt_signal_1	door	588.0	752.0	328	1.60	
+door_dt_signal_2	door	584.0	748.0	238	2.10	
+door_dt_room	door	590.0	746.0	328	2.10	platform
+sign_dt_local_express_south	sign	606.0	798.0	328	0.40	platform
+sign_dt_local_express_mid	sign	580.0	742.0	148	0.40	
+sign_dt_downtown_brooklyn_top	sign	588.0	758.0	328	0.50	
+sign_dt_exit_15	sign	592.0	762.0	238	0.50	
+sign_dt_local_destination	sign	608.0	810.0	58	0.60	platform
+navilens_dt_column	sign	605.0	805.0	58	0.50	
+totems_dt_digital	totem	575.0	735.0	148	2.00	platform
+camera_dt_platform	camera	600.0	790.0	328	0.25	
+sign_ut_uptown_stair	sign	606.0	680.0	328	0.40	
+sign_ut_local_express	sign	608.0	690.0	328	0.35	
+sign_ut_exit_14_15	sign	634.0	720.0	148	0.35	
+sign_ut_do_not_enter	sign	630.0	715.0	238	0.60	
+help_point_ut	help_point	628.0	712.0	58	2.20	
+countdown_ut_south	countdown_sign	700.0	840.0	148	0.50	platform
+sign_ut_express_south	sign	702.0	845.0	148	0.50	platform
+sign_ut_transfer_south	sign	718.0	880.0	328	0.40	
+trash_ut_north	trash_can	592.0	655.0	0	0.90	
+camera_ut_platform	camera	625.0	705.0	148	0.25	platform
+sign_14_street_ut_express	sign	695.0	830.0	238	0.50	
+sign_gallery_exit_14_4ave	sign	618.0	700.0	328	0.40	
+sign_gallery_15_14_fence	sign	604.0	668.0	58	0.40	
+sign_gallery_exit_14_l	sign	630.0	720.0	58	0.40	
+sign_gallery_uptown_down	sign	640.0	735.0	328	0.40	
+sign_cross_exit_15	sign	600.0	642.0	238	0.40	
+sign_cross_exit_14	sign	596.0	650.0	58	0.40	
+sign_cross_police	sign	575.0	648.0	58	0.40	
+sign_15st_exit_wall	sign	610.0	635.0	148	0.40	
+sign_15st_exit_hanging	sign	606.0	640.0	328	0.40	
+sign_gallery_wall_exit_west	sign	645.0	730.0	238	0.40	
+sign_gallery_wall_exit_15	sign	652.0	738.0	238	0.40	
+sign_west_14_15_4av	sign	560.0	790.0	148	0.40	
+sign_west_456_arrow	sign	575.0	795.0	328	0.40	
+sign_west_exit_14_16	sign	545.0	740.0	58	0.40	
+sign_south_mezz_nqrw	sign	600.0	825.0	90	0.40	
+tablet_14_gallery_wall	tile_tablet	648.0	733.0	238	0.35	
+tablet_14_west_corridor	tile_tablet	565.0	785.0	58	0.35	
+tablet_union_square_mezz	tile_tablet	560.0	805.0	328	0.30	
+plaque_bronze_mezz	tile_tablet	575.0	798.0	328	0.40	
+tablet_eagle_14_dt_wall	tile_tablet	545.0	720.0	58	1.10	
+tablet_eagle_14_ut_wall	tile_tablet	650.0	730.0	238	1.10	
+mirror_cross_passage	mirror	598.0	648.0	238	0.60	
+camera_cross_passage	camera	600.0	645.0	238	0.25	
+camera_west_corridor	camera	550.0	745.0	58	0.25	
+camera_east_fare	camera	720.0	835.0	148	0.25	
+door_west_corridor_stop	door	600.0	780.0	238	2.10	
+ad_panels_west_girder	ad_panel_row	550.0	700.0	156	0.70	to=590.0,790.0
+ad_panels_cross_girder	ad_panel_row	540.0	655.0	76	0.70	to=600.0,640.0
+ad_panel_digital_west	ad_panel	570.0	800.0	58	1.80	
+ad_panels_south_mezz_digital	ad_panel_row	565.0	820.0	108	1.70	to=610.0,835.0
+ad_panels_east_corridor	ad_panel_row	735.0	825.0	66	1.70	to=780.0,805.0
+map_panel_east_fare	ad_panel	728.0	855.0	238	1.60	
+newsstand_east_mezz	newsstand	690.0	830.0	90	2.60	
+turnstile_south_shared_1	turnstile_lane	573.0	857.0	180	1.05	
+turnstile_south_shared_2	turnstile_lane	579.0	857.0	180	1.05	
+turnstile_south_shared_3	turnstile_lane	585.0	857.0	180	1.05	
+tall_turnstile_south_shared	tall_turnstile	596.0	868.0	180	2.30	
+elevator_south_shared	elevator	595.0	855.0	180	2.40	
+fence_south_shared	fence	600.0	845.0	125	2.40	to=634.0,869.0
+fence_south_elevator_north	fence	592.0	844.0	90	2.40	to=620.0,844.0
+l_bench_east	bench	650	851	90	0.9	to=672,851
+l_trash_map_1	trash_can	252	851	0	0.9	
+l_trash_map_2	trash_can	382	847	0	0.9	
+l_trash_map_3	trash_can	578	851	0	0.9	
+l_trash_west	trash_can	122	851	0	0.9	
+l_elevator	elevator	595	852	90	2.7	platform
+l_escalator	escalator	438	851	90	1.0	to=512,851
+l_stair_west_platform	stair	172	851	90	1.1	platform; to=228,851
+l_stair_west_mezz	stair	202	866	90	1.1	to=232,866
+l_stair_transfer_west	stair	332	851	0	1.1	to=342,851
+l_stair_transfer_east	stair	384	851	0	1.1	to=396,851
+l_stair_east	stair	545	838	0	1.1	to=560,820
+l_columns_north	column_row	90	843	90	3.4	to=665,843
+l_columns_south	column_row	90	859	90	3.4	to=665,859
+l_columns_elevator	column_row	575	851	90	3.4	to=620,851
+l_lamps_center	lamp_row	85	851	90	0.2	platform; to=670,851
+l_lamps_north	lamp_row	85	835	90	0.2	to=670,835
+l_lamps_south	lamp_row	85	867	90	0.2	to=670,867
+l_fans	ceiling_fan_row	145	851	90	0.4	platform; to=430,851
+l_sign_west_dir	hanging_sign	182	851	270	0.7	
+l_sign_transfer_dir	hanging_sign	392	851	270	0.7	platform
+l_sign_boarding	hanging_sign	408	851	90	0.5	
+l_sign_station	hanging_sign	382	851	90	0.8	
+l_sign_rockaway	track_wall_sign	160	872	0	0.6	to=190,872
+l_sign_8ave	track_wall_sign	160	830	180	0.6	
+l_sign_exit_east	hanging_sign	552	851	90	0.6	
+l_sign_elevator	sign	595	845	0	0.4	
+l_totem_west	information_totem	155	851	90	2.2	
+l_map_case_west	map_case	138	851	90	1.9	
+l_help_west	help_point	168	859	0	1.4	
+l_help_center	help_point	422	843	180	1.4	
+l_ad_totem_center	digital_ad_panel	410	851	270	1.9	
+l_clock_west	countdown_clock	185	851	270	0.5	
+l_clock_center	countdown_clock	428	851	90	0.5	platform
+l_clock_elevator	countdown_clock	582	851	270	0.5	
+l_camera_west	camera	185	851	270	0.3	
+l_camera_center	camera	395	851	90	0.3	
+l_camera_east	camera	600	843	90	0.3	
+l_door_east_end	door	672	859	270	2.1	
+l_phone_east	emergency_phone	665	863	270	0.6	
+l_gate_east_end	gate	668	866	270	1.1	platform
+l_railing_escalator_1	railing	425	845	90	1.0	to=445,845
+l_railing_escalator_2	railing	425	857	90	1.0	to=455,857
+l_railing_transfer	railing	384	845	0	1.1	to=396,845
+l_tile_u_north	tile_tablet_row	90	828	90	0.5	to=665,828
+l_tile_u_south	tile_tablet_row	90	874	90	0.5	to=665,874
+l_navilens	sign	180	843	180	0.3	
+pass_west_ramp	passage_lamp_row	278	760	180	0.2	to=278,845
+pass_west_stair	stair	278	782	180	1.0	to=278,798
+pass_west_sign_exit	hanging_sign	278	752	180	0.5	
+pass_west_sign_downtown	hanging_sign	300	735	90	0.6	
+pass_west_gate	gate	288	760	270	2.4	
+pass_west_14_tablets_e	tile_tablet_row	288	760	180	0.4	to=288,830
+pass_west_14_tablets_w	tile_tablet_row	268	760	180	0.4	to=268,830
+pass_west_union_tablet	tile_tablet	278	800	0	0.4	
+pass_west_ad_overhead	ad_panel	278	802	0	1.5	to=278,802
+pass_west_ads_east	ad_panel_row	288	770	180	1.8	to=288,840
+pass_west_ad_west	ad_panel	268	765	90	1.8	to=268,780
+pass_west_notice_cases	notice_case_row	268	835	180	0.8	to=268,845
+pass_transfer_west_lamps	lamp_row	322	760	170	0.2	to=338,840
+pass_transfer_east_lamps	lamp_row	368	760	170	0.2	to=390,840
+pass_transfer_east_stair	stair	390	820	180	1.1	to=390,845
+pass_escalator_top_railing	railing	512	845	90	1.0	to=535,845
+pass_escalator_top_red	red_wall_panel	530	838	180	1.8	
+pass_escalator_top_columns	column_row	520	825	90	3.2	to=575,825
+pass_escalator_top_stair	stair	552	825	0	1.1	to=552,845
+lwest_columns	column_row	225	858	90	3.2	to=280,858
+lwest_lamps	lamp_row	215	858	90	0.2	to=285,858
+lwest_cameras	camera_row	245	865	90	0.3	to=275,865
+lwest_help	help_point	240	858	90	1.4	
+lwest_sign_fare	hanging_sign	262	875	0	0.5	
+lwest_sign_l	hanging_sign	228	858	270	0.5	
+lwest_glass	fence	220	868	90	2.4	
+lwest_gate_black	gate	242	870	0	2.4	
+lwest_red_panels	red_wall_panel_row	212	850	180	1.8	
+lwest_union_tablet	tile_tablet	205	862	90	0.4	
+lwest_ad_stair	ad_panel	205	862	90	1.5	
+lwest_door_sprinkler	door	218	845	180	2.1	
+lwest_doors	door_row	225	845	90	2.1	to=250,845
+north_turnstile_1	turnstile_lane	140	234	65	1.1	
+north_turnstile_2	turnstile_lane	145	233	65	1.1	
+north_turnstile_3	turnstile_lane	150	231	65	1.1	
+north_turnstile_4	turnstile_lane	155	230	65	1.1	
+north_turnstile_5	turnstile_lane	160	228	65	1.1	
+north_tall_1	tall_turnstile	124	240	65	2.2	
+north_tall_2	tall_turnstile	132	238	65	2.2	
+north_tall_3	tall_turnstile	172	224	65	2.2	
+north_tall_4	tall_turnstile	180	222	65	2.2	
+north_gate	gate	166	228	65	2.2	
+north_fence	fence	118	242	65	2.2	to=188,220
+north_ticket_1	ticket_machine	104	212	90	1.7	
+north_ticket_2	ticket_machine	104	218	90	1.7	
+north_sign_entry	hanging_sign	150	230	245	0.5	
+north_red_panel	red_wall_panel	112	205	90	2.2	
+north_columns	column_row	122	190	180	3.2	to=135,235
+north_help	help_point	165	245	180	1.4	
+north_cameras	camera_row	120	205	90	0.3	to=170,230
+north_digital_ads	digital_ad_panel_row	128	238	65	1.8	to=140,235
+westkiosk_turnstile_1	turnstile_lane	282	675	20	1.1	
+westkiosk_turnstile_2	turnstile_lane	284	680	20	1.1	
+westkiosk_turnstile_3	turnstile_lane	286	685	20	1.1	
+westkiosk_tall_1	tall_turnstile	276	706	20	2.2	
+westkiosk_tall_2	tall_turnstile	282	704	20	2.2	
+westkiosk_gate	gate	288	702	20	2.2	
+westkiosk_fence	fence	270	665	20	2.2	to=290,705
+westkiosk_ticket_1	ticket_machine	255	685	90	1.7	
+westkiosk_ticket_2	ticket_machine	255	691	90	1.7	
+central_turnstile_1	turnstile_lane	402	637	170	1.1	
+central_turnstile_2	turnstile_lane	407	638	170	1.1	
+central_turnstile_3	turnstile_lane	412	639	170	1.1	
+central_turnstile_4	turnstile_lane	417	640	170	1.1	
+central_fence	fence	398	640	90	2.2	to=432,650
+central_gate	gate	426	648	170	2.2	
+central_long_fence	fence	385	667	65	1.2	to=435,650
+central_ticket_1	ticket_machine	428	634	270	1.7	
+central_sign_entry	hanging_sign	410	638	0	0.5	
+irtne_gate	gate	612	630	140	2.2	
+irtne_ticket_1	ticket_machine	633	631	270	1.7	
+lwest_turnstile_1	turnstile_lane	255	877	180	1.1	
+lwest_turnstile_2	turnstile_lane	261	877	180	1.1	
+lwest_turnstile_3	turnstile_lane	267	877	180	1.1	
+lwest_turnstile_4	turnstile_lane	273	877	180	1.1	
+lwest_tall_1	tall_turnstile	280	876	180	2.2	
+lwest_fence	fence	238	875	90	2.2	to=285,875
+lwest_ticket_1	ticket_machine	282	888	270	1.7	
+lwest_ticket_2	ticket_machine	282	894	270	1.7	
+south_turnstile_1	turnstile_lane	571	857	180	1.1	
+south_turnstile_2	turnstile_lane	577	857	180	1.1	
+south_turnstile_3	turnstile_lane	583	857	180	1.1	
+south_turnstile_4	turnstile_lane	588	857	180	1.1	
+south_gate	gate	596	868	180	2.2	
+south_fence	fence	562	860	90	2.2	to=605,860
+south_ramp_railing	railing	585	845	90	1.0	to=640,868
+south_trash	trash_can	598	812	0	0.9	
+east_turnstile_1	turnstile_lane	705	837	135	1.1	
+east_turnstile_2	turnstile_lane	709	841	135	1.1	
+east_turnstile_3	turnstile_lane	713	845	135	1.1	
+east_turnstile_4	turnstile_lane	717	849	135	1.1	
+east_turnstile_5	turnstile_lane	721	853	135	1.1	
+east_gate_nw	gate	700	832	135	2.2	
+east_gate_se	gate	728	858	135	2.2	
+east_fence	fence	694	825	135	2.2	to=735,862
+east_trash	trash_can	747	874	0	0.9	
+east_ticket_1	ticket_machine	742	838	225	1.7	
+east_ticket_2	ticket_machine	748	844	225	1.7	
+east_sign_entry	hanging_sign	712	845	315	0.5	
+east_clock	countdown_clock	700	838	135	0.5	
+east_columns	column_row	735	850	135	3.2	to=790,890
+east_columns_mezz	column_row	650	820	90	3.2	to=710,820
+east_red_panels	red_wall_panel_row	745	835	135	2.0	
+east_digital_ads	digital_ad_panel_row	680	845	0	1.9	to=700,845
+east_sign_transfer	hanging_sign	640	830	270	0.6	
+zoetrope	red_wall_panel	700	805	180	2.4	to=735,795
+main_columns_blue	column_row	370	682	80	3.2	to=560,675
+main_columns_green	column_row	285	700	170	3.2	to=330,640
+main_lamps	lamp_row	340	680	80	0.2	to=570,672
+main_14_tablets	tile_tablet_row	370	695	80	0.4	to=560,688
+main_ad_vinyl	ad_panel	400	695	0	2.0	to=450,692
+main_ads_framed	ad_panel_row	460	692	80	1.8	
+main_ads_digital	digital_ad_panel_row	530	688	80	1.9	to=560,687
+main_sign_police	hanging_sign	450	678	90	0.4	
+main_clock	countdown_clock	540	675	90	0.5	
+main_sign_exit16	hanging_sign	340	665	0	0.5	
+main_elevator_uptown	elevator	350	680	90	2.6	
+main_trash	trash_can	470	682	0	0.9	
+main_navilens	sign_row	400	682	80	0.3	to=560,675
+exit_north_decker_stair	street_stair	114	158	180	1.1	to=114,175
+exit_north_west_stair	street_stair	104	246	180	1.1	to=104,266
+exit_irtne_stair	street_stair	582	575	140	1.1	to=605,600
+exit_south_west_1_stair	street_stair	198	905	90	1.1	to=222,905
+exit_south_west_2_stair	street_stair	310	902	270	1.1	to=335,902
+exit_south_central_1_stair	street_stair	540	884	90	1.1	to=575,884
+exit_south_central_2_stair	street_stair	595	884	270	1.1	to=628,884
+exit_east_se_4av_stair	street_stair	758	894	90	1.1	to=788,894
+exit_east_far_stair	street_stair	808	894	270	1.1	to=835,894
+exit_west_kiosk_stair	street_stair	200	710	90	1.1	to=235,718
+exit_central_kiosk_stair	street_stair	420	602	180	1.1	to=420,630
+exit_zeckendorf_stair	street_stair	780	782	90	1.1	to=808,782
+exit_zeckendorf_esc_1	escalator	765	790	90	1.0	to=808,790
+exit_zeckendorf_esc_2	escalator	765	797	90	1.0	to=808,797
+exit_zeckendorf_elevator	elevator	728	790	180	2.7	
+kiosk_west_canopy	canopy	200	725	0	4.5	
+kiosk_central_canopy	canopy	420	602	0	4.5	
+kiosk_west_railing	entrance_railing	185	715	90	1.1	to=218,715
+kiosk_central_railing	entrance_railing	400	610	90	1.1	to=442,610
+kiosk_west_lamp	entrance_lamp	215	718	0	3.0	
+kiosk_central_lamp	entrance_lamp	450	615	0	3.2	
+kiosk_central_sign	entrance_sign	420	620	180	1.0	
+exit_north_west_railing	entrance_railing	96	251	90	1.1	to=116,251
+exit_north_west_screen	entrance_screen	112	249	180	1.2	
+exit_north_west_lamps	entrance_lamp_row	98	250	90	3.2	to=114,250
+exit_east_se_railing	entrance_railing	764	889	90	1.1	to=784,889
+exit_east_se_screen	entrance_screen	780	887	180	1.2	
+exit_east_se_lamps	entrance_lamp_row	766	888	90	3.2	to=782,888
+exit_north_west_sign	entrance_sign	104	249	180	1.0	
+exit_north_west_agent_sign	entrance_sign	104	252	180	0.4	
+exit_north_decker_railing	entrance_railing	106	158	180	1.1	to=106,175
+exit_north_decker_sign	entrance_sign	114	160	90	0.8	
+exit_east_se_sign	entrance_sign	772	889	0	1.0	
+exit_east_se_exit_sign	hanging_sign	790	890	90	0.6	
+exit_zeckendorf_sign	hanging_sign	790	790	180	0.6	
+exit_zeckendorf_braille	entrance_sign	805	792	180	0.7	
+exit_zeckendorf_elev_sign	entrance_sign	728	798	180	0.5	
+exit_zeckendorf_canopy	canopy	770	782	90	0.6	to=820,782
+exit_zeckendorf_lamp	entrance_lamp	760	785	0	0.5	
+exit_zeckendorf_railing	entrance_railing	765	800	90	1.1	to=808,800
+elevator_downtown	elevator	315	700	90	2.6	
+sign_info_board	countdown_clock	610	640	140	0.6	
+navilens_stair	sign	552	825	0	0.4	

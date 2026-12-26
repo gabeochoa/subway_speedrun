@@ -1,212 +1,446 @@
-# 14 St-Union Sq, in New York.  Set out like the real one: the L at the bottom under 14 St, Broadway and Lexington
-# crossing over it a floor up, and the mezzanine on top of all of them.  Heights come from the elevator rises, and the
-# platform lengths and widths are the documented ones where anybody has published them.
-#   blender -b --python tools/union_sq.py -- TEXTURE_DIR OUT_DIR [samples, 0 for the plan alone]
-import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# 14 St-Union Sq, in New York, laid out from a scan of the real one.  union_sq_map.py has every outline, stair and gate line, and
+# this builds them.  Everything is in metres, x east along 14 St and d uptown, and heights are above the L platform.
+#   blender -b --python tools/union_sq.py -- TEXTURE_DIR OUT_DIR [samples, 0 for the plan alone, -1 for rooms with no light in them]
+import os, sys; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from station_kit import *
+import csv, union_sq_map as S
 A = sys.argv[sys.argv.index('--') + 1:]; TEX, OUT = os.path.abspath(A[0]), A[1]; SPP = int(A[2]) if len(A) > 2 else 200
 low, bway, lex, mezz = (Room(.40) for _ in range(4)); cars = Room(.2)
-BX, LX = -28., 58.              # the middle of the Broadway tracks and of the Lexington tracks, metres east of the L's middle
-IM, MZ, MX = 4.2, 8.05, 7.60   # the little mezzanine, Broadway's, and the IRT's a few steps lower
-PL, PX = 4.94, 4.55            # Broadway is 3.11 below the mezzanine. Lexington is a little lower again
-WIDE, WL = 5.69, 8.6; BO, LO = 3.55 + WIDE / 2, 3.55 + WL / 2; BO0 = BO
-NB = 35; LEN = NB * BAY; LEN_B, LEN_X = 187.5, 160.   # the L, Broadway, and Lexington platforms
-CEIL, TOP_B, TOP_X = 3.0, 2.72, 2.55                  # mezzanine ceiling, then the two platform ceilings under it
-Y, G, SL = 'F6BC26', '009952', '7C858C'
+at = lambda p: S.place(*p)
+def uv(x, d): c, s = math.cos(S.TILT), math.sin(S.TILT); return (x * c + d * s) / S.UNIT + S.U0, (x * s - d * c) / S.UNIT + S.V0
+def mid(a, b): return (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+def turned(a, b): (x0, d0), (x1, d1) = at(a), at(b); return math.atan2(x0 - x1, d1 - d0)       # which way it is from a to b on the map
+RING = {n: clockwise([at(p) for p in o]) for n, (o, _, _) in S.ROOMS.items()}; HIGH = {n: (lambda x, d, h=h: float(h(*uv(x, d)))) for n, (_, h, _) in S.ROOMS.items()}
+for n, (_, _, s) in S.ROOMS.items(): PLAN.zone(n, s)
+STAIR = {}
+for n, (a, b, c, e, lo, hi) in {**S.STAIRS, **S.MOVING}.items(): a, b, c, e = map(at, (a, b, c, e)); STAIR[n] = Stair(n, a, b, c, e, HIGH[lo](*mid(a, b)), HIGH[hi](*mid(c, e)), lo, hi); STAIR[n].n = S.STEPS.get(n, STAIR[n].n); PLAN.zone(n, PLAN.sheet[lo] if n in ('w3', 'w4', 'z1', 'z2', 'z3') else None)   # most of them get a sheet to themselves, because they stand on the floor they start from
+NEXT = [(n, st.lower) for n, st in STAIR.items()] + [(n, st.upper) for n, st in STAIR.items()]
+HOLES = {n: [] for n in RING}; WALLED = []; MOUTHS = {n: [] for n in RING}
+for st in STAIR.values(): MOUTHS[st.lower].append((st, False)); MOUTHS[st.upper].append((st, True))
 NQRW, LEXI, ELL = ('N', 'Q', 'R', 'W'), ('4', '5', '6'), ('L',)
-for z, s in (('l', 'L'), ('bway_down', 'P'), ('bway_up', 'P'), ('lex_down', 'P'), ('lex_up', 'P'), ('im', 'im'), ('hall', 'M'), ('gallery', 'M'), ('north', 'M'), ('link', 'M'), ('corridor', 'M'), ('bridge_s', 'M'), ('bridge_n', 'M'), ('west', 'M'), ('out_sw', 'M'), ('out_se', 'M'), ('out_n', 'M'), ('out_lw', 'M'), ('out_15', 'M'), ('out_zk', 'M'), ('out_pk', 'M'), ('out_pw', 'M')): PLAN.zone(z, s)
-NEXT = []
-def near(a, *b): NEXT.extend((a, c) for c in b)
+UPTOWN, ALONG_LEX, GRID = turned(S.B(70, 800), S.B(70, 200)), turned((697.8, 817.6), (603.6, 654.6)), 0.
 
-# ---- the L: one island, 8 Av trains on the north side, Brooklyn trains on the south
-P = Part(low, -LEN / 2, 0, 0, 3); at = lambda x: x + LEN / 2      # along the platform is east
-W1 = Part(low, -46, 0, 0, 1); B1 = Part(low, BX - BO0 - 3.75, 0, 0, 3); B2 = Part(low, BX + BO0 + 7.95, 0, 0, 1); E1 = Part(low, 6, 0, 0, 3); E2 = Part(low, 36.3, 0, 0, 1)
-feet = [(-1.5, 1.5, at(-64.2), at(-46)), (-1.2, 1.2, at(BX - BO0 - 3.75), at(BX - BO0 + 3.15)), (-1.2, 1.2, at(BX + BO0 + 1.05), at(BX + BO0 + 7.95)), (-1.6, 1.6, at(6), at(13.2)), (-1.75, 1.75, at(27.2), at(36.3))]
-feet += [(-4., -1.2, at(x - 1.2), at(x + 1.2)) for x in (BX - BO0 + 2.1, BX + BO0 + 2.1)]   # their second flights climb through the L roof
-island(P, 8., NB, 'l', feet, True, 'ochre', thick=.18, dark=True); track(P, -4., -1, LEN, 4.1, 'wall_l', 0, holes=[(at(x - 1.4), at(x + 1.4)) for x in (BX - BO0 + 2.1, BX + BO0 + 2.1)]); track(P, 4., 1, LEN, 4.1, 'wall_l', 0)
-for p, a, b, ln, z in ((W1, -1.5, 1.5, 18.2, 'w1'), (B1, -1.2, 1.2, 6.9, 'b1'), (B2, -1.2, 1.2, 6.9, 'b2'), (E1, -1.6, 1.6, 7.2, 'e1')): PLAN.zone(z); housing(p, a, b, 0, ln, TOP, 'l', 'wall_plain'); foot(p, a, b, 'l', z)
-shaft(W1, -1.5, 1.5, ((0, 4.6), (4.4, 0), (0, 3.45)), 'w1', middle=True); top(W1, -1.5, 1.5, 18.2, MZ, 'w1', 'west')
-for p, x, z, up, turn in ((B1, BX - BO0 + 2.1, 'b1', 'bway_down', -1), (B2, BX + BO0 + 2.1, 'b2', 'bway_up', 1)):
-    shaft(p, -1.2, 1.2, ((0, PL / 2), (.6, 0)), z); q = Part(low, x, 1.2, PL / 2); x0, x1 = -1.05, 1.05      # halfway up it turns to face uptown
-    plate(p, -1.2, 1.2, 4.8, 6.9, PL / 2, 'floor_tile'); walk(p, -1.2, 1.2, 4.8, 6.9, z, PL / 2); roof(p, -1.2, 1.2, 4.8, 6.9, PL / 2 + 2.5); s = -turn
-    wall(q, (x1, -2.4), (x0, -2.4), 2.5, 'wall_plain'); wall(q, *(((x1, 0), (x1, -2.4)) if s > 0 else ((x0, -2.4), (x0, 0))), 2.5, 'wall_plain'); roof(q, x0 - .3, x1 + .3, -2.6, .4, 2.5); lamp(q, 0, -1.2, 2.37, 2.5, True)
-    shaft(q, x0, x1, ((0, PL / 2), (.6, 0)), z); top(q, x0, x1, 4.8, PL / 2, z, up); walk(q, x0 - 1.2, x1 + 1.2, 3.8, 10., up, PL / 2)
-shaft(E1, -1.6, 1.6, ((0, IM),), 'e1'); top(E1, -1.6, 1.6, 7.2, IM, 'e1', 'im')
-# by the escalator, a narrow stair
-PLAN.zone('e2'); PLAN.zone('belt'); housing(E2, -1.75, 1.75, 0, 9.1, TOP, 'l', 'wall_plain'); treads(E2, -1.70, -.10, .95, 24, RISE); K = RISE / RUN
-plate(E2, -1.75, 1.75, 0, .95, 0, 'floor_tile', holes=[(.02, 1.58, 0, .95)]); plate(E2, -1.75, 1.75, 8.15, 9.1, IM, 'floor_tile', holes=[(.02, 1.58, 8.15, 9.1)]); rail(E2, -1.62, .95, 8.15, 0, IM, -1); rail(E2, -.04, .95, 8.15, 0, IM)
-for x, a, b in ((-1.75, 0, 9.1), (1.75, 9.1, 0)): E2.quad((x, a, -.3), (0, b - a, 0), (0, 0, IM + 2.9), 'wall_plain', ((0, 1), (9.1 / BAY, 0), (0, -(IM + 2.9) / TILE)), 32)
-E2.quad((-1.75, 1.2, 2.5), (3.5, 0, 0), (0, -1.2, 0), 'ceiling_us', ((0, 0), (1.2, 0), (0, .4)), 28); E2.quad((-1.75, 8.2, IM + 2.5), (3.5, 0, 0), (0, -7., -IM), 'ceiling_us', ((0, 0), (1.2, 0), (0, 2.4)), 28); E2.quad((-1.75, 9.1, IM + 2.5), (3.5, 0, 0), (0, -.9, 0), 'ceiling_us', ((0, 0), (1.2, 0), (0, .3)), 28)
-for d, h in ((1.6, 2.6), (4.2, 4.15), (6.8, 5.75)): lamp(E2, 0, d, h - .02, h + .1, True)
-walk(E2, -1.70, -.10, 0, .95, 'e2'); walk(E2, -1.70, -.10, .95, 8.15, 'e2', 0, IM); walk(E2, -1.70, -.10, 8.15, 9.1, 'e2', IM); foot(E2, -1.70, -.10, 'l', 'e2', .01); top(E2, -1.70, -.10, 9.1, IM, 'e2', 'im', .01)
-walk(E2, .30, 1.30, 0, .9, 'belt'); walk(E2, .30, 1.30, .9, 8.2, 'belt', 0, IM); walk(E2, .30, 1.30, 8.2, 9.1, 'belt', IM); foot(E2, .30, 1.30, 'l', 'belt', .01); top(E2, .30, 1.30, 9.1, IM, 'belt', 'im', .01)
-v = E2.spin((0, .433, 0)); PLAN.rect('belt', 'belt', E2.area(.30, 1.30, .3, 8.8), f'{v[0]:.2f} {v[1]:.2f}'); block(E2, -.10, .30, 0, 1.2, 'l'); block(E2, 1.30, 1.75, 0, 1.2, 'l')
-prop(E2, 'escalator', .8, .9, 'belt')
+# ---- ceilings
+def over_bway(u, v): return S.bway(u, v) + 6.30 - .35 * min(1, max(0, (S.south_of(u, v) - 671.7) / 17.6))
+def over_lex(u, v): return 11.03 + .0118 * max(0, min(811 - v, 120)) + .0028 * max(0, 691 - v)      # one roof over the 4 5 6 mezzanine and the open cut next to it
+CLEAR = dict(north_out=2.35, out_pw=2.45, link=2.8, link_e=2.8, out_pk=2.7, west_n=2.6, west_s=2.5, west=2.8, out_lw=2.8, west_landing=2.5, little=2.2, little_landing=2.4, gallery_d=2.66, gallery_u=2.74, b1_mid=2.35, b1_low=2.35, b2_mid=2.4, b2_low=2.35)
+def lid(n):
+    if n in ('north', 'strip', 'head', 'ramp', 'hall'): return lambda x, d: over_bway(*uv(x, d))
+    if n in CLEAR: return lambda x, d: HIGH[n](x, d) + CLEAR[n]
+    return lambda x, d: over_lex(*uv(x, d))
+LID = {n: lid(n) for n in RING}; SLAB = .16                                  # how thick a floor is.  The 4 5 6 only just fit under theirs
 
-# ---- the little mezzanine over the L
-X0, X1, D0, D1 = 13.2, 27.2, -6., 6.; I = Part(low, 0, 0, IM); ground(I, X0, X1, D0, D1, 'im'); roof(I, X0, X1, D0, D1, 2.6); services(I, X0 + .3, X1 - .3, D0 + .3, D1 - .3, 2.6, True)
-wall(I, (X1, D0), (X0, D0), 2.6, 'wall_mezz'); wall(I, (X0, D0), (X0, D1), 2.6, 'wall_mezz', [(4.4, 7.6, 2.5)]); wall(I, (X0, D1), (X1, D1), 2.6, 'wall_mezz', [(1., 4.2, 2.5)]); wall(I, (X1, D1), (X1, D0), 2.6, 'wall_mezz', [(.5, 3.5, 2.5), (4.25, 7.75, 2.5)])
-for x in (16.2, 20.2, 24.2):
-    for d in (-3.2, .5, 4.2): lamp(I, x, d, 2.45, 2.6)
-for x in (16.4, 24.0):
-    for d in (-3.4, 3.4): column(I, x, d, 2.6, 'im', m='ochre', wide=.18)
-framed(I, (22., D1), (23.6, D1), 'map', .75, 1.6); framed(I, (19.5, D0), (18.45, D0), 'poster_0')
-S1, S2 = Part(mezz, 15.8, 6, IM), Part(mezz, 27.2, 4.0, IM, 3)
-for p, a, b, z, up, lv in ((S1, -1.6, 1.6, 's1', 'link', MZ), (S2, -1.5, 1.5, 's2', 'corridor', MX)): PLAN.zone(z); shaft(p, a, b, ((0, (lv - IM) / 2), (11 - 2 * round((lv - IM) / 2 / RISE) * RUN, 0), (0, (lv - IM) / 2)), z, 'wall_mezz'); foot(p, a, b, 'im', z); top(p, a, b, 11., lv - IM, z, up)
-near('l', 'w1', 'b1', 'b2', 'e1', 'e2', 'belt', 'train_l1', 'train_l2'); near('im', 'e1', 'e2', 'belt', 's1', 's2'); near('b1', 'bway_down'); near('b2', 'bway_up'); near('w1', 'west'); near('s1', 'link'); near('s2', 'corridor')
+# ---- Lexington.  Both platforms follow one line, and past the end of one its tracks run on beside the other
+SX = S.LEX; SOUTH, NORTH = -14., S.ENDS['lex_down'][1] + 10.; LOW_X = 3.05
+S.ENDS['lex_down'] = (88.5, S.ENDS['lex_down'][1] - .3); WX = {'lex_down': 6.4, 'lex_up': 6.0}; TRACK = 4.1
+def taper(f, s0, t0, s1, t1): return lambda s: f(min(max(s, min(s0, s1)), max(s0, s1))) if (s - s0) * (s1 - s0) >= 0 else t0 + (f(s0) - t0) * max(0., 1 - abs(s - s0) / 34)
+E = {n: list(S.EDGES[n]) for n in S.EDGES}; E['lex_up'][1] = taper(S.EDGES['lex_up'][1], 163., 3.75, -50, 0)
+def frame(n):
+    w, e = E[n]; X = WX[n] / 2; s0 = S.ENDS[n][0]; gap = S.EXPRESS
+    def out(x, s):
+        a, b = w(s), e(s)
+        if x < -X: return a + (x + X) * (a / gap if n == 'lex_up' else 1.)
+        if x > X: return b + (x - X) * (-b / gap if n == 'lex_down' else 1.)
+        return a + (x + X) * (b - a) / (2 * X)
+    def back(x, d):
+        s, t = SX.find(x, d); a, b = w(s), e(s)
+        return (-X + (t - a) / (a / gap if n == 'lex_up' else 1.) if t < a else X + (t - b) / (-b / gap if n == 'lex_down' else 1.) if t > b else -X + (t - a) * 2 * X / (b - a)), s - s0
+    return Bent(lex, lambda q: SX.put(q[1] + s0, out(q[0], q[1] + s0), q[2] + S.lex_at(q[1] + s0)), back, lambda x, d: float(S.lex(*uv(x, d))))
+PX = {n: frame(n) for n in WX}; LX = {n: S.ENDS[n][1] - S.ENDS[n][0] for n in WX}
+side_ring = lambda a, b, f, g: [tuple(SX.put(s, f(s))[:2]) for s in np.arange(a, b + .1, 2.)] + [tuple(SX.put(s, g(s))[:2]) for s in np.arange(a, b + .1, 2.)[::-1]]
+WEST, EAST = (lambda s: E['lex_down'][0](s) - TRACK), (lambda s: E['lex_up'][1](s) + TRACK)
+FOOT = side_ring(SOUTH, NORTH, WEST, EAST); CUT_N = 97. + 2 * int((SX.find(*at((513.7, 524)))[0] + 2.5 - 97) / 2); CUT = side_ring(97., CUT_N, lambda s: WEST(s) - .35, EAST)    # all of it, and the part with no roof until the mezzanine's
+ABOVE = [n for n in RING if PLAN.sheet[n] == 'M' and any(inside(p, FOOT) for p in RING[n]) or n in ('bridge_n', 'main')]
+lexh = lambda x, d: float(S.lex(*uv(x, d)))
+def over(x, d):
+    """What is over somebody on the 4 5 6 platforms."""
+    for n in ABOVE:
+        if inside((x, d), RING[n]) and not any(inside((x, d), h) for h in HOLES[n]): return HIGH[n](x, d) - SLAB
+    return over_lex(*uv(x, d)) if inside((x, d), CUT) else lexh(x, d) + LOW_X
+SHUT = [[at(p) for p in o] for o in ([(708, 829), (721, 811), (729, 820), (713, 833)], [(580, 585), (626, 585), (642, 632), (622, 646), (609.5, 631), (600, 628)])]   # behind the booth, and round the way out to 15 St, there are walls and no view of the tracks
+def in_the_open(x, d): return inside((x, d), CUT) and not any(inside((x, d), RING[n]) for n in ABOVE) and not any(inside((x, d), o) for o in SHUT)
 
-# ---- Broadway: two islands, locals on the outside, expresses in the middle
-BD = 6.; holes_up = []; SW = 1.2; STRAIGHT = []; ARC_CARS = []; ARCS = []; TURNED = []; BWAY_TRAINS = []
-def stair_set(room, x, h, spots, lower, tag, m, uppers, cut=True, ceil=TOP, top=MZ):
-    """spots are (where the foot is, which way it climbs).  Gives back the holes, in real positions."""
+TILES = TILES_ = {n: a for a, ns in ((UPTOWN, ('north_out', 'north', 'strip', 'head', 'ramp', 'hall', 'out_pw')), (turned((371, 694), (434, 667)), ('link',)), (turned((434, 667), (516, 687)), ('link_e',)), (turned((516, 687), (615, 637)), ('bridge_n',)), (ALONG_LEX, ('cut', 'main', 'gallery_u', 'out_se', 'out_15')), (turned((541, 657), (520, 560)), ('gallery_d',)), (UPTOWN, ('b1_mid', 'b2_mid'))) for n in ns}
+# stairs up from the 4 5 6: through the floor of the walk over it, or beside it in the open
+def bare_stairs(room, st, floor):
+    p = st.stand(room); x0, x1, ln, k = st.x0, st.x1, st.ln, st.k; treads(p, x0, x1, 0, st.n, st.up / st.n, run=ln / st.n); up = lambda x, d: st.step(x, d) + .06
+    for x, way in ((x0 - .10, -1), (x1 + .10, 1)): a, b = (p.put(x, d)[:2] for d in (0, ln)[::way]); upright(room, a, b, floor, up, 'wall_plain', 32); a, b = (p.put(x + .10 * way, d)[:2] for d in (0, ln)[::-way]); upright(room, a, b, lambda x, d: st.step(x, d) - .3, up, 'steel', 24); p.quad((min(x, x + .10 * way) if way < 0 else x - .10, 0, .06), (.10, 0, 0), (0, ln, k * ln), 'steel', ((0, 0), (.1, 0), (0, ln)), 20); stair_rails(p, x + .05 * way, 0, ln, 0, k * ln)
+    a, b = (p.put(x, ln)[:2] for x in (x1 + .1, x0 - .1)); upright(room, a, b, floor, up, 'wall_plain', 32); beneath(st, st.lower, .2)
+def shaft(st, hole, above, lid, rings):
+    """Where stairs come up beside a room instead of in it: walls round the hole, from the floor to the ceiling, and a ceiling."""
+    p = st.p; n = st.upper; at_ = lambda x, d: p.put(x, d)[:2]; d0, d1 = (f(p.back(*c)[1] for c in hole) for f in (min, max)); slab(mezz, [hole, *rings], lambda i: i[0] and not any(i[1:]), lid, 'ceiling_mezz', TILES_.get(n, 0.), True, 30); slab(mezz, [[at_(st.x0, st.ln - .01), at_(st.x1, st.ln - .01), at_(st.x1, st.ln + .22), at_(st.x0, st.ln + .22)], *rings], lambda i: i[0] and not any(i[1:]), above, 'floor_mezz', TILES_.get(n, 0.), den=30); d1 += .14   # the edge of the room is not quite straight on to the stairs
+    for a, b, o in ((at_(st.x0, d0), at_(st.x0, d1), at_(st.x0 - .35, (d0 + d1) / 2)), (at_(st.x1, d1), at_(st.x1, d0), at_(st.x1 + .35, (d0 + d1) / 2)), (at_(st.x1, d0), at_(st.x0, d0), at_(0, d0 - .35))):
+        if not any(inside(o, r) for r in rings): upright(mezz, a, b, lambda x, d: above(x, d) - .35, lid, 'wall_mezz', 32, above)
+def on_floor(n, skip=None): return lambda x, d: inside((x, d), RING[n]) and not any(inside((x, d), h) for h in HOLES[n] if h is not skip)
+LOW_HOLES = []
+for n in ('x2', 'x4', 'x5', 'y1', 'y2', 'y3', 'y4'):
+    st = STAIR[n]; u = st.upper; HOLES[u].append(open_stairs(lex, mezz, st, lexh, lambda x, d, u=u: HIGH[u](x, d) - SLAB, HIGH[u], beside=on_floor(u)))
+for n in ('x1', 'x3'): bare_stairs(lex, STAIR[n], lexh)
+HOLES['main'].append(open_stairs(low, mezz, STAIR['k1'], HIGH['little'], LID['little'], HIGH['main'], beside=on_floor('main'), walled=True))   # and down toward the L
+HOLES['little'].append([tuple(STAIR['k2'].p.put(x, d)[:2]) for x, d in ((STAIR['k2'].x0 - .05, STAIR['k2'].ln - 1.6), (STAIR['k2'].x1 + .05, STAIR['k2'].ln - 1.6), (STAIR['k2'].x1 + .05, STAIR['k2'].ln), (STAIR['k2'].x0 - .05, STAIR['k2'].ln))]); guard(STAIR['k2'], 'little', STAIR['k2'].ln - 1.6, STAIR['k2'].ln)
+st = STAIR['y5']; h = open_stairs(lex, mezz, st, lexh, lambda x, d: lexh(x, d) + LOW_X, HIGH['main'], beside=lambda x, d: False); LOW_HOLES.append(h); shaft(st, h, HIGH['main'], LID['main'], [RING['main']])
+
+# the platforms, their tracks, and what is over them
+def taken(x, d, room=.35, on=None):
+    """Is there a staircase or a wall on this spot already?"""
+    return any(st.x0 - room - .1 < q[0] < st.x1 + room + .1 and -room < q[1] < st.ln + room + .2 for st in STAIR.values() if on is None or on in (st.lower, st.upper) for q in [st.p.back(x, d)]) or any(inside((x, d), r) for r in WALLED)
+def solid(room, ring, low_, high_, m, zones=(), den=32):
+    """A closed box, seen from outside."""
+    ring = clockwise(ring)[::-1]; [upright(room, a, b, low_, high_, m, den) for a, b in pairs(ring)]; WALLED.append(ring); [PLAN.block(z, ring) for z in zones]
+UPWARD = []   # where the columns of the 4 5 6 stand: they go on up through the mezzanine
+for n in PX:
+    p, W, L, s0 = PX[n], WX[n], LX[n], S.ENDS[n][0]; X = W / 2; a, b = SOUTH - s0, NORTH - s0; half = CARS['r142'][1]; outer = -1 if n == 'lex_down' else 1
+    for sgn in (-1, 1):
+        far = sgn * (X + (TRACK if sgn == outer else S.EXPRESS)); bed(p, *sorted((sgn * X, far)), sgn * (X + half + GAP + .06), a, b, sgn); lip(p, sgn * X, sgn, 0, L)
+        for s, t in ((a, 0), (L, b)): wall(p, *(((sgn * X, t), (sgn * X, s)) if sgn < 0 else ((sgn * X, s), (sgn * X, t))), 0, 'stair', low=-1.15, den=8)
+        [cap(p, *sorted((sgn * X, far)), d, way, 3.2) for d, way in ((b, 1), (a, -1))]
+    island(p, W, L, n, 'floor_lex')
+    for s, t in ((a, 0), (L, b)): plate(p, -X, X, s, t, -.02, 'dark', den=6)     # the same strip past the ends, where nobody goes
+    for d in (0, L): upright(lex, *(p.put(x, d)[:2] for x in ((X, -X) if d == 0 else (-X, X))), lexh, over, 'wall_plain', 30)
+    for i in range(1, int(L / 4.57)):
+        d = i * 4.57; w = E[n][1](d + s0) - E[n][0](d + s0)
+        for sgn in (-1, 1):
+            x = sgn * X * (1 - 2 * 1.07 / w); q = p.put(x, d); w > 3.6 and UPWARD.append(tuple(q[:2]))
+            if w > 3.6 and not taken(q[0], q[1], on=n): column(p, x, d, min(over(*q[:2]), over_lex(*uv(*q[:2]))) - q[2], n, m='navy', name=i // 2 % 2 if i % 2 else None, notice=i if i % 7 == 3 + sgn else None)
+    for i in range(int(L / BAY)):
+        d = (i + .5) * L / int(L / BAY); w = E[n][1](d + s0) - E[n][0](d + s0)
+        for x, ln, across in ((-X * (1 - .9 / w), 4.0, False), (X * (1 - .9 / w), 4.0, False), (0, 1.24, True)):
+            q = p.put(x, d); h = min(3.0, over(*q[:2]) - q[2])
+            if w > 2.6 and not taken(q[0], q[1], .1, on=n): lamp(p, x, d, h - (.34 if across else .30), h, across, ln)
+def wall_top(x, d): s, t = SX.find(x, d); return min(lexh(x, d) + 3.05, over(*SX.put(s, t * .96)[:2]))
+def far_side(f, name, way):
+    """The tiled wall across the local track, up to whatever roof there is."""
+    s = np.arange(SOUTH, NORTH, 2.); P = [tuple(SX.put(v, f(v))[:2]) for v in s]
+    for a, b in zip(P, P[1:]):
+        a, b = (b, a) if way < 0 else (a, b); upright(lex, *((b, a)), lambda x, d: lexh(x, d) - 1.15, lexh, 'stair', 10); upright(lex, b, a, lexh, wall_top, name, 24); upright(lex, b, a, wall_top, lambda x, d: wall_top(x, d) if any(inside(SX.put(SX.find(x, d)[0], SX.find(x, d)[1] * k)[:2], RING[n]) for k in (.96, 1., 1.06) for n in ABOVE) else over_lex(*uv(x, d)) + .3 if inside((x, d), CUT) or inside(SX.put(SX.find(x, d)[0], SX.find(x, d)[1] * .97)[:2], CUT) else wall_top(x, d), 'wall_old', 12)
+    for v in np.arange(SOUTH + 1, NORTH - 1, 1.524): p = Place(lex, *SX.put(v, f(v))[:2], lexh(*SX.put(v, f(v))[:2]), math.atan2(-SX.smooth_way(v)[0], SX.smooth_way(v)[1])); p.box(*sorted((0, -way * .10)), -.05, .05, -1.15, wall_top(*p.o[:2]) - p.o[2], 'iron', 1, 'h+h-', 12)
+far_side(WEST, 'wall_lex', -1); far_side(EAST, 'wall_lex', 1)
+for v in np.arange(SOUTH + 1, NORTH - 1, 1.524):   # black columns between the express tracks
+    q = SX.put(v, 0); p = Place(lex, q[0], q[1], lexh(*q[:2]), math.atan2(-SX.smooth_way(v)[0], SX.smooth_way(v)[1])); p.box(-.12, .12, -.1, .1, -1.15, over(*q[:2]) - p.o[2], 'iron', 1, 'h+h-', 12)
+n_above = [RING[n] for n in ABOVE]; slab(lex, [FOOT, CUT, *n_above, *LOW_HOLES], lambda i: i[0] and not any(i[1:]), lambda x, d: lexh(x, d) + LOW_X, 'ceiling_us', ALONG_LEX, True, 24)
+slab(mezz, [CUT, *(RING[n] for n in ('main', 'cut', 'out_se') if n in RING)], lambda i: i[0] and not any(i[1:]), lambda x, d: over_lex(*uv(x, d)), 'iron', ALONG_LEX, True, 16)   # black steel over the open tracks
+for n in ABOVE: slab(lex, [RING[n], FOOT, *HOLES[n]], lambda i: i[0] and i[1] and not any(i[2:]), lambda x, d, n=n: HIGH[n](x, d) - SLAB, 'ceiling_us', ALONG_LEX, True, 24)
+for v, w in ((CUT, 1),):   # where the roof steps up at the two ends of the cut
+    for s, way in ((97., -1), (CUT_N, 1)):
+        P = [tuple(SX.put(s, t)[:2]) for t in np.linspace(WEST(s) - .4, EAST(s), 12)]
+        for a, b in zip(P, P[1:]):
+            m = mid(a, b); q = SX.put(SX.find(*m)[0] - way * .3, SX.find(*m)[1])
+            if in_the_open(*q[:2]): upright(lex, *((a, b) if way > 0 else (b, a)), lambda x, d: lexh(x, d) + LOW_X, lambda x, d: over_lex(*uv(x, d)), 'wall_old', 16)
+
+# ---- Broadway: two islands, locals on the outside, expresses in the middle, all of it falling to the south
+FALL = .006733 / S.UNIT; SPAN = {'bway_down': (45.5, 173, 869.9), 'bway_up': (95.9, 171, 875)}; WB = 23.8 * S.UNIT; STEP_S = 676.   # the roof comes down where the mezzanine does
+bwayh = lambda x, d: float(S.bway(*uv(x, d))); over_b = lambda x, d: float(S.ramp(*uv(x, d)))
+HOLES['ramp'] = HOLES['hall'] = HOLES['head'] = HOLES['north'] = HOLES['strip'] = []   # one floor, really
+BWAY_ROOMS = ('north_out', 'north', 'strip', 'head', 'ramp', 'hall', 'link'); on_bway = lambda x, d: any(inside((x, d), RING[n]) for n in BWAY_ROOMS) and not any(inside((x, d), h) for h in HOLES['hall'])
+past = lambda n, sgn: 5.2 if n == 'bway_down' and sgn > 0 else 15.   # how far the tracks go on.  The landing on the way down to the L is in the way of one
+DECK = {}; COLUMNS = [r for r in csv.DictReader(open(HERE + '/union_sq_props.tsv'), delimiter='\t') if r['kind'] == 'column']
+for n, (t, s0, s1) in SPAN.items():
+    x, d = at(S.B(t, s1)); DECK[n] = p = Place(bway, x, d, float(S.bway(*S.B(t, s1))), UPTOWN, FALL); L = (s1 - s0) * S.UNIT; X = WB / 2; up = {}
+    for st in STAIR.values():
+        if st.lower != n: continue
+        T = 2.65 if st.name[0] in 'ms' else 3.15; h = open_stairs(bway, mezz, st, bwayh, lambda x, d, T=T: bwayh(x, d) + T, over_b, beside=on_bway); HOLES['hall'].append(h); shaft(st, h, over_b, lambda x, d: over_bway(*uv(x, d)), [RING[r] for r in BWAY_ROOMS]); q = [p.back(*c) for c in h]; up[st.name] = (min(c[0] for c in q), max(c[0] for c in q), min(c[1] for c in q), max(c[1] for c in q))
+    cut = (s1 - STEP_S) * S.UNIT; outer = -1 if n == 'bway_down' else 1; inn = (70.7 - t) * S.UNIT * -outer - X
+    for a, b, T in ((0, cut, 2.65), (cut, L, 3.15)):
+        roof(p, WB, a, b, T, holes=list(up.values())); wall_ = 'wall_bway'
+        for sgn in (-1, 1):
+            far = sgn * (X + (TRACK if sgn == outer else inn)); a1, b1 = a - (past(n, sgn) if a == 0 else 0), b + (15 if b == L else 0); lo, hi = sorted((sgn * X, far)); over_track(p, lo, hi, a1, b1, T + .16); lip(p, sgn * X, sgn, max(a, 0), min(b, L), T)
+            if sgn == outer: track_wall(p, far, sgn, a1, b1, T + .16, 'wall_bway', 1 if a else None)
+    p.quad((X + 4.2, cut, 2.65), (-WB - 8.4, 0, 0), (0, 0, .66), 'ceiling_us', ((0, 0), (4, 0), (0, .2)), 12)   # and the step in it
+    for sgn in (-1, 1):
+        far = sgn * (X + (TRACK if sgn == outer else inn)); lo, hi = sorted((sgn * X, far)); end = -past(n, sgn); bed(p, lo, hi, sgn * (X + 1.5 + GAP), end, L + 15, sgn); [cap(p, lo, hi, d, way, 3.4) for d, way in ((L + 15, 1), (end, -1))]
+        for s, e in ((end, 0), (L, L + 15)): wall(p, *(((sgn * X, e), (sgn * X, s)) if sgn < 0 else ((sgn * X, s), (sgn * X, e))), 3.4, 'stair', low=-1.15, den=8)
+        if sgn != outer and n == 'bway_down':
+            for i in range(int((L + 20) / 1.524)): d = -10 + i * 1.524; p.box(far - .12, far + .12, d - .1, d + .1, -1.15, 2.82 if d < cut else 3.32, 'iron', 1, 'h+h-', 12)
+    island(p, WB, L, n); wall(p, (-X, L), (X, L), 3.15, 'wall_plain'); g = p.back(*STAIR['b2a'].t)[0]; hw = STAIR['b2a'].x1
+    wall(p, (X, 0), (-X, 0), 2.65, 'wall_plain', [(X - 3.18, X - .51, 2.6) if n == 'bway_down' else (X - g - hw, X - g + hw, 2.6)])   # through to the stairs down to the L
+for r in COLUMNS:   # where the scan has them
+    q = at((float(r['u']), float(r['v'])))
+    if r['id'].startswith(('col_uptown', 'col_downtown')):
+        n = 'bway_up' if 'uptown' in r['id'] else 'bway_down'; p = DECK[n]; x, d = p.back(*q); x = math.copysign(WB / 2 - 1.07, x); i = int(r['id'][-2:]); t = p.put(x, d)
+        if .5 < d < (SPAN[n][2] - SPAN[n][1]) * S.UNIT - .5:
+            if not taken(t[0], t[1], .2, on=n) and not any(inside(t[:2], [at(c) for c in o]) for o in S.PLATFORM_ROOMS.values()): column(p, x, d, 2.65 if d < (SPAN[n][2] - STEP_S) * S.UNIT else 3.15, n, m='grass', name=i // 2 % 2 if i % 2 else None, notice=i if i % 6 == 2 else None)
+# the way on from the end of the downtown platform, and the rooms that stand on the uptown one
+E1 = [at(S.B(t, s)) for t, s in ((47.4, 869.9), (57.4, 869.9), (57.4, 882.8), (47.4, 882.8))]; slab(bway, [E1], lambda i: i[0], bwayh, 'floor_tile', UPTOWN); slab(bway, [E1], lambda i: i[0], lambda x, d: bwayh(x, d) + 2.6, 'ceiling_us', UPTOWN, True); PLAN.floor('bway_down', E1, bwayh)
+for a, b in ((E1[1], E1[2]), (E1[3], E1[0])): upright(bway, a, b, bwayh, lambda x, d: bwayh(x, d) + 2.6, 'wall_plain')
+s, t = (E1[2], E1[3]), sorted(((STAIR['b1a'].x0, 1), (STAIR['b1a'].x1, -1)), key=lambda v: math.dist(E1[2], STAIR['b1a'].p.put(v[0], STAIR['b1a'].ln)[:2]))
+for k, (x, _) in enumerate(t): e = tuple(STAIR['b1a'].p.put(x, STAIR['b1a'].ln)[:2]); upright(bway, *((s[0], e) if k == 0 else (e, s[1])), bwayh, lambda x, d: bwayh(x, d) + 2.6, 'wall_plain')   # and on both sides of the way down
+for o in S.PLATFORM_ROOMS.values(): solid(bway, [at(p) for p in o], bwayh, lambda x, d: bwayh(x, d) + 3.15, 'wall_plain', ['bway_up'])
+
+# ---- the L, straight along 14 St
+LEN, WL, TL = 156.3, 6.65, 3.3; P = Part(low, -LEN / 2, 0, 0, 3); XL = WL / 2; LS = 15.
+mine = lambda ring: (lambda q: (min(c[0] for c in q), max(c[0] for c in q), min(c[1] for c in q), max(c[1] for c in q)))([P.back(*c) for c in ring])
+box = lambda u0, v0, u1, v1: [at(p) for p in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]
+CASES = [box(172.6, 847.4, 220.7, 855.7), box(340.3, 843.9, 362.2, 856.0), box(387.4, 847.9, 404.9, 859.2), box(499., 847.6, 561., 859.0), box(461.4, 848.4, 478., 854.6), box(591.6, 850.2, 602.4, 861.)]   # what stands on the platform round the feet of the stairs
+THROUGH = [mine(c) for c in (box(172.6, 843, 220.7, 878.2), CASES[1], CASES[2], CASES[3], box(340.3, 838, 362.2, 846), box(393, 838, 404.9, 850), box(524, 838, 538, 849), box(470., 848.4, 520., 854.6), CASES[5])]   # and where the roof is open for them
+island(P, WL, LEN, 'l'); plate(P, -XL, XL, 0, LEN, TL, 'iron', True, [t for t in THROUGH], 14)
+for i in range(int(LEN / BAY)):
+    d = (i + .5) * LEN / int(LEN / BAY); plate(P, -XL + .25, XL - .25, d - 2., d + 2., TL - .03, 'ceiling_us', True, THROUGH, 14)
+    for x, ln, across in ((-XL + .45, 4.0, False), (XL - .45, 4.0, False), (0, 4.4, True)): lamp(P, x, d, TL - .34, TL, across, ln, THROUGH)
+UP_THROUGH = [STAIR[n].p.area(STAIR[n].x0 - .12, STAIR[n].x1 + .12, -.3, STAIR[n].ln + .3) for n in ('w1', 'w2', 'w3', 'b1b', 'b1c', 'b2b', 'b2c', 'k2', 'k3', 'k4', 'belt')] + [RING[n] for n in ('west_landing', 'b1_low', 'b2_low', 'little_landing')]
+for t in THROUGH: slab(low, [[tuple(P.put(x, d)[:2]) for x, d in ((t[0], t[2]), (t[1], t[2]), (t[1], t[3]), (t[0], t[3]))], *UP_THROUGH], lambda i: i[0] and not any(i[1:]), lambda x, d: TL, 'iron', 0., True, 14)   # closed again, right up to the stairs
+for sgn in (-1, 1):
+    lo, hi = sorted((sgn * XL, sgn * (XL + TRACK))); bed(P, lo, hi, sgn * (XL + 1.5 + GAP), -LS, LEN + LS, sgn); over_ = [t for t in THROUGH if t[1] > lo and t[0] < hi]; plate(P, lo, hi, -LS, LEN + LS, TL + .2, 'iron', True, over_, 12); lip(P, sgn * XL, sgn, 0, LEN, TL); track_wall(P, sgn * (XL + TRACK), sgn, 0, LEN, TL + .2, 'wall_l', 0)
+    for s, e in ((-LS, 0), (LEN, LEN + LS)): track_wall(P, sgn * (XL + TRACK), sgn, s, e, TL + .2, 'stair', stripe=False); wall(P, *(((sgn * XL, e), (sgn * XL, s)) if sgn < 0 else ((sgn * XL, s), (sgn * XL, e))), TL + .2, 'stair', low=-1.15, den=8)
+    [cap(P, lo, hi, d, way, TL + .2) for d, way in ((LEN + LS, 1), (-LS, -1))]
+wall(P, (-XL, LEN), (XL, LEN), TL, 'wall_plain'); wall(P, (XL, 0), (-XL, 0), TL, 'wall_plain')
+for ring in CASES: WALLED.append(ring); PLAN.block('l', ring, 0., [st.p.area(st.x0, st.x1, -.1, APRON) for st in STAIR.values() if st.lower == 'l' and st.name != 'belt'])
+for i in range(1, int(LEN / 4.572)):
+    for sgn in (-1, 1):
+        d = i * 4.572; q = P.put(sgn * (XL - .95), d)
+        if not taken(q[0], q[1], .2, on='l') and not any(inside(q[:2], c) for c in CASES): column(P, sgn * (XL - .95), d, TL - .05, 'l', m='ochre', wide=.18, name=i // 2 % 2 if i % 2 else None)
+def casing(ring, top, mouths=()):
+    """The tiled outside of some stairs that stand on the L platform, with a way in at each mouth."""
+    ring = clockwise(ring)[::-1]
+    for a, b in pairs(ring):
+        ln = math.dist(a, b); gaps = [g for m in mouths for g in [on_line(a, b, *m, .4)] if g]; s = 0.; go = lambda k: (a[0] + (b[0] - a[0]) * k / ln, a[1] + (b[1] - a[1]) * k / ln)
+        for g, h in [*sorted(gaps), (ln, ln)]: upright(low, go(s), go(g), 0., top, 'wall_plain', 32); s = h
+        for g, h in gaps: upright(low, go(g), go(h), 2.6, top, 'wall_plain', 32)
+for i, feet in ((0, ('w1', 'w2')), (1, ('b1c',)), (2, ('b2c',)), (3, ('k3', 'k4'))): casing(CASES[i], TL, [STAIR[f].mouth(False) for f in feet])
+casing(CASES[5], TL)
+for n in ('w1', 'w2', 'b1c', 'b2c', 'k3', 'k4'): st = STAIR[n]; flight(low, st, 2.6, LID[st.upper](*st.t))
+for n in ('b1b', 'b2b', 'b1a', 'b2a', 'w3', 'w4', 'k2'):
+    st = STAIR[n]; hi = LID[st.upper](*st.t) if not st.upper.startswith('bway') else st.h1 + 2.6; flight(low if n[0] in 'bk' or n == 'w3' else mezz, st, LID[st.lower](*st.f), hi, 'wall_mezz' if n[0] == 'w' else 'wall_plain')
+def soffit(st, ends=(0, 0)):
+    """The underside of stairs that cross over somewhere people can look up."""
+    p = st.stand(low); x0, x1, ln = st.x0 - .12, st.x1 + .12, st.ln; p.quad((x0, ln, st.up - .3), (x1 - x0, 0, 0), (0, -ln, -st.up), 'ceiling_us', ((0, 0), (.6, 0), (0, 1)), 24)
+    for x, way in ((x0, -1), (x1, 1)): a, b = (p.put(x, d)[:2] for d in (0, ln)[::way]); upright(low, a, b, lambda x, d: st.step(x, d) - .3, lambda x, d: st.step(x, d) + 2.6, 'wall_plain', 26)
+for n in ('b1b', 'b2b', 'k2'): soffit(STAIR[n])
+for n in ('b1b', 'b2b', 'k2', 'w3'):   # and between the roof of the platform and the bottom of the stairs
+    st = STAIR[n]; p = st.p; x0, x1 = st.x0 - .12, st.x1 + .12; top_ = lambda x, d, st=st: max(TL, st.step(x, d) - .28); [upright(low, p.put(*a)[:2], p.put(*b)[:2], TL - .01, top_, 'iron', 14) for a, b in (((x0, -.3), (x0, st.ln + .3)), ((x1, st.ln + .3), (x1, -.3)), ((x0, st.ln + .3), (x1, st.ln + .3)))]
+for n, z in (('west_landing', 2.79),):   # the landing hangs over the platform and the Brooklyn track
+    r = RING[n]; slab(low, [r], lambda i: i[0], lambda x, d: z, 'ceiling_us', 0., True, 20); [upright(low, b, a, z, TL + .25, 'cream', 20) for a, b in pairs(r)]
+
+# ---- the ways up to the street: every flight, and the landings between them
+EXITS = {}
+for g, e in S.STREETS.items():
+    me = 'st_' + e['name'][7:]; PLAN.zone(me, 'M'); h = HIGH[e['frm']](*mid(at(e['flights'][0][0]), at(e['flights'][0][1]))); steps = []; last = None
+    for f in e['flights']:
+        a, b, c, d = map(at, f[:4]); top = f[4] if len(f) > 4 else e['to']; st = Stair(me, a, b, c, d, h, top, e['frm'] if not steps else me, me); steps.append(st); h = top
+    MOUTHS[e['frm']].append((steps[0], False)); EXITS[e['name']] = (e, me, steps)
+
+# ---- rooms: floor, ceiling, and walls wherever nothing else begins
+W = 'wall_mezz'; WALLS = dict(link='wall_red', link_e='wall_red', out_15='wall_plain', west_landing='wall_plain', little='wall_plain', little_landing='wall_plain', b1_mid='wall_plain', b1_low='wall_plain', b2_mid='wall_plain', b2_low='wall_plain')
+PIECE = {n: low if n in ('west_landing', 'little', 'little_landing') or n[0] == 'b' and n[1] in '12' else mezz for n in RING if n not in ('l', *SPAN, *PX)}
+FLAT = [n for n in PIECE]
+def lengths(n, v, along=True):
+    """Where a straight line runs inside a room: along it, v to the right of the middle of the map, or across it, v uptown."""
+    a = TILES.get(n, 0.); c, s = math.cos(a), math.sin(a); R = [(p[0] * c + p[1] * s, p[1] * c - p[0] * s) for p in RING[n]]; k, o = (0, 1) if along else (1, 0); x = sorted(p[o] + (q[o] - p[o]) * (v - p[k]) / (q[k] - p[k]) for p, q in pairs(R) if (p[k] > v) != (q[k] > v)); return list(zip(x[::2], x[1::2]))
+def spread(n, along=True): a = TILES.get(n, 0.); c, s = math.cos(a), math.sin(a); X = [p[0] * c + p[1] * s if along else p[1] * c - p[0] * s for p in RING[n]]; return min(X), max(X)
+def openings(n, a, b):
+    """The parts of a wall that are not there: (from, to, how high the ceiling on the other side is, or None for all the way up)."""
     out = []
-    for i, (d, way) in enumerate(spots):
-        p = Part(room, x, d, h, 0 if way > 0 else 2); z = f'{tag}{i + 1}'; q = open_stairs(p, -SW, SW, top - h, lower, uppers[i], z, m, ceil=ceil, cut=cut); near(lower, z); near(z, uppers[i])
-        if q: a = p.area(*q); out.append((a[0], a[2], a[1], a[3]))
+    for m in FLAT:
+        if m == n or PLAN.sheet[m] != PLAN.sheet[n]: continue
+        for p, q in pairs(RING[m]):
+            s = on_line(a, b, p, q)
+            if s and abs(HIGH[m](*mid(p, q)) - HIGH[n](*mid(p, q))) < .5: out.append((*s, LID[m]))
+    for st, top in MOUTHS[n]:
+        s = on_line(a, b, *st.mouth(top), .7)
+        if s: out.append((*s, None))
+    ln = math.dist(a, b); u = ((b[0] - a[0]) / max(ln, 1e-6), (b[1] - a[1]) / max(ln, 1e-6))
+    for h in HOLES[n]:   # stairs that come up right beside the room have a railing there and no wall
+        for s in [on_line(a, b, p, q) for p, q in pairs(h)]:
+            if s and inside((a[0] + u[0] * sum(s) / 2 - u[1] * .3, a[1] + u[1] * sum(s) / 2 + u[0] * .3), h): out.append((*s, None))
     return out
-SPOTS = ((16., 1), (40., -1), (48., 1), (132., -1), (150., 1)); UPS = ('hall', 'hall', 'hall', 'gallery', 'north')   # three stairs south, two north, and the elevator between them
-for x, name, side, tag in ((BX - BO, 'bway_down', -1, 'd'), (BX + BO, 'bway_up', 1, 'u')):
-    h = stair_set(bway, x, PL, SPOTS, name, tag, 'wall_plain', UPS, ceil=TOP_B); holes_up += h; p = Part(bway, x, BD, PL); near(name, *(f'train_{name[5:]}_{t}' for t in ('local', 'w', 'express')))
-    island(p, WIDE, 42, name, [(a - x, b - x, c - BD, d - BD) for a, b, c, d in h], True, 'grass', flat=True, T=TOP_B, inset=1.07, length=LEN_B); track(p, side * WIDE / 2, side, LEN_B, 4.1, 'wall_bway', 1, T=TOP_B); track(p, -side * WIDE / 2, -side, LEN_B, 3.55, T=TOP_B)
-    for d, gap in ((0., (WIDE / 2 - 1.05, WIDE / 2 + 1.05, 2.5)), (LEN_B, None)): wall(p, *(((-WIDE / 2, d), (WIDE / 2, d)) if d else ((WIDE / 2, d), (-WIDE / 2, d))), TOP_B, 'wall_plain', [gap] if gap else [])
-M = Part(bway, BX, BD, PL)
-for i in range(round(LEN_B / 1.5) + 1): M.box(-.12, .12, i * 1.5 - .1, i * 1.5 + .1, -1.15, TOP_B + .3, 'iron', 1, 'h+h-', 12)
+MARGIN = .62
+def margin(n, a, b, out):
+    """Two darker tiles along the foot of every wall and fence."""
+    ln = math.dist(a, b); u = ((b[0] - a[0]) / ln, (b[1] - a[1]) / ln)
+    for i, (s, t) in enumerate(cuts(0, ln, 1.8)):
+        P = [(a[0] + u[0] * k - out[0] * w, a[1] + u[1] * k - out[1] * w) for k, w in ((s, 0), (t, 0), (t, MARGIN), (s, MARGIN))][::-1]; in_ = [(p[0] + (a[0] + u[0] * (s + t) / 2 - out[0] * .3 - p[0]) * .1, p[1] + (a[1] + u[1] * (s + t) / 2 - out[1] * .3 - p[1]) * .1) for p in P]
+        if all(inside(p, RING[n]) for p in in_) and not any(inside(p, h) for h in HOLES[n] for p in in_): PIECE[n].face(*((*p, HIGH[n](*p) + .004 + .0007 * (i % 3)) for p in P), 'floor_edge', [(k / BAY, w / BAY) for k, w in ((s, 0), (t, 0), (t, MARGIN), (s, MARGIN))][::-1], 24)
+for n in FLAT:
+    room, ring, m = PIECE[n], RING[n], WALLS.get(n, W); floor = 'floor_mezz' if room is mezz else 'floor_tile'; holes = [h for h in HOLES[n]]; slab(room, [ring, *holes], lambda i: i[0] and not any(i[1:]), HIGH[n], floor, TILES.get(n, 0.)); PLAN.floor(n, ring, HIGH[n], holes=holes)
+    slab(room, [ring, CUT] if n == 'bridge_n' else [ring], lambda i: i[0] and not any(i[1:]), LID[n], 'ceiling_mezz' if room is mezz else 'ceiling_us', TILES.get(n, 0.), True, 34)
+    for a, b in pairs(ring):
+        ln = math.dist(a, b); go = lambda k: (a[0] + (b[0] - a[0]) * k / ln, a[1] + (b[1] - a[1]) * k / ln); gone = sorted(openings(n, a, b), key=lambda o: o[0]); s = 0.
+        if ln < .01: continue
+        out = (-(b[1] - a[1]) / ln, (b[0] - a[0]) / ln); m = WALLS.get(n, W) if n not in ('link', 'link_e') or out[1] > 0 else W   # only their north side has the colored band
+        for g, h, other in [*gone, (ln, ln, None)]:
+            if g > s + .02:   # what is left, as wall or as fence, whichever is on the other side
+                k = max(1, round((g - s) / .5)); kind = [in_the_open(*(c + o * .3 for c, o in zip(go(s + (g - s) * (i + .5) / k), out))) for i in range(k)]; i = 0
+                while i < k:
+                    e = i
+                    while e < k and kind[e] == kind[i]: e += 1
+                    c, d = go(s + (g - s) * i / k), go(s + (g - s) * e / k)
+                    if kind[i]: iron_fence(room, c, d, HIGH[n], (n,), LID[n]); upright(lex, d, c, lambda x, d, n=n: HIGH[n](x, d) - SLAB, lambda x, d, n=n: HIGH[n](x, d) + .08, 'cream', 16)
+                    else: upright(room, c, d, HIGH[n], LID[n], m)
+                    if room is mezz: margin(n, c, d, out)
+                    i = e
+            if other and h > g:
+                lower = lambda x, d, o=other: min(o(x, d), LID[n](x, d)); upright(room, go(max(g, s)), go(h), lower, LID[n], m, lift=HIGH[n])
+            s = max(s, h)
+    if room is mezz and any(inside(p, FOOT) for p in ring):   # the edge of this floor, from the platforms
+        for a, b in pairs(ring): upright(lex, b, a, lambda x, d, n=n: HIGH[n](x, d) - SLAB, lambda x, d, n=n: max(HIGH[n](x, d) - .02, lexh(x, d) + LOW_X if inside((x, d), FOOT) and not inside((x, d), CUT) else 0), 'cream', 12)
+for n in ('z1', 'z2', 'z3'):   # a few steps between the walks and the mezzanine
+    st = STAIR[n]; p = st.stand(mezz); treads(p, st.x0, st.x1, 0, st.n, st.up / st.n, run=st.ln / st.n); handrails(p, st); h = lambda x, d, st=st: st.step(x, d) - .02
+    for x, way in ((st.x0, -1), (st.x1, 1)): a, b = (p.put(x, d)[:2] for d in (0, st.ln)); railing(mezz, a, b, h, (st.lower, st.upper)); PLAN.block(n, st.p.area(*sorted((x, x + way * .1)), 0, st.ln), .02)
+    p = st.stand(lex); p.quad((st.x0, st.ln, st.up - .3), (st.x1 - st.x0, 0, 0), (0, -st.ln, -st.up), 'ceiling_us', ((0, 0), (1, 0), (0, .3)), 20)
+solid(mezz, [at(p) for p in S.CLOSED['hall_e']], over_b, LID['hall'], W, ['hall'])
+for n, (o, below, above) in S.ELEVATORS.items():
+    r = [at(p) for p in o]; c = (sum(p[0] for p in r) / 4, sum(p[1] for p in r) / 4); a = {'bway_down': UPTOWN, 'l': 0., 'zk': turned((751.5, 791.5), (738.6, 800.6))}[n]
+    for z, room in ((below, {'bway_down': bway, 'l': low}.get(below, mezz)), (above, mezz)):
+        if z in HIGH: PLAN.block(z, r); prop(Place(room, *c, HIGH[z](*c), a), 'elevator_bway' if z == 'bway_down' else 'elevator', 0, 0, z)
+r = [at(p) for p in S.BOOTHS['out_se']]; prop(Place(mezz, sum(p[0] for p in r) / 4, sum(p[1] for p in r) / 4, HIGH['out_se'](*r[0]), ALONG_LEX - math.pi / 2), 'booth', 0, 0, 'out_se'); PLAN.block('out_se', r)
 
-# ---- Lexington: the two platforms are not level with each other.  Both have their stairs at the front of the train
-DN, UP = -20., -95.; LEX_SPOTS = {'lex_down': ((11.1, -1), (27.9, 1), (43.1, -1)), 'lex_up': ((11.1, -1), (27.9, 1), (-4.1, 1))}; VOID = (LX - LO - WL / 2 - 4.1, LX + LO + WL / 2 + 4.1, -10., 50.)    # over this part the roof is up at the mezzanine's
-for x, d0, name, side, spots, tag in ((LX - LO, DN, 'lex_down', -1, LEX_SPOTS['lex_down'], 'x'), (LX + LO, UP, 'lex_up', 1, LEX_SPOTS['lex_up'], 'y')):
-    ups = ('bridge_s', 'bridge_n', 'bridge_n' if name == 'lex_down' else 'bridge_s'); a = len(lex.q); stair_set(lex, x, PX, spots, name, tag, 'wall_plain', ups, cut=False, ceil=TOP_X, top=MX); STRAIGHT.append((a, len(lex.q))); p = Part(lex, x, d0, PX); near(name, *(f'train_{name}_{t}' for t in ('local', 'express')))
-    island(p, WL, 36, name, [], True, 'navy', floor='floor_lex', T=TOP_X, length=LEN_X, cut_h=MX - PX + CEIL - .15, skip=[(-WL / 2, WL / 2, VOID[2] - d0, VOID[3] - d0)]); track(p, side * WL / 2, side, LEN_X, 4.1, 'wall_lex', None, half=1.33, T=TOP_X, abandoned=True); track(p, -side * WL / 2, -side, LEN_X, 3.55, half=1.33, T=TOP_X)
-    for d in (0., LEN_X): wall(p, *(((-WL / 2, d), (WL / 2, d)) if d else ((WL / 2, d), (-WL / 2, d))), TOP_X, 'wall_plain')
-    for a, b in (((UP - BORE, DN - BORE),) if name == 'lex_up' else ((UP + LEN_X + BORE, DN + LEN_X + BORE),)): wall(Part(lex, LX, 0, PX), *(((0, a), (0, b)) if name == 'lex_up' else ((0, b), (0, a))), TOP_X + .3, 'stair', low=-1.15, den=12)
-M = Part(lex, LX, 0, PX)
-for i in range(round((UP + LEN_X - DN) / 1.5) + 1): d = DN + i * 1.5; M.box(-.12, .12, d - .1, d + .1, -1.15, (MX - PX + CEIL if VOID[2] < d < VOID[3] else TOP_X + .3), 'iron', 1, 'h+h-', 12)
+# ---- the long escalator from the L to 14 St & 4 Av.  It goes up
+st = STAIR['belt']; b = st.stand(low); RUNS = 8.03 / math.tan(math.pi / 6); D0 = st.ln - .9 - RUNS; belt_h = lambda d: min(st.up, max(0., (d - D0) * math.tan(math.pi / 6))); bh = lambda x, d: belt_h(st.p.back(x, d)[1]); prop(b, 'escalator_long', 0, D0, 'belt'); on = b.area(-.5, .5, D0 - 1., D0 - 1. + APRON); PLAN.block('l', b.area(-.95, .95, D0 - .9, D0 + 4.2), 0., [on])   # further along there is room to walk under it
+PLAN.floor('belt', b.area(-.5, .5, D0 - 1. - APRON, D0 - 1.), HIGH['l']); PLAN.floor('belt', b.area(-.5, .5, D0 - 1., st.ln), bh, 0, True); PLAN.hop('belt', 'l', b.area(-.5, .5, D0 - 1. - APRON, D0 - 1.)); PLAN.twin('belt', 'l', b.area(-.5, .5, D0 - 1. - APRON, D0 + 1.5)); PLAN.floor('l', on, bh); PLAN.hop('l', 'belt', on); PLAN.twin('l', 'belt', b.area(-.5, .5, D0 - 3.5, D0 - 1. + APRON))
+PLAN.floor('belt', b.area(-.5, .5, st.ln, st.ln + APRON), HIGH['main']); PLAN.hop('belt', 'main', b.area(-.5, .5, st.ln, st.ln + APRON)); PLAN.twin('belt', 'main', b.area(-.5, .5, st.ln - 2.5, st.ln + APRON)); PLAN.floor('main', b.area(-.5, .5, st.ln - APRON, st.ln), bh); PLAN.hop('main', 'belt', b.area(-.5, .5, st.ln - APRON, st.ln)); PLAN.twin('main', 'belt', b.area(-.5, .5, st.ln - APRON, st.ln + 2.5))
+v = b.spin((0, .433, 0)); PLAN.mark('belt', 'belt', b.area(-.5, .5, D0 - .5, st.ln - .3), f'{v[0]:.2f} {v[1]:.2f}'); up_lid = lambda x, d: max(2.75, min(LID['main'](*st.t), bh(x, d) + 2.75))
+for x, way in ((-.95, 1), (.95, -1)):
+    a, e = (b.put(x, d)[:2] for d in (D0 - .9, st.ln)[::way]); upright(low, a, e, lambda x, d: bh(x, d) - .6 if bh(x, d) > .02 else 0., up_lid, 'wall_plain', 30, at=(.9, .9 + RUNS, .9 + RUNS - 1)); a, e = (b.put(x + math.copysign(.12, x), d)[:2] for d in (D0 - .9, st.ln)[::-way]); upright(low, a, e, lambda x, d: bh(x, d) - .7 if bh(x, d) > 2.4 else 0., lambda x, d: min(TL, up_lid(x, d)), 'wall_plain', 30, at=(D0 + 5, 13.))
+for i in range(9): s, t = (D0 - .9 + (st.ln - D0 + .9) * k / 9 for k in (i, i + 1)); z0, z1 = (up_lid(*b.put(0, d)[:2]) for d in (s, t)); b.quad((-.95, t, z1), (1.9, 0, 0), (0, s - t, z0 - z1), 'ceiling_us', ((0, 0), (.6, 0), (0, .7)), 26); lamp(b, 0, (s + t) / 2, (z0 + z1) / 2 - .16, (z0 + z1) / 2, True, 1.2)
 
-# ---- the mezzanine
-_a = len(mezz.q)
-Q = Part(mezz, 0, 0, MZ); QX = Part(mezz, 0, 0, MX); x0, x1 = BX - BO - 2.6, BX + BO + 2.6; MEZZ_N = 158.   # 146 m of it. South is wide, north is not as wide
-MEZZ = ((12, 66, BO + 2.6), (66, 116, 8.3), (116, MEZZ_N, 8.0)); wall_x = lambda d: BX + next(w for c, e, w in MEZZ if d < e + .1)
-for c, d, w in MEZZ:
-    z = 'hall' if c < 66 else 'gallery'
-    ground(Q, BX - w, BX + w, c, min(d, 134) if c < 134 else d, z, 'floor_mezz', holes_up) if c < 134 else None
-    if d > 134: ground(Q, BX - w, BX + w, max(c, 134), d, 'north', 'floor_mezz', holes_up)
-    roof(Q, BX - w, BX + w, c, d, CEIL, 'ceiling_mezz'); services(Q, BX - w + .3, BX + w - .3, c + 1, d - 1, CEIL)
-    for q, r in cuts(c, d):
-        for k in range(5): lamp(Q, BX - w + (k + .5) * 2 * w / 5, (q + r) / 2, CEIL - .48, CEIL, ln=2.5, holes=holes_up)
-        beam(Q, BX - w, BX + w, q - .09, q + .09, CEIL)
-W = 'wall_mezz'; side = lambda a, b, c, d, gaps=(): wall(Q, (a, b), (c, d), CEIL, W, gaps)
-side(x1, 12, x0, 12, [((x1 - x0) / 2 - 3.5, (x1 - x0) / 2 + 3.5, 2.6)])
-for c, d, w in MEZZ:
-    side(BX - w, c, BX - w, d, [(16.4, 20., 2.4)] if c == 12 else [(21.5, 26.5, 2.6)] if c == 116 else []); side(BX + w, d, BX + w, c, [(d - 24.05, d - 17.95, 2.85)] if c == 12 else [(13.5, 18.5, 2.6)] if c == 66 else [])
-    border(Q, BX - w, BX - w + .45, c + (20.2 if c == 12 else 0), d); border(Q, BX + w - .45, BX + w, c + (12.2 if c == 12 else 0), d)
-    if c > 12:
-        old = next(v for a, e, v in MEZZ if e == c)
-        side(BX - old, c, BX - w, c); side(BX + w, c, BX + old, c)
-side(BX - 8.0, MEZZ_N, BX + 8.0, MEZZ_N, [(8.0 - 3.5, 8.0 + 3.5, 2.6)])
-for x in (BX - 3.6, BX + 3.6):
-    for d in np.arange(16.5, MEZZ_N - 2, 4.5): column(Q, x, d, CEIL, 'hall' if d < 66 else 'gallery' if d < 134 else 'north', m='grass', wide=.17, notice=int(d // 4.5) if int(d // 4.5) % 2 else None)
-TURNED.append((_a, len(mezz.q)))
-# the wide way across to Lexington, sloping down the whole way, red tile band and all
-a0, a1, L0, L1 = x1 - 2, 38.2, 17.95, 24.05; LINK_Z = lambda x: (MX - MZ) * min(1, max(0, (x - 24) / 6))
-R = Part(mezz, a0, 0, MZ, 3)
-for a, b in ((a0, 24), (24, 30), (30, a1)): walk(R, -L1, -L0, a - a0, b - a0, 'link', LINK_Z(a), LINK_Z(b))
-for a, b in cuts(a0, a1, at=(24, 30)):
-    Q.quad((a, L0, LINK_Z(a)), (b - a, 0, LINK_Z(b) - LINK_Z(a)), (0, L1 - L0, 0), 'floor_mezz', (((a - a0) / BAY, 0), ((b - a) / BAY, 0), (0, (L1 - L0) / BAY)), 40)
-    Q.quad((a, L1, 2.85 + LINK_Z(a)), (b - a, 0, LINK_Z(b) - LINK_Z(a)), (0, L0 - L1, 0), 'ceiling_mezz', ((a / 3, L1 / 3), ((b - a) / 3, 0), (0, (L0 - L1) / 3)), 34)
-    for y0, y1 in ((L0, L0 + .45), (L1 - .45, L1)): Q.quad((a, y0, LINK_Z(a) + .004), (b - a, 0, LINK_Z(b) - LINK_Z(a)), (0, y1 - y0, 0), 'floor_edge', ((0, 0), ((b - a) / BAY, 0), (0, .1)), 26)
-ground(Q, 14.2, 17.4, 16., L0 + .6, 'link', 'floor_mezz')   # the stair from the little mezzanine actually lands in the corridor
-wall(Q, (a1, L0), (a0, L0), 2.85, 'wall_red', [(a1 - 17.4, a1 - 14.2, 2.5)], low=-.5); wall(Q, (a0, L1), (a1, L1), 2.85, 'wall_red', low=-.5)
-services(Q, a0 + 1, a1 - 1, L0 + .3, L1 - .3, 2.85, True)
-for q, r in cuts(a0, a1):
-    if q > a0 + 1: column(Part(mezz, 0, 0, MZ + LINK_Z(q)), q, 21, 2.85, 'link', m='navy' if q > 12 else 'grass', wide=.17)
-    lamp(Q, (q + r) / 2, 18.7, 2.38 + LINK_Z((q + r) / 2), 2.85 + LINK_Z((q + r) / 2), True, 2.5); lamp(Q, (q + r) / 2, 21, 2.32 + LINK_Z((q + r) / 2), 2.85 + LINK_Z((q + r) / 2), True, 3.8); lamp(Q, (q + r) / 2, 23.3, 2.38 + LINK_Z((q + r) / 2), 2.85 + LINK_Z((q + r) / 2), True, 2.5); beam(Q, q - .09, q + .09, L0, L1, 2.85 + LINK_Z(q))
-# over the Lexington tracks: a corridor down the west side and two bridges, with the trains right there below
-c0, c1 = 38.2, VOID[0]; e1 = VOID[1]; SB, NBR = (1., 6.), (33., 38.)
-ground(QX, c0, c1, -7, 44, 'corridor', 'floor_mezz'); roof(QX, c0, c1, -7, 44, CEIL, 'ceiling_mezz'); services(QX, c0 + .3, c1 - .3, -6, 43, CEIL); wall(QX, (c0, -7), (c0, 44), CEIL, 'wall_red', [(9.5, 12.5, 2.5), (24.95, 31.05, 2.85)]); wall(QX, (c0, 44), (c1, 44), CEIL, 'wall_red')
-for d in np.arange(-4.75, 44, 4.5): lamp(QX, (c0 + c1) / 2, d, CEIL - .48, CEIL, ln=2.5); beam(QX, c0, c1, d + 2.16, d + 2.34, CEIL); any(b[0] - .3 < d + 2.25 < b[1] + .3 for b in (SB, NBR)) or column(QX, c1 - .45, d + 2.25, CEIL, 'corridor', m='navy', wide=.17)
-for a, b in ((-7, SB[0]), (SB[1], NBR[0]), (NBR[1], 44)): iron_fence(QX, (c1, a), (c1, b), 'corridor', girder=(2.30, CEIL))
-xd, xu = LX - LO, LX + LO
-for (a, b), z, south, north in ((SB, 'bridge_s', (xu,), (xd, xu)), (NBR, 'bridge_n', (xd, xu), (xd,))):
-    ground(QX, c1, e1, a, b, z, 'floor_mezz'); plate(QX, c1, e1, a, b, -.95, 'ceiling_us', True); [QX.quad(P0, U, (0, 0, .95), 'cream', ((0, 0), (9, 0), (0, .3)), 16) for P0, U in (((c1, a, -.95), (e1 - c1, 0, 0)), ((e1, b, -.95), (c1 - e1, 0, 0)))]
-    for d, gaps in ((a, south), (b, north)):
-        s = c1
-        for g in sorted(gaps): railing(QX, (s, d), (g - SW - .12, d), z); s = g + SW + .12
-        railing(QX, (s, d), (e1, d), z)
-for d in np.arange(-2, 48, 9.):   # riveted girders over the cut, dark art panels between them
-    QX.box(c1, e1, d - .09, d + .09, CEIL - .55, CEIL, 'cream', 1.2, 'h+', 18)
-    for x in np.arange(c1 + 3, e1 - 2, 7.5): QX.box(x - 1.5, x + 1.5, d - .13, d + .13, CEIL - .52, CEIL - .06, 'wall_old', 1, 'h+h-', 18)
-v0, v1 = VOID[2], VOID[3]; V7 = Part(mezz, 0, 0, PX); H7 = MX - PX + CEIL
-roof(V7, c1, e1, v0, v1, H7); wall(V7, (e1, v1), (e1, v0), H7, 'wall_old', [(12., 17., MX - PX + 2.6), (44., 49., MX - PX + 2.6)], low=TOP_X, lift=.4); wall(V7, (e1, v0), (c1, v0), H7, 'wall_old', low=TOP_X, lift=.4); wall(V7, (c1, v1), (e1, v1), H7, 'wall_old', low=TOP_X, lift=.4); wall(V7, (c1, 44), (c1, v1), H7, 'wall_old', low=TOP_X, lift=.4); wall(V7, (c1, v0), (c1, -7), H7, 'wall_old', low=TOP_X, lift=.4); wall(V7, (c1, -7), (c1, 44), MX - PX, 'cream', low=TOP_X)
-for x in (LX - 10, LX - 3.4, LX + 3.4, LX + 10):
-    for d in np.arange(v0 + 2.5, v1, 4.5): lamp(V7, x, d, H7 - .45, H7, ln=3.4)
-# the L's own mezzanine at the west end, and the quiet way round from it
-w0, w1 = -68., -64.2; ground(Q, -74, w1, -7, 9, 'west', 'floor_tile'); ground(Q, w0, w1, 9, 32, 'west', 'floor_tile'); ground(Q, w1, x0, 28.4, 32, 'west', 'floor_tile'); walk(Q, x0, x0 + 4, 28.4, 32, 'west')
-roof(Q, -74, w1, -7, 9, CEIL, 'ceiling_mezz'); roof(Q, w0, w1, 9, 32, 2.4, 'ceiling_us'); roof(Q, w1, x0, 28.4, 32, 2.4, 'ceiling_us')
-for d in np.arange(9.5, 32, 1.5): beam(Q, w0, w1, d - .07, d + .07, 2.4)
-for x in np.arange(w1 + 1, x0, 1.5): beam(Q, x - .07, x + .07, 28.4, 32, 2.4)
-wall(Q, (w1, -7), (-74, -7), CEIL, 'wall_plain', [(2.8, 7.8, 2.6)]); wall(Q, (-74, -7), (-74, 9), CEIL, 'wall_plain'); wall(Q, (-74, 9), (w0, 9), CEIL, 'wall_plain'); wall(Q, (w0, 9), (w0, 32), 2.4, 'wall_plain'); wall(Q, (w0, 32), (x0, 32), 2.4, 'wall_plain'); wall(Q, (x0, 28.4), (w1, 28.4), 2.4, 'wall_plain'); wall(Q, (w1, 28.4), (w1, -7), CEIL, 'wall_plain', [(26.9, 29.9, 2.4)])
-for cx in (-71.5, -67.):
-    for d in (-3.5, 5.5): column(Q, cx, d, CEIL, 'west', m='ochre', wide=.18)
-for d in (-5, 0, 5, 8):
-    for cx in (-71.5, -66.5): lamp(Q, cx, d, CEIL - .48, CEIL, ln=2.2)
-services(Q, -73.7, -64.5, -6, 8, CEIL)
-for d in np.arange(10, 32, 4.8):
-    for x in (w0 + .38, w1 - .38): lamp(Q, x, d, 2.28, 2.4, ln=2.4)
-for x in np.arange(w1 + 2, x0, 4.8):
-    for d in (28.8, 31.6): lamp(Q, x, d, 2.28, 2.4, True, 2.4)
-for x in (w0 + .18, w1 - .42): conduits(Q, x, 9, 32, 2.38, sizes=(.03, .03))
-# ways out to the street
-def way_out(x, w, d, way, z, frm, name, busy, label, paint='grass', main=False, high=False, lv=MZ, kind='sidewalk', turn=None):
-    """A fare hall of its own, then stairs up to the street. The main one has seven readers
-    split by a column, the ornate fence, a booth and a countdown you can read before paying."""
-    turn = (0 if way > 0 else 2) if turn is None else turn; p = Part(mezz, x, d, lv, turn); ground(p, -w / 2, w / 2, 0, 10, z, 'floor_mezz'); roof(p, -w / 2, w / 2, 0, 10, CEIL, 'ceiling_mezz'); wall(p, (-w / 2, 0), (-w / 2, 10), CEIL, W); wall(p, (w / 2, 10), (w / 2, 0), CEIL, W); wall(p, (-w / 2, 10), (w / 2, 10), CEIL, W, [(w / 2 - 1.5, w / 2 + 1.5, 2.5)])
-    groups = ((-3.9, 3), (.1, 4)) if main else ((.7, 2),) if high else ((-2.5, 5),)
-    for a, n in groups: turnstiles(p, 4, a, n, z, way)
-    lo, hi = groups[0][0], groups[-1][0] + groups[-1][1]
-    if high:
-        for cx in (-2.45, -.85):
-            prop(p, 'high_turnstile', cx, 4, z, 180 if way < 0 else 0)
-            for a, b in ((cx - .78, cx - .38), (cx + .38, cx + .78)): block(p, a, b, 3.2, 4.8, z)
-            v = p.spin((0, 1, 0)); PLAN.spot(f'gate @ {v[0]:.0f} {v[1]:.0f}', z, *(p.o + p.spin((cx, 4, 0)))[:2])
-        lo = -3.23; fence(p, -.07, .56, 4, z)
-    for a, b in ((-w / 2, lo - .14), (hi + .14, w / 2)):
-        fence(p, a, b, 4, z)
-        for c in np.arange(a + 1.35, b, 2.7): prop(p, 'fence_circle', c, 4, z)
-    if main: fence(p, -.76, -.04, 4, z)
-    lane(p, lo, hi, 2.4, 5.6, z)
-    for cx, cd in ((-.4, 4), (-w / 2 + 2.2, 1.2), (w / 2 - 2.2, 1.2), (-w / 2 + 2.2, 7.6), (w / 2 - 2.2, 7.6)) if main else ((-w / 2 + 1.8, 1.2), (w / 2 - 1.8, 7.6)):
-        column(p, cx, cd, CEIL, z, m=paint, wide=.17)
-    prop(p, 'booth', w / 2 - 1.35, 1.8, z, 180, (2.6, 1.7))
-    prop(p, 'bench', -w / 2 + 1.4, 5.1, z, 90, (2.44, .7))
-    if main: prop(p, 'clock', -w / 2 + 1.6, 4, 'lex_down')
-    prop(p, 'help', -w / 2 + .25, 6.5, z, 90, (.46, .32)); prop(p, 'bin', w / 2 - .5, 6.2, z, 0, (.62, .62))
-    for i, k in enumerate((0, 1, 2)): prop(p, f'ad_{k}', -w / 2 + .02, .8 + i * 1.18, z, 90)
-    prop(p, 'red_recess', w / 2 - .02, 8.6, z, 270); prop(p, 'door_b', -w / 2 + .02, 8.8, z, 90)
-    for y in (1.5, 4., 6.5, 9.):
-        for cx in (-w / 4, w / 4): lamp(p, cx, y, CEIL - .48, CEIL, ln=2.2)
-    for cx in (-w / 2 + .4, .8, w / 2 - .7): conduits(p, cx, 0, 10, CEIL - .05)
-    if kind == 'building':
-        for cx in (-3.3, 3.3): prop(p, 'escalator', cx, 6.0, z)
-    s, u = 'st_' + z[4:], 'up_' + z[4:]; q = Part(mezz, *(p.o + p.spin((0, 10, 0)))[:2], lv, turn); ln = street(q, -1.5, 1.5, MZ + 3.81 - lv, s, u, kind); services(p, -w / 2 + .3, w / 2 - .3, .5, 9.5, CEIL); foot(q, -1.5, 1.5, z, s)
-    PLAN.spot(f'goal {name} {busy} spot @ {label.replace(" ", "_")} {u}', s, *(q.o + q.spin((0, ln - 1.4, 0)))[:2]); near(frm, z); near(z, s); near(s, u); return p
-OUT_SW = way_out(-26.8, 10., 13, -1, 'out_sw', 'hall', 'street_sw', 14, '14 St & Broadway', kind='park'); OUT_SE = way_out((c0 + c1) / 2, 12., -7, -1, 'out_se', 'corridor', 'street_se', 20, '14 St & 4 Av', 'navy', True, lv=MX); OUT_N = way_out(-57.1, 10., 154, 1, 'out_n', 'north', 'street_n', 9, '16 St', kind='park')
-wall(QX, (c1, -7), (c0, -7), CEIL, W, [(0, c1 - c0, 2.6)])
-OUT_LW = way_out(-69.5, 9., -7, -1, 'out_lw', 'west', 'street_lw', 8, '14 St & Broadway', 'ochre', high=True)
-ground(QX, e1, 81.5, 33, 38, 'bridge_n', 'floor_mezz'); roof(QX, e1, 81.5, 33, 38, CEIL, 'ceiling_mezz'); wall(QX, (81.5, 33), (e1, 33), CEIL, W); wall(QX, (e1, 38), (81.5, 38), CEIL, W, [(1.5, 6.5, 2.6)]); wall(QX, (81.5, 38), (81.5, 33), CEIL, W); services(QX, e1 + .3, 81.2, 33.3, 37.7, CEIL, True)
-for x in (76, 79.5): lamp(QX, x, 35.5, CEIL - .16, CEIL, True, 2.2)
-OUT_15 = way_out(77.75, 8., 38, 1, 'out_15', 'bridge_n', 'street_15', 6, '15 St', 'navy', high=True, lv=MX, kind='building')
-ground(QX, e1, 82.5, 1, 6, 'bridge_s', 'floor_mezz'); roof(QX, e1, 82.5, 1, 6, CEIL + .6, 'ceiling_mezz'); wall(QX, (82.5, 6), (e1, 6), CEIL + .6, W); wall(QX, (e1, 1), (82.5, 1), CEIL + .6, W, [(2., 7., 2.6)]); wall(QX, (82.5, 1), (82.5, 6), CEIL + .6, W); services(QX, e1 + .3, 82.2, 1.3, 5.7, CEIL + .6, True)
-for x in (76, 80): lamp(QX, x, 3.5, CEIL + .12, CEIL + .6, True, 2.2)
-OUT_ZK = way_out(78.75, 9., 1, -1, 'out_zk', 'bridge_s', 'street_zk', 12, '14 St & 4 Av', 'navy', lv=MX, kind='building')
-near('hall', 'gallery', 'link', 'west'); near('gallery', 'north'); near('link', 'corridor'); near('corridor', 'bridge_s', 'bridge_n'); near('bridge_s', 'bridge_n', 'lex_down', 'lex_up'); near('bridge_n', 'lex_down', 'lex_up'); near('corridor', 'lex_down')
+# ---- piers left from the first station
+def pier(at_, bearing, long, wide):
+    """Pebbles in cement, and on its long sides some of the tile the first station had."""
+    q = at(at_); n = 'cut'; p = Place(mezz, *q, HIGH[n](*q), -math.radians(bearing) + S.TILT); h = min(LID[n](*p.put(x, d)[:2]) for x in (-wide / 2, wide / 2) for d in (-long / 2, long / 2)) - p.o[2]; p.box(-wide / 2, wide / 2, -long / 2, long / 2, -.05, h + .04, 'speckle', 1.5, 'h-h+', 30); p.box(-wide / 2 - .02, wide / 2 + .02, -long / 2 - .02, long / 2 + .02, 0, .12, 'dark', 1, 'h-', 16)
+    for s in (-1, 1): e, f = ((s * (wide / 2 + .006), v) for v in ((-long / 2 + .14, long / 2 - .14)[::s])); a, b = (p.put(*v, .16) for v in (e, f)); p.room.quad(a, b - a, (0, 0, 2.28), 'wall_old', ((.13 * (s + 2), .95), ((long - .28) / BAY, 0), (0, -2.28 / TILE)), 40)
+    PLAN.block(n, p.area(-wide / 2, wide / 2, -long / 2, long / 2), .10); WALLED.append(p.area(-wide / 2 - .1, wide / 2 + .1, -long / 2 - .1, long / 2 + .1))
+for v in S.PIERS: pier(*v)
+for (a, *_), (b, *_) in zip(S.PIERS, S.PIERS[1:]):   # red posts between them, and the red beam they hold up
+    q, ln = toward(mezz, at(a), at(b), HIGH['cut'])
+    for k in (.36, .64): m = q.put(0, ln * k); r = Place(mezz, *m[:2], HIGH['cut'](*m[:2]), 0); r.box(-.045, .045, -.045, .045, 0, LID['cut'](*m[:2]) - r.o[2] - .30, 'red_steel', .6, 'h-', 20); PLAN.block('cut', r.area(-.05, .05, -.05, .05), .10)
+    s, t = (q.put(0, v)[:2] for v in (.3, ln - .3)); mezz_rod = Place(mezz, 0, 0, 0, 0); mezz_rod.rod((*s, LID['cut'](*s) - .37), (*t, LID['cut'](*t) - .37), .07, 'red_steel', 4, 12)
 
-OUT_PK = way_out(-37.5, 8., 100, 1, 'out_pk', 'gallery', 'street_pk', 7, '15 St & Union Sq', high=True, kind='park', turn=3)
+# ---- light and what hangs from the ceilings
+def lights(n, along, apart, ln=2.4, across=True, drop=.40, edge=1.3, off=0.):
+    """Rows of tubes, wherever they fit in a room."""
+    a = TILES.get(n, 0.); c, s = math.cos(a), math.sin(a); R = [(p[0] * c + p[1] * s, p[1] * c - p[0] * s) for p in RING[n]]; x0, x1, d0, d1 = min(p[0] for p in R), max(p[0] for p in R), min(p[1] for p in R), max(p[1] for p in R); k = max(1, round((x1 - x0) / apart)); m = max(1, round((d1 - d0) / along)); room = PIECE[n]
+    for i in range(k):
+        for j in range(m):
+            x, d = x0 + (i + .5) * (x1 - x0) / k + off, d0 + (j + .5) * (d1 - d0) / m; w = (ln / 2 + .1, .1) if across else (.1, ln / 2 + .1); pts = [((x + u) * c - (d + v) * s, (x + u) * s + (d + v) * c) for u, v in ((-w[0], -w[1]), (w[0], -w[1]), (w[0], w[1]), (-w[0], w[1]))]
+            if all(inside(p, RING[n]) for p in pts) and not any(inside(p, r) for r in WALLED for p in pts): q = (x * c - d * s, x * s + d * c); h = LID[n](*q); lamp(Place(room, *q, 0, a), 0, 0, h - drop, h, across, ln)
+for n, along, apart, ln in (('north_out', 3.6, 3.6, 2.2), ('north', 4.5, 4.2, 2.4), ('strip', 3.6, 3.4, 2.4), ('head', 3., 3.8, 2.4), ('ramp', 3., 3.4, 2.4), ('hall', 3.8, 3.8, 2.4), ('out_pw', 3.2, 3.2, 1.8), ('link', 3., 3.2, 2.2), ('out_pk', 2.6, 2.6, 1.8), ('link_e', 3., 3.2, 2.2), ('bridge_n', 3.2, 3.2, 2.2), ('out_15', 3., 2.6, 1.8), ('main', 3.6, 3.6, 2.4), ('out_sw', 2.8, 2.6, 1.8), ('out_se', 3.6, 3.6, 2.2), ('gallery_u', 3.2, 3., 1.6), ('west_n', 2.8, 2.6, 1.6), ('west', 3.2, 3., 2.2), ('out_lw', 2.8, 2.8, 1.8), ('west_landing', 2.6, 2.2, 1.4), ('little', 2.6, 2.4, 1.4), ('little_landing', 1.8, 2.4, 1.2), ('b1_mid', 2., 2., 1.), ('b1_low', 2., 2., 1.), ('b2_mid', 2.6, 2., 1.), ('b2_low', 2., 2., 1.)): lights(n, along, apart, ln)
+lights('west_s', 2.6, 1.3, 2.3, False, .16)
+def row(n, line, every, ln, across=True, drop=.16, lid_=None):
+    """Lamps every so far along a line on the map, for the places too narrow or too odd for lights()."""
+    P = [at(p) for p in line]; long = [0.]; [long.append(long[-1] + math.dist(a, b)) for a, b in zip(P, P[1:])]; k = max(1, round(long[-1] / every))
+    for i in range(k):
+        s = (i + .5) * long[-1] / k; j = max(j for j in range(len(P) - 1) if long[j] <= s); t = (s - long[j]) / (long[j + 1] - long[j]); m = tuple(P[j][c] + (P[j + 1][c] - P[j][c]) * t for c in (0, 1)); f = HIGH[n](*m); h = (lid_ or LID[n](*m)) - f; lamp(Place({'l': low, 'bway_down': bway}.get(n) or PIECE[n], *m, f, math.atan2(P[j][0] - P[j + 1][0], P[j + 1][1] - P[j][1])), 0, 0, h - drop, h, across, ln)
+row('bway_down', [S.B(52.4, 872.5), S.B(52.4, 881)], 3., 1.8, True, .13, bwayh(*at(S.B(52.4, 876))) + 2.6); row('b1_mid', [(347, 826), (357, 834)], 2., 1.2); row('b1_low', [(355, 846), (356, 854)], 3, 1.2); row('b2_low', [(400, 850), (400, 858)], 3, 1.2); row('little_landing', [(521, 853), (540, 853.6)], 2.6, 1.24); row('little', [(545, 836), (558, 836.4)], 2.4, 1.1)
+row('gallery_d', [(514, 541), (515.6, 553), (519.4, 566), (526, 590), (532, 613), (541, 656)], 3., 1.15); row('main', [(588.6, 752), (596, 765), (604, 777), (614, 792)], 3., 1.3); row('main', [(521, 847), (521, 860)], 2.2, 1.2); row('main', [(528, 836), (541, 860)], 3.4, 2.); row('cut', [(577, 799), (586, 811)], 2.6, 1.6)
+for v in (846.4, 859.2): row('l', [(188.5, v), (201.5, v)], 1.8, 1.24, False, .13, 2.79)
+q, ln = toward(mezz, at((512, 693)), at((566, 800)), HIGH['cut'])   # two rows by the open cut, one on each side of the piers
+for i in range(12):
+    for x in (-1.72, 1.72): m = q.put(x, (i + .5) * ln / 12); h = LID['cut'](*m[:2]) - HIGH['cut'](*m[:2]); inside(m[:2], RING['cut']) and lamp(Place(mezz, *m[:2], HIGH["cut"](*m[:2]), math.atan2(q.s, q.c)), 0, 0, h - .36, h, True, 1.7)
+def pipes(n, x, sizes, m='cream', drop=.13, trim=.06):
+    """A bundle of pipes the length of a room, as many pieces as the room has there."""
+    p = Place(PIECE[n], 0, 0, 0, TILES.get(n, 0.)); lid_ = lambda u, v: LID[n](*p.put(u, v)[:2]); o = 0.
+    for r_ in sizes:
+        o += r_
+        for y0, y1 in lengths(n, x + o):
+            for s, t in cuts(y0 + trim, y1 - trim, 7.) if y1 - y0 > 1 else (): p.rod((x + o, s, lid_(x + o, s) - drop - r_), (x + o, t, lid_(x + o, t) - drop - r_), r_, m, 5 if r_ < .05 else 8, 8)
+        o += r_ + .014
+def crossing(n, y, sizes, m='cream', drop=.24):
+    p = Place(PIECE[n], 0, 0, 0, TILES.get(n, 0.)); lid_ = lambda u, v: LID[n](*p.put(u, v)[:2]); o = 0.
+    for r_ in sizes:
+        o += r_
+        for x0, x1 in lengths(n, y + o, False):
+            for s, t in cuts(x0 + .05, x1 - .05, 7.) if x1 - x0 > 1 else (): p.rod((s, y + o, lid_(s, y + o) - drop - r_), (t, y + o, lid_(t, y + o) - drop - r_), r_, m, 5, 8)
+        o += r_ + .014
+def beams(n, at, deep, wide, m='ceiling_mezz'):
+    """Concrete beams across a room."""
+    p = Place(PIECE[n], 0, 0, 0, TILES.get(n, 0.))
+    for y in at:
+        for x0, x1 in lengths(n, y, False):
+            if x1 - x0 < .6: continue
+            h = min(LID[n](*p.put(x, y)[:2]) for x in (x0 + .1, x1 - .1)); p.box(x0 + .01, x1 - .01, y - wide / 2, y + wide / 2, h - deep, h + .06, m, 1.5, 'h+x-x+', 18)
+def bays(n):
+    """Where the columns stand along a room, or every 4.5 m if it has none."""
+    a = TILES.get(n, 0.); c, s = math.cos(a), math.sin(a); lo, hi = spread(n, False); y = sorted(q[1] * c - q[0] * s for r in COLUMNS if r['id'].startswith(('col_mezz', 'col_corridor')) for q in [at((float(r['u']), float(r['v'])))] if inside(q, RING[n])); out = []
+    for v in y: out and v - out[-1] < 2.6 or out.append(v)
+    out = out or [lo + 2.2]; first, last = out[0], out[-1]; out += [first - 4.5 * i for i in range(1, int((first - lo) / 4.5) + 1)] + [last + 4.5 * i for i in range(1, int((hi - last) / 4.5) + 1)]; return sorted(out)
+SMALL, FAT, TRAY = (.018, .024, .018, .03, .018, .024), (.055, .03, .03), (.02, .02, .045, .02, .02)
+for n in ('north_out', 'north', 'strip', 'head', 'ramp', 'hall', 'out_pw', 'link', 'link_e', 'bridge_n', 'out_15', 'cut', 'main', 'out_se', 'out_lw', 'west', 'west_n', 'west_s', 'out_sw', 'out_pk'):
+    B = bays(n); beams(n, B, .30, .34); beams(n, [v for a, b in zip(B, B[1:]) for v in ((2 * a + b) / 3, (a + 2 * b) / 3)] if n not in ('west_s', 'west_n') else [], .11, .13); lo, hi = spread(n)
+    for i, x in enumerate(np.arange(lo + .45, hi - .7, 2.35)): pipes(n, x, (SMALL, FAT, TRAY, SMALL, (.07,), SMALL)[i % 6], 'cream' if i % 4 != 2 else 'steel', .13 + .05 * (i % 3))
+    for i, y in enumerate(np.arange(spread(n, False)[0] + 3.2, spread(n, False)[1] - 1, 8.6)): crossing(n, y, (FAT, SMALL)[i % 2])
+for n, f in (('link', .62), ('link_e', .60), ('bridge_n', .45), ('hall', .5), ('cut', .52)): lo, hi = spread(n); pipes(n, lo + (hi - lo) * f, (.085,), 'red_steel', .33)   # the sprinkler main
+for r in COLUMNS:
+    if not r['id'].startswith(('col_mezz', 'col_corridor')): continue
+    q = at((float(r['u']), float(r['v']))); n = next((n for n in FLAT if PLAN.sheet[n] == 'M' and inside(q, RING[n])), None)
+    if not n or any(inside(q, h) for h in HOLES[n]) or any(math.dist(q, x[:2]) < .6 for st in STAIR.values() if st.upper == n for x in st.mouth(True)) or any(st.x0 - .3 < o[0] < st.x1 + .3 and -.3 < o[1] < st.ln + 1.2 for st in STAIR.values() if st.upper == n for o in [st.p.back(*q)]): continue
+    column(Place(mezz, *q, HIGH[n](*q), TILES.get(n, 0.)), 0, 0, LID[n](*q) - HIGH[n](*q), n, m='ochre' if n == 'main' and 515 < uv(*q)[0] < 584 and 795 < uv(*q)[1] < 856 else 'navy' if n in ('link_e', 'bridge_n', 'cut', 'main') else 'grass', wide=.17)
+def more_columns(n, spots, m, room=1.9):
+    """Columns nobody scanned, set out the way they are in the videos, wherever they are not in the way."""
+    for q in spots:
+        edge = min(off_line(q, a, b) for a, b in pairs(RING[n])) if inside(q, RING[n]) else 0
+        if edge < .75 or any(inside(q, h) or min(off_line(q, a, b) for a, b in pairs(h)) < .24 for h in HOLES[n]) or any(math.dist(q, (st.t if top else st.f)[:2]) < room for st, top in MOUTHS[n]) or any(off_line(q, at(a), at(b)) < room for f in S.FARE.values() for a, b in f['banks']) or any(math.dist(q, w) < 1.6 for w in STANDING) or any(inside(q, r) for r in WALLED) or any(min(off_line(q, at(a), at(b)) for a, b in zip(e, e[1:])) < .5 for e in S.RAMP_RAILS): continue
+        STANDING.append(q); column(Place(mezz, *q, HIGH[n](*q), ALONG_LEX if m == 'navy' else 0.), 0, 0, LID[n](*q) - HIGH[n](*q), n, m=m, wide=.17)
+def off_line(p, a, b): k = min(1, max(0, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / max(math.dist(a, b) ** 2, 1e-9))); return math.dist(p, (a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k))
+STANDING = [at((float(r['u']), float(r['v']))) for r in COLUMNS]; along_ = lambda a, b, every: [at((a[0] + (b[0] - a[0]) * i / k, a[1] + (b[1] - a[1]) * i / k)) for k in [max(1, round(math.dist(a, b) / every))] for i in range(k + 1)]
+more_columns('main', along_((523, 826), (539, 826), 18), 'ochre'); more_columns('main', UPWARD, 'navy'); more_columns('main', [tuple(SX.put(S.ENDS['lex_down'][0] + i * 4.57, E['lex_down'][0](S.ENDS['lex_down'][0] + i * 4.57) + 1.07 - k * 5.1)[:2]) for i in range(1, 14) for k in range(1, 6)], 'navy'); more_columns('out_se', along_((742, 838), (788, 872), 18) + along_((752, 822), (776, 806), 18), 'navy'); more_columns('west', along_((228, 859), (280, 859), 17.5), 'ochre'); more_columns('out_lw', along_((252, 886), (276, 886), 18), 'ochre'); more_columns('north_out', along_((121, 190), (137, 236), 18) + along_((152, 216), (170, 212), 18), 'grass')
+for e in S.RAMP_RAILS: [railing(mezz, at(a), at(b), HIGH['main'], ('main',)) for a, b in zip(e, e[1:])]   # the way round to the L elevator
+for n in FLAT:   # rooms that share an edge meet, even where that falls between two cells
+    for m in FLAT:
+        if n < m and PLAN.sheet[n] == PLAN.sheet[m]:
+            for a, b in pairs(RING[n]):
+                for s in [on_line(a, b, p, q) for p, q in pairs(RING[m])]:
+                    if s: q, ln = toward(BLANK, a, b); PLAN.floor(n, q.area(-.2, .2, *s), HIGH[n], fill=True); NEXT.append((n, m))
+for k, f in S.FARE.items(): zs = f['rooms']; fare_line(mezz, HIGH[zs[0]], zs, [at(p) for p in f['line']], [(at(a), at(b)) for a, b in f['banks']], [at(p) for p in f['tall']], RING[zs[0]])
+for n, st in STAIR.items():
+    if n != 'belt': climb(st, n, st.lower, st.upper, HIGH[st.lower], HIGH[st.upper])
 
-OUT_PW = way_out(-60.5, 8., 136, 1, 'out_pw', 'north', 'street_16w', 6, '16 St & Union Sq West', high=True, kind='park', turn=1)
+# ---- the streets
+STREET_KIND = {'pavilion': 'park', 'rail': 'sidewalk', 'building': 'building'}
+def street_rails(q, x0, x1, a, b):
+    """Green iron round the hole in the sidewalk."""
+    for s, e in (((x0 - .14, b), (x0 - .14, a - .14)), ((x0 - .14, a - .14), (x1 + .14, a - .14)), ((x1 + .14, a - .14), (x1 + .14, b))):
+        r, ln = toward(q, q.put(*s), q.put(*e), lambda x, d: q.o[2]); r.box(-.10, .10, 0, ln, 0, .12, 'sidewalk', 1, 'h-', 10)
+        for z, t in ((.16, .025), (.98, .022), (1.08, .05)): r.box(-t, t, 0, ln, z, z + .05, 'grass', 1, 'd+d-', 14)
+        for i in range(int(ln / .15) + 1): r.box(-.012, .012, i * .15 - .012, i * .15 + .012, .16, 1.0, 'grass', 1, 'h+h-', 8)
+        n = max(1, round(ln / 1.4)); [r.box(-.06, .06, ln * i / n - .06, ln * i / n + .06, 0, 1.2, 'grass', 1, 'h-', 14) for i in range(n + 1)]
+    for x in (x0 - .14, x1 + .14): q.box(x - .04, x + .04, b - .04, b + .04, 1.2, 2.5, 'grass', 1, 'h-', 12); q.box(x - .15, x + .15, b - .15, b + .15, 2.5, 2.8, 'lamp', 1, '', 8)
+def street(st, me, out, kind, to, roof_):
+    """The last flight, open to the sky, and the corner it comes up on.  Up there people go off both ways, under the sheds round
+    somebody's building work, and out of the game."""
+    p = st.stand(mezz); x0, x1, ln, up, k = st.x0, st.x1, st.ln, st.up, st.k; head = 2.4; mouth = max(0., (up - head) / k); far = 20.; wide = 20.; PLAN.zone(out); top = lambda x, d: min(to, st.step(x, d) + head)
+    treads(p, x0, x1, 0, st.n, up / st.n, run=ln / st.n); handrails(p, st); p.quad((x0, -.3, -.006), (x1 - x0, 0, 0), (0, .3, 0), 'floor_tile', ((0, 0), (.6, 0), (0, .1)), 24)
+    for x, way in ((x0, 1), (x1, -1)):
+        a, b = (p.put(x, d)[:2] for d in (-.3, ln)[::way]); upright(mezz, a, b, lambda x, d: st.step(x, d) - .3, lambda x, d: top(x, d) if p.back(x, d)[1] < mouth + .01 else to + .02, W, 30, st.step, (.3, .3 + mouth, ln - mouth, ln))
+    if mouth > .05: p.quad((x0, mouth, up), (x1 - x0, 0, 0), (0, -mouth, head - up), 'ceiling_us', ((0, 0), ((x1 - x0) / 3, 0), (0, mouth / 3)), 28); lamp(p, 0, mouth * .45, k * mouth * .45 + head - .13, k * mouth * .45 + head, True, min(1.24, x1 - x0 - .3)); p.box(x0, x1, mouth - .12, mouth, up - .36, up + .02, 'iron', 1, 'x+x-', 20)
+    else: upright(mezz, p.put(x1, 0)[:2], p.put(x0, 0)[:2], roof_, to, W, 20)
+    q = Place(STREETS.setdefault(out, Room(.4)), *st.f, to, math.atan2(-st.u[0], st.u[1])); curb = ln + (9. if kind == 'park' else 3.6)      # its own piece, so shop signs don't show through the open cut
+    plate(q, -wide, wide, -5, curb, 0, 'sidewalk', holes=[(x0, x1, mouth, ln)], den=9); plate(q, -wide, wide, curb, far, -.16, 'road', den=5); q.quad((-wide, curb, -.16), (2 * wide, 0, 0), (0, 0, .16), 'sidewalk', ((0, 0), (10, 0), (0, .04)), 6)
+    if kind == 'park':
+        for a, b in ((-wide, -5.6), (5.6, wide)): plate(q, a, b, -5, curb, .025, 'grass', den=7)
+        for x in (-13, -8.4, 8.8, 14): [prop(q, 'tree', x + (d % 3), d, out, int(x * 37 + d * 11) % 360) for d in (ln - 2, ln + 3.5, ln + 7.5)]
+        for x, t in ((-6, 90), (6, 270), (-9, 0), (9, 180)): prop(q, 'bench_park', x, ln + 2.2, out, t)
+        prop(q, 'canopy', 0, ln, out)
+    elif kind == 'building': prop(q, 'building_front', -12, ln - 1, out, 180); prop(q, 'building_front', 12, ln - 1, out, 180); prop(q, 'planter', -4.5, ln + 2.8, out); prop(q, 'planter', 3.2, ln + 2.8, out)
+    else: street_rails(q, x0, x1, mouth, ln)
+    off = (sum(out.encode()) % 40) / 100; band = 3 if kind == 'park' else 2 if kind == 'building' else sum(out.encode()) % 2
+    plate(q, 10.5, wide, -5, curb, -.15, 'road', den=5)   # the corner itself: a cross street, crosswalks both ways, parked cars and a light
+    for x in np.arange(11.2, 19, 1.1): plate(q, x, x + .55, curb - 3.2, curb - .4, -.13, 'cream', den=6)
+    for d in np.arange(curb + .6, far - 1, 1.1): plate(q, 7.2, 10.2, d, d + .55, -.13, 'cream', den=6)
+    for x, n in ((-14, 'car_dark2'), (-8.5, 'car_taxi'), (-3, 'car_suv'), (3.5, 'car_dark2')): prop(q, n, x + off * 4, curb + 7.5, out, 90)
+    prop(q, 'traffic_light', 10.2, curb - .4, out, 180); prop(q, 'traffic_light', -10, curb - .4, out, 0)
+    for D, s in ((far, 1), (-5., -1)): q.quad((-wide * s, D, -.16), (2 * wide * s, 0, 0), (0, 0, 18), 'street_front', ((off if s > 0 else .37 + off, (band + 1) / 4), (1, 0), (0, -.25)), 2)
+    for s in (-1, 1): a, b = (far, -5.) if s > 0 else (-5., far); q.quad((wide * s, a, -.16), (0, b - a, 0), (0, 0, 18), 'street_front', ((.2 if s > 0 else .6, (band + 1) / 4), ((far + 5) / 48, 0), (0, -.25)), 2)
+    q.quad((-wide, far, 17.8), (2 * wide, 0, 0), (0, -5 - far, 0), 'sky', ((0, 1), (1, 0), (0, -1)), 2)
+    for s in (-1, 1):   # a plywood tunnel round the building work
+        a, b = sorted((s * 11., s * 17.)); d0, d1 = ln - .6, ln + 3.2; q.box(a, b, d0, d1, 2.55, 2.70, 'grass', 1.2, '', 10); q.box(a, b, d1 - .06, d1, 0, 3.7, 'grass', 1.2, 'h-', 10); q.box(a, b, d0, d0 + .06, 0, 3.7, 'grass', 1.2, 'h-', 10); q.box(*sorted((s * 11., s * 11.08)), d0, d1, 2.55, 3.7, 'grass', 1.2, 'h-', 10); q.quad((s * 17, d0 if s < 0 else d1, 0), (0, (d1 - d0) * (1 if s < 0 else -1), 0), (0, 0, 2.6), 'dark', ((0, 0), (1, 0), (0, 1)), 8)
+        for d in (d0 + .12, d1 - .12): q.tube((s * 11.1, d, 0), 'h', .03, 2.55, 'steel', 6, 10)
+        PLAN.spot(f'away {out} @', out, *q.put(s * 15.5, ln + 1.3)[:2])
+    for x, t in ((-6.5, 0), (6.5, 180), (-13, 0), (13, 180)): prop(q, 'street_lamp', x, ln + 2.6, out, t)
+    prop(q, 'hydrant', -4.4, ln + 2.7, out); prop(q, 'bike_rack', 8.5, ln + 1.2, out, 90); prop(q, 'bin', -7.5, ln + 1.0, out); prop(q, 'bike_rack', -8.8, ln + .8, out, 90)
+    walk(q, -16.5, 16.5, ln, ln + 3.0, out)
+BUSY = dict(street_pw=13, street_pk=14, street_16w=6, street_16=8, street_lw=6, street_sw=6, street_4w=4, street_4e=5, street_se=6, street_see=5, street_zk=14, street_15=6)   # more on the wide ones
+for name, (e, me, steps) in EXITS.items():
+    out = 'up_' + name[7:]; lid0 = LID[e['frm']](*steps[0].f); NEXT += [(me, e['frm']), (me, out)]
+    for i, st in enumerate(steps):
+        last = i == len(steps) - 1; high1 = (lambda x, d, h=st.h1: h)
+        if last: street(st, me, out, STREET_KIND[e['kind']], e['to'], lid0); PLAN.after.append((f'goal {name} {BUSY[name]} spot @ {e["at"].replace(" ", "_")} {out}', me, *map(float, st.p.put(0, st.ln - 1.4)[:2]))); climb(st, me, me, out, None, high1); break
+        climb(st, me, me, me, None, None); lid1 = st.h1 + min(2.45, max(2.15, e['to'] - .02 - st.h1)); flight(mezz, st, lid0, lid1, W); up = steps[i + 1]; ring = clockwise(hull([*st.mouth(True), *up.mouth(False)])); h = st.h1
+        if len(ring) > 2 and max(p[0] for p in ring) - min(p[0] for p in ring) > .1:
+            slab(mezz, [ring], lambda i: i[0], lambda x, d, h=h: h, 'floor_tile', UPTOWN * 0); slab(mezz, [ring], lambda i: i[0], lambda x, d, l=lid1: l, 'ceiling_us', 0., True); PLAN.floor(me, ring, high1); m = (sum(p[0] for p in ring) / len(ring), sum(p[1] for p in ring) / len(ring)); lamp(Place(mezz, *m, h, math.atan2(-st.u[0], st.u[1])), 0, 0, lid1 - h - .13, lid1 - h, True, min(1.24, st.x1 * 2 - .3))
+            for a, b in pairs(ring): any(on_line(a, b, *m, .1) for m in (st.mouth(True), up.mouth(False))) or upright(mezz, a, b, h, lid1, W)
+        lid0 = lid1
 
 # ---- trains.  letter, color, ring, ink, where it goes, which way, its row on the sheet of train signs, seats
-T = lambda l, c, ring, ink, to, way, row, seats: (l, '#' + c, ring, ink, to.replace(' ', '_'), way.replace(' ', '_'), row, seats)
-w = '#FFFFFF'; k = '#000000'
+Y, G, SL = 'F6BC26', '009952', '7C858C'; w, k = '#FFFFFF', '#000000'; T = lambda l, c, ring, ink, to, way, row, seats: (l, '#' + c, ring, ink, to.replace(' ', '_'), way.replace(' ', '_'), row, seats)
 SERV = {
     'l/west': [T('L', SL, 'circle', w, '8 Av', 'West Side', 0, 'r160')], 'l/east': [T('L', SL, 'circle', w, 'Canarsie-Rockaway Pkwy', 'Brooklyn', 1, 'r160')],
     'bway_down/local': [T('R', Y, 'circle', k, 'Bay Ridge-95 St', 'Downtown', 2, 'r160')], 'bway_down/w': [T('W', Y, 'circle', k, 'Whitehall St', 'Downtown', 3, 'r68')], 'bway_down/express': [T('N', Y, 'circle', k, 'Coney Island', 'Downtown', 4, 'r68'), T('Q', Y, 'circle', k, 'Coney Island', 'Downtown', 5, 'r68')],
@@ -214,166 +448,34 @@ SERV = {
     'lex_down/local': [T('6', G, 'circle', w, 'Brooklyn Bridge', 'Downtown', 10, 'r142')], 'lex_down/express': [T('4', G, 'circle', w, 'Crown Hts-Utica Av', 'Downtown', 11, 'r142'), T('5', G, 'circle', w, 'Flatbush Av', 'Downtown', 12, 'r142')],
     'lex_up/local': [T('6', G, 'circle', w, 'Parkchester', 'Uptown', 13, 'r142'), T('6', G, 'diamond', w, 'Pelham Bay Park', 'Uptown', 14, 'r142')], 'lex_up/express': [T('4', G, 'circle', w, 'Woodlawn', 'Uptown', 15, 'r142'), T('5', G, 'circle', w, 'Eastchester-Dyre Av', 'Uptown', 16, 'r142')]}
 SHARE = {'bway_down/w': 'bway_down/local', 'bway_up/w': 'bway_up/local'}   # the W stops on the R's track, in older cars
-def run(p, edge, name, side, drives, zone, stop, busy, length=LEN):
-    """A train beside the platform edge at this x."""
-    kind = SERV[name][0][-1]; long, half, _, n = CARS[kind]; n = 10 if kind == 'r160' and stop.startswith('bway') else 8 if kind in ('r160', 'r68') else n; x = edge - side * (half + GAP); start = (length - n * long + BETWEEN) / 2; train(p, name, x, start, kind, side, drives, zone, ('14_St-Union_Sq', stop), length, SERV[name], n, shared=name in SHARE or name in SHARE.values()); a = len(cars.q); name in SHARE or lit_train(cars, p, x, start, kind, side, n)
-    if name in SHARE: PLAN.after.append((f'share {name} {SHARE[name]}', stop, 0, 0))
-    if stop.startswith('lex'): ARC_CARS.append((a, len(cars.q))); ARCS.append((name, (p.o + p.spin((x, start, 0)))[:2]))
-    if stop.startswith('bway'): BWAY_TRAINS.append((name, (a, len(cars.q))))
-    PLAN.after.append((f'goal {name.replace("/", "_")} {busy} train {name}', stop, 0, 0))
-run(P, -4., 'l/west', 1, -1, 'train_l1', 'l', 14); run(P, 4., 'l/east', -1, 1, 'train_l2', 'l', 20)
-for room, x, d0, n, side, dr, b, h, length in ((bway, BX - BO, BD, 'bway_down', -1, -1, (5, 12), PL, LEN_B), (bway, BX + BO, BD, 'bway_up', 1, 1, (5, 12), PL, LEN_B), (lex, xd, DN, 'lex_down', -1, -1, (9, 16), PX, LEN_X), (lex, xu, UP, 'lex_up', 1, 1, (12, 15), PX, LEN_X)):
-    p = Part(room, x, d0, h)
-    for t, s, bz in (('local', side, b[0]), *([('w', side, 4)] if room is bway else []), ('express', -side, b[1])): run(p, s * (WIDE if room is bway else WL) / 2, f'{n}/{t}', -s, dr, f'train_{n.replace("bway_", "")}_{t}', n, bz, length)
+def run(p, edge, name, side, L, drives, zone, stop, busy, off=0.):
+    kind = SERV[name][0][-1]; n = 10 if kind == 'r160' and stop.startswith('bway') else 8 if kind in ('r160', 'r68') else CARS[kind][3]; both = name in SHARE or name in SHARE.values(); r = train(p, name, edge, side, L, kind, drives, zone, ('14_St-Union_Sq', stop), SERV[name], n, both, off); name in SHARE or lit_train(cars, r, kind, n); NEXT.append((stop, zone))
+    if both: PLAN.tuck[zone] = PLAN.sheet[stop]
+    if name in SHARE: PLAN.after.append((f'share {name} {SHARE[name]}', stop, 0., 0.))
+    PLAN.after.append((f'goal {name.replace("/", "_")} {busy} train {name}', stop, 0., 0.))
+run(P, -XL, 'l/west', 1, LEN, -1, 'train_l1', 'l', 14); run(P, XL, 'l/east', -1, LEN, 1, 'train_l2', 'l', 20)
+for n, side, dr, b in (('bway_down', -1, -1, (5, 12)), ('bway_up', 1, 1, (5, 12)), ('lex_down', -1, -1, (9, 16)), ('lex_up', 1, 1, (12, 15))):
+    p, wide, L, off = (DECK[n], WB, (SPAN[n][2] - SPAN[n][1]) * S.UNIT, 0.) if n in DECK else (PX[n], WX[n], LX[n], .06)
+    for t, s, bz in (('local', side, b[0]), *([('w', side, 4)] if n in DECK else []), ('express', -side, b[1])): run(p, s * wide / 2, f'{n}/{t}', -s, L, dr, f'train_{n.replace("bway_", "")}_{t}', n, bz, off)
 
-PLAN.nest('P', train_up_local=6.25, train_up_w=14.5, train_down_local=43.5, train_down_w=51.75)   # between Broadway and Lexington
-
-THINGS = len(mezz.q)
-# ---- benches, trash cans, clocks and the rest
-exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'union_sq_things.py')).read())
-
-# ---- signs.  Every arrow is checked by the game's tests: follow it and you have to get closer
-exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'union_sq_signs.py')).read())
-
-# Nothing may cover a sign or a clock. Service pieces that fall in the space in front
-# of one, eight metres out and from its bottom to its top, come out again.
-def blocked(room, quad):
-    P, U, W = quad[:3]; pts = [P, P + U, P + W, P + U + W]
-    for r, c, side, fwd, half, lo, hi, z in READABLE:
-        if r is not room or max(q[2] for q in pts) < lo or min(q[2] for q in pts) > hi: continue
-        local = [((q - c) @ side, (q - c) @ fwd) for q in pts]
-        if min(q[0] for q in local) < half and max(q[0] for q in local) > -half and min(q[1] for q in local) < 8 and max(q[1] for q in local) > -8 and not (max(q[1] for q in local) < .2 and min(q[1] for q in local) > -.2): return z, c
-    return None
-pieces = [(room, q) for room, a, b in SERVICES for q in room.q[a:b]]
-bad = {id(q) for room, q in pieces if blocked(room, q)}
-for room in {r for r, *_ in SERVICES}: room.q = [(P, V(0, 0, 0), V(0, 0, 0), m, uv, den) if id(q) in bad else q for q in room.q for P, U, W, m, uv, den in [q]]   # degenerate, so recorded ranges keep their indices
-for room, q in pieces:
-    if id(q) not in bad and blocked(room, q): z, c = blocked(room, q); raise SystemExit(f'a pipe covers a sign or clock in {z} at {c}')
-
-# ---- the Lexington curve. Everything above was built straight, then bent around one centre
-# west of the station, tangent under the cut so the stairs still meet the bridges.
-RAD, TANGENT = 300., 20.
-def on_curve(q):
-    r = RAD + q[0] - LX; t = (q[1] - TANGENT) / RAD
-    return V(LX - RAD + r * math.cos(t), TANGENT + r * math.sin(t), q[2] if len(q) > 2 else 0)
-bend(lex, on_curve, STRAIGHT)
-keep = cars.q; cars.q = [q for i, q in enumerate(keep) if any(a <= i < b for a, b in ARC_CARS)]; bend(cars, on_curve); bent_cars = cars.q
-cars.q = [q for i, q in enumerate(keep) if not any(a <= i < b for a, b in ARC_CARS)] + bent_cars
-curved = {'lex_down', 'lex_up'} | {z for z in PLAN.names if z.startswith('train_lex')}
-def quad_rows(pts):
-    """A four-sided plan shape, cut into quarter-metre rows the plan can hold. Rows sit
-    on the plan's own grid, so shapes that share an edge fill every cell between them."""
-    out = []; lo, hi = min(q[1] for q in pts), max(q[1] for q in pts)
-    for d in np.arange(math.floor(lo / .25) * .25, hi, .25):
-        y = d + .125; xs = []
-        if not lo < y < hi: continue
-        for p, q in zip(pts, pts[1:] + pts[:1]):
-            if (p[1] - y) * (q[1] - y) < 0: xs.append(p[0] + (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1]))
-        if len(xs) >= 2: out.append((min(xs), d, max(xs), d + .25))
-    return out
-def bent_rects(a):
-    """A plan rectangle on the curve, as short axis-aligned slices the plan can hold."""
-    x0, d0, x1, d1 = a; out = []
-    for d in np.arange(d0, d1 - 1e-6, 2.):
-        e = min(d1, d + 2.); out += quad_rows([on_curve((x, y)) for x, y in ((x0, d), (x1, d), (x1, e), (x0, e))])
-    return out or [a]
-rows, floors = [], []
-for kind, z, a, rest in PLAN.rows:
-    if z not in curved or kind in ('hop', 'twin') or (kind == 'floor' and a[3] - a[1] <= 1.1) or (kind == 'block' and a[3] - a[1] > 3):
-        rows.append((kind, z, a, rest))
-        if kind == 'floor': floors.append(next(f for f in PLAN.floors if f[0] == z and f[1:5] == tuple(a)))
-        continue
-    if kind.startswith('door'):
-        c = on_curve(((a[0] + a[2]) / 2, (a[1] + a[3]) / 2)); w, l = (a[2] - a[0]) / 2 + .08, (a[3] - a[1]) / 2
-        rows.append((kind, z, (c[0] - w, c[1] - l, c[0] + w, c[1] + l), rest)); continue
-    old = next((f for f in PLAN.floors if f[0] == z and f[1:5] == tuple(a)), None) if kind == 'floor' else None
-    for b in bent_rects(a):
-        rows.append((kind, z, b, rest))
-        if old: floors.append((z, *b, *old[5:]))
-PLAN.rows, PLAN.floors = rows, floors + [f for f in PLAN.floors if f[0] not in curved]
-after = []
-for text, z, x, d in PLAN.after:
-    if z in curved and '@' in text:
-        q = on_curve((x, d)); t = math.degrees((d - TANGENT) / RAD)
-        if text.startswith('prop '):
-            head, tail = text.split('@ ', 1); turn, rest = tail.split(' ', 1); text = f"{head}@ {(float(turn) - t) % 360:.0f} {rest}"
-        x, d = q[0], q[1]
-    after.append((text, z, x, d))
-PLAN.after = after
-for name, (x, d) in ARCS: PLAN.after.append((f"arc {name} {-1 / (RAD + x - LX):.7f} {-math.degrees((d - TANGENT) / RAD):.3f}", 'lex_down', 0, 0))
-
-# ---- Broadway cuts diagonally. Platforms, tracks and mezzanine turn as one block around
-# the corridor mouth; the exits stay square with the street, where the turned walls meet them.
-ANGLE = math.radians(12)
-def turned(q):
-    x, d = q[0] - BX, q[1] - 18
-    return V(BX + x * math.cos(ANGLE) - d * math.sin(ANGLE), 18 + x * math.sin(ANGLE) + d * math.cos(ANGLE), q[2] if len(q) > 2 else 0)
-def spin_quads(room, keep):
-    room.q = [(turned(P), turned(P + U) - turned(P), turned(P + W) - turned(P), m, uv, den) if keep(i, P, U, W) else (P, U, W, m, uv, den) for i, (P, U, W, m, uv, den) in enumerate(room.q)]
-spin_quads(bway, lambda *a: True)
-# lit Broadway cars were appended before the bent Lexington ones, in their old places at the front
-spin_quads(cars, lambda i, P, U, W: any(a <= i < b for _, (a, b) in BWAY_TRAINS))
-spin_quads(mezz, lambda i, P, U, W: any(a <= i < b for a, b in TURNED) or (i >= THINGS and -45 < P[0] < -12 and P[1] > 8))
-turned_zones = {'bway_down', 'bway_up', 'hall', 'gallery', 'north'} | {z for z in PLAN.names if z.startswith(('train_down', 'train_up'))} | {f'{t}{i}' for t in 'du' for i in range(1, 6)}
-def poly_rects(a): return quad_rows([turned((x, d)) for x, d in ((a[0], a[1]), (a[2], a[1]), (a[2], a[3]), (a[0], a[3]))]) or [a]
-rows, floors = [], []
-for kind, z, a, rest in PLAN.rows:
-    if z not in turned_zones or (kind in ('floor', 'hop', 'twin') and z.startswith('bway') and a[3] < 14 and a[3] - a[1] < 8):   # the L stairs' aprons and edges stay square, or the hop back lands nowhere
-        rows.append((kind, z, a, rest))
-        if kind == 'floor' and z in turned_zones: floors.append(next(f for f in PLAN.floors if f[0] == z and f[1:5] == tuple(a)))
-        continue
-    if kind.startswith('door'):
-        c = turned(((a[0] + a[2]) / 2, (a[1] + a[3]) / 2)); w, l = (a[2] - a[0]) / 2 + .12, (a[3] - a[1]) / 2 + .05
-        rows.append((kind, z, (c[0] - w, c[1] - l, c[0] + w, c[1] + l), rest)); continue
-    old = next((f for f in PLAN.floors if f[0] == z and f[1:5] == tuple(a)), None) if kind == 'floor' else None
-    for b in poly_rects(a):
-        r = rest
-        if old and old[5] != old[6]:   # a stair, sliced: each row keeps the height it really has
-            cx, cd = (b[0] + b[2]) / 2 - BX, (b[1] + b[3]) / 2 - 18; od = 18 - cx * math.sin(ANGLE) + cd * math.cos(ANGLE); t = min(1, max(0, (od - a[1]) / (a[3] - a[1]) if a[3] != a[1] else 0)); h = old[5] + (old[6] - old[5]) * t
-            g = .04 if old[6] > old[5] else -.04; r = f'{h - g:.3f} {h + g:.3f} d {z}'
-            rows.append((kind, z, b, r)); floors.append((z, *b, h - g, h + g, 'd')); continue
-        rows.append((kind, z, b, r))
-        if old: floors.append((z, *b, *old[5:]))
-PLAN.rows, PLAN.floors = rows, floors + [f for f in PLAN.floors if f[0] not in turned_zones]
-after = []
-for text, z, x, d in PLAN.after:
-    if z in turned_zones and '@' in text:
-        q = turned((x, d))
-        if text.startswith('prop '):
-            head, tail = text.split('@ ', 1); turn, rest = tail.split(' ', 1); text = f"{head}@ {(float(turn) - 12) % 360:.0f} {rest}"
-        elif text.startswith('sign '):
-            head, tail = text.split('@ ', 1); v = tail.split(' '); fx, fd = float(v[0]), float(v[1]); text = f"{head}@ {fx * math.cos(ANGLE) - fd * math.sin(ANGLE):.3f} {fx * math.sin(ANGLE) + fd * math.cos(ANGLE):.3f} {' '.join(v[2:])}"
-        elif text.startswith('gate '):
-            v = [float(v) for v in text.split('@ ', 1)[1].split()]; text = f"gate @ {v[0] * math.cos(ANGLE) - v[1] * math.sin(ANGLE):.3f} {v[0] * math.sin(ANGLE) + v[1] * math.cos(ANGLE):.3f}"
-        x, d = q[0], q[1]
-    after.append((text, z, x, d))
-PLAN.after = after
-for name, _ in BWAY_TRAINS: PLAN.after.append((f"arc {name} 0 -12", 'bway_down', 0, 0))
-
-# A stair has to be open across its width on every row of cells. A notch where two
-# turned shapes meet squeezes everybody through one side, and no render shows it.
-for z in [f'{t}{i}' for t, n in (('d', 5), ('u', 5), ('x', 3), ('y', 3)) for i in range(1, n + 1)]:
-    rects = [a for kind, q, a, _ in PLAN.rows if kind == 'floor' and q == z]
-    lo, hi = min(a[1] for a in rects), max(a[3] for a in rects)
-    for d in np.arange(math.floor(lo / .25) * .25, hi, .25):
-        y = d + .125
-        if y < lo + .75 or y > hi - .75: continue
-        cells = sorted({k for a in rects if a[1] <= y < a[3] for k in range(math.ceil(a[0] / .25 - .5), math.ceil(a[2] / .25 - .5))})
-        runs = [len(list(g)) for _, g in __import__('itertools').groupby(enumerate(cells), lambda t: t[1] - t[0])] if cells else [0]
-        if max(runs) * .25 < 2 * SW - .25: raise SystemExit(f'stair {z} is pinched at d {y:.2f}: {max(runs)} cells open, {cells}')
+# ---- benches, trash cans, clocks, signs and the rest
+place, ROOMS = S.place, S.ROOMS; ROOM_PIECE = {**PIECE, 'l': low, **{n: bway for n in SPAN}, **{n: lex for n in PX}}   # for the two files that dress it: which Room each room is drawn in
+for f in ('things', 'signs'): os.path.exists(f'{HERE}/union_sq_{f}.py') and '--bare' not in A and exec(open(f'{HERE}/union_sq_{f}.py').read(), dict(globals()))
 
 # ---- write it all down
 zones = PLAN.names; link = {z: {z} for z in zones}
 for a, b in NEXT: link[a].add(b); link[b].add(a)
-for z in zones: PLAN.sees.append([z, *sorted(set().union(*(link[y] for y in link[z])) - {z})])
-stairs = lambda t, n: [f'{t}{i + 1}' for i in range(n)]
-PIECES = {'us_l': (low, ['l', 'train_l1', 'train_l2', 'w1', 'b1', 'b2', 'e1', 'e2', 'belt', 'im']), 'us_bway': (bway, ['bway_down', 'bway_up', *(z for z in zones if z.startswith(('train_down', 'train_up'))), *stairs('d', 5), *stairs('u', 5)]),
-          'us_lex': (lex, ['lex_down', 'lex_up', *(z for z in zones if z.startswith('train_lex')), *stairs('x', 3), *stairs('y', 3)]), 'us_mezz': (mezz, ['hall', 'gallery', 'north', 'link', 'corridor', 'bridge_s', 'bridge_n', 'west', 's1', 's2', 'out_sw', 'out_se', 'out_n', 'out_lw', 'out_15', 'out_zk', 'out_pk', 'out_pw', 'st_sw', 'st_se', 'st_n', 'st_lw', 'st_15', 'st_zk', 'st_pk', 'st_pw', 'up_sw', 'up_se', 'up_n', 'up_lw', 'up_15', 'up_zk', 'up_pk', 'up_pw'])}
-PIECES.update({z: (r, [z]) for z, r in STREETS.items()})
+OPEN_CUT = ['lex_down', 'lex_up', 'gallery_d', 'gallery_u', 'bridge_n', 'cut', 'main', *(z for z in zones if z.startswith('train_lex') or z[0] in 'xyz' and z[1:].isdigit())]
+for z in zones: PLAN.sees.append([z, *sorted((set().union(*(link[y] for y in link[z])) | (set(OPEN_CUT) if z in OPEN_CUT else set())) - {z})])
+own = {z: ('us_bway' if z in SPAN or z[0] in 'nms' and z[1:].isdigit() or z.startswith(('train_down', 'train_up')) else 'us_lex' if z in PX or z[0] in 'xy' and z[1:].isdigit() or z.startswith('train_lex') else z if z.startswith('up_') else 'us_l' if PIECE.get(z) is low or PLAN.sheet[z] in 'LK' or z in ('b1a', 'b1b', 'b2a', 'b2b', 'w3', 'belt') else 'us_mezz') for z in zones}
+ROOMS_ = {'us_l': low, 'us_bway': bway, 'us_lex': lex, 'us_mezz': mezz, **STREETS}; PIECES = {n: (r, [z for z in zones if own[z] == n]) for n, r in ROOMS_.items()}
 os.makedirs(OUT, exist_ok=True); PLAN.pack()
-SHINE = [f'shine us_l 0 {TOP - .56} {BAY} 1000 0 0 .62 .07 0 {1000 - 3.55} 2 .07 0 3.55 2 .07',
-         f'shine us_bway {PL} {TOP_B - .22} {2 * BO} {BAY} ' + ' '.join(f'{(BX + BO + o) % (2 * BO):.3f} {(BD + 2.25) % BAY} .07 {l}' for o, l in ((0, .62), (-WIDE / 2 + .45, 2), (WIDE / 2 - .45, 2))),
-         f'shine us_lex {PX} {TOP_X - .56} {2 * LO} {BAY} ' + ' '.join(f'{(LX + LO + o) % (2 * LO):.3f} {(DN + 2.25) % BAY} .07 {l}' for o, l in ((0, .62), (-WL / 2 + .45, 2), (WL / 2 - .45, 2))),
-         f'shine us_mezz {MZ} {CEIL - .16} {2 * (BO + 3.4) / 5} {BAY} {(BX - BO - 3.4 + (BO + 3.4) / 2.5) % (2 * (BO + 3.4) / 5):.3f} {14.25 % BAY} .07 1.25']
+def lie(n, f, angle): h = f(0., 0.); return f'lie {n} {-math.degrees(angle):.3f} {f(1., 0.) - h:.5f} {f(0., 1.) - h:.5f}', h
+across = lambda q, a: q[0] * math.cos(a) + q[1] * math.sin(a)
+(lb, hb), (lx, hx), (lm, hm) = lie('us_bway', bwayh, UPTOWN), lie('us_lex', lambda x, d: S.lex_at(150) + (S.lex_at(151) - S.lex_at(150)) * ((x - SX.at(150)[0]) * SX.smooth_way(150)[0] + (d - SX.at(150)[1]) * SX.smooth_way(150)[1]), ALONG_LEX), lie('us_mezz', over_b, UPTOWN)
+gap = 50.4 * S.UNIT; c = across(DECK['bway_down'].o, UPTOWN); cx = across(SX.at(110), ALONG_LEX) + (E['lex_up'][0](110) + E['lex_up'][1](110)) / 2
+SHINE = [f'shine us_l 0 {TL - .3} {BAY} 1000 0 0 2.2 .07 0 {1000 - XL + .45} 2 .07 0 {XL - .45} 2 .07', f'shine us_bway {hb:.3f} 2.9 {gap:.3f} {BAY} ' + ' '.join(f'{(c + o) % gap:.3f} {BAY / 2} .07 {l}' for o, l in ((0, .62), (-WB / 2 + .45, 2), (WB / 2 - .45, 2))), lb,
+         f'shine us_lex {hx:.3f} 2.7 13.2 {BAY} ' + ' '.join(f'{(cx + o) % 13.2:.3f} {BAY / 2} .07 {l}' for o, l in ((0, .62), (-2.55, 2), (2.55, 2))), lx, f'shine us_mezz {hm:.3f} 2.7 3.6 3.6 1.8 1.8 1.2 .07', lm]
 PLAN.write(OUT + '/union_sq.plan', SHINE + [f'piece {n} {" ".join(z)}' for n, (_, z) in PIECES.items()] + [f'car {n} {c[0]} {c[1]} ' + ' '.join(map(str, c[2])) for n, c in CARS.items()] + [f'chair {n} {x:.3f} {d:.3f} {a} {b}' for n in CARS for x, d, a, b in chairs(n)]); json.dump(BOARDS, open(OUT + '/boards.json', 'w')); print(len(BOARDS), 'boards', len(zones), 'zones', {n: len(r.q) for n, (r, _) in PIECES.items()}, flush=True)
-if SPP: exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'union_sq_light.py')).read())
+if '--look' in A: exec(open(HERE + '/union_sq_look.py').read()); look_about()
+if SPP: exec(open(HERE + '/union_sq_light.py').read())

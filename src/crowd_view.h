@@ -140,16 +140,15 @@ public:
   }
 
   // Works out who is on screen and how detailed they need to be, then writes one seat per person, grouped by draw.
-  // rides is how far each train has carried whoever is in it, seen is one bit for each part of the station in sight.
-  void prepare(const Crowd &c, const View &v, float between, float detail, Workers &cores, const std::array<Ride, 16> &rides, const Zones &seen) {
+  // gone is how far each train is from its stop, seen is one bit for each part of the station in sight.
+  void prepare(const Crowd &c, const View &v, float between, float detail, Workers &cores, const std::array<float, 16> &gone, const Zones &seen) {
     const FloorPlan &f = *c.plan;
-    struct Really { float x, z, turn; };  // from the plan to where somebody really is
+    struct Really { float x, z, up, turn; };  // from the plan to where somebody really is
     auto really = [&](size_t cell, float x, float z) {
-      Really s{f.shift[f.zone[cell]].x, f.shift[f.zone[cell]].z, 0};
+      Really s{f.shift[f.zone[cell]].x, f.shift[f.zone[cell]].z, 0, 0};
       if (int t = f.car[f.zone[cell]]; t >= 0) {
-        const Ride &r = rides[static_cast<size_t>(t)];
-        const Spot p = r.at({x, z});
-        s.x += p.x - x, s.z += p.z - z, s.turn = r.turn;
+        const Berth::Moved m = f.trains[static_cast<size_t>(t)].carry({x, z}, gone[static_cast<size_t>(t)]);
+        s.x += m.at.x - x, s.z += m.at.z - z, s.up = m.up, s.turn = m.turn;
       }
       return s;
     };
@@ -217,7 +216,7 @@ public:
         const Really real = really(static_cast<size_t>(f.cell(c.x[i], c.z[i])), px, pz);
         const bool busy = c.who[i] == PHONE && kinds[c.kind[i]].clothes & HAS_PHONE;
         const Footing on = footing(f, px, pz, c.last_yaw[i] + turn * between);
-        Seat s{px, on.y, pz, c.last_yaw[i] + turn * between - real.turn,
+        Seat s{px, on.y + real.up, pz, c.last_yaw[i] + turn * between + real.turn,
                (p - std::floor(p)) * static_cast<float>(walk_frames), busy ? eyes_down(idle) : (idle - std::floor(idle)) * static_cast<float>(idle_frames), busy ? BUSY + c.rest[i] : c.rest[i], static_cast<float>(c.kind[i]) + c.luck[i] * .99f, real.x, real.z, on.slope};
         int to = at[bucket[i]]++;
         out[to] = s;

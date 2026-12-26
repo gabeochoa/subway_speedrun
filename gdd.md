@@ -182,7 +182,7 @@ The same seed and the same keys give exactly the same run every time, which ghos
 
 Still to solve:
 
-- **Light for 445 stations.** Union Sq takes two minutes to light and 25 MB to keep. Most stations are a lot smaller, but the whole system would still be a few gigabytes, so the pieces need to repeat.
+- **Light for 445 stations.** Union Sq takes five minutes to light and 39 MB to keep. Most stations are a lot smaller, but the whole system would still be a few gigabytes, so the pieces need to repeat.
 - **Shadows.** People have a soft patch of shade under them, but cast no real shadow.
 - **Your reflection.**
 - **Clothes.** Everyone is dressed for an office or a mild day.
@@ -229,10 +229,11 @@ A finish is a filter that goes over the 3D scene, so any of them can go on any a
 
 ## Where it stands
 
-You can play 14 St-Union Sq, laid out like the real one, with all ten tracks. The L runs along the bottom. The N Q R W and the 4 5 6 cross over it a floor up, and the mezzanine sits on top of everything.
+You can play 14 St-Union Sq, built from a [scan of the real one](CREDITS.md), with all ten tracks, every staircase and all twelve ways up to the street. The L runs along the bottom. The N Q R W and the 4 5 6 cross over it a floor up, and the mezzanine sits on top of everything.
 
 - The seed picks a trip. Mostly you change trains. Sometimes you come in off the street and tap in, and sometimes you have to find an exit.
-- Five ways lead up from the L platform. Two stairs go straight to the N Q R W, one downtown and one uptown. An escalator, and stairs next to it and further along, go to the 4 5 6. A long quiet passage at the west end goes around everybody.
+- There are five ways up from the L platform. One staircase goes to each Broadway platform. The long escalator goes straight up to 14 St & 4 Av, and the stairs beside it get there in two steps. At the west end, stairs come up at 14 St & Broadway, and a quiet passage leads from there around everybody.
+- Broadway and the 4 5 6 are about a minute and a half apart at a normal walk. The shortest way across is the corridor past the park, then over the open cut, where you can look down through the fence and see your train come in.
 - Uptown and downtown are different platforms, and locals and expresses share them. The 4 and the 5 stop on the same track, so read the letter before you get on. Wrong train, no time.
 - The clocks over the platforms show which train is next. Before the doors open you see which train you are on, and it stays in the corner while you walk.
 - Your train is standing there before the tool-assisted perfect run could reach it, so nobody loses time waiting. It leaves when it said it would.
@@ -246,8 +247,8 @@ Three kinds of train, each with its own length, doors and seats:
 
 | Trains | Cars | How you know them |
 |---|---|---|
-| L, R, W | R160 | Amber lights in the window, long blue benches, yellow loops on the poles |
-| N, Q | R68 | Roll signs, ribbed sides, orange and yellow seats, some of them facing forward |
+| L, R | R160 | Amber lights in the window, long blue benches, yellow loops on the poles |
+| N, Q, W | R68 | Roll signs, ribbed sides, orange and yellow seats, some of them facing forward |
 | 4, 5, 6 | R142 | Narrower, green lights, a stripe that breaks into dots, red around the headlights |
 
 The strip over the doors shows the next four stops, from the real timetable.
@@ -258,9 +259,9 @@ The steel sides show the platform: the yellow edge, the columns in their own col
 |---|---|---|
 | L | Gold, with two rows of round rivets | White tile panels, with a brown and green mosaic |
 | N Q R W | Green | White tile panels, with a green and red mosaic |
-| 4 5 6 | Slate blue with a yellow foot, under big round fans | Upright strips of white glass |
+| 4 5 6 | Navy, on platforms that curve | Upright strips of white glass |
 
-What is not like the real one yet: the 4 5 6 platforms are straight, and the real ones curve. The elevators are missing. Some 6 trains are older cars with red seats, and the N and Q sometimes run other cars too.
+What is not like the real one yet: the elevators do not run, two escalators up to Irving Pl are missing, and a few small landings that nobody has filmed are a guess. The ads are made up. Some 6 trains are older cars with red seats, and the N and Q sometimes run other cars too.
 
 | Medal | Your time |
 |---|---|

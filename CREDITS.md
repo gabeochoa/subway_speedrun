@@ -10,6 +10,8 @@
 >
 > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+**The layout of 14 St-Union Sq:** traced from the [station map](https://commons.wikimedia.org/wiki/File:14_St-Union_Square_(NYC_subway_station_map).png) that Sabrina J. Mielke drew in 2024 from 3D scans made with an iPhone, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). We turned the drawing into coordinates, worked out the heights, and moved a few things a little so people and trains fit. What comes from it is shared under the same licence: `tools/union_sq_map.py`, `resources/rooms/union_sq.plan`, and the `us_` and `up_` files in `resources/rooms`.
+
 **The words on screen:** [Liberation Sans](https://github.com/liberationfonts/liberation-fonts), SIL Open Font License 1.1. The licence is in `resources/fonts`.
 
 **Some surfaces:** concrete, metal and paint photos from [Poly Haven](https://polyhaven.com) (CC0).

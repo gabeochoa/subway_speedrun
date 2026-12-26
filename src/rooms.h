@@ -4,12 +4,14 @@
 #include "gpu.h"
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <map>
 
 struct Placed {
   float x, y, z, turn;
   float r = 1, g = 1, b = 1, pick = 0;
   float sx = 0, floor = 0, sz = 0, own = 0;  // for things lit like people: from the plan to here, the floor they stand on, and which zone that is in, counting from 1
+  float lean_x = 0, lean_z = 0;  // how fast it climbs, for whatever stands on a slope
 };
 
 struct Surface { float rough, shine, glow, bump, metal, dirt = 0; };
@@ -44,6 +46,7 @@ struct Shine {  // what a glossy surface sees: one bay of lamps, repeated
   float x0 = -3.36f, x1 = 3.6f, z0 = -1000, z1 = 1000;
   raylib::Vector3 floor{.085f, .08f, .075f}, wall{.42f, .40f, .34f}, roof{.34f, .32f, .27f}, lamp{14, 13.3f, 12};
   std::vector<Lamp> lamps;
+  float turn = 0, lean_x = 0, lean_z = 0;  // which way the bays run, and how the floor under them climbs
   float inner = 0;  // for a subway car, seen in its own frame: half the width inside, where the lamps are closer
 };
 
@@ -60,6 +63,7 @@ class Rooms {
 
   static Surface look(const std::string &m) {
     if (m.starts_with("wall_")) return {.28f, .045f, 0, .75f, 0, .7f};
+    if (m == "floor_mezz" || m == "floor_edge") return {.66f, .03f, 0, .45f, 0, 1};
     if (m.starts_with("floor_")) return {.33f, .045f, 0, .45f, 0, 1};
     if (m == "hall_floor") return {.30f, .045f, 0, .5f, 0};
     if (m == "hall_wall") return {.16f, .05f, 0, .7f, 0};
@@ -71,6 +75,8 @@ class Rooms {
     if (m == "ads") return {.12f, .04f, 2.2f, 0, 0};
     if (m == "green" || m == "ochre" || m == "grass" || m == "navy" || m == "red_steel" || m == "cream" || m == "rivets") return {.26f, .05f, 0, m == "rivets" ? 1.f : .6f, 0, .8f};
     if (m == "slate") return {.26f, .05f, 0, .6f, 0, .8f};
+    if (m == "girder") return {.30f, .05f, 0, 1, 0, .8f};
+    if (m == "speckle") return {.60f, .035f, 0, 1, 0, .6f};
     if (m == "bed") return {.50f, .035f, 0, 0, 0, 1};
     if (m == "frame_disc") return {.40f, .04f, 0, 0, 0};
     if (m.starts_with("frame_")) return {.30f, .06f, 0, 0, .80f};
@@ -204,9 +210,11 @@ public:
       char nm[33]{};
       f.read(nm, 32);
       if (packed) {
+        const bool cut = nm[std::strlen(nm) - 1] == '*';  // these are triangles, half a rectangle each
+        if (cut) nm[std::strlen(nm) - 1] = 0;
         const size_t first = order.size() * 4;
-        const uint32_t count = unfold(f, points, order);
-        p.parts.push_back(part(nm, static_cast<GLsizei>(count * 6), first));
+        const uint32_t count = unfold(f, points, order, cut);
+        p.parts.push_back(part(nm, static_cast<GLsizei>(count * (cut ? 3 : 6)), first));
         continue;
       }
       auto c = gpu::take<uint32_t>(f, 2);
@@ -323,7 +331,7 @@ private:
     glBindVertexArray(p.vao);
     glBindBuffer(GL_ARRAY_BUFFER, instances);
     glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(p.shown.size() * sizeof(Placed)), p.shown.data(), GL_STREAM_DRAW);
-    for (GLuint a : {4u, 5u, 6u}) glEnableVertexAttribArray(a), glVertexAttribPointer(a, 4, GL_FLOAT, GL_FALSE, sizeof(Placed), reinterpret_cast<void *>(static_cast<size_t>(a - 4) * 16)), glVertexAttribDivisor(a, 1);
+    for (GLuint a : {4u, 5u, 6u, 7u}) glEnableVertexAttribArray(a), glVertexAttribPointer(a, a == 7 ? 2 : 4, GL_FLOAT, GL_FALSE, sizeof(Placed), reinterpret_cast<void *>(static_cast<size_t>(a - 4) * 16)), glVertexAttribDivisor(a, 1);
     gpu::bind(2, GL_TEXTURE_2D, p.light ? p.light : blank), gpu::bind(6, GL_TEXTURE_2D, p.hue ? p.hue : blank);
     program.set("use_grid", p.light ? 0 : 1), program.set("brightest", p.brightest);
     for (const auto &q : p.parts) {
@@ -344,7 +352,7 @@ private:
   }
 
   // Rectangles are stored as one corner and two edges.
-  static uint32_t unfold(std::ifstream &f, std::vector<uint8_t> &points, std::vector<uint32_t> &order) {
+  static uint32_t unfold(std::ifstream &f, std::vector<uint8_t> &points, std::vector<uint32_t> &order, bool cut) {
     struct Slab { raylib::Vector3 p, u, w; float t[6]; uint16_t l[4]; };
     struct Point { raylib::Vector3 at; int8_t n[4]; float t[2]; uint16_t l[2]; };
     const uint32_t count = gpu::take<uint32_t>(f, 1)[0];
@@ -358,7 +366,10 @@ private:
         const float a = i == 1 || i == 2 ? 1.f : 0.f, b = i > 1 ? 1.f : 0.f;
         *out++ = {{s.p.x + s.u.x * a + s.w.x * b, s.p.y + s.u.y * a + s.w.y * b, s.p.z + s.u.z * a + s.w.z * b}, {static_cast<int8_t>(std::lround(n.x * 127)), static_cast<int8_t>(std::lround(n.y * 127)), static_cast<int8_t>(std::lround(n.z * 127)), 0}, {s.t[0] + s.t[2] * a + s.t[4] * b, s.t[1] + s.t[3] * a + s.t[5] * b}, {s.l[a > 0 ? 2 : 0], s.l[b > 0 ? 3 : 1]}};
       }
-      for (uint32_t k : {0u, 1u, 2u, 0u, 2u, 3u}) order.push_back(base + k);
+      if (cut)
+        for (uint32_t k : {0u, 1u, 3u}) order.push_back(base + k);
+      else
+        for (uint32_t k : {0u, 1u, 2u, 0u, 2u, 3u}) order.push_back(base + k);
       base += 4;
     }
     return count;
@@ -369,6 +380,7 @@ private:
     glUniform4f(program.at("walls"), s.x0, s.x1, s.z0, s.z1);
     program.set("floor_c", s.floor), program.set("wall_c", s.wall), program.set("roof_c", s.roof), program.set("lamp_c", s.lamp);
     program.set("inner", s.inner);
+    glUniform4f(program.at("lie"), std::cos(s.turn), std::sin(s.turn), s.lean_x, s.lean_z);
     program.set("lamp_count", static_cast<int>(s.lamps.size()));
     if (!s.lamps.empty()) glUniform4fv(program.at("lamps"), static_cast<GLsizei>(s.lamps.size()), &s.lamps[0].x);
   }

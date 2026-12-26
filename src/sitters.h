@@ -9,7 +9,7 @@ inline void take_seats(const Run &r, unsigned seed, const std::vector<PersonKind
   static constexpr float IN_SIGHT = 70;
   const FloorPlan &f = *r.floor;
   out.clear();
-  // at is the seat when the train is in, and now is where it is.
+  // at is the car when the train is in, and now is where it is.
   auto sit = [&](uint32_t dice, const Frame &at, const Frame &now, const Chair &c, float y, Spot shift) {
     const Spot a = at.at(c.x, c.z), b = now.at(c.x, c.z), ahead = now.at(c.x + c.to_x, c.z + c.to_z);
     const float luck = Crowd::share(dice, 1), idle = r.crowd.time() * .5f + luck * 8;
@@ -32,14 +32,13 @@ inline void take_seats(const Run &r, unsigned seed, const std::vector<PersonKind
     if (!v || !seen[static_cast<size_t>(b.zone)]) continue;
     const Car &car = f.cars[static_cast<size_t>(b.car)];
     const Spot shift = f.shift[static_cast<size_t>(b.zone)];
-    const float y = f.rise[static_cast<size_t>(f.cell(b.doors[0].x, b.doors[0].z))] - .02f;
     const uint32_t visit = Crowd::scramble(seed * 104729 + static_cast<uint32_t>(t * 64 + static_cast<size_t>(v - r.trip.trains[t].visits.data())));
     for (int k = 0; k < b.cars; k++) {
-      const Frame at = b.car_at(k, car), now = b.car_at(k, car, r.gone[t]);
-      const Spot middle = now.at(0, car.pitch / 2);
+      const Stand at = b.car_at(k, car), now = b.car_at(k, car, r.gone[t]);
+      const Spot middle = now.at.at(0, car.pitch / 2);
       if (std::hypot(middle.x + shift.x - eye.x, middle.z + shift.z - eye.z) > IN_SIGHT) continue;
       for (size_t c = 0; c < car.chairs.size(); c++)
-        if (const uint32_t dice = Crowd::scramble(visit + static_cast<uint32_t>(k) * 512 + static_cast<uint32_t>(c)); Crowd::share(dice, 0) < IN_A_TRAIN) sit(dice, at, now, car.chairs[c], y, shift);
+        if (const uint32_t dice = Crowd::scramble(visit + static_cast<uint32_t>(k) * 512 + static_cast<uint32_t>(c)); Crowd::share(dice, 0) < IN_A_TRAIN) sit(dice, at.at, now.at, car.chairs[c], now.y + now.tilt * car.chairs[c].z - .02f, shift);
     }
   }
 }

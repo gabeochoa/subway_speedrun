@@ -1,120 +1,82 @@
-# What stands around at Union Sq.  Run by union_sq.py.
-BIN, HELP, BAGS, BENCH, KIOSK, PILLAR = (.62, .62), (.46, .32), (1.6, 1.0), (1.30, 2.44), (.80, .30), (.90, .30)
-def furnish(p, zone, benches, clocks, bins, help_at, edges, bags=()):
-    """Along the middle of an island platform.  edges are where the conductors' boards hang."""
-    for d in benches:
-        prop(p, 'bench', 0, d + 1.2, zone, 0, BENCH)
-        for s in (-1, 1):   # room for eight, back to back
-            for e in (.3, .9, 1.5, 2.1): q, f = p.o + p.spin((s * .10, d + e, 0)), p.spin((s, 0, 0)); PLAN.spot(f'stool {zone} @ {f[0]:.0f} {f[1]:.0f}', zone, q[0], q[1])
-    for d in clocks: prop(p, 'clock', 0, d, zone)
-    for d in bins: prop(p, 'bin', 0, d, zone, 0, BIN)
-    for d in help_at: prop(p, 'help', 0, d, zone, 0, HELP)
-    for x, d in edges: prop(p, 'zebra', x, d, zone)
-    for d in bags: prop(p, 'bags', 0, d, zone, 0, BAGS)
-furnish(P, 'l', [at(d) for d in (-74, -29, -11, 42, 60)], [at(d) for d in (-69, -26, -3, 50, 66)], [at(d) for d in (-71, -13.5, 45.6)], [at(-1), at(56)], ((-3., at(2)), (3., at(2))))
-for x, z in ((BX - BO, 'bway_down'), (BX + BO, 'bway_up')): furnish(Part(bway, x, 0, PL), z, (60, 88, 108, 164, 178), (29, 84, 116, 142, 172), (64, 92.5, 112, 168, 184), (70, 119, 176), ((-2.2, BD + LEN_B / 2), (2.2, BD + LEN_B / 2)))
-furnish(Part(lex, xd, 0, PX), 'lex_down', (-16, 54, 70, 88, 104, 122), (-8, 57.5, 79, 100, 127), (-4, 74, 108, 134), (64,), ((-2.8, DN + LEN_X / 2), (2.8, DN + LEN_X / 2)))
-furnish(Part(lex, xu, 0, PX), 'lex_up', (-88, -72, -54, -36, -20, 50), (-80, -66, -47, -26, 54), (-84, -50, -32, 58), (-61,), ((-2.8, UP + LEN_X / 2), (2.8, UP + LEN_X / 2)))
-# elevators. Broadway gets one on each island and the same shaft up in the mezzanine, and
-# the L one stands by the escalator landing, where the little mezzanine is over it.
-ELEV_B = 74.25
-for x, z in ((BX - BO, 'bway_down'), (BX + BO, 'bway_up')):
-    prop(Part(bway, x, 0, PL), 'elevator_bway', 0, ELEV_B, z, 0, (3.1, 2.5)); prop(Q, 'elevator', x, ELEV_B, 'gallery', 0, (3.1, 2.5))
-    prop(Part(bway, x, 0, PL), 'boarding', 0, ELEV_B - 4.2, z)
-prop(P, 'elevator', 0, at(74.5), 'l', 0, (3.1, 2.5)); prop(P, 'boarding', 0, at(16.5), 'l'); prop(P, 'boarding', 0, at(69), 'l')
-# the mezzanine
-zone_d = lambda d: 'hall' if d < 66 else 'gallery' if d < 134 else 'north'
-prop(Q, 'newsstand', x0 + 1.05, 44, 'hall', 90, (2.8, 1.8))
-prop(Q, 'hoarding', wall_x(93) - .95, 93, 'gallery', 270, (1.0, 3.7)); prop(Q, 'storefront', wall_x(144) - .02, 144, 'north', 270)
-prop(Q, 'help', x1 - .25, 58, 'hall', 270, HELP); prop(Q, 'help', 2 * BX - wall_x(138) + .25, 138, 'north', 90, HELP); prop(Q, 'help', wall_x(82) - .25, 82, 'gallery', 270, HELP)
-for x, d, z in ((x1 - .5, 62, 'hall'), (x0 + .5, 60, 'hall'), (2 * BX - wall_x(97) + .5, 97, 'gallery'), (wall_x(122) - .5, 122, 'gallery'), (2 * BX - wall_x(150) + .5, 150, 'north')): prop(Q, 'bin', x, d, z, 0, BIN)
-prop(Q, 'bin', 20.2, L1 - .5, 'link', 0, BIN, LINK_Z(20.2)); prop(QX, 'bin', c0 + .5, -4.6, 'corridor', 0, BIN); prop(QX, 'bin', c0 + .5, 41, 'corridor', 0, BIN)
-prop(I, 'bin', X0 + .5, -5.4, 'im', 0, BIN); prop(I, 'help', X1 - .25, -4.5, 'im', 270, HELP)
-prop(I, 'red_recess', 24.5, D1 - .02, 'im', 0); prop(I, 'door_a', 15., D0 + .02, 'im', 180); prop(I, 'bench', 20.2, -5.2, 'im', 90, BENCH); prop(I, 'clock', 20.2, 0, 'l')
-for x, d in ((BX - 3.6, 61.5), (BX + 3.6, 75.), (BX - 3.6, 88.5), (BX + 3.6, 111.), (BX - 3.6, 133.5), (BX + 3.6, 147.)): prop(Q, 'column_wrap', x, d, zone_d(d))
-# shuttered shops by the Lexington stairs, and glass ones further north
-for d in (9.5, 13.2): prop(QX, 'shutter', c0 + .02, d, 'corridor', 90)
-prop(QX, 'storefront', c0 + .02, 40.5, 'corridor', 90)
-# Framing Union Square: six old wall pieces in red frames along the west corridor, eagles and all
-for a, b in ((-6.5, -1.5), (6.5, 11.5), (12.5, 17.), (25., 30.), (31., 36.), (37., 42.)):
-    old_wall(QX, (c0, a), (c0, b), z=1.66, tall=.78)
-for d in (9., 27.5, 39.5): prop(QX, 'eagle', c0 + .02, d, 'corridor', 90)
-for a, b in ((58.2, 61.4), (15, 18.2)): old_wall(Q, (x0, a), (x0, b), z=1.66, tall=.78)
-for x in (-6, 10, 26): tablet(Q, (x, L0 + .01), (-1, 0), 3, 1.25)
-for d in (20, 60, 100, 140): tablet(Q, (wall_x(d) - .01, d), (0, -1), 3, 1.55)
-for d in (50, 82, 112, 152): tablet(Q, (2 * BX - wall_x(d) + .01, d), (0, 1), 3, 1.55)
-framed(Q, (x0, 53), (x0, 54.6), 'map', .75, 1.6); framed(Q, (wall_x(140), 140.6), (wall_x(140), 139), 'map', .75, 1.6)
-for i, d in enumerate((105, 112.5, 130)): framed(Q, (wall_x(d), d + .52), (wall_x(d), d - .53), f'poster_{i}')
-for p, s in ((OUT_SW, 5.), (OUT_N, 5.), (OUT_SE, 6.), (OUT_LW, 4.5), (OUT_15, 4.), (OUT_ZK, 4.5), (OUT_PK, 4.), (OUT_PW, 4.)):
-    for d in (7.3, 8.5): prop(p, 'machine', s - .33, d, {id(OUT_SW): 'out_sw', id(OUT_N): 'out_n', id(OUT_SE): 'out_se', id(OUT_LW): 'out_lw', id(OUT_15): 'out_15', id(OUT_ZK): 'out_zk', id(OUT_PK): 'out_pk', id(OUT_PW): 'out_pw'}[id(p)], 270, (.96, .62))
-# lit screens on the walls, and the ones that stand on the platforms. The corridor west is
-# a row of the wide ones, all the same campaign, the way it is in the footage.
-def ads(p, x, d, zone, turn, order=(0, 1, 2)):
-    for i, k in enumerate(order): q = i * 1.18; prop(p, f'ad_{k}', x + (q if turn in (0, 180) else 0), d + (0 if turn in (0, 180) else q), zone, turn)
-ads(Q, x0 + .02, 46.8, 'hall', 90); ads(Q, x1 - .02, 34, 'hall', 270, (1, 2, 0)); ads(Q, x1 - .02, 50, 'hall', 270, (2, 0))
-ads(Q, 2 * BX - wall_x(68) + .02, 68, 'gallery', 90); ads(Q, 2 * BX - wall_x(136) + .02, 136, 'north', 90, (0, 2, 1)); ads(I, 22.4, D0 + .02, 'im', 180, (2, 0))
-for x in np.arange(-12, 35, 5.5): prop(Q, 'ad_wide_0', x, L1 - .02, 'link', 0, h=LINK_Z(x))
-for d in (78, 104, 124, 150): prop(Q, 'ad_wide_0' if d % 3 else 'ad_wide_1', wall_x(d) - .02, d, zone_d(d), 270)
-for d in (86, 112, 144): prop(Q, 'ad_wide_1' if d == 112 else 'ad_wide_0', 2 * BX - wall_x(d) + .02, d, zone_d(d), 90)
-prop(Q, 'ad_wide_1', -52, 31.98, 'west', 0); prop(Q, 'ad_wide_0', w0 + .02, 14, 'west', 90)
-for x, z in ((BX - BO, 'bway_down'), (BX + BO, 'bway_up')): [prop(Part(bway, x, 0, PL), 'kiosk', 0, d, z, 0, KIOSK) for d in (98, 140, 182)]
-for d in (-31.6, 53): prop(P, 'pillar', 0, at(d), 'l', 0, PILLAR)
-for x, z, d in ((xd, 'lex_down', 66), (xu, 'lex_up', -58)): prop(Part(lex, x, 0, PX), 'kiosk', 0, d, z, 0, KIOSK)
-for d in (-76, -43.4, -12.8, 2, 54, 62, 72): prop(P, 'fan', 0, at(d), 'l')
-# thirty-two fans over the Lexington platforms, sixteen to an island
-for x, z, d0 in ((xd, 'lex_down', DN), (xu, 'lex_up', UP)): [prop(Part(lex, x, 0, PX), 'fan', 0, d0 + 6 + i * 9.8, z) for i in range(16)]
-# small hardware: cameras, doors, cabinets, drains and the signs at the ends
-for x, z in ((BX - BO, 'bway_down'), (BX + BO, 'bway_up')):
-    p = Part(bway, x, 0, PL)
-    for d in (24, 66, 104, 144, 184): prop(p, 'cctv', 1.7, d, z, h=TOP_B - .56)
-    for d, t in ((8.5, 0), (191., 0)): prop(p, 'do_not_enter', -1.8, d, z, t, (.3, .3))
-    prop(p, 'door_a', -1.6, BD + .02, z, 180); prop(p, 'door_b', 1.6, BD + LEN_B - .02, z, 0); prop(p, 'emergency', 1.9, BD + .02, z, 180)
-    for d in (36, 96, 160): prop(p, 'drain', 1.2, d, z); prop(p, 'cover', -1.2, d + 18, z)
-for x, z, d0 in ((xd, 'lex_down', DN), (xu, 'lex_up', UP)):
-    p = Part(lex, x, 0, PX)
-    for i in range(5): prop(p, 'cctv', 2.2, d0 + 18 + i * 34, z, h=TOP_X - .56)
-    for i in range(4): prop(p, 'cabinet', 3.3, d0 + 30 + i * 36, z, 0); prop(p, 'cabinet', -3.3, d0 + 48 + i * 36, z, 180)
-    for d in (d0 + 3, d0 + LEN_X - 3): prop(p, 'do_not_enter', -2.2, d, z, 0, (.3, .3))
-    prop(p, 'door_a', -2.0, d0 + .02, z, 180); prop(p, 'emergency', 2.2, d0 + LEN_X - .02, z, 0)
-for d in (-66, -36, -6, 38, 68): prop(P, 'cctv', 2.6, at(d), 'l', h=TOP - .56)
-for d in (-76, 76): prop(P, 'do_not_enter', -2.4, at(d), 'l', 0, (.3, .3)); prop(P, 'emergency', 2.8, at(d + (2 if d < 0 else -2)), 'l', 90)
-for x, d, t, z in ((x0 + .02, 36, 90, 'hall'), (wall_x(68) - .02, 68, 270, 'gallery'), (2 * BX - wall_x(124) + .02, 124, 90, 'gallery'), (wall_x(154) - .02, 154, 270, 'north')):
-    prop(Q, 'door_a' if d % 2 else 'door_b', x, d, z, t)
-prop(QX, 'shutter', -73.98, 2, 'west', 90); prop(Q, 'door_a', -73.98, -4.5, 'west', 90); prop(Q, 'help', -64.45, -5, 'west', 270, HELP); prop(Q, 'bin', -65, 7.5, 'west', 0, BIN); prop(Q, 'red_recess', -66, 8.98, 'west', 0)
-ads(Q, w1 - .02, 3.5, 'west', 270, (1, 0))
-for d in (18, 27): prop(Q, 'red_recess', w0 + .02, d, 'west', 90)
-for x in (-58, -44): prop(Q, 'red_recess', x, 31.98, 'west', 0)
-prop(QX, 'door_b', c0 + .02, -4, 'corridor', 90); prop(Q, 'door_b', w1 - .02, 8, 'west', 270); prop(QX, 'red_recess', c0 + .02, 33.5, 'corridor', 90)
-for x, d, z in ((BX, 24, 'hall'), (BX - 5, 58, 'hall'), (BX + 5, 96, 'gallery'), (BX, 130, 'gallery'), (BX - 5, 150, 'north'), (4, 21, 'link')):
-    prop(Q, 'cctv', x, d, z, h=CEIL - .56 + (LINK_Z(x) if z == 'link' else 0)); prop(Q, 'drain', x + 1.5, d + 3, z, h=LINK_Z(x + 1.5) if z == 'link' else 0); prop(Q, 'cover', x - 1.5, d - 4, z, h=LINK_Z(x - 1.5) if z == 'link' else 0)
-prop(QX, 'cctv', 40, 20, 'corridor', h=CEIL - .56); prop(QX, 'drain', 40.5, 16, 'corridor'); prop(QX, 'cover', 39.5, 30, 'corridor')
-prop(QX, 'elevator', 81.0, 3.5, 'bridge_s', 270, (3.1, 2.5)); prop(QX, 'boarding', 76, 3.5, 'bridge_s', 90)
-for d in (24.5, 27.8): prop(Q, 'storefront', x1 - .02, d, 'hall', 270)
-prop(Q, 'bench', x1 - 1.2, 30.5, 'hall', 0, BENCH)
-for d in (18, 38, 58, 78, 98, 122, 146):
-    framed(Q, (2 * BX - wall_x(d), d), (2 * BX - wall_x(d), d + 1.1), 'poster_2', .85, 1.25)
-    framed(Q, (wall_x(d + 6), d + 7.1), (wall_x(d + 6), d + 6), 'map', .8, 1.35)
-for d in (28, 72, 108, 138): prop(Q, 'bags', wall_x(d) - .8, d, zone_d(d), 90, BAGS)
-for d in (52, 92, 128): prop(Q, 'wet_floor', BX + 2, d, zone_d(d))
-# the green mezzanine is busy even without people: paper on the walls, bins at the
-# columns, benches and totems between the stair wells
-for d in np.arange(20., 150, 9.):
-    for x, u in ((2 * BX - wall_x(d) + .015, (0, 1)), (wall_x(d + 4) - .015, (0, -1))):
-        y = d if u[1] > 0 else d + 4; Q.quad((x, y, 1.25), (0, u[1] * .32, 0), (0, 0, .44), 'notice', ((int(d / 9) % 4 / 4, 1), (.25, 0), (0, -1)), 40)
-        Q.quad((x, y + u[1] * .42, 1.32), (0, u[1] * .26, 0), (0, 0, .36), 'notice', (((int(d / 9) + 2) % 4 / 4, 1), (.25, 0), (0, -1)), 40)
-for d in (25.5, 43.5, 70.5, 88.5, 106.5, 124.5, 142.5):
-    prop(Q, 'bin', BX - 3.6 + .45, d, zone_d(d), 0, BIN); prop(Q, 'bin', BX + 3.6 - .45, d + 9, zone_d(d + 9), 0, BIN)
-for d in (34, 64, 98, 128, 152): prop(Q, 'bench', 2 * BX - wall_x(d) + 1.0, d, zone_d(d), 0, BENCH)
-for d in (52, 84, 116, 146): prop(Q, 'kiosk', wall_x(d) - .8, d, zone_d(d), 180, KIOSK)
-for d in (22, 56, 90, 120, 148): framed(Q, (wall_x(d), d + .8), (wall_x(d), d - .8), 'map', .75, 1.6)
-# platform density: another bench, bin and totem in the long empty stretches
-for x, z in ((BX - BO, 'bway_down'), (BX + BO, 'bway_up')):
-    p = Part(bway, x, 0, PL)
-    for d in (34, 122): prop(p, 'bench', 0, d, z, 0, BENCH)
-    for d in (48, 132, 190): prop(p, 'bin', .8, d, z, 0, BIN)
-    for d in (80, 158): prop(p, 'kiosk', 0, d, z, 0, KIOSK)
-for d in (-58, 24, 68): prop(P, 'bench', 0, at(d), 'l', 0, BENCH)
-for d in (-44, 34, 76): prop(P, 'bin', .8, at(d), 'l', 0, BIN)
+# Everything that stands, leans or hangs at Union Sq, from union_sq_props.tsv: what it is, where it is on the map and which way
+# it faces.  Run by union_sq.py.  Things on walls go on the nearest wall that is really there, flat against it and clear of each
+# other.  Things on the floor stay well away from stairs and gates.
+ROWS = list(csv.DictReader(open(HERE + '/union_sq_props.tsv'), delimiter='\t')); PLATFORMS = ('l', *SPAN, *PX)
+def room_at(u, v, r=None):
+    """Where a mezzanine crosses over a platform, the row says when it means the platform."""
+    hits = [n for n, (o, _, _) in ROOMS.items() if inside((u, v), o)]; ok = level(r); return next((n for n in hits if n in ok), hits[0] if hits else None)
+def ends(r):
+    """A row of things says where it stops."""
+    u, v = float(r['u']), float(r['v']); t = [w[3:].split(',') for w in r['words'].split('; ') if w.startswith('to=')]; return (u, v), (float(t[0][0]), float(t[0][1])) if t else (u, v)
 
-for d in (-70, -52, -20, 12, 30, 58): prop(P, 'bin', -1.2, at(d), 'l', 0, BIN)
-for d in (-62, 20): prop(P, 'pillar', 0, at(d), 'l', 0, PILLAR)
+# ---- on the walls: how wide each one is, and how far the spot it is placed at stands off the wall
+WIDE = {'machine': (.95, .28), 'map_case': (1.25, .07), 'notice_case': (1.65, .07), 'mirror': (.75, .07), 'newspaper_rack': (1.25, .26), 'plaque': (.4, .03), 'red_recess': (.42, 0), 'cabinet': (.9, 0), 'door_a': (1.15, .03), 'door_b': (1.15, .03), 'ad_0': (1.15, 0), 'ad_1': (1.15, 0), 'ad_2': (1.15, 0), 'ad_wide_0': (2.8, 0), 'ad_wide_1': (2.8, 0), 'shutter': (3.3, .02), 'hoarding': (3.7, .03), 'emergency': (.45, 0), 'tablet': (1.6, 0)}
+TAKEN = {}; LEFT_OUT = []
+def level(r): return PLATFORMS if r and ('platform' in r['words'] and 'mezz' not in r['id'] or r['id'].startswith('l_') or '_ut' in r['id'] or '_dt' in r['id']) else [n for n in ROOMS if n not in PLATFORMS]
+def on_wall(rooms, x, d, wide, far=3.6):
+    """The nearest free piece of wall in any of these rooms: which wall, how far along, the spot, which way it runs, the room, and its floor."""
+    best = None
+    for i, (a, b, ha, hb, tall) in enumerate(FLAT_WALLS):
+        ln = math.dist(a, b)
+        if ln < wide + .2 or tall < 2.2: continue
+        u = ((b[0] - a[0]) / ln, (b[1] - a[1]) / ln); n = (u[1], -u[0]); t0 = (x - a[0]) * u[0] + (d - a[1]) * u[1]
+        if abs((x - a[0]) * n[0] + (d - a[1]) * n[1]) > far or not -far < t0 < ln + far: continue
+        for o in (0, .4, -.4, .8, -.8, 1.3, -1.3, 1.9, -1.9, 2.6, -2.6):
+            t = min(ln - wide / 2 - .1, max(wide / 2 + .1, t0 + o)); q = (a[0] + u[0] * t, a[1] + u[1] * t); m = (q[0] + n[0] * .4, q[1] + n[1] * .4)
+            if any(t - wide / 2 < e + .15 and t + wide / 2 > s - .15 for s, e in TAKEN.get(i, ())): continue
+            z = next((z for z in rooms if inside(m, RING[z]) and abs(ha + (hb - ha) * t / ln - HIGH[z](*m)) < .2 and not any(inside(m, h) for h in HOLES[z])), None); c = math.dist(q, (x, d))
+            if z and c < far + 1 and (best is None or c < best[0]): best = (c, i, t, q, u, z, HIGH[z](*m))
+            break
+    return best
+def mount(name, u, v, r=None, room=None):
+    w, off = WIDE[name]; b = on_wall([room] if room else level(r), *at((u, v)), w)
+    if not b: LEFT_OUT.append(name); return
+    _, i, t, q, a, z, h = b; TAKEN.setdefault(i, []).append((t - w / 2, t + w / 2)); n = (a[1], -a[0]); p = Place(ROOM_PIECE[z], q[0] + n[0] * off, q[1] + n[1] * off, h, math.atan2(n[0], -n[1]))
+    if name == 'tablet': tablet(Place(ROOM_PIECE[z], 0, 0, h, 0), q, a, 3, 2.24, 1.5)
+    else: prop(p, name, 0, 0, z)
+    if name in ('machine', 'newspaper_rack'): PLAN.block(z, p.area(-w / 2, w / 2, -.3, .3), .05)
+    return z
+def row_of(names, r, apart):
+    a, b = ends(r); k = max(1, min(6, round(math.dist(at(a), at(b)) / apart) + 1))
+    for i in range(k): t = i / max(1, k - 1); mount(names[i % len(names)], a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, r)
+ADS, SCREENS = ('ad_wide_0', 'ad_0', 'ad_wide_1', 'ad_2'), ('ad_1', 'ad_2')
+ON_WALLS = {'ticket_machine': ('machine',), 'map_case': ('map_case',), 'information_case': ('map_case',), 'mirror': ('mirror',), 'navilens_plaque': ('plaque',), 'red_panel': ('red_recess',), 'red_wall_panel': ('red_recess',), 'access_panel': ('cabinet',), 'door': ('door_a', 'door_b'), 'ad_panel': ADS, 'digital_ad_panel': SCREENS, 'closed_kiosk': ('shutter',), 'emergency_phone': ('emergency',)}
+IN_ROWS = {'ad_panel_row': (ADS, 3.4), 'digital_ad_panel_row': (SCREENS, 1.3), 'red_wall_panel_row': (('red_recess',), 4.2), 'notice_case_row': (('notice_case',), 2.), 'door_row': (('door_a', 'door_b'), 1.4)}
+for a, b, room in S.MACHINES:   # drawn on the map
+    k = max(1, round(math.dist(at(a), at(b)) / 1.1))
+    for i in range(k): t = (i + .5) / k; mount('machine', a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, room=room)
+ROWS = [r for r in ROWS if 'girder' not in r['id'] and not (r['kind'] == 'ticket_machine' and any(math.dist((float(r['u']), float(r['v'])), mid(a, b)) < 22 for a, b, _ in S.MACHINES))]   # the girders have their pictures already
+for name, u, v, room in (('hoarding', 246, 536, 'strip'), ('hoarding', 252, 553, 'strip'), ('shutter', 232, 455, 'strip'), ('shutter', 250, 512, 'strip'), ('shutter', 517, 575, 'gallery_d'), ('notice_case', 610, 879, 'main'), ('shutter', 624, 879, 'main'), ('map_case', 285, 742, 'hall'), ('shutter', 240, 480, 'strip'), ('notice_case', 200, 380, 'north'), ('map_case', 320, 720, 'hall'), ('map_case', 650, 850, 'main'), ('notice_case', 740, 840, 'out_se'), ('shutter', 580, 875, 'out_sw'), ('notice_case', 240, 870, 'west'), ('map_case', 260, 860, 'west')): mount(name, u, v, room=room)   # shops that have closed, and what is new
+for k in sorted(ON_WALLS, key=lambda k: -max(WIDE[n][0] for n in ON_WALLS[k])):   # the big ones choose first
+    for i, r in enumerate(r for r in ROWS if r['kind'] == k): mount(ON_WALLS[k][i % len(ON_WALLS[k])], float(r['u']), float(r['v']), r)
+for r in ROWS:
+    if r['kind'] in IN_ROWS: row_of(IN_ROWS[r['kind']][0], r, IN_ROWS[r['kind']][1])
+    elif r['kind'] == 'tile_tablet' and 'union' in r['id']: mount('tablet', float(r['u']), float(r['v']), r)
+
+# ---- on the floor
+FOOT = {'bench': (.65, 2.4), 'bin': (.6, .6), 'booth': (2.4, 1.6), 'newsstand': (3., 1.4), 'pillar': (.6, .6), 'kiosk': (.8, .3), 'help': (.4, .4), 'barrier': (.5, 2.)}
+def clear_of(x, d, room, need=2.5):
+    if any(math.dist((x, d), m) < need for st in STAIR.values() if room in (st.lower, st.upper) for m in (st.f, st.t)): return False
+    return not any(math.dist((x, d), at(mid(a, b))) < need for f in S.FARE.values() for a, b in f['banks'])
+def stand(name, u, v, angle, room, need=2.5):
+    x, d = at((u, v))
+    if not room or not clear_of(x, d, room, need): LEFT_OUT.append(name); return
+    p = Place(ROOM_PIECE[room], x, d, HIGH[room](x, d), angle); w, l = FOOT[name]; ring = p.area(-w / 2, w / 2, -l / 2, l / 2)
+    if not all(inside(c, RING[room]) for c in ring) or any(inside(c, h) for h in HOLES.get(room, ()) for c in ring): LEFT_OUT.append(name); return
+    prop(p, name, 0, 0, room); PLAN.block(room, ring, .05); return p
+for a, b, room in S.BENCHES:   # these are drawn on the map
+    p = stand('bench', *mid(a, b), turned(a, b), room, 1.5)
+    for k in (-.9, -.3, .3, .9) if p else ():
+        for s in (-1, 1): PLAN.spot(f'stool {room} @ ' + ' '.join(f'{c:.3f}' for c in p.spin((s, 0, 0))[:2]), room, *p.put(s * .16, k)[:2])
+for u, v, room in S.BINS: stand('bin', u, v, 0., room, 1.6)
+STAND = {'booth': 'booth', 'station_booth': 'booth', 'conductor_booth': 'booth', 'newsstand': 'newsstand', 'help_point': 'help', 'totem': 'pillar', 'information_totem': 'pillar', 'digital_totem': 'kiosk', 'barrier': 'barrier', 'trash_can': 'bin'}
+for r in ROWS:
+    if r['kind'] not in STAND or r['id'] == 'booth_east' or r['kind'] == 'trash_can' and any(math.dist((float(r['u']), float(r['v'])), b[:2]) < 14 for b in S.BINS): continue
+    stand(STAND[r['kind']], float(r['u']), float(r['v']), math.radians(90 - float(r['facing'] or 0)), room_at(float(r['u']), float(r['v']), r), 1.2 if 'booth' in r['kind'] else 2.5)
+
+# ---- cameras under the ceilings
+for r in ROWS:
+    if r['kind'] in ('camera', 'camera_row'):
+        a, b = ends(r)
+        for t in ((0,), (0, .5, 1))[a != b]: q = at((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)); n = room_at(a[0], a[1], r); n and n in PIECE and inside(q, RING[n]) and prop(Place(ROOM_PIECE[n], *q, HIGH[n](*q), math.radians(float(r['facing'] or 0))), 'cctv', 0, 0, n, h=LID[n](*q) - HIGH[n](*q) - .54)
+print('left out for want of a place:', {n: LEFT_OUT.count(n) for n in dict.fromkeys(LEFT_OUT)}, flush=True)

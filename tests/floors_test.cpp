@@ -27,10 +27,13 @@ zone stairs -80 0
 zone moving -100 0
 floor 0 0 20 30 0 0 d down
 floor 40 0 60 30 4.2 4.2 d up
-block 43 10 47 17.25
-block 53 10 55 17.25
-floor 83 10 87 17.25 0 4.2 d stairs
-floor 113 10 115 17.25 0 4.2 d moving
+block 43 10 47 16.25
+block 53 10 55 16.25
+side 1 0
+side -1 0
+stair 85 10 87 17.25 0 4.2 d stairs 1
+stair 83 10 85 17.25 0 4.2 d stairs 2
+stair 113 10 115 17.25 0 4.2 d moving 0
 belt 113 10 115 17.25 0 0.45
 floor 3 10 7 11 0 0 d down
 hop 3 10 7 11 80 0
