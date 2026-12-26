@@ -46,4 +46,4 @@ pack ads color 2048
 pack esc_steel color 1024; pack esc_step color 512; pack prop_rubber color 256
 for n in prop_paint prop_metal plywood newsstand; do pack $n color 1024; done
 for n in prop_glow prop_bags booth_glass; do pack $n color 512; done; pack rat color 256
-pack prop_screens color 1024; pack bench_wood color 512
+pack prop_screens color 1024; pack prop_hardware color 1024; pack bench_wood color 512

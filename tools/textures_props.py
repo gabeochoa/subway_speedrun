@@ -597,8 +597,152 @@ for _ in range(60):
     x, y = r.uniform(640, 1024), r.uniform(516, 764); d.line((x, y, x + r.uniform(20, 110), y + r.uniform(-3, 3)), fill=(120, 94, 60), width=2)
 for _ in range(14):
     x, y = r.uniform(660, 1000), r.uniform(530, 750); d.ellipse((x - 9, y - 4, x + 9, y + 4), outline=(110, 84, 52), width=3)
-save('prop_screens', ar(i))
 save('bench_wood', ar(i.crop((640, 512, 1024, 768)).resize((512, 256))) * np.array([.74, .62, .46]))
+# The wood has its own file now, so its corner of the sheet holds the wide corridor ads.
+# They are mostly pale picture with a little dark type, which is how the row reads in pov 36s.
+d.rectangle((640, 512, 1024, 1024), fill=(12, 14, 18))
+for y in range(512, 720):
+    t = (y - 512) / 208; d.line((640, y, 1024, y), fill=(int(196 - 42 * t), int(218 - 38 * t), int(232 - 30 * t)))
+r = np.random.default_rng(331)
+for _ in range(20):
+    x, y, w = r.uniform(640, 990), r.uniform(530, 670), r.uniform(40, 110); d.ellipse((x, y, x + w, y + 13), fill=(232, 242, 246))
+# a dark tunnel arch and the train coming out of it, down the left third
+d.rectangle((640, 540, 766, 720), fill=(38, 46, 58)); d.pieslice((650, 522, 776, 648), 180, 360, fill=(38, 46, 58))
+d.rectangle((666, 566, 748, 720), fill=(12, 16, 24)); d.pieslice((666, 540, 748, 622), 180, 360, fill=(12, 16, 24))
+for k in range(9): d.arc((654 + k * 5, 530 + k * 3, 762 - k * 5, 640), 180, 360, fill=(72, 86, 100), width=2)
+d.rounded_rectangle((682, 596, 738, 704), 9, fill=(196, 206, 214)); d.rectangle((682, 596, 738, 618), fill=(28, 36, 50))
+for x in (690, 714): d.rounded_rectangle((x, 626, x + 17, 674), 5, fill=(34, 52, 74))
+d.ellipse((686, 682, 700, 696), fill=(255, 226, 150)); d.ellipse((720, 682, 734, 696), fill=(255, 226, 150))
+d.polygon([(640, 720), (690, 690), (736, 690), (800, 720)], fill=(54, 64, 76))
+for x in (688, 730): d.line((x, 700, x - 38 if x < 710 else x + 52, 720), fill=(170, 180, 188), width=3)
+d.text((806, 562), 'Get there', font=F(34), fill=(24, 38, 56)); d.text((806, 602), 'without', font=F(34), fill=(24, 38, 56)); d.text((806, 642), 'the traffic', font=F(28), fill=(24, 38, 56))
+d.rectangle((920, 684, 1002, 710), fill=(24, 38, 56)); d.text((932, 690), 'NOVA', font=F(17), fill='white')
+# and the near-black one at the end of a passage, a route line and not much else
+d.rectangle((640, 768, 1024, 976), fill=(13, 17, 26))
+for c, pts, w in (((48, 190, 220), [(640, 930), (740, 902), (806, 846), (902, 828), (1024, 782)], 7),
+                  ((235, 190, 44), [(640, 812), (756, 844), (838, 892), (1024, 918)], 5),
+                  ((70, 190, 120), [(690, 976), (742, 884), (820, 850), (880, 768)], 5)):
+    d.line(pts, fill=c, width=w, joint='curve')
+    for x, y in pts[1:-1]: d.ellipse((x - 7, y - 7, x + 7, y + 7), fill=(240, 244, 248), outline=(13, 17, 26), width=2)
+d.text((672, 792), 'The city,', font=F(38), fill=(238, 242, 248)); d.text((672, 834), 'mapped', font=F(38), fill=(238, 242, 248))
+d.text((674, 934), 'every line  ·  every stair', font=F(15, 0), fill=(150, 175, 205))
+# a teal column wrap. The screens sheet glows in the game, so this is painted darker than it looks.
+d.rectangle((352, 768, 512, 1024), fill=(8, 74, 72))
+for y in range(768, 1024, 64): d.line((352, y, 512, y), fill=(6, 58, 58), width=2)
+d.line((360, 768, 360, 1024), fill=(16, 92, 90), width=5); d.line((504, 768, 504, 1024), fill=(5, 48, 50), width=7)
+d.ellipse((452, 792, 492, 832), outline=(190, 235, 230), width=4); d.ellipse((464, 804, 480, 820), fill=(225, 200, 90))
+word = Image.new('RGBA', (190, 30), (0, 0, 0, 0)); ImageDraw.Draw(word).text((0, 4), 'WEEKENDS OUTSIDE', font=F(17), fill=(205, 240, 235, 255))
+i.paste(word.rotate(90, expand=True), (394, 792), word.rotate(90, expand=True)); d = ImageDraw.Draw(i)
+d.rectangle((352, 992, 512, 1024), fill=(10, 18, 18))
+r = np.random.default_rng(337)
+for _ in range(70):
+    x, y = r.uniform(352, 512), r.uniform(950, 1024); d.line((x, y, x + r.uniform(4, 30), y + r.uniform(-4, 4)), fill=(24, 34, 34), width=2)
+save('prop_screens', ar(i))
+
+# ---- station hardware: an elevator's glass and mesh, a roller shutter, blue hoarding,
+# grey service doors, and the small signs. props.py names the corners in HARD.
+H = np.zeros((1024, 1024, 3), 'f4'); i = im(H); d = ImageDraw.Draw(i, 'RGBA'); r = np.random.default_rng(401)
+# elevator sidelight at (0,0). Dark glass, the car and its rails barely behind it.
+q = np.zeros((384, 256, 3), 'f4'); q[:] = np.array([.075, .095, .105])
+n = noise(384, 256, [(220, 1), (70, .5)], 402); q += (n * .055)[..., None] * np.array([.7, 1, 1.1])
+i.paste(im(q), (0, 0)); d = ImageDraw.Draw(i, 'RGBA')
+d.rectangle((0, 18, 256, 52), fill=(92, 110, 112, 150))                 # lit car ceiling
+d.rectangle((34, 26, 220, 38), fill=(225, 232, 226, 210))
+for x in (42, 74, 178, 212): d.line((x, 40, x, 384), fill=(8, 10, 12, 230), width=7)
+for x in (50, 186): d.line((x, 40, x, 384), fill=(130, 145, 148, 170), width=3)
+d.rectangle((84, 72, 172, 384), fill=(24, 32, 38, 165)); d.line((128, 72, 128, 384), fill=(6, 8, 10, 220), width=4)
+d.rectangle((96, 104, 116, 238), fill=(88, 118, 132, 150)); d.rectangle((140, 104, 160, 238), fill=(88, 118, 132, 150))
+for k in range(6):
+    x = k * 58 - 50; d.polygon([(x, 384), (x + 22, 384), (x + 108, 0), (x + 86, 0)], fill=(190, 215, 220, 30))
+for _ in range(150):
+    x, y, s = r.random() * 256, r.random() * 384, r.uniform(2, 15); d.ellipse((x - s, y - s * .5, x + s, y + s * .5), fill=(200, 218, 218, int(r.uniform(5, 20))))
+# perforated shaft panels at (256,0), the mesh you see from the platform
+q = dirt(metal(256, 384, (.50, .51, .52), 411, across=False, rough=.7), 412, .3, .45); i.paste(im(q), (256, 0)); d = ImageDraw.Draw(i, 'RGBA')
+for y in range(8, 384, 11):
+    for x in range(262 + (5 if y // 11 % 2 else 0), 512, 11):
+        d.ellipse((x - 3, y - 3, x + 3, y + 3), fill=(22, 24, 27, 255)); d.arc((x - 3, y - 3, x + 3, y + 3), 20, 150, fill=(190, 194, 196, 255), width=1)
+d.rectangle((256, 0, 512, 384), outline=(70, 73, 76, 255), width=5)
+# roller shutter at (512,0), slats with their shadow and years of boots at the foot
+q = dirt(metal(512, 384, (.47, .475, .48), 421, rough=.8), 422, .34, .55); i.paste(im(q), (512, 0)); d = ImageDraw.Draw(i, 'RGBA')
+for y in range(0, 384, 17):
+    d.rectangle((512, y, 1024, y + 4), fill=(160, 163, 166, 255)); d.rectangle((512, y + 13, 1024, y + 17), fill=(82, 85, 89, 255))
+    d.line((512, y + 7, 1024, y + 7), fill=(112, 115, 118, 180), width=2)
+for x in (512, 682, 853, 1020): d.rectangle((x, 0, x + 7, 384), fill=(58, 60, 64, 255)); d.rectangle((x + 7, 0, x + 10, 384), fill=(165, 168, 170, 255))
+for _ in range(36):
+    x, y = r.uniform(512, 1024), r.uniform(250, 384); d.arc((x, y, x + r.uniform(24, 90), y + r.uniform(8, 30)), 0, 190, fill=(52, 52, 54, 90), width=3)
+d.rectangle((512, 358, 1024, 384), fill=(66, 68, 71, 255)); d.rectangle((742, 332, 794, 366), fill=(36, 38, 42, 255)); d.ellipse((758, 340, 778, 360), outline=(170, 174, 178, 255), width=4)
+# black elevator header at (0,384). Words and a wheelchair, nothing borrowed.
+d.rectangle((0, 384, 512, 464), fill=(10, 11, 13, 255))
+d.rectangle((14, 396, 66, 452), fill=(14, 82, 170, 255))
+d.ellipse((40, 401, 50, 411), fill='white'); d.line((42, 412, 40, 428), fill='white', width=5); d.line((40, 428, 56, 428), fill='white', width=5); d.line((56, 428, 58, 444), fill='white', width=5)
+d.arc((24, 418, 52, 450), 300, 190, fill='white', width=5); d.line((42, 418, 54, 424), fill='white', width=4)
+d.text((82, 400), 'Elevator', font=F(40), fill=(242, 244, 246, 255))
+# blue construction hoarding at (0,464): panels, hazard strip, notices taped on
+q = dirt(painted(512, 280, (.035, .20, .42), 431, 1.2), 432, .25, .5); i.paste(im(q), (0, 464)); d = ImageDraw.Draw(i, 'RGBA')
+for x in range(0, 513, 128): d.line((x, 464, x, 744), fill=(5, 28, 62, 255), width=5); d.line((x + 5, 464, x + 5, 744), fill=(42, 104, 164, 255), width=2)
+for x in range(-40, 540, 40): d.polygon([(x, 492), (x + 20, 492), (x + 48, 464), (x + 28, 464)], fill=(235, 190, 24, 255))
+d.rectangle((0, 490, 512, 496), fill=(14, 16, 20, 255))
+def notice(x, y, w, h, head, lines, tilt=0):
+    q = Image.new('RGB', (w, h), (232, 230, 222)); e = ImageDraw.Draw(q); e.rectangle((0, 0, w, 30), fill=(18, 20, 26))
+    e.text((9, 6), head, font=F(fit(e, head, w - 16, 17)), fill='white')
+    for j, s in enumerate(lines): e.text((9, 42 + j * 19), s, font=F(13, 0), fill=(42, 44, 48))
+    q = q.rotate(tilt, expand=True, resample=Image.BICUBIC); i.paste(q, (x, y))
+notice(24, 524, 118, 132, 'Work notice', ['Tiles are being', 'repaired here.', '', 'Mind the rails', 'and the cables.'], -1.5)
+notice(286, 518, 104, 118, 'No entry', ['Authorized', 'people only', '', 'Hard hats'], 1.8)
+notice(408, 548, 82, 102, 'Detour', ['Stairs are', 'open at the', 'far end.'], -2.5)
+d = ImageDraw.Draw(i, 'RGBA')
+for x in (128, 384): d.rectangle((x - 5, 600, x + 5, 744), fill=(8, 34, 74, 255))
+for x in (158, 414): d.rectangle((x, 612, x + 22, 640), fill=(30, 36, 46, 255)); d.ellipse((x + 5, 620, x + 17, 632), fill=(150, 156, 162, 255))
+# grey service door at (512,384), and a plainer one beside it
+for x0, label, sub in ((512, 'SIGNAL', 'ROOM 14-2'), (640, 'SPRINKLER', 'CONTROL VALVE')):
+    q = dirt(metal(128, 320, (.46, .465, .47), 441 + x0, across=False, rough=.9), 442, .35, .55); i.paste(im(q), (x0, 384)); d = ImageDraw.Draw(i, 'RGBA')
+    d.rectangle((x0, 384, x0 + 128, 704), outline=(62, 65, 69, 255), width=6); d.rectangle((x0 + 10, 394, x0 + 118, 694), outline=(150, 153, 156, 255), width=2)
+    d.rectangle((x0 + 18, 430, x0 + 110, 486), fill=(226, 224, 216, 255)); d.text((x0 + 64, 438), label, font=F(16), fill=(30, 32, 38, 255), anchor='ma'); d.text((x0 + 64, 460), sub, font=F(11), fill=(30, 32, 38, 255), anchor='ma')
+    for y in range(600, 680, 10): d.rounded_rectangle((x0 + 22, y, x0 + 106, y + 5), 2, fill=(38, 40, 44, 255))
+    d.rectangle((x0 + 14, 404, x0 + 76, 418), fill=(90, 94, 98, 255))       # closer
+    d.line((x0 + 70, 411, x0 + 110, 398), fill=(70, 74, 78, 255), width=5)
+    d.ellipse((x0 + 100, 528, x0 + 120, 548), fill=(172, 176, 180, 255), outline=(70, 73, 76, 255), width=3)
+    d.rectangle((x0 + 104, 500, x0 + 116, 530), fill=(58, 61, 65, 255))
+    for y in (420, 540, 664): d.rectangle((x0, y, x0 + 10, y + 28), fill=(52, 55, 58, 255))
+# dark shop glass at (768,384), with the shelves shut away behind it
+q = np.zeros((320, 256, 3), 'f4'); q[:] = np.array([.055, .075, .085]); n = noise(320, 256, [(200, 1), (60, .5)], 451); q += (n * .04)[..., None]
+i.paste(im(q), (768, 384)); d = ImageDraw.Draw(i, 'RGBA')
+for y in (470, 548, 626):
+    d.rectangle((782, y, 1012, y + 7), fill=(92, 104, 110, 190))
+    x = 790
+    while x < 985:
+        w, h = r.uniform(14, 34), r.uniform(38, 68); c = [(96, 58, 42), (42, 76, 104), (116, 96, 54), (58, 96, 78), (130, 126, 118)][int(r.random() * 5)]
+        d.rectangle((x, y - h, x + w, y), fill=c + (205,)); x += w + r.uniform(3, 14)
+d.rectangle((768, 384, 1024, 424), fill=(160, 176, 178, 90))
+for k in range(5):
+    x = 740 + k * 76; d.polygon([(x, 704), (x + 26, 704), (x + 120, 384), (x + 94, 384)], fill=(190, 215, 220, 34))
+d.rectangle((768, 384, 1024, 704), fill=(5, 10, 14, 150))
+# small signs along the bottom: platform-end red, boarding blue, emergency yellow, a drain
+d.rectangle((0, 744, 180, 1024), fill=(178, 24, 28, 255)); d.rectangle((8, 752, 172, 1016), outline=(240, 240, 238, 255), width=4)
+d.ellipse((38, 770, 142, 874), outline='white', width=9); d.line((56, 856, 124, 788), fill='white', width=10)
+d.ellipse((82, 786, 98, 802), fill='white'); d.line((90, 804, 88, 832), fill='white', width=8); d.line((88, 832, 72, 862), fill='white', width=7); d.line((88, 832, 106, 858), fill='white', width=7); d.line((89, 814, 68, 828), fill='white', width=6); d.line((89, 814, 112, 806), fill='white', width=6)
+for j, s in enumerate(('Do not enter', 'or cross', 'tracks')): d.text((90, 890 + j * 38), s, font=F(22), fill='white', anchor='ma')
+d.rectangle((180, 744, 512, 876), fill=(12, 70, 160, 255)); d.rectangle((188, 752, 504, 868), outline='white', width=3)
+d.text((206, 776), 'Boarding Area', font=F(40), fill='white'); d.text((208, 826), 'elevator  ·  wide doors', font=F(18, 0), fill=(185, 215, 250, 255))
+d.rectangle((180, 876, 330, 1024), fill=(232, 178, 20, 255)); d.rectangle((188, 884, 322, 1016), outline=(34, 32, 26, 255), width=4)
+d.text((255, 892), 'EMERGENCY', font=F(20), fill=(26, 26, 28, 255), anchor='ma'); d.rectangle((214, 926, 296, 982), fill=(38, 40, 44, 255)); d.ellipse((240, 938, 270, 968), fill=(180, 36, 30, 255))
+d.text((255, 988), 'telephone', font=F(15, 0), fill=(40, 38, 30, 255), anchor='ma')
+q = dirt(metal(182, 148, (.20, .20, .21), 461, rough=1.4), 462, .5, .2); i.paste(im(q), (330, 876)); d = ImageDraw.Draw(i, 'RGBA')
+d.rectangle((330, 876, 512, 1024), outline=(30, 31, 34, 255), width=8)
+for x in range(348, 500, 18): d.rounded_rectangle((x, 892, x + 9, 1008), 4, fill=(6, 7, 8, 255))
+# an electrical cabinet face, and a floor access cover
+q = dirt(metal(256, 320, (.40, .41, .42), 471, across=False, rough=1.0), 472, .4, .5); i.paste(im(q), (512, 704)); d = ImageDraw.Draw(i, 'RGBA')
+d.rectangle((512, 704, 768, 1024), outline=(52, 55, 58, 255), width=7); d.line((640, 704, 640, 1024), fill=(52, 55, 58, 255), width=5)
+for x in (532, 660):
+    for y in range(760, 850, 13): d.rounded_rectangle((x, y, x + 88, y + 6), 3, fill=(34, 36, 40, 255))
+d.rectangle((566, 884, 714, 946), fill=(224, 196, 32, 255)); d.text((640, 894), 'HIGH VOLTAGE', font=F(19), fill=(24, 24, 26, 255), anchor='ma'); d.text((640, 920), 'keep out', font=F(15, 0), fill=(24, 24, 26, 255), anchor='ma')
+for x in (612, 656): d.ellipse((x, 850, x + 18, 868), fill=(160, 164, 168, 255), outline=(60, 63, 66, 255), width=3)
+q = dirt(metal(256, 320, (.34, .34, .35), 481, rough=1.3), 482, .5, .25); i.paste(im(q), (768, 704)); d = ImageDraw.Draw(i, 'RGBA')
+d.rectangle((776, 712, 1016, 1016), outline=(34, 35, 38, 255), width=8); d.rectangle((792, 728, 1000, 1000), outline=(130, 133, 136, 255), width=3)
+for y in range(752, 1000, 28):
+    for x in range(812, 1000, 28): d.line((x, y, x + 14, y + 8), fill=(150, 153, 156, 255), width=5); d.line((x, y + 4, x + 14, y + 12), fill=(52, 54, 57, 255), width=3)
+for x, y in ((804, 740), (988, 740), (804, 988), (988, 988)): d.ellipse((x - 8, y - 8, x + 8, y + 8), fill=(40, 42, 45, 255), outline=(150, 153, 156, 255), width=3)
+save('prop_hardware', scuffs(ar(i.convert('RGB')), 140, 491, .12, .55, 1.0, ln=(4, 44)))
 
 # ---- turnstiles, from the walk through Union Sq: brushed steel, the panel with the lamps, the back that says Exit, and the reader
 def pointer(d, x, y, r, way, fill):
