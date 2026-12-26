@@ -78,6 +78,13 @@ private:
     p.set("picture", 0), p.set("glare", 1), p.set("depth", 2), p.set("aspect", v.aspect), p.set("time", time), p.set("lens", bend1, bend2, zoom);
   }
 
+  // How far from the middle of the picture the lens puts something that would be this far out without it.
+  float bent(float r) const {
+    float s = r;
+    for (int k = 0; k < 8; k++) s -= (s * (1 + bend1 * s * s + bend2 * s * s * s * s) * zoom - r) / ((1 + 3 * bend1 * s * s + 5 * bend2 * s * s * s * s) * zoom);
+    return s;
+  }
+
   // Finds where each head lands on the bent picture and covers it with one small square, so a thousand faces cost
   // no more than the dots they cover.
   void blur_faces(const View &v, const CrowdView &crowd, float time) {
@@ -86,11 +93,11 @@ private:
     float tall = std::tan(v.cam.fovy * DEG2RAD * .5f);
     crowd.heads(v, 24.f, [&](raylib::Vector3 q) {
       float w = m.m3 * q.x + m.m7 * q.y + m.m11 * q.z + m.m15;
-      if (w < .2f || faces.size() >= MAX_FACES) return;
-      float x = (m.m0 * q.x + m.m4 * q.y + m.m8 * q.z + m.m12) / w * .5f * v.aspect, y = (m.m1 * q.x + m.m5 * q.y + m.m9 * q.z + m.m13) / w * .5f, r = std::hypot(x, y), s = r;
-      for (int k = 0; k < 6; k++) s -= (s * (1 + bend1 * s * s + bend2 * s * s * s * s) * zoom - r) / ((1 + 3 * bend1 * s * s + 5 * bend2 * s * s * s * s) * zoom);
-      float k = r > 1e-5f ? s / r : 1 / zoom;
-      faces.push_back({x * k / v.aspect + .5f, y * k + .5f, std::max(.118f / w / tall * .5f / zoom, .0065f), w});
+      if (w < .03f || faces.size() >= MAX_FACES) return;
+      const float x = (m.m0 * q.x + m.m4 * q.y + m.m8 * q.z + m.m12) / w * .5f * v.aspect, y = (m.m1 * q.x + m.m5 * q.y + m.m9 * q.z + m.m13) / w * .5f, r = std::hypot(x, y), k = r > 1e-5f ? bent(r) / r : 1 / zoom;
+      // From one side of the head to the other, as an angle, so that somebody right beside you is covered too.
+      const float angle = std::atan(r * 2 * tall), wide = std::asin(std::min(.9f, .118f / (w / std::cos(angle)))), half = (bent(std::tan(std::min(angle + wide, 1.45f)) / tall / 2) - bent(std::tan(angle - wide) / tall / 2)) / 2;
+      faces.push_back({x * k / v.aspect + .5f, y * k + .5f, std::max(half, .0065f), w});
     });
     if (faces.empty()) return;
     std::sort(faces.begin(), faces.end(), [](const Face &a, const Face &b) { return a.z > b.z; });
