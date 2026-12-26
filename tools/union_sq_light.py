@@ -19,7 +19,7 @@ for sheet in {PLAN.sheet[z] for z, *_ in PLAN.floors}:
         good &= m
     mask |= good
 for kind, z, a, rest in PLAN.rows:
-    if kind == 'block': m = np.zeros(gx.shape, bool); mark(m, a, z, grow=0.); mask &= ~m
+    if kind == 'block': m = np.zeros(gx.shape, bool); mark(m, a, z, grow=.18); mask &= ~m
 spots = []
 for i, j in np.argwhere(mask): s, x, d = PLAN.world(gx[i, j], gy[i, j]); s and spots.append((i, j, x, d, PLAN.height(s, x, d)[0], s))
 print('measuring light at', len(spots), 'spots', flush=True); across = 4096 // PB; n = len(spots) * PZ[2] * 6; size = (4096, (n // across + 1) * PB); pi = bpy.data.images.new('pi', *size, float_buffer=True, alpha=False); pq, puv, k, s = [], [], 0, .012
