@@ -314,6 +314,7 @@ public:
     return {{h.at.x * k, h.at.y * k + s.slope * h.at.z * std::clamp((1 - h.at.y) / .8f, 0.f, 1.f), h.at.z * k}, h.twist};
   }
 
+  static constexpr float PHONE_UP = 1.1f;  // how high the hand is when there is a phone in it
   // The part of standing with a phone where it is out, back and forth.
   static float eyes_down(float t) { return 6 + 14 * (1 - std::fabs(1 - 2 * (t - std::floor(t)))); }
 
@@ -325,7 +326,7 @@ public:
     const size_t a = static_cast<size_t>(s.idle) % all.size();
     Hold h = mix(all[a], all[(a + 1) % all.size()], s.idle - std::floor(s.idle));
     const float k = .95f + .1f * (s.who - std::floor(s.who));
-    const bool out = h.at.y * k > 1.08f;
+    const bool out = h.at.y > PHONE_UP;
     h.at = {h.at.x * k, (h.at.y - down) * k, h.at.z * k};
     return out ? std::optional(h) : std::nullopt;
   }
@@ -374,19 +375,20 @@ private:
       m.back.push_back({{(a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2}, std::atan2(b.z - a.z, a.x - b.x)});
       m.hand.push_back({{h.x + (k ? .03f : -.03f), h.y, h.z}, 0});
     }
-    // The other hand may come up with a phone in it. A hand is whatever stays close to the same knuckle all the way through a step.
+    // The other hand may come up and stay up, with a phone in it. A hand is whatever stays close to the same knuckle all the way through a step.
     auto close = [&](int f, int i, int j) { const raylib::Vector3 a = at(f, i), b = at(f, j); return std::hypot(a.x - b.x, a.y - b.y, a.z - b.z) < .09f; };
     std::vector<int> palm;
     for (int i = 0; i < points; i++)
       if (close(0, i, hands[1 - k]) && close(walking / 2, i, hands[1 - k])) palm.push_back(i);
-    float top = 0;
+    float lowest = 9;
     for (int f = walking; f < frames; f++) {
       raylib::Vector3 c{0, 0, 0};
       for (int i : palm) { const raylib::Vector3 p = at(f, i); c = {c.x + p.x, c.y + p.y, c.z + p.z}; }
       const float n = static_cast<float>(palm.size());
-      m.phone.push_back({{c.x / n, c.y / n, c.z / n}, 0}), top = std::max(top, c.y / n);
+      m.phone.push_back({{c.x / n, c.y / n, c.z / n}, 0});
+      if (f - walking >= 6 && f - walking <= 20) lowest = std::min(lowest, c.y / n);  // while eyes_down() has them looking at it
     }
-    if (top < 1.1f) m.phone.clear();
+    if (lowest < PHONE_UP) m.phone.clear();
   }
 
   void seat_attributes(int from, bool both) const {
