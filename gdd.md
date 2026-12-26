@@ -159,7 +159,7 @@ The longer notes are in [research/trackmania.md](research/trackmania.md).
 
 Footage, picked from six styles. This is the game running in Afterhours, not a sketch:
 
-![Tool-assisted perfect run: off the L and onto a downtown W](concept_art/engine_test/trip.webp)
+![Tool-assisted perfect run: off the 6 and up to the street](concept_art/engine_test/trip.webp)
 
 ![A walk through a hall with 8,000 people in it](concept_art/engine_test/crowd.webp)
 

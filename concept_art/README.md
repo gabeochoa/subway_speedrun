@@ -4,7 +4,7 @@
 
 Every frame here is drawn by the engine.
 
-The computer's perfect run through 14 St-Union Sq: off the L, up the stairs that go straight there, and onto a downtown W. [Watch the whole thing](engine_test/trip.mp4).
+A tool-assisted perfect run through 14 St-Union Sq: off the 6, up over the tracks, across the mezzanine, out the turnstile and up to the street. [Watch the whole thing](engine_test/trip.mp4).
 
 ![](engine_test/trip.webp)
 
