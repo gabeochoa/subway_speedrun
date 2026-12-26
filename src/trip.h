@@ -85,14 +85,13 @@ struct Trip {
     const size_t route = to * f.tastes;
     if (came < 0) return f.goals[from].front;
     const Berth &b = f.trains[static_cast<size_t>(came)];
-    const Spot out{b.along.z * -b.side, b.along.x * b.side};  // from the train to the platform
-    auto left = [&](Spot d) { return f.left(route, static_cast<size_t>(f.cell(d.x + out.x * .5f, d.z + out.z * .5f))); };
+    auto left = [&](Spot d) { return f.left(route, static_cast<size_t>(f.cell(d.x + b.out(d).x * .5f, d.z + b.out(d).z * .5f))); };
     float least = 1e9f, off = 1e9f;
     for (Spot d : b.doors) least = std::min(least, left(d));
     Spot pick = b.doors[0];
     for (Spot d : b.doors)
       if (float o = std::fabs(left(d) - least - 7); o < off) off = o, pick = d;
-    return {pick.x - out.x * .95f, pick.z - out.z * .95f};
+    return {pick.x - b.out(pick).x * .95f, pick.z - b.out(pick).z * .95f};
   }
 
   Medal medal() const {

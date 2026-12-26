@@ -1,7 +1,8 @@
 // Turns one baked person (tools/people.py) and its photos into the two files the game loads.
-//   pack_people IN.bin PHOTO_DIR OUT_DIR
+//   pack_people IN.bin PHOTO_DIR OUT_DIR [IN.sit]
 // NAME.person: five levels of detail that share one set of points, and every frame of walking and standing.
 // NAME.tex:    clothes, head and hair in one compressed picture.
+// NAME.sitting: the same points, sitting on a chair (tools/people_sitting.py).
 #include "tex_pack.h"
 #include "meshoptimizer.h"
 #include <cstdint>
@@ -90,11 +91,23 @@ int main(int argc, char **argv) {
     for (auto &half : l) all.insert(all.end(), half.begin(), half.end());
   }
 
-  Vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f};
-  for (const Vec3 &p : pos) lo = {std::min(lo.x, p.x), std::min(lo.y, p.y), std::min(lo.z, p.z)}, hi = {std::max(hi.x, p.x), std::max(hi.y, p.y), std::max(hi.z, p.z)};
-  Vec3 size{hi.x - lo.x, hi.y - lo.y, hi.z - lo.z};
+  // Every frame of moving, folded into whole numbers inside the smallest box that holds it all.
+  struct Folded { Vec3 lo{1e9f, 1e9f, 1e9f}, size{}; std::vector<uint16_t> motion; };
   auto q = [](float v, float a, float s) { return static_cast<uint16_t>(std::clamp(std::lround((v - a) / s * 65535), 0L, 65535L)); };
-  std::vector<uint16_t> motion(static_cast<size_t>(used) * frames * 4);
+  auto fold = [&](const std::vector<Vec3> &pos, const std::vector<Vec3> &nrm, size_t frames) {
+    Folded f;
+    Vec3 &lo = f.lo, hi{-1e9f, -1e9f, -1e9f};
+    for (const Vec3 &p : pos) lo = {std::min(lo.x, p.x), std::min(lo.y, p.y), std::min(lo.z, p.z)}, hi = {std::max(hi.x, p.x), std::max(hi.y, p.y), std::max(hi.z, p.z)};
+    f.size = {hi.x - lo.x, hi.y - lo.y, hi.z - lo.z}, f.motion.resize(static_cast<size_t>(used) * frames * 4);
+    for (size_t i = 0; i < nv; i++)
+      for (size_t k = 0; remap[i] != ~0u && k < frames; k++) {
+        const Vec3 &p = pos[k * nv + i];
+        uint16_t *m = &f.motion[(k * used + remap[i]) * 4];
+        m[0] = q(p.x, lo.x, f.size.x), m[1] = q(p.y, lo.y, f.size.y), m[2] = q(p.z, lo.z, f.size.z), m[3] = octahedral(nrm[k * nv + i]);
+      }
+    return f;
+  };
+  const Folded walk = fold(pos, nrm, frames);
   std::vector<uint16_t> skin(static_cast<size_t>(used) * 4);
   for (size_t i = 0; i < nv; i++) {
     uint32_t to = remap[i];
@@ -103,19 +116,26 @@ int main(int argc, char **argv) {
     if (part[i] == 0) u = u * 2 / 3;
     else u = 2 / 3.f + u / 3, v = v / 2 + (part[i] == 2 ? .5f : 0.f);
     skin[to * 4] = q(u, 0, 1), skin[to * 4 + 1] = q(v, 0, 1), skin[to * 4 + 2] = q(std::clamp(ao[i], 0.f, 1.f), 0, 1), skin[to * 4 + 3] = static_cast<uint16_t>(part[i] * 21845);
-    for (size_t k = 0; k < frames; k++) {
-      const Vec3 &p = pos[k * nv + i];
-      uint16_t *m = &motion[(k * used + to) * 4];
-      m[0] = q(p.x, lo.x, size.x), m[1] = q(p.y, lo.y, size.y), m[2] = q(p.z, lo.z, size.z), m[3] = octahedral(nrm[k * nv + i]);
-    }
   }
   std::vector<uint16_t> idx16(all.begin(), all.end());
   std::ofstream o(std::filesystem::path(argv[3]) / (name + ".person"), std::ios::binary);
   uint32_t head[6] = {0x32525350, used, static_cast<uint32_t>(all.size()), h[3], h[4], LODS};
   o.write(reinterpret_cast<char *>(head), sizeof head);
   o.write(reinterpret_cast<char *>(g.data()), 12);
-  o.write(reinterpret_cast<char *>(&lo), 12), o.write(reinterpret_cast<char *>(&size), 12);
-  put(o, lods), put(o, heads), put(o, skin), put(o, idx16), put(o, motion);
+  o.write(reinterpret_cast<const char *>(&walk.lo), 24);
+  put(o, lods), put(o, heads), put(o, skin), put(o, idx16), put(o, walk.motion);
+
+  if (argc > 4) {  // the same points, sitting down
+    std::ifstream s(argv[4], std::ios::binary);
+    auto sh = take<uint32_t>(s, 3);
+    if (sh[1] != nv) return std::fprintf(stderr, "%s has other points than %s\n", argv[4], argv[1]), 1;
+    auto top = take<Vec3>(s, sh[2]), sat = take<Vec3>(s, nv * sh[2]), sat_n = take<Vec3>(s, nv * sh[2]);
+    const Folded sit = fold(sat, sat_n, sh[2]);
+    std::ofstream w(std::filesystem::path(argv[3]) / (name + ".sitting"), std::ios::binary);
+    uint32_t begin[3] = {0x31544953, used, sh[2]};
+    w.write(reinterpret_cast<char *>(begin), sizeof begin), w.write(reinterpret_cast<const char *>(&sit.lo), 24);
+    put(w, top), put(w, sit.motion);
+  }
 
   std::map<std::string, Picture> photo;
   for (auto &e : std::filesystem::directory_iterator(argv[2]))

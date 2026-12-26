@@ -9,7 +9,7 @@ struct Run {
   Crowd crowd;
   Player you;
   Trip trip;
-  std::array<Spot, 16> carried{};  // how far each train is from its stop
+  std::array<float, 16> gone{};    // how far along the track each train is from its stop
   float behind = 0;                // time not yet stepped through
   unsigned beat = 0;               // steps you have taken
 
@@ -26,6 +26,7 @@ struct Run {
       trip.plan(plan, seed);
       start = trip.first_step(plan);
       you.goal = static_cast<int>(trip.to), you.want = trip.want;
+      you.x = start.x, you.z = start.z;
       you.yaw = trip.came >= 0 ? to_platform(trip.came) : static_cast<float>(plan.way(trip.to * plan.tastes, static_cast<size_t>(plan.cell(start.x, start.z)))) / 254.f * 2 * PI_F;
     } else {
       you.goal = 1 % static_cast<int>(plan.goals.size());
@@ -42,12 +43,11 @@ struct Run {
 
   // Trains and their doors, for the time it is now.
   void doors() {
-    carried.fill({0, 0});
+    gone.fill(0);
     for (size_t t = 0; t < floor->trains.size(); t++) {
       const Train &train = trip.trains[t];
-      const float along = train.along(trip.clock);
+      gone[t] = train.along(trip.clock) * floor->trains[t].drives;
       const Train::Visit *v = train.visit(trip.clock);
-      carried[t] = {floor->trains[t].travel.x * along, floor->trains[t].travel.z * along};
       crowd.doors.shut[t] = train.doors(trip.clock) < .55f;
       crowd.doors.opened[t] = v ? trip.clock - v->due : 0.f;
       crowd.doors.showing[t] = v ? static_cast<int8_t>(v->service) : int8_t{-1};
@@ -80,8 +80,8 @@ struct Run {
 
   // Facing out of a train's doors.
   float to_platform(int train) const {
-    const Berth &b = floor->trains[static_cast<size_t>(train)];
-    return std::atan2(b.along.z * -b.side, b.along.x * b.side);
+    const Spot out = floor->trains[static_cast<size_t>(train)].out({you.x, you.z});
+    return std::atan2(out.x, out.z);
   }
   // The way out you have just walked up, or -1.
   int in_the_street() const {

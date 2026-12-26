@@ -19,6 +19,7 @@
 #include "footage.h"
 #include "hud.h"
 #include "perfect.h"
+#include "sitters.h"
 #include "sound.h"
 #include "station.h"
 
@@ -166,8 +167,19 @@ struct Game : Run {
   // From the plan to where you really are, plus however far the train has taken you.
   Spot where() const {
     Spot s = floor->shift[floor->zone[here()]];
-    if (int t = inside(); t >= 0) s.x += carried[static_cast<size_t>(t)].x, s.z += carried[static_cast<size_t>(t)].z;
+    if (int t = inside(); t >= 0) {
+      const Spot p = ride(static_cast<size_t>(t)).at({you.x, you.z});
+      s.x += p.x - you.x, s.z += p.z - you.z;
+    }
     return s;
+  }
+  Ride ride(size_t t) const { return floor->trains[t].ride(gone[t]); }
+  float turned() const { return inside() < 0 ? 0 : ride(static_cast<size_t>(inside())).turn; }
+
+  std::array<Ride, 16> rides() const {
+    std::array<Ride, 16> all{};
+    for (size_t t = 0; t < floor->trains.size(); t++) all[t] = ride(t);
+    return all;
   }
 
   // Trains in sight, drawn car by car with each pair of doors as far open as it should be.
@@ -178,30 +190,30 @@ struct Game : Run {
     for (size_t t = 0; t < floor->trains.size(); t++) {
       const Berth &b = floor->trains[t];
       const Car &car = floor->cars[static_cast<size_t>(b.car)];
-      const Spot s = floor->shift[static_cast<size_t>(b.zone)], away = carried[t];
-      if (std::hypot(away.x, away.z) > 400 || !(seen >> b.zone & 1) || crowd.doors.showing[t] < 0) continue;
+      const Spot s = floor->shift[static_cast<size_t>(b.zone)];
+      if (std::fabs(gone[t]) > 400 || !(seen >> b.zone & 1) || crowd.doors.showing[t] < 0) continue;
       const float open = trip.trains[t].doors(trip.clock) * .63f, y = floor->rise[static_cast<size_t>(floor->cell(b.doors[0].x, b.doors[0].z))];
-      const Spot across{-b.along.z, b.along.x};  // from the left of a car to its right
       const float row = static_cast<float>(b.services[static_cast<size_t>(crowd.doors.showing[t])].row);
       // The steel shows the platform's columns, so it has to know what color they are and where, even while it moves.
       const raylib::Vector3 paint = b.name[0] == 'l' && b.name[1] == '/' ? raylib::Vector3{1.f, .62f, .10f} : b.name[0] == 'b' ? raylib::Vector3{.16f, .42f, .22f} : raylib::Vector3{.10f, .16f, .30f};
-      const float start = (157.85f - static_cast<float>(b.cars) * car.pitch) / 2 + away.x * b.along.x + away.z * b.along.z;
-      auto put = [&](const char *part, float right, float ahead, float turn, float looks_out = 0) {
-        rooms.piece(car.name + part).placed.push_back({b.x + s.x + away.x + across.x * right + b.along.x * ahead, y, b.z + s.z + away.z + across.z * right + b.along.z * ahead, b.turn + turn, paint.x, paint.y, paint.z, row, start + ahead, y, turn > 0 ? -1.f : 1.f, looks_out});
+      const float start = (157.85f - static_cast<float>(b.cars) * car.pitch) / 2 + gone[t];
+      auto put = [&](int k, const char *part, float right, float ahead, float turn, float looks_out = 0) {
+        const Frame f = b.car_at(k, car, gone[t]);
+        const Spot p = f.at(right, ahead);
+        rooms.piece(car.name + part).placed.push_back({p.x + s.x, y, p.z + s.z, f.turn + turn, paint.x, paint.y, paint.z, row, start + static_cast<float>(k) * car.pitch + ahead, y, turn > 0 ? -1.f : 1.f, looks_out});
       };
       for (int k = 0; k < b.cars; k++) {
-        const float at = static_cast<float>(k) * car.pitch;
-        put("", 0, at, 0);
+        put(k, "", 0, 0, 0);
         for (float d : car.doors)
           for (float side : {-1.f, 1.f}) {
             const float o = side == b.side ? open : 0.f, x = side * (car.half - .045f);
-            put("_leaf", x, at + d - .65f - o, 0, side - 2), put("_leaf", x, at + d + .65f + o, PI_F, -side - 2);
+            put(k, "_leaf", x, d - .65f - o, 0, side - 2), put(k, "_leaf", x, d + .65f + o, PI_F, -side - 2);
           }
       }
-      const float far = static_cast<float>(b.cars) * car.pitch - .35f;
-      const bool forward = b.along.x * b.travel.x + b.along.z * b.travel.z > 0;
-      put("_front", 0, 0, 0), put("_front", 0, far, PI_F);
-      put(forward ? "_taillight" : "_headlight", 0, 0, 0), put(forward ? "_headlight" : "_taillight", 0, far, PI_F);
+      const float ln = car.pitch - Berth::BETWEEN;
+      const bool forward = b.drives > 0;
+      put(0, "_front", 0, 0, 0), put(b.cars - 1, "_front", 0, ln, PI_F);
+      put(0, forward ? "_taillight" : "_headlight", 0, 0, 0), put(b.cars - 1, forward ? "_headlight" : "_taillight", 0, ln, PI_F);
     }
   }
 
@@ -236,7 +248,7 @@ struct Game : Run {
       const Berth &b = floor->trains[t];
       bool close = floor->sees[floor->zone[here]] >> b.zone & 1, mine = static_cast<int>(t) == inside;
       const Train &train = trip.trains[t];
-      float now = train.along(trip.clock), was = train.along(trip.clock - .1f), fast = now > 1e5f || was > 1e5f ? 0.f : std::fabs(now - was) / .1f / Train::FULL, off = mine ? 0.f : std::hypot(b.x + carried[t].x - you.x, b.z + carried[t].z - you.z) * .5f;
+      float now = train.along(trip.clock), was = train.along(trip.clock - .1f), fast = now > 1e5f || was > 1e5f ? 0.f : std::fabs(now - was) / .1f / Train::FULL, off = mine ? 0.f : std::hypot(b.track(gone[t]).x - you.x, b.track(gone[t]).z - you.z) * .5f;
       m.train = std::max(m.train, std::min(1.f, fast) * (mine ? .75f : close ? 1 / (1 + off / 45) : .18f));
       if (!close) continue;
       const Train::Visit *v = train.visit(trip.clock);
@@ -251,15 +263,17 @@ struct Game : Run {
     float part = behind / Player::STEP, steps = you.last_steps + (you.steps - you.last_steps) * part;
     const Spot real = where();
     const uint64_t seen = floor->sees[floor->zone[here()]];
-    View v = you.eyes(static_cast<float>(film.out.w) / static_cast<float>(film.out.h), part, *floor, real);
+    View v = you.eyes(static_cast<float>(film.out.w) / static_cast<float>(film.out.h), part, *floor, real, turned());
     if (fresh) before = v.vp, fresh = false;
     auto t = Clock::now();
     view.you_kind = 4;
     float bx = you.last_x + (you.x - you.last_x) * part, bz = you.last_z + (you.z - you.last_z) * part;
     bx -= std::sin(you.yaw) * you.back, bz -= std::cos(you.yaw) * you.back;  // you are behind the camera
     view.longer = you.stride() / view.kinds[static_cast<size_t>(view.you_kind)].stride - 1;
-    view.you = {bx, floor->height(bx, bz), bz, you.yaw, (steps * .5f - std::floor(steps * .5f)) * 24, std::fmod(you.time, 8.f) * 3, you.stopped, static_cast<float>(view.you_kind) + .45f, real.x, real.z};
-    view.prepare(crowd, v, (static_cast<float>((beat + 3) % 4) + part) / 4, 1080.f / static_cast<float>(std::max(720, film.out.h)), cores, carried, seen);
+    view.you = {bx, floor->height(bx, bz), bz, you.yaw - turned(), (steps * .5f - std::floor(steps * .5f)) * 24, std::fmod(you.time, 8.f) * 3, you.stopped, static_cast<float>(view.you_kind) + .45f, real.x, real.z};
+    if (riding()) take_seats(*this, options.seed, view.kinds.size(), v.cam.position, seen, view.sitters);
+    else view.sitters.clear();
+    view.prepare(crowd, v, (static_cast<float>((beat + 3) % 4) + part) / 4, 1080.f / static_cast<float>(std::max(720, film.out.h)), cores, rides(), seen);
     prepare_ms = since(t);
     if (riding()) place_trains(seen), run_escalators(), clocks->update(*floor, trip);
     film.scene.begin();
@@ -310,7 +324,7 @@ static void where_it_goes(Game &g) {
   auto finish = [&] { g.film.develop(v, v.vp, g.view, g.you.time); };
   double empty = time([&] { open(), finish(); });
   double room = time([&] { open(), g.station->rooms.draw(v, g.station->light, all_of_it), finish(); });
-  double all = time([&] { open(), g.station->rooms.draw(v, g.station->light, all_of_it), g.view.prepare(g.crowd, v, 0, 1, g.cores, g.carried, all_of_it), g.view.draw(v, g.station->light), finish(); });
+  double all = time([&] { open(), g.station->rooms.draw(v, g.station->light, all_of_it), g.view.prepare(g.crowd, v, 0, 1, g.cores, g.rides(), all_of_it), g.view.draw(v, g.station->light), finish(); });
   std::printf("camera effects %.2f ms, station %.2f ms, people %.2f ms (%d on screen)\n", empty, room - empty, all - room, g.view.drawn);
 }
 

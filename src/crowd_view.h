@@ -9,11 +9,13 @@ struct Face { float x, y, half, z; };
 
 class CrowdView {
 public:
-  static constexpr int LODS = 5, MAX_KINDS = 32;
+  static constexpr int LODS = 5;
+  static constexpr float SITTING = 2;  // for rest
   static constexpr float FAR_EDGE[LODS] = {4.f, 9.f, 18.f, 34.f, 1e9f};
   std::vector<PersonKind> kinds;
   int drawn = 0;
   struct Seat { float x, y, z, yaw, walk, idle, rest, who, sx, sz; };  // who: which model, plus luck after the point. sx, sz: from the plan to the real station, plus however far a train has carried them
+  std::vector<Seat> sitters;  // whoever has a seat. They stay in it, so they are not part of the crowd
   Seat you{};       // your own body, seen from where the camera is held
   int you_kind = 0;
   float longer = 0;  // how much longer your steps are than the ones that were filmed
@@ -31,8 +33,8 @@ private:
   struct Lod { uint32_t first, solid, hair; };
   struct Model { int first_point = 0, first_index = 0; Lod lod[LODS]{}; std::vector<raylib::Vector3> head; };
   std::vector<Model> models;
-  std::vector<float> lows, sizes;
-  int walk_frames = 24, idle_frames = 24;
+  std::vector<float> lows, sizes, sit_lows, sit_sizes;
+  int walk_frames = 24, idle_frames = 24, sit_frames = 8;
   GLuint vao = 0, seats = 0, motion = 0, photos = 0, blob_vao = 0;
   gpu::Program solid, hair, blob;
   std::vector<uint8_t> bucket;
@@ -65,10 +67,17 @@ public:
       auto s = gpu::take<uint16_t>(f, static_cast<size_t>(points) * 4), o = gpu::take<uint16_t>(f, h[2]);
       skin.insert(skin.end(), s.begin(), s.end()), order.insert(order.end(), o.begin(), o.end());
       moves.push_back({points, gpu::take<uint16_t>(f, static_cast<size_t>(points) * static_cast<size_t>(frames) * 4)});
+      std::ifstream sat(std::filesystem::path(path).replace_extension(".sitting"), std::ios::binary);
+      gpu::take<uint32_t>(sat, 3);
+      auto box = gpu::take<float>(sat, 6);
+      sit_lows.insert(sit_lows.end(), &box[0], &box[0] + 3), sit_sizes.insert(sit_sizes.end(), &box[3], &box[3] + 3);
+      auto heads = gpu::take<raylib::Vector3>(sat, static_cast<size_t>(sit_frames));
+      auto more = gpu::take<uint16_t>(sat, static_cast<size_t>(points) * static_cast<size_t>(sit_frames) * 4);
+      m.head.insert(m.head.end(), heads.begin(), heads.end()), moves.back().data.insert(moves.back().data.end(), more.begin(), more.end());
       widest = std::max(widest, points);
       models.push_back(std::move(m));
     }
-    int layers = static_cast<int>(models.size()), frames = walk_frames + idle_frames;
+    int layers = static_cast<int>(models.size()), frames = walk_frames + idle_frames + sit_frames;
     glGenTextures(1, &motion);
     glBindTexture(GL_TEXTURE_2D_ARRAY, motion);
     glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA16UI, widest, frames, layers, 0, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, nullptr);
@@ -107,22 +116,36 @@ public:
   }
 
   // Works out who is on screen and how detailed they need to be, then writes one seat per person, grouped by draw.
-  // carried is how far each train is from its stop, seen is one bit for each part of the station in sight.
-  void prepare(const Crowd &c, const View &v, float between, float detail, Workers &cores, const std::array<Spot, 16> &carried, uint64_t seen) {
+  // rides is how far each train has carried whoever is in it, seen is one bit for each part of the station in sight.
+  void prepare(const Crowd &c, const View &v, float between, float detail, Workers &cores, const std::array<Ride, 16> &rides, uint64_t seen) {
     const FloorPlan &f = *c.plan;
-    auto really = [&](size_t cell) {
-      Spot s = f.shift[f.zone[cell]];
-      if (int t = f.car[f.zone[cell]]; t >= 0) s.x += carried[static_cast<size_t>(t)].x, s.z += carried[static_cast<size_t>(t)].z;
+    struct Really { float x, z, turn; };  // from the plan to where somebody really is
+    auto really = [&](size_t cell, float x, float z) {
+      Really s{f.shift[f.zone[cell]].x, f.shift[f.zone[cell]].z, 0};
+      if (int t = f.car[f.zone[cell]]; t >= 0) {
+        const Ride &r = rides[static_cast<size_t>(t)];
+        const Spot p = r.at({x, z});
+        s.x += p.x - x, s.z += p.z - z, s.turn = r.turn;
+      }
       return s;
     };
     size_t n = static_cast<size_t>(c.count()), groups = static_cast<size_t>(LODS) * models.size();
-    int chunk = 1024, chunks = std::max(1, (static_cast<int>(n) + chunk - 1) / chunk);
-    bucket.resize(n);
+    int chunk = 1024, chunks = (static_cast<int>(n) + chunk - 1) / chunk + 1;  // the last one is everybody sitting down
+    bucket.resize(n + sitters.size());
     counts.assign(groups * static_cast<size_t>(chunks), 0);
     raylib::Vector3 e = v.cam.position;
     float fx = v.cam.target.x - e.x, fz = v.cam.target.z - e.z, fl = std::hypot(fx, fz);
     fx /= fl, fz /= fl;
     float wide = std::tan(v.cam.fovy * DEG2RAD * .5f) * v.aspect * 1.06f, close_by = .9f + std::max(0.f, e.y - v.cam.target.y) * 1.6f;
+    // Which model and how detailed, or 255 for out of sight.
+    auto pick = [&](float x, float z, float luck, size_t kind) {
+      const float dx = x - e.x, dz = z - e.z, ahead = dx * fx + dz * fz, side = std::fabs(dx * fz - dz * fx);
+      if (ahead < -.45f || side > std::max(ahead, 0.f) * wide + close_by) return uint8_t{255};
+      const float d = std::sqrt(dx * dx + dz * dz) * (.92f + .16f * luck) * detail;
+      size_t l = 0;
+      while (d > FAR_EDGE[l]) l++;
+      return static_cast<uint8_t>(l * models.size() + kind);
+    };
     cores.each(static_cast<int>(n), chunk, [&](int a, int b) {
       int *mine = &counts[static_cast<size_t>(a / chunk) * groups];
       for (size_t i = static_cast<size_t>(a); i < static_cast<size_t>(b); i++) {
@@ -131,19 +154,17 @@ public:
           bucket[i] = 255;
           continue;
         }
-        const Spot to = really(cell);
-        float dx = c.x[i] + to.x - e.x, dz = c.z[i] + to.z - e.z, ahead = dx * fx + dz * fz, side = std::fabs(dx * fz - dz * fx);
-        if (ahead < -.45f || side > std::max(ahead, 0.f) * wide + close_by) {
-          bucket[i] = 255;
-          continue;
-        }
-        float d = std::sqrt(dx * dx + dz * dz) * (.92f + .16f * c.luck[i]) * detail;
-        int l = 0;
-        while (d > FAR_EDGE[l]) l++;
-        uint8_t g = static_cast<uint8_t>(static_cast<size_t>(l) * models.size() + c.kind[i]);
-        bucket[i] = g, mine[g]++;
+        const Really to = really(cell, c.x[i], c.z[i]);
+        bucket[i] = pick(c.x[i] + to.x, c.z[i] + to.z, c.luck[i], c.kind[i]);
+        if (bucket[i] != 255) mine[bucket[i]]++;
       }
     });
+    int *last = &counts[static_cast<size_t>(chunks - 1) * groups];
+    for (size_t i = 0; i < sitters.size(); i++) {
+      const Seat &s = sitters[i];
+      bucket[n + i] = pick(s.x + s.sx, s.z + s.sz, s.who - std::floor(s.who), static_cast<size_t>(s.who));
+      if (bucket[n + i] != 255) last[bucket[n + i]]++;
+    }
     starts.assign(groups + 1, 0);
     int run = 0;
     for (size_t g = 0; g < groups; g++) {
@@ -168,15 +189,21 @@ public:
         if (ph < was - .5f) ph += 1;
         float p = was + (ph - was) * between;
         float turn = std::remainder(c.yaw[i] - c.last_yaw[i], 2 * PI_F), idle = (c.time() + between * Crowd::TICK) / kinds[c.kind[i]].idle_time + c.luck[i] * 7;
-        const Spot real = really(static_cast<size_t>(f.cell(c.x[i], c.z[i])));
         float px = c.last_x[i] + (c.x[i] - c.last_x[i]) * between, pz = c.last_z[i] + (c.z[i] - c.last_z[i]) * between;
-        Seat s{px, f.height(px, pz), pz, c.last_yaw[i] + turn * between,
+        const Really real = really(static_cast<size_t>(f.cell(c.x[i], c.z[i])), px, pz);
+        Seat s{px, f.height(px, pz), pz, c.last_yaw[i] + turn * between - real.turn,
                (p - std::floor(p)) * static_cast<float>(walk_frames), (idle - std::floor(idle)) * static_cast<float>(idle_frames), c.rest[i], static_cast<float>(c.kind[i]) + c.luck[i] * .99f, real.x, real.z};
         int to = at[bucket[i]]++;
         out[to] = s;
         if (to < near_end) near_seats[static_cast<size_t>(to)] = s;
       }
     });
+    for (size_t i = 0; i < sitters.size(); i++) {
+      if (bucket[n + i] == 255) continue;
+      const int to = last[bucket[n + i]]++;
+      out[to] = sitters[i];
+      if (to < near_end) near_seats[static_cast<size_t>(to)] = sitters[i];
+    }
     out[drawn] = you;
     glUnmapBuffer(GL_ARRAY_BUFFER);
   }
@@ -203,7 +230,8 @@ public:
       p->set("photos", 0), p->set("motion", 1);
       grid.apply(*p, 2);
       glUniform3fv(p->at("low"), static_cast<GLsizei>(kinds_n), lows.data()), glUniform3fv(p->at("size"), static_cast<GLsizei>(kinds_n), sizes.data());
-      p->set("clips", static_cast<float>(walk_frames), static_cast<float>(idle_frames));
+      glUniform3fv(p->at("sit_low"), static_cast<GLsizei>(kinds_n), sit_lows.data()), glUniform3fv(p->at("sit_size"), static_cast<GLsizei>(kinds_n), sit_sizes.data());
+      p->set("clips", static_cast<float>(walk_frames), static_cast<float>(idle_frames), static_cast<float>(sit_frames));
       GLint smooth = p->at("smooth_moves"), first = p->at("first_point");
       p->set("cut", 0.f), p->set("longer", 0.f);
       for (size_t l = 0; l < LODS; l++) {
@@ -240,7 +268,9 @@ public:
       if (d > limit) continue;
       if ((std::sin(s.yaw) * -dx + std::cos(s.yaw) * -dz) < -.66f * d) continue;  // the back of a head has no face
       float luck = s.who - std::floor(s.who);
-      const auto &h = models[static_cast<size_t>(s.who)].head[static_cast<size_t>(s.rest > .5f ? static_cast<float>(walk_frames) + s.idle : s.walk) % static_cast<size_t>(walk_frames + idle_frames)];
+      const float frame = s.rest == SITTING ? static_cast<float>(walk_frames + idle_frames) + s.idle : s.rest > .5f ? static_cast<float>(walk_frames) + s.idle : s.walk;
+      const auto &heads = models[static_cast<size_t>(s.who)].head;
+      const auto &h = heads[static_cast<size_t>(frame) % heads.size()];
       float y = h.y + .066f, f = h.z + .035f, si = std::sin(s.yaw), co = std::cos(s.yaw), k = .95f + .1f * luck;
       found(raylib::Vector3{s.x + s.sx + (h.x * co + f * si) * k, s.y + y * k, s.z + s.sz + (f * co - h.x * si) * k});
     }

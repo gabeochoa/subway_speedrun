@@ -46,14 +46,60 @@ struct Car {  // one kind of subway car
   std::vector<Chair> chairs;          // x across the car and z along it
 };
 
+struct Frame {  // where something stands and which way it is turned, the way the rooms turn things
+  float x, z, turn;
+  Spot at(float right, float ahead) const {
+    const float s = std::sin(turn), c = std::cos(turn);
+    return {x + c * right - s * ahead, z - s * right - c * ahead};
+  }
+};
+
+struct Ride {  // how far a moving train has carried whatever is in it. On a curve that is a turn about a point
+  Spot by{0, 0}, about{0, 0};
+  float turn = 0;  // clockwise
+  Spot at(Spot p) const {
+    const float s = std::sin(turn), c = std::cos(turn), dx = p.x - about.x, dz = p.z - about.z;
+    return {about.x + dx * c - dz * s + by.x, about.z + dx * s + dz * c + by.z};
+  }
+};
+
 struct Berth {  // where trains stop
+  static constexpr float BETWEEN = .35f, WHEELS = 5.5f;  // two cars, and the middle of one and its wheels
   std::string name, stop;
-  float x = 0, z = 0, turn = 0;  // the back of the last car, and which way the cars face
-  Spot along{0, -1}, travel{0, -1};  // from the back of a car to its front, and the way it drives
-  float side = 1;                // which side of the car the platform is on
+  float x = 0, z = 0;        // the middle of the track, at the back of the last car
+  float turn = 0, bend = 0;  // which way the cars point there, clockwise from uptown, and one over the radius of the curve, positive to the right
+  float drives = 1;          // whether it goes the way the cars point, or the other way
+  float side = 1;            // which side of the cars the platform is on
   int cars = 4, zone = -1, car = 0;
   std::vector<Spot> doors;
   std::vector<Service> services;
+
+  // The middle of the track this far along, turned the way it runs there.
+  Frame track(float s) const {
+    const float h = bend * s;
+    const Spot p = Frame{x, z, -turn}.at(bend != 0 ? (1 - std::cos(h)) / bend : 0, bend != 0 ? std::sin(h) / bend : s);
+    return {p.x, p.z, -turn - h};
+  }
+  // The back of a car, when the train is this far past its stop. The wheels are on the track, so on a curve its middle is a little inside.
+  Frame car_at(int k, const Car &c, float gone = 0) const {
+    const float ln = c.pitch - BETWEEN, s = static_cast<float>(k) * c.pitch + ln / 2 + gone;
+    const Frame a = track(s - WHEELS), b = track(s + WHEELS), mid{(a.x + b.x) / 2, (a.z + b.z) / 2, track(s).turn};
+    const Spot back = mid.at(0, -ln / 2);
+    return {back.x, back.z, mid.turn};
+  }
+  float how_far(Spot p) const {  // along the track, to the nearest part of it
+    const float s = std::sin(turn), c = std::cos(turn), dx = p.x - x, dz = p.z - z, ahead = dx * s - dz * c, right = dx * c + dz * s;
+    return bend != 0 ? std::atan2(ahead * bend, 1 - right * bend) / bend : ahead;
+  }
+  Spot out(Spot p) const {  // which way the platform is from here, straight across
+    const float a = track(how_far(p)).turn;
+    return {std::cos(a) * side, -std::sin(a) * side};
+  }
+  Ride ride(float gone) const {
+    if (std::fabs(gone) > 400) return {{1e6f, 0}};
+    if (bend != 0) return {{0, 0}, Frame{x, z, -turn}.at(1 / bend, 0), bend * gone};
+    return {{std::sin(turn) * gone, -std::cos(turn) * gone}};
+  }
 };
 
 struct Doors {  // how every train's doors are at the moment
@@ -397,13 +443,14 @@ inline FloorPlan FloorPlan::read(const std::string &path) {
       p.belts.push_back({num(l[5]), -num(l[6])});
       each([&](size_t c, float, float) { p.belt[c] = static_cast<uint8_t>(p.belts.size() - 1), p.lane[c] = 0; });
     } else if (l[0] == "train") {  // name, back of the last car, the way the cars point, platform side, cars, the way it drives, zone, stop
-      Berth b{l[1], plain(l[9]), num(l[2]), -num(l[3])};
-      bool along_x = l[4] == "x";
-      b.along = along_x ? Spot{1, 0} : Spot{0, -1}, b.turn = along_x ? -1.5707963f : 0.f;
-      b.side = num(l[5]), b.cars = std::stoi(l[6]), b.travel = {b.along.x * num(l[7]), b.along.z * num(l[7])}, b.zone = static_cast<int>(zone_of(l[8]));
+      Berth b{l[1], plain(l[9]), num(l[2]), -num(l[3]), l[4] == "x" ? 1.5707963f : 0.f};
+      b.side = num(l[5]), b.cars = std::stoi(l[6]), b.drives = num(l[7]), b.zone = static_cast<int>(zone_of(l[8]));
       while (b.car + 1 < static_cast<int>(p.cars.size()) && p.cars[static_cast<size_t>(b.car)].name != l[10]) b.car++;
       p.car[static_cast<size_t>(b.zone)] = static_cast<int8_t>(p.trains.size());
       p.trains.push_back(std::move(b));
+    } else if (l[0] == "arc") {  // name, one over the radius, and how many degrees to the right the cars already point at the back of the train
+      Berth &b = p.trains[train_of(l[1])];
+      b.bend = num(l[2]), b.turn += num(l[3]) * .01745329f;
     } else if (l[0] == "service") {
       p.trains[train_of(l[1])].services.push_back({l[2], l[3], l[4], l[5], plain(l[6]), plain(l[7]), std::stoi(l[8])});
     } else if (l[0] == "stool") {
@@ -417,8 +464,8 @@ inline FloorPlan FloorPlan::read(const std::string &path) {
     if (l[0] != "door") continue;
     size_t t = train_of(l[1]);
     p.trains[t].doors.push_back({(num(l[2]) + num(l[4])) / 2, -(num(l[3]) + num(l[5])) / 2});
-    const Berth &b = p.trains[t];
-    const float level = p.rise[static_cast<size_t>(p.cell(b.doors.back().x - b.along.z * b.side * .6f, b.doors.back().z + b.along.x * b.side * .6f))];  // the platform's
+    const Spot door = p.trains[t].doors.back(), out = p.trains[t].out(door);
+    const float level = p.rise[static_cast<size_t>(p.cell(door.x + out.x * .6f, door.z + out.z * .6f))];  // the platform's
     p.each(num(l[2]), -num(l[5]), num(l[4]), -num(l[3]), [&](size_t c, float, float) { p.open[c] = 1, p.rise[c] = level, p.door[c] = static_cast<uint8_t>(t + 1), p.zone[c] = static_cast<uint8_t>(p.trains[t].zone); });
   }
   for (auto &l : lines) {

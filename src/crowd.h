@@ -21,7 +21,7 @@ struct Crowd {
   static constexpr float SHOULDERS = .46f;  // closer than this is touching
   static constexpr float ABREAST = .60f;    // how far apart friends walk
   static constexpr float RIDES = .55f;      // this many stand still on an escalator
-  static constexpr size_t STAY_ON = 3;      // people in each car who are going further
+  static constexpr size_t STAY_ON = 5;      // people standing in each car who are going further
   static constexpr size_t GET_OFF = 2;      // and the fewest who get off
   enum Look : uint8_t { AHEAD, AT_YOU, AROUND };
 
@@ -70,6 +70,12 @@ struct Crowd {
     group.clear(), steps = 0, groups = 0;
   }
 
+  static uint32_t scramble(uint32_t h) {
+    h ^= h >> 16, h *= 2246822519u, h ^= h >> 13, h *= 3266489917u;
+    return h ^ (h >> 16);
+  }
+  static float share(uint32_t dice, uint32_t k) { return static_cast<float>(scramble(dice + k * 2654435769u) >> 8) / 16777216.f; }  // 0 to 1
+
   float rnd(float a, float b) { return std::uniform_real_distribution<float>(a, b)(rng); }
 
   // Fills the station. Everyone is already on the way from somewhere to somewhere, and so is everyone in the trains.
@@ -114,8 +120,8 @@ struct Crowd {
     size_t car = 0;
     for (size_t k = 0; k < in.size(); car++) {
       const bool off = k >= stay;
-      const size_t left = in.size() - k, bare = stay + cars > car ? stay + cars - car : 0;  // cars that nobody gets off yet
-      const int size = off ? company(static_cast<int>(left > bare ? left - bare + 1 : 1)) : 1;
+      const size_t left = in.size() - k, bare = stay + cars > car ? stay + cars - car : 1;  // cars that nobody gets off yet
+      const int size = off ? company(static_cast<int>(left >= bare ? left - bare + 1 : 1)) : 1;
       const uint32_t dice = rng();
       for (int j = 0; j < size; j++, k++) {
         const size_t i = in[k];
@@ -157,11 +163,6 @@ private:
   std::vector<Company> friends_at;  // for each lot of friends, everyone's place in the real station added up
   unsigned steps = 0;
 
-  static uint32_t scramble(uint32_t h) {
-    h ^= h >> 16, h *= 2246822519u, h ^= h >> 13, h *= 3266489917u;
-    return h ^ (h >> 16);
-  }
-  static float share(uint32_t dice, uint32_t k) { return static_cast<float>(scramble(dice + k * 2654435769u) >> 8) / 16777216.f; }
   // Dice that depend only on who and when, so they come out the same on any core. Friends roll the same.
   uint32_t self(size_t i) const { return group[i] ? static_cast<uint32_t>(group[i]) * 40503u : std::bit_cast<uint32_t>(luck[i]); }
   float roll(size_t i, unsigned salt) const { return share(self(i) ^ scramble(steps * 7 + salt), 0); }
@@ -231,8 +232,8 @@ private:
     const Goal &a = plan->goals[from[i]], &b = plan->goals[goal[i]];
     auto beside = [&](int train, size_t door, float off, float along) {
       const Berth &t = plan->trains[static_cast<size_t>(train)];
-      const Spot d = t.doors[door], out{t.along.z * -t.side, t.along.x * t.side};
-      return Spot{d.x + out.x * off + t.along.x * along, d.z + out.z * off + t.along.z * along};
+      const Spot d = t.doors[door];
+      return Frame{d.x, d.z, t.track(t.how_far(d)).turn}.at(off * t.side, along);
     };
     const Spot start = a.train < 0 ? a.spots[rng() % a.spots.size()] : beside(a.train, rng() % plan->trains[static_cast<size_t>(a.train)].doors.size(), .9f, 0);
     const float whole = plan->left(r, static_cast<size_t>(plan->cell(start.x, start.z))), gone = rnd(0, whole + (b.train < 0 ? 0 : 50 * pace[i]));
@@ -280,15 +281,16 @@ private:
   // A place in this car: by the doors for people getting off, further in for the rest.
   void board(size_t i, const Berth &b, size_t car, bool off, uint32_t dice, int place) {
     const Car &c = plan->cars[static_cast<size_t>(b.car)];
+    const Frame f = b.car_at(static_cast<int>(car), c);
     const float door = c.doors[static_cast<size_t>(share(dice, 6) * static_cast<float>(c.doors.size()))];  // friends get off at the same one
     for (int t = 0; t < 40; t++) {
-      const float along = c.pitch * static_cast<float>(car) + door + (off ? rnd(-.9f, .9f) : rnd(-2.4f, 2.4f)), across = off ? b.side * (rnd(-.7f, c.half - .4f) - .1f * static_cast<float>(place)) : rnd(-.9f, .9f);
-      const float px = b.x + b.along.x * along - b.along.z * across, pz = b.z + b.along.z * along + b.along.x * across;
-      if (!fits(px, pz)) continue;
-      x[i] = px, z[i] = pz;
+      const float from_door = off ? rnd(-.9f, .9f) : rnd(-2.4f, 2.4f), room = std::fabs(from_door) < .6f ? .9f : .28f;  // between the knees of people sitting down
+      const Spot p = f.at(off ? b.side * (rnd(-.7f, c.half - .4f) - .1f * static_cast<float>(place)) : rnd(-room, room), door + from_door);
+      if (!fits(p.x, p.z)) continue;
+      x[i] = p.x, z[i] = p.z;
       break;
     }
-    last_x[i] = x[i], last_z[i] = z[i], last_yaw[i] = yaw[i] = off ? std::atan2(b.along.z * -b.side, b.along.x * b.side) + rnd(-.6f, .6f) : rnd(-PI_F, PI_F);
+    last_x[i] = x[i], last_z[i] = z[i], last_yaw[i] = yaw[i] = off ? std::atan2(b.out({x[i], z[i]}).x, b.out({x[i], z[i]}).z) + rnd(-.6f, .6f) : rnd(-PI_F, PI_F);
   }
 
   // Gone, down the street and out of sight. Somebody new comes in from another one. Friends make the same choices without asking.
@@ -512,7 +514,8 @@ private:
     if (plan->door[spot] && doors.shut[plan->door[spot] - 1u]) {  // caught in the doors: in if it is their train, out if it is not
       const Berth &b = plan->trains[plan->door[spot] - 1u];
       const float way_in = goal[i] == from[i] || plan->goals[goal[i]].train == plan->door[spot] - 1 ? 1.8f : -1.8f;
-      qx = px + b.along.z * b.side * way_in * TICK, qz = pz - b.along.x * b.side * way_in * TICK;
+      const Spot out = b.out({px, pz});
+      qx = px - out.x * way_in * TICK, qz = pz - out.z * way_in * TICK;
     } else if (!walkable(qx, qz)) {
       if (walkable(qx, pz)) qz = pz, nz = 0;
       else if (walkable(px, qz)) qx = px, nx = 0;

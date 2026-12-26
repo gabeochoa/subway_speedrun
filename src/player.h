@@ -74,19 +74,20 @@ struct Player {
   }
 
   // Held in one hand in front of the chest and tilted down, the way people film themselves walking.
-  // where: from the plan to the real station, plus however far the train has carried us.
-  View eyes(float aspect, float between, const FloorPlan &f, Spot where) const {
+  // where and turned: from the plan to the real station, plus however far the train has carried us.
+  View eyes(float aspect, float between, const FloorPlan &f, Spot where, float turned = 0) const {
+    const float facing = yaw - turned;
     float px = last_x + (x - last_x) * between, pz = last_z + (z - last_z) * between, st = (last_steps + (steps - last_steps) * between) * PI_F;
     float speed = std::min(1.f, std::hypot(vx, vz) / 1.6f), loose = 1 + 1.3f * shaken, bob = (std::sin(st) * .032f + std::fabs(std::sin(st * .5f)) * .014f) * speed, sway = std::sin(st * .5f) * .028f * speed;
     float across = std::cos(yaw) * vx - std::sin(yaw) * vz, kick = since_hit < 2 ? std::exp(-since_hit * 4.2f) * std::cos(since_hit * 10) : 0;
     bool tall = aspect < 1;
-    float a = yaw + wobble(time, 1) * .026f * loose + std::sin(st * .5f) * .014f * speed + hit_side * kick * .26f;
+    float a = facing + wobble(time, 1) * .026f * loose + std::sin(st * .5f) * .014f * speed + hit_side * kick * .26f;
     float up = pitch - (tall ? .40f : .20f) + std::sin(st + .8f) * .015f * speed + wobble(time * .8f, 5) * .013f * loose - kick * .16f;
     float roll = std::sin(st * .5f + .4f) * .020f * speed + across * .03f + wobble(time, 9) * .010f * loose + hit_side * kick * .24f, ahead = std::max(tall ? .13f : 0.f, ARM - back);
     View v;
     v.aspect = aspect;
     raylib::Vector3 look{std::sin(a) * std::cos(up), std::sin(up), std::cos(a) * std::cos(up)}, side = afterhours::vector3_normalize({-look.z, 0, look.x});
-    v.cam.position = {px + where.x + side.x * sway + std::sin(yaw) * ahead, f.height(px, pz) + HEIGHT + bob - std::fabs(kick) * .05f, pz + side.z * sway + std::cos(yaw) * ahead + where.z};
+    v.cam.position = {px + where.x + side.x * sway + std::sin(facing) * ahead, f.height(px, pz) + HEIGHT + bob - std::fabs(kick) * .05f, pz + side.z * sway + std::cos(facing) * ahead + where.z};
     v.cam.target = afterhours::vector3_add(v.cam.position, look);
     v.cam.up = {side.x * std::sin(roll), std::cos(roll), side.z * std::sin(roll)};
     v.cam.fovy = tall ? 110 : 86;

@@ -95,7 +95,7 @@ static void check_people(const FloorPlan &plan, Run r, Workers &cores) {
     for (size_t k = 0; k < plan.trains.size(); k++) {
       const Berth &b = plan.trains[k];
       Stop &s = stops[k];
-      auto car_of = [&](size_t i) { return static_cast<size_t>(std::clamp(static_cast<int>(((c.x[i] - b.x) * b.along.x + (c.z[i] - b.z) * b.along.z) / plan.cars[static_cast<size_t>(b.car)].pitch), 0, b.cars - 1)); };
+      auto car_of = [&](size_t i) { return static_cast<size_t>(std::clamp(static_cast<int>(b.how_far({c.x[i], c.z[i]}) / plan.cars[static_cast<size_t>(b.car)].pitch), 0, b.cars - 1)); };
       if (t == 0) {
         s.open = !r.crowd.doors.shut[k];  // half way through a stop, so it does not count
       } else if (!r.crowd.doors.shut[k] && !s.open) {
