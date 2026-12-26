@@ -1,0 +1,600 @@
+# Loose props for the stations, one .room file each.
+#   blender -b --python tools/props.py -- OUT_DIR [name ...]
+# Coordinates follow tools/rooms.py: x right, d forward, h up, metres, with the origin on the
+# floor under the middle of the prop (the escalator says where its own origin is).
+#
+# These pieces can stand anywhere, so they carry no baked light picture: the picture is 0 by 0
+# and there is no light grid, which makes the game light them from the room's grid, the way it
+# lights people. What they do carry is a soft shade in the first light-picture slot of every
+# corner, baked here in Blender as ambient occlusion with a floor under the prop, and the
+# shader multiplies the grid light by it. That is what puts the contact shadow under a trash
+# can and the gloom inside a newsstand without nailing either one to a spot.
+import os, sys, math, struct
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from rooms import *
+A = sys.argv[sys.argv.index('--') + 1:]; OUT = A[0]; ONLY = A[1:]
+os.makedirs(OUT, exist_ok=True)
+V3 = lambda p: np.array(p, 'f8')
+
+class Mesh:
+    """Polygons with a material and a picture on them. Most of a prop is boxes, tubes and lofts."""
+    def __init__(self): self.p = []
+    def poly(self, pts, m, uv, normals=None):
+        pts = [V3(q) for q in pts]
+        if len(pts) < 3 or np.linalg.norm(np.cross(pts[1] - pts[0], pts[2] - pts[0])) < 1e-9 and (len(pts) < 4 or np.linalg.norm(np.cross(pts[2] - pts[0], pts[3] - pts[0])) < 1e-9): return
+        self.p.append((pts, m, [tuple(q) for q in uv], normals))
+    def quad(self, P, U, W, m, uv):
+        P, U, W = V3(P), V3(U), V3(W); a, b, c = [np.array(q, 'f8') for q in uv]
+        self.poly([P, P + U, P + U + W, P + W], m, [a, a + b, a + b + c, a + c])
+    # The three ways a flat face can look. A region is (left, top, right, bottom) of a picture,
+    # and the picture reads the right way round from the side the face looks toward.
+    def front(self, d, x0, x1, h0, h1, m, r, face=-1):
+        xs = (x0, x1) if face < 0 else (x1, x0)
+        self.poly([(xs[0], d, h0), (xs[1], d, h0), (xs[1], d, h1), (xs[0], d, h1)], m, corners_uv(r))
+    def side(self, x, d0, d1, h0, h1, m, r, face=1):
+        ds = (d0, d1) if face > 0 else (d1, d0)
+        self.poly([(x, ds[0], h0), (x, ds[1], h0), (x, ds[1], h1), (x, ds[0], h1)], m, corners_uv(r))
+    def top(self, h, x0, x1, d0, d1, m, r, face=1):
+        pts = [(x0, d0, h), (x1, d0, h), (x1, d1, h), (x0, d1, h)]
+        self.poly(pts if face > 0 else pts[::-1], m, corners_uv(r) if face > 0 else corners_uv(r)[::-1])
+    def box(self, x0, x1, d0, d1, h0, h1, m, r=None, skip='', faces=None, scale=1.0):
+        faces = faces or {}
+        dims = {'x+': (d1 - d0, h1 - h0), 'x-': (d1 - d0, h1 - h0), 'd+': (x1 - x0, h1 - h0), 'd-': (x1 - x0, h1 - h0), 'h+': (x1 - x0, d1 - d0), 'h-': (x1 - x0, d1 - d0)}
+        def reg(k):
+            if k in faces: return faces[k]
+            if r is not None: return r
+            w, h = dims[k]; o = (x0 * .37 + d0 * .23 + h0 * .11) % 1
+            return (o, 0, o + w / scale, h / scale)
+        if 'd-' not in skip: self.front(d0, x0, x1, h0, h1, m, reg('d-'), -1)
+        if 'd+' not in skip: self.front(d1, x0, x1, h0, h1, m, reg('d+'), 1)
+        if 'x-' not in skip: self.side(x0, d0, d1, h0, h1, m, reg('x-'), -1)
+        if 'x+' not in skip: self.side(x1, d0, d1, h0, h1, m, reg('x+'), 1)
+        if 'h+' not in skip: self.top(h1, x0, x1, d0, d1, m, reg('h+'), 1)
+        if 'h-' not in skip: self.top(h0, x0, x1, d0, d1, m, reg('h-'), -1)
+    def capped(self, ring, m, r, up=True, centre=None):
+        ring = [V3(q) for q in ring]; c = V3(centre) if centre is not None else sum(ring) / len(ring)
+        lo, hi = np.min(ring, 0), np.max(ring, 0)
+        def uv(q):
+            ax = [i for i in range(3) if hi[i] - lo[i] > 1e-6][:2]
+            return (r[0] + (q[ax[0]] - lo[ax[0]]) / max(hi[ax[0]] - lo[ax[0]], 1e-6) * (r[2] - r[0]),
+                    r[1] + (1 - (q[ax[1]] - lo[ax[1]]) / max(hi[ax[1]] - lo[ax[1]], 1e-6)) * (r[3] - r[1])) if len(ax) > 1 else (r[0], r[1])
+        for i in range(len(ring)):
+            a, b = ring[i], ring[(i + 1) % len(ring)]
+            self.poly([c, a, b] if up else [c, b, a], m, [uv(c), uv(a), uv(b)] if up else [uv(c), uv(b), uv(a)])
+
+def corners_uv(r): return [(r[0], r[3]), (r[2], r[3]), (r[2], r[1]), (r[0], r[1])]
+def reg(x, y, w, h, sheet=(1024, 1024)): return (x / sheet[0], y / sheet[1], (x + w) / sheet[0], (y + h) / sheet[1])
+def rows(sheet_h=1024, **kw): return {k: (0, a / sheet_h, 1, b / sheet_h) for k, (a, b) in kw.items()}
+def smooth(t): t = min(1, max(0, t)); return t * t * (3 - 2 * t)
+def normal_of(pts):
+    n = np.cross(pts[1] - pts[0], pts[2] - pts[0])
+    if np.linalg.norm(n) < 1e-12 and len(pts) > 3: n = np.cross(pts[2] - pts[0], pts[3] - pts[0])
+    return n / max(np.linalg.norm(n), 1e-12)
+
+def loft(m, sections, edges, us, caps=None, closed=True, away=True, smooth=False):
+    """A shape swept through a list of cross-sections. Edges name a material, a row of its
+    picture and how many metres that row covers, so panel seams stay the same size all along.
+    Shading is smooth along the sweep and hard across it, which is how the real metalwork is."""
+    S = [[V3(q) for q in s] for s in sections]; n = len(S[0]); E = len(edges) if closed else n - 1
+    quads = {}
+    for i in range(len(S) - 1):
+        for j in range(E):
+            k = (j + 1) % n; pts = [S[i][j], S[i + 1][j], S[i + 1][k], S[i][k]]
+            mat, r, tile = edges[j]
+            u0, u1 = (r[0] + us[i] / tile * (r[2] - r[0]), r[0] + us[i + 1] / tile * (r[2] - r[0])) if tile else (r[0] + us[i] * (r[2] - r[0]), r[0] + us[i + 1] * (r[2] - r[0]))
+            uv = [(u0, r[3]), (u1, r[3]), (u1, r[1]), (u0, r[1])]
+            if away:
+                c = (sum(S[i]) + sum(S[i + 1])) / (2 * n)
+                if np.dot(normal_of(pts), sum(pts) / 4 - c) < 0: pts, uv = pts[::-1], uv[::-1]
+            quads[i, j] = (pts, mat, uv, normal_of(pts))
+    for (i, j), (pts, mat, uv, fn) in quads.items():
+        normals = []
+        for q in pts:
+            ns = [quads[a, b][3] for a in (i - 1, i, i + 1) for b in ((j - 1, j, j + 1) if smooth else (j,)) if (a, b) in quads and any(np.linalg.norm(q - x) < 1e-9 for x in quads[a, b][0])]
+            v = sum(ns) if ns else fn; normals.append(v / max(np.linalg.norm(v), 1e-12))
+        m.poly(pts, mat, uv, normals)
+    if caps:
+        for s, up in ((S[0], False), (S[-1], True)):
+            mat, r = caps
+            # a fan round the middle, turned so it looks out of the end
+            c = sum(s) / len(s); other = S[1] if up is False else S[-2]; out = c - sum(other) / len(other)
+            lo, hi = np.min(s, 0), np.max(s, 0)
+            for j in range(n if closed else n - 1):
+                a, b = s[j], s[(j + 1) % n]; pts = [c, a, b]
+                if np.dot(normal_of(pts), out) < 0: pts = [c, b, a]
+                def uv(q):
+                    ax = sorted(range(3), key=lambda i: -(hi[i] - lo[i]))[:2]
+                    return (r[0] + (q[ax[0]] - lo[ax[0]]) / max(hi[ax[0]] - lo[ax[0]], 1e-6) * (r[2] - r[0]), r[1] + (1 - (q[ax[1]] - lo[ax[1]]) / max(hi[ax[1]] - lo[ax[1]], 1e-6)) * (r[3] - r[1]))
+                m.poly(pts, mat, [uv(q) for q in pts])
+
+def ring(c, r, n, axis='h', phase=0., squash=1.0):
+    c = V3(c); out = []
+    for i in range(n):
+        a = phase + 2 * math.pi * i / n; u, v = math.cos(a) * r, math.sin(a) * r * squash
+        out.append(c + V3((u, v, 0) if axis == 'h' else (u, 0, v) if axis == 'd' else (0, u, v)))
+    return out
+def tube(m, c, axis, r, ln, mat, n=12, rr=None, r2=None, cap=None, tile=None, phase=0.):
+    rr = rr or (0, 0, 1, 1); e = V3((1, 0, 0) if axis == 'x' else (0, 1, 0) if axis == 'd' else (0, 0, 1))
+    secs = [ring(c, r, n, axis, phase), ring(V3(c) + e * ln, r if r2 is None else r2, n, axis, phase)]
+    # the picture wraps once round the tube unless a tile length says otherwise
+    edges = [(mat, (rr[0] + j / n * (rr[2] - rr[0]), rr[1], rr[0] + (j + 1) / n * (rr[2] - rr[0]), rr[3]), None) for j in range(n)]
+    # loft() reads u along the sweep, so turn the job round: sweep the ring, not the length
+    S = [[secs[0][j], secs[1][j]] for j in range(n)] + [[secs[0][0], secs[1][0]]]
+    loft(m, S, [(mat, rr, tile)], [j / n for j in range(n + 1)] if not tile else [j / n * tile for j in range(n + 1)], closed=False)
+    if cap:
+        m.capped(secs[1], cap[0], cap[1], True); m.capped(secs[0], cap[0], cap[1], False)
+def rod(m, p, q, r, mat, n=8, rr=None, r2=None):
+    p, q = V3(p), V3(q); a = (q - p) / np.linalg.norm(q - p)
+    e = np.cross(a, V3((0, 0, 1)) if abs(a[2]) < .9 else V3((1, 0, 0))); e /= np.linalg.norm(e); f = np.cross(a, e)
+    rings = []
+    for c, rad in ((p, r), (q, r if r2 is None else r2)):
+        rings.append([c + e * math.cos(2 * math.pi * i / n) * rad + f * math.sin(2 * math.pi * i / n) * rad for i in range(n)])
+    S = [[rings[0][j], rings[1][j]] for j in range(n)] + [[rings[0][0], rings[1][0]]]
+    loft(m, S, [(mat, rr or (0, 0, 1, 1), None)], [j / n for j in range(n + 1)], closed=False)
+    return rings
+def ball(m, c, radii, mat, rr=(0, 0, 1, 1), n=14, k=9, squash_top=1.0, wobble=0., seed=0, flat=0.):
+    """A squashed ball with a little wobble in it: trash bags, a rat's body, anything soft."""
+    rng = np.random.default_rng(seed); ph = rng.random(4) * 6.28; c = V3(c); secs = []; us = []
+    for i in range(k + 1):
+        t = i / k; a = -math.pi / 2 + math.pi * t
+        rad = max(math.cos(a), .001); h = math.sin(a) * radii[2]
+        if flat and h < -flat * radii[2]: h = -flat * radii[2] + (h + flat * radii[2]) * .18
+        sec = []
+        for j in range(n):
+            b = 2 * math.pi * j / n
+            w = 1 + wobble * (math.sin(3 * b + ph[0] + 2 * t) * .6 + math.sin(5 * b - ph[1]) * .3 + math.sin(2 * b + 5 * t + ph[2]) * .5) * math.sin(math.pi * t)
+            sec.append(c + V3((math.cos(b) * radii[0] * rad * w, math.sin(b) * radii[1] * rad * w, h * (squash_top if h > 0 else 1))))
+        secs.append(sec); us.append(t)
+    # sweep round the ball so the picture wraps it once
+    S = [[secs[i][j] for i in range(k + 1)] for j in range(n)] + [[secs[i][0] for i in range(k + 1)]]
+    edges = [(mat, (rr[0], rr[1] + (1 - (i + 1) / k) * (rr[3] - rr[1]), rr[2], rr[1] + (1 - i / k) * (rr[3] - rr[1])), None) for i in range(k)]
+    loft(m, S, edges, [j / n for j in range(n + 1)], closed=False, smooth=True)
+
+def slab(m, P, U, W, T, mat, r=None, faces=None, skip=''):
+    """A box that is not square to the room: P is a corner, U across, W up it, T through it."""
+    P, U, W, T = [V3(q) for q in (P, U, W, T)]; faces = faces or {}; r = r or (0, 0, 1, 1)
+    quads = {'f': [P, P + U, P + U + W, P + W], 'b': [P + T + U, P + T, P + T + W, P + T + U + W],
+             'l': [P, P + W, P + W + T, P + T], 'r': [P + U, P + U + T, P + U + W + T, P + U + W],
+             't': [P + W, P + U + W, P + U + W + T, P + W + T], 'u': [P, P + T, P + U + T, P + U]}
+    for k, pts in quads.items():
+        if k not in skip:
+            mat_k, r_k = faces[k] if k in faces and isinstance(faces[k], tuple) and isinstance(faces[k][0], str) else (mat, faces.get(k, r))
+            m.poly(pts, mat_k, corners_uv(r_k))
+def disc(m, c, r, mat, rr, n=16, up=True):
+    m.capped(ring(c, r, n), mat, rr, up)
+
+# ---- baking the shade, and writing the file the game reads
+def shade_of(ao): return float(np.clip(.44 + .62 * max(ao, 0) ** .65, .44, 1.0))   # the grid already knows which way a face looks
+def bake_ao(name, mesh, floors):
+    sc = start(96); sc.cycles.samples = 96; sc.world.light_settings.use_ambient_occlusion = True; sc.world.light_settings.distance = .95
+    sc.render.bake.margin = 2
+    cols, cell = 64, 16; W = cols * cell; H = max(cell, math.ceil(len(mesh.p) / cols) * cell)
+    img = bpy.data.images.new(name, W, H, float_buffer=True, alpha=False)
+    mat = bpy.data.materials.new('ao'); mat.use_nodes = True
+    node = mat.node_tree.nodes.new('ShaderNodeTexImage'); node.image = img; mat.node_tree.nodes.active = node; node.select = True
+    verts, faces, uvs = [], [], []
+    for i, (pts, *_ ) in enumerate(mesh.p):
+        b = len(verts); verts += [tuple(q) for q in pts]; faces.append(tuple(b + j for j in range(len(pts))))
+        x, y = (i % cols) * cell, (i // cols) * cell; lo, hi = 2, cell - 2
+        shape = [(lo, lo), (hi, lo), (hi, hi), (lo, hi)] if len(pts) == 4 else [(lo, lo), (hi, lo), (lo, hi), (hi, hi), (cell / 2, cell / 2)]
+        uvs += [((x + a) / W, (y + c) / H) for a, c in shape[:len(pts)]]
+    me = bpy.data.meshes.new(name); me.from_pydata(verts, [], faces); me.materials.append(mat)
+    layer = me.uv_layers.new(name='ao'); layer.data.foreach_set('uv', np.array([uvs[i] for f in faces for i in f], 'f4').ravel())
+    o = bpy.data.objects.new(name, me); sc.collection.objects.link(o)
+    for j, (x0, x1, d0, d1, h) in enumerate(floors):
+        fm = bpy.data.meshes.new('floor'); fm.from_pydata([(x0, d0, h), (x1, d0, h), (x1, d1, h), (x0, d1, h)], [], [(0, 1, 2, 3)])
+        fo = bpy.data.objects.new(f'floor{j}', fm); sc.collection.objects.link(fo)
+    bpy.context.view_layer.update(); bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+    bpy.ops.object.bake(type='AO', uv_layer='ao')
+    px = np.array(img.pixels[:], 'f4').reshape(H, W, -1)[..., 0]
+    out = []
+    for i, (pts, *_ ) in enumerate(mesh.p):
+        x, y = (i % cols) * cell, (i // cols) * cell; lo, hi = 2, cell - 2
+        shape = [(lo, lo), (hi, lo), (hi, hi), (lo, hi)] if len(pts) == 4 else [(lo, lo), (hi, lo), (lo, hi), (hi, hi), (cell / 2, cell / 2)]
+        c = np.mean(shape[:len(pts)], 0); vals = []
+        for q in shape[:len(pts)]:
+            a, b = np.array(q) * .78 + c * .22                      # just inside the corner, off the bake margin
+            vals.append(float(px[max(0, int(y + b) - 1):int(y + b) + 2, max(0, int(x + a) - 1):int(x + a) + 2].mean()))
+        out.append(vals)
+    return out
+
+def write_prop(name, mesh, floors=None, floor_h=0.):
+    pts = np.array([q for p, *_ in mesh.p for q in p])
+    if floors is None: floors = [(pts[:, 0].min() - 2.5, pts[:, 0].max() + 2.5, pts[:, 1].min() - 2.5, pts[:, 1].max() + 2.5, floor_h)]
+    ao = bake_ao(name, mesh, floors); mats = sorted({p[1] for p in mesh.p}); tris = 0
+    with open(f'{OUT}/{name}.room', 'wb') as f:
+        f.write(struct.pack('<4I6f3I', 0x324D4F52, len(mats), 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0))   # no light picture, no grid
+        for m in mats:
+            ids = [i for i, p in enumerate(mesh.p) if p[1] == m]; verts = []; order = []
+            for i in ids:
+                q, _, uv, normals = mesh.p[i]; b = len(verts)
+                fn = normal_of(q)
+                for j, p in enumerate(q): verts.append((p, normals[j] if normals else fn, uv[j], shade_of(ao[i][j])))
+                for j in range(1, len(q) - 1): order += [b, b + j, b + j + 1]; tris += 1
+            v = np.zeros(len(verts), dtype=[('p', '<f4', 3), ('n', 'i1', 4), ('u', '<f4', 2), ('l', '<u2', 2)])
+            v['p'] = ENG(np.array([q[0] for q in verts])); v['n'][..., :3] = np.round(ENG(np.array([q[1] for q in verts], 'f8')) * 127)
+            v['u'] = [q[2] for q in verts]; v['l'][:, 0] = np.round([q[3] * 65535 for q in verts])
+            f.write(m.encode().ljust(32, b'\0')); f.write(struct.pack('<2I', len(verts), len(order))); f.write(v.tobytes()); f.write(np.array(order, '<u4').tobytes())
+    raw = np.array([x for a in ao for x in a])
+    print(f"{name}: {tris} triangles, {os.path.getsize(f'{OUT}/{name}.room')} bytes, {', '.join(mats)}, occlusion {raw.min():.2f} to {raw.max():.2f}, "
+          f"x {pts[:,0].min():.2f}..{pts[:,0].max():.2f} d {pts[:,1].min():.2f}..{pts[:,1].max():.2f} h {pts[:,2].min():.2f}..{pts[:,2].max():.2f}", flush=True)
+
+ESC = rows(1024, panel=(0, 360), deck=(360, 480), skirt=(480, 600), landing=(600, 856))
+
+def escalator():
+    """Climbs 4.20 m toward +d at 30 degrees from d 0, with a .9 m flat landing past each end
+    of the climb and 1.0 m between the skirts. The steps are their own piece, and
+    src/escalator.h has the loop they follow, which uses the same bends as this shape."""
+    m = Mesh(); RISE, RUN, BEND, T = 4.20, 4.20 / math.tan(math.pi / 6), 1.20, 1.20 * math.tan(math.pi / 12)
+    def step(d):
+        if d < -T: return 0.
+        if d < -T + BEND / 2: return BEND - math.sqrt(max(BEND ** 2 - (d + T) ** 2, 0))
+        if d > RUN + T: return RISE
+        if d > RUN + T - BEND / 2: return RISE - BEND + math.sqrt(max(BEND ** 2 - (RUN + T - d) ** 2, 0))
+        return d * math.tan(math.pi / 6)
+    ds = [-1.07, -1.02, -.95, -.86, -.75, -.60, -T] + [-T + BEND * math.sin(math.radians(a)) for a in (7.5, 15, 22.5, 30)]
+    ds += [1.39, 2.6, RUN / 2]   # 1.39 is where the truss lifts off the lower floor
+    ds = sorted(set([round(x, 5) for x in ds] + [round(RUN - x, 5) for x in ds]))
+    us, at, last = [], 0., None
+    for d in ds:
+        if last is not None: at += math.hypot(d - last[0], step(d) - last[1])
+        us.append(at); last = (d, step(d))
+    def section(d, s):
+        h = step(d); base = max(0., h - .80); end = min(d + 1.07, RUN + 1.07 - d)
+        top = h + .46 + .38 * smooth(end / .38); w = .62 + .38 * smooth(end / .22)
+        pts = [(.50, base), (.50, max(base + .002, h - .30)), (.50, h + .13), (.520, top - .055), (.575, top),
+               (.690, top), (.765, top - .045), (.780, max(base + .004, h - .12)), (.780, base)]
+        return [(s * (.64 + (x - .64) * w), d, z) for x, z in pts]
+    edges = [('esc_steel', ESC['skirt'], 2.4), ('esc_steel', ESC['skirt'], 2.4), ('esc_steel', ESC['panel'], 2.4),
+             ('esc_steel', ESC['deck'], 2.4), ('esc_steel', ESC['deck'], 2.4), ('esc_steel', ESC['deck'], 2.4),
+             ('esc_steel', ESC['panel'], 2.4), ('esc_steel', ESC['panel'], 2.4), ('car_dark', (0, 0, 1, 1), 1.2)]
+    for s in (1, -1):
+        loft(m, [section(d, s) for d in ds], edges, us, caps=('esc_steel', ESC['panel']))
+        # the handrail, fat and round on top, diving into the newel at each end
+        secs = []
+        for d in ds:
+            sec = section(d, s); top = sec[4][2]; cx = s * .628; pts = []
+            for x, z in ((-.038, .004), (-.042, .036), (-.034, .072), (-.016, .094), (.016, .094), (.034, .072), (.042, .036), (.038, .004)):
+                pts.append((cx + s * x, d, top + z))
+            secs.append(pts)
+        loft(m, secs, [('prop_rubber', (0, 0, 1, 1), .7)] * 8, us, caps=('prop_rubber', (0, 0, 1, 1)))
+        for d, h, sign in ((-1.055, 0, -1), (RUN + 1.055, RISE, 1)):       # entry guard and the brush round it
+            m.box(min(s * .555, s * .705), max(s * .555, s * .705), d - .012, d + .012, h + .44, h + .635, 'prop_rubber', scale=.3)
+    # the dark well under the steps and the soffit under the truss, so you never see through it
+    for drop, mat, r, flip in ((-.37, 'car_dark', (0, 0, 1, 1), 1), (None, 'esc_steel', ESC['skirt'], -1)):
+        secs = []
+        for d in ds:
+            h = step(d) + drop if drop else (max(0., step(d) - .80) + .015 if step(d) > .85 else -.06)
+            secs.append([(-.505, d, h), (.505, d, h)] if flip > 0 else [(.505, d, h), (-.505, d, h)])
+        loft(m, secs, [(mat, r, 1.2)], us, closed=False, away=False)
+    for j, (d0, d1, h) in enumerate(((-1.03, -.64, 0.), (RUN + .64, RUN + 1.03, RISE))):
+        # comb plate at the steps, access cover in front of it. The picture has the comb at its top.
+        m.box(-.50, .50, d0, d1, h - .035, h + .008, 'esc_steel', r=ESC['skirt'], faces={'h+': ESC['landing'] if j == 0 else (0, ESC['landing'][3], 1, ESC['landing'][1])})
+        m.box(-.56, .56, (d0 - .035 if j == 0 else d1), (d0 if j == 0 else d1 + .035), h - .02, h + .004, 'esc_steel', r=ESC['deck'])
+    for d, s, h in ((-1.0, 1, 0.), (RUN + 1.0, -1, RISE)):
+        top = section(d, s)[4][2]
+        tube(m, (s * .645, d, top - .01), 'h', .042, .022, 'car_dark', 12)
+        tube(m, (s * .645, d, top + .008), 'h', .030, .020, 'esc_steel', 12, rr=reg(790, 878, 24, 6))
+        m.box(s * .645 - .055, s * .645 + .055, d - .075, d + .075, top - .018, top - .006, 'esc_steel', r=reg(776, 856, 240, 168))
+    floors = [(-3, 3, -3.5, 3.0, 0.), (-3, 3, 5.0, RUN + 3.5, 0.), (-3, 3, RUN + .4, RUN + 3.5, RISE)]
+    return m, floors
+
+def escalator_step():
+    """One tread and its riser. The origin is the middle of the tread, on top, because that is
+    the point src/escalator.h hands back. The tread is .40 deep and the riser .21 high."""
+    m = Mesh(); T, Rv, DK = reg(0, 0, 512, 208, (512, 512)), reg(0, 208, 512, 160, (512, 512)), reg(0, 368, 512, 144, (512, 512))
+    x = .485
+    m.poly([(-x, -.20, 0), (x, -.20, 0), (x, .20, 0), (-x, .20, 0)], 'esc_step',
+           [(0, T[1]), (1, T[1]), (1, T[3]), (0, T[3])])                        # yellow nose at -d
+    m.front(.20, -x, x, -.032, 0, 'esc_step', DK, 1)
+    # the riser curves back at the bottom the way a real one does, so it clears the step below
+    profile = [(0., -.20), (-.075, -.205), (-.150, -.198), (-.210, -.172)]
+    for i in range(3):
+        (h0, d0), (h1, d1) = profile[i], profile[i + 1]
+        v0 = Rv[1] + (Rv[3] - Rv[1]) * i / 3; v1 = Rv[1] + (Rv[3] - Rv[1]) * (i + 1) / 3
+        m.poly([(-x, d1, h1), (x, d1, h1), (x, d0, h0), (-x, d0, h0)], 'esc_step', [(0, v1), (1, v1), (1, v0), (0, v0)])
+    for s in (1, -1):                                                            # side cheeks
+        pts = [(s * x, -.20, 0), (s * x, .20, 0), (s * x, .20, -.032), (s * x, .10, -.075), (s * x, -.10, -.075), (s * x, -.172, -.210)]
+        for i in range(1, 5):
+            tri = [pts[0], pts[i], pts[i + 1]]
+            if np.dot(normal_of([V3(q) for q in tri]), V3((s, 0, 0))) < 0: tri = tri[::-1]
+            m.poly(tri, 'esc_step', [(DK[0] + .2, DK[1] + .1)] * 3)
+    m.top(-.075, -x, x, -.10, .10, 'esc_step', DK, -1)
+    m.box(-.34, .34, -.08, .08, -.115, -.070, 'esc_step', r=DK, skip='h+')        # the frame under the tread
+    for s in (1, -1): tube(m, (s * .40, .02, -.115), 'x', .045, .028 * s, 'car_dark', 10)
+    return m, [(-1.5, 1.5, -1.5, 1.5, -.23)]
+
+
+PAINT = {'zebra': reg(0, 0, 1024, 256), 'wet': reg(0, 256, 384, 512), 'wet_es': reg(384, 256, 384, 512),
+         'tape': reg(768, 256, 256, 74), 'mesh': reg(790, 350, 24, 24), 'galv': reg(768, 430, 256, 338), 'clock': reg(0, 768, 1024, 256)}
+GLOWS = {'screen': reg(0, 0, 512, 128, (512, 512)), 'blue': reg(0, 128, 256, 128, (512, 512)),
+         'fare': reg(256, 128, 256, 192, (512, 512)), 'tube': reg(0, 320, 512, 110, (512, 512)), 'fridge': reg(0, 430, 512, 82, (512, 512))}
+MET = {'bin': reg(0, 0, 1024, 360), 'machine': reg(0, 360, 420, 664), 'help': reg(420, 360, 180, 664),
+       'booth_sign': reg(600, 360, 424, 110), 'booth_side': reg(600, 470, 424, 554)}
+def hang(m, xs, h0, h1, d=0.):
+    for x in xs:
+        tube(m, (x, d, h0), 'h', .013, h1 - h0, 'steel', 8)
+        m.box(x - .055, x + .055, d - .055, d + .055, h1 - .018, h1, 'steel', scale=.4)   # ceiling plate
+
+def clock():
+    """The hanging countdown board. The black face is the same on both sides and the game
+    writes the trains on it: x -0.88 to 0.88, h 2.24 to 2.54, at d -0.078 looking toward -d
+    and d 0.078 looking toward +d. Rods reach h 3.04, the platform ceiling."""
+    m = Mesh()
+    m.box(-1.0, 1.0, -.072, .072, 2.16, 2.62, 'prop_paint', r=PAINT['clock'])
+    for s in (-1, 1):
+        m.front(s * .078, -.88, .88, 2.24, 2.54, 'prop_glow', GLOWS['screen'], s)
+        for x0, x1, h0, h1 in ((-.94, .94, 2.54, 2.585), (-.94, .94, 2.195, 2.24), (-.94, -.88, 2.24, 2.54), (.88, .94, 2.24, 2.54)):
+            m.box(x0, x1, min(s * .070, s * .082), max(s * .070, s * .082), h0, h1, 'car_dark', scale=.5)
+    m.box(-1.02, 1.02, -.078, .078, 2.62, 2.655, 'brushed', scale=.6)      # top channel
+    m.box(-1.02, 1.02, -.06, .06, 2.125, 2.16, 'car_dark', scale=.5)
+    for s in (-1, 1): m.box(s * 1.0 - .012, s * 1.0 + .012, -.078, .078, 2.16, 2.62, 'brushed', scale=.4)
+    hang(m, (-.66, .66), 2.64, 3.04)
+    for x in (-.66, .66): m.box(x - .05, x + .05, -.045, .045, 2.62, 2.70, 'steel', scale=.3)
+    rod(m, (.80, 0, 2.65), (.86, .02, 3.04), .009, 'car_dark', 6)          # power and network
+    return m
+
+def zebra():
+    """The conductor's board over the middle of the platform, striped on both faces so it
+    reads from a cab window either way. Rods reach h 3.04."""
+    m = Mesh()
+    m.box(-.48, .48, -.026, .026, 2.28, 2.62, 'prop_paint', r=PAINT['galv'], faces={'d-': PAINT['zebra'], 'd+': PAINT['zebra']})
+    for h0, h1 in ((2.615, 2.65), (2.25, 2.285)): m.box(-.505, .505, -.034, .034, h0, h1, 'brushed', scale=.4)
+    for s in (-1, 1): m.box(s * .49 - .015, s * .49 + .015, -.034, .034, 2.25, 2.65, 'brushed', scale=.4)
+    hang(m, (-.32, .32), 2.64, 3.04)
+    return m
+
+def bin_():
+    """A station trash can: a dented stainless drum, the liner folded over the rim, rubbish
+    just below the top where people have been aiming at it all day."""
+    m = Mesh(); n = 24
+    profile = [(0., .235), (.025, .262), (.07, .272), (.30, .282), (.68, .292), (.84, .298), (.895, .303), (.92, .296), (.925, .262), (.89, .252), (.80, .242)]
+    secs = []
+    for j in range(n + 1):
+        a = 2 * math.pi * j / n
+        secs.append([(math.cos(a) * r * (1 + .006 * math.sin(5 * a + h * 4)), math.sin(a) * r * (1 + .006 * math.sin(5 * a + h * 4)), h) for h, r in profile])
+    edges = []
+    for k in range(len(profile) - 1):
+        h0, h1 = profile[k][0], profile[k + 1][0]
+        rr = (0, max(0., (1 - h1 / .925)) * 360 / 1024, 1, max(0., (1 - h0 / .925)) * 360 / 1024)
+        edges.append(('prop_metal', rr, None) if k < 8 else ('prop_bags', reg(0, 0, 512, 256, (512, 512)), None))
+    loft(m, secs, edges, [j / n for j in range(n + 1)], closed=False)
+    disc(m, (0, 0, .795), .244, 'prop_bags', reg(0, 256, 512, 256, (512, 512)), 20)
+    ball(m, (-.08, .04, .80), (.13, .11, .045), 'prop_bags', reg(0, 256, 512, 256, (512, 512)), 10, 5, wobble=.18, seed=4)
+    tube(m, (.12, -.08, .80), 'h', .032, .07, 'prop_paint', 10, rr=reg(20, 280, 60, 60), r2=.026)   # a cup that made it
+    secs = []      # liner folded over the rim, unevenly
+    for j in range(n + 1):
+        a = 2 * math.pi * j / n; w = .035 * math.sin(7 * a + 1.7) + .02 * math.sin(13 * a)
+        secs.append([(math.cos(a) * .308, math.sin(a) * .308, .845 + w), (math.cos(a) * .306, math.sin(a) * .306, .918), (math.cos(a) * .272, math.sin(a) * .272, .932), (math.cos(a) * .256, math.sin(a) * .256, .885 + w * .5)])
+    loft(m, secs, [('prop_bags', reg(0, 0, 512, 256, (512, 512)), None)] * 3, [j / n * 2 for j in range(n + 1)], closed=False)
+    tube(m, (0, 0, 0), 'h', .285, .035, 'car_dark', 24)
+    disc(m, (0, 0, .004), .24, 'car_dark', (0, 0, 1, 1), 18, False)
+    return m
+
+
+def sack(m, x, d, a, b, h, rr, seed, lean=0.):
+    """A full bag: flat where it sits, bulging low, gathered to a knot at the top."""
+    n = 14; rng = np.random.default_rng(seed); ph = rng.random(3) * 6.28
+    profile = [(0., .78), (.05, .96), (.20, 1.03), (.45, 1.0), (.68, .88), (.85, .66), (.95, .38), (1., .16)]
+    secs = []
+    for j in range(n + 1):
+        t = 2 * math.pi * j / n; sec = []
+        for f, rad in profile:
+            w = 1 + .10 * math.sin(3 * t + ph[0] + 3 * f) + .06 * math.sin(6 * t - ph[1]) + .05 * math.sin(2 * t + 7 * f + ph[2])
+            sec.append((x + math.cos(t) * a * rad * w + lean * f, d + math.sin(t) * b * rad * w, h * f))
+        secs.append(sec)
+    edges = [('prop_bags', (rr[0], rr[1] + (1 - profile[k + 1][0]) * (rr[3] - rr[1]), rr[2], rr[1] + (1 - profile[k][0]) * (rr[3] - rr[1])), None) for k in range(len(profile) - 1)]
+    loft(m, secs, edges, [j / n for j in range(n + 1)], closed=False, smooth=True)
+    disc(m, (x + lean, d, h * .995), a * .15, 'prop_bags', rr, 10)
+
+def bags():
+    """The pile waiting for the trash train: black bags, clear ones with the cups showing
+    through, each tied off at the neck and slumped into its neighbours."""
+    m = Mesh()
+    black, clear = reg(0, 0, 512, 256, (512, 512)), reg(0, 256, 512, 256, (512, 512))
+    pile = [(-.40, .08, .33, .29, .62, black, 3, .04), (.04, -.12, .36, .31, .68, black, 5, -.03), (.46, .10, .30, .27, .56, clear, 7, .05),
+            (-.10, .30, .29, .25, .52, clear, 9, -.05), (.28, -.28, .26, .23, .46, black, 11, .03), (-.56, -.24, .24, .21, .42, clear, 13, 0.),
+            (.66, -.16, .21, .19, .38, black, 15, -.04)]
+    for x, d, a, b, h, rr, seed, lean in pile:
+        sack(m, x, d, a, b, h, rr, seed, lean)
+        ball(m, (x + lean, d, h + .035), (.050, .038, .055), 'prop_bags', rr, 8, 5, wobble=.35, seed=seed + 1)
+    return m
+
+def barrier():
+    """Two metres of orange mesh and yellow tape, enough to close a staircase. The mesh sags
+    between the posts because it always does, and the posts have sandbags on their feet."""
+    m = Mesh(); X = 1.0
+    def top(x): return .98 - .075 * (1 - (x / X) ** 2)
+    def bot(x): return .10 + .035 * (1 - (x / X) ** 2) + .012 * math.sin(x * 7)
+    def wave(x, t): return .028 * math.sin(x * 5.2 + 1) * math.sin(math.pi * t) + .012 * math.sin(x * 13)
+    def strand(pts, w=.0075):
+        for a, b in zip(pts, pts[1:]):
+            a, b = V3(a), V3(b); e = b - a; side = np.cross(e, V3((0, 1, 0)))
+            if np.linalg.norm(side) < 1e-9: side = V3((1, 0, 0))
+            side = side / np.linalg.norm(side) * w / 2
+            q = [a - side, b - side, b + side, a + side]
+            m.poly(q, 'prop_paint', corners_uv(PAINT['mesh'])); m.poly(q[::-1], 'prop_paint', corners_uv(PAINT['mesh'])[::-1])
+    for j in range(27):
+        x = -X + 2 * X * j / 26
+        strand([(x, wave(x, t / 5), bot(x) + (top(x) - bot(x)) * t / 5) for t in range(6)])
+    for k in range(12):
+        t = k / 11
+        strand([(-X + 2 * X * j / 16, wave(-X + 2 * X * j / 16, t), bot(-X + 2 * X * j / 16) + (top(-X + 2 * X * j / 16) - bot(-X + 2 * X * j / 16)) * t) for j in range(17)], .009)
+    for j in range(16):                       # yellow tape over the top, looser than the mesh
+        x0, x1 = -X - .04 + 2.08 * j / 16, -X - .04 + 2.08 * (j + 1) / 16
+        def h(x): return 1.075 - .115 * (1 - min(abs(x) / X, 1) ** 2)
+        pts = [(x0, wave(x0, 1) - .015, h(x0) - .075), (x1, wave(x1, 1) - .015, h(x1) - .075), (x1, wave(x1, 1) - .015, h(x1)), (x0, wave(x0, 1) - .015, h(x0))]
+        r = PAINT['tape']; u0 = r[0] + j / 16 * (r[2] - r[0]); u1 = r[0] + (j + 1) / 16 * (r[2] - r[0])
+        m.poly(pts, 'prop_paint', [(u0, r[3]), (u1, r[3]), (u1, r[1]), (u0, r[1])])
+        m.poly(pts[::-1], 'prop_paint', [(u0, r[3]), (u1, r[3]), (u1, r[1]), (u0, r[1])][::-1])
+    for s in (-1, 1):
+        tube(m, (s * X, 0, 0), 'h', .021, 1.10, 'prop_paint', 10, rr=PAINT['galv'])
+        m.box(s * X - .19, s * X + .19, -.15, .15, 0, .028, 'prop_paint', r=PAINT['galv'])
+        tube(m, (s * X, 0, 1.08), 'h', .027, .045, 'car_dark', 10)
+        ball(m, (s * X + .03 * s, .05, .065), (.20, .13, .070), 'prop_bags', reg(0, 0, 512, 256, (512, 512)), 12, 6, wobble=.08, seed=20 + s, flat=.6)
+        for h in (.16, .52, .94): m.box(s * X - .032, s * X + .032, -.032, .032, h, h + .022, 'car_dark', scale=.2)
+    return m
+
+def wet_floor():
+    """A yellow A-frame, English one way and Spanish the other, scuffed where the mop bucket hits it."""
+    m = Mesh(); yellow = reg(30, 290, 40, 40)
+    for s, rr in ((-1, PAINT['wet']), (1, PAINT['wet_es'])):
+        up = V3((0, s * -.135, .62)); foot = V3((-.16, s * .165, .012))
+        thick = V3((0, s * .018, .004))
+        slab(m, foot if s < 0 else foot + V3((.32, 0, 0)), (0.32 if s < 0 else -.32, 0, 0), up, -thick, 'prop_paint', r=yellow, faces={'f': rr})
+        for x in (-.13, .13): m.box(x - .035, x + .035, s * .165 - .035, s * .165 + .035, 0, .018, 'car_dark', scale=.2)
+    m.box(-.16, .16, -.055, -.018, .628, .662, 'prop_paint', r=yellow)     # the handle, with a gap to get fingers in
+    m.box(-.16, .16, .018, .055, .628, .662, 'prop_paint', r=yellow)
+    for s in (-1, 1): m.box(s * .145 - .015, s * .145 + .015, -.055, .055, .620, .662, 'prop_paint', r=yellow)
+    rod(m, (-.10, -.10, .30), (-.10, .10, .30), .006, 'car_dark', 6); rod(m, (.10, -.10, .30), (.10, .10, .30), .006, 'car_dark', 6)
+    return m
+
+
+def machine():
+    """A fare machine of our own design: blue header, a lit screen, tap target, bill and coin
+    slots, and the tray down low where the card lands. It faces -d."""
+    m = Mesh()
+    m.box(-.45, .45, -.24, .27, .06, 1.62, 'prop_metal', r=MET['booth_side'])
+    m.box(-.41, .41, -.20, .24, 0, .08, 'car_dark', scale=.5)
+    m.front(-.248, -.45, .45, 0, 1.65, 'prop_metal', MET['machine'], -1)
+    def at(x, y): return -.45 + x / 420 * .90, 1.65 * (1 - y / 664)
+    x0, h1 = at(30, 126); x1, h0 = at(244, 272)
+    m.front(-.256, x0, x1, h0, h1, 'prop_glow', GLOWS['fare'], -1)
+    x0, h1 = at(272, 138); x1, h0 = at(398, 236)
+    m.box(x0, x1, -.272, -.248, h0, h1, 'car_dark', scale=.3)       # tap target stands proud
+    m.front(-.274, x0 + .012, x1 - .012, h0 + .012, h1 - .012, 'prop_metal', reg(272, 498, 126, 98), -1)
+    x0, h1 = at(24, 446); x1, h0 = at(270, 542)
+    m.box(x0 + .02, x1 - .02, -.30, -.25, h0, h0 + .025, 'brushed', scale=.3)    # tray lip
+    m.box(-.47, .47, -.28, .29, 1.62, 1.68, 'brushed', scale=.6)
+    for s in (-1, 1): tube(m, (s * .38, .20, 0), 'h', .035, .06, 'car_dark', 10)
+    return m
+
+def help_point():
+    """The blue-lit help point. The light runs down both edges of the head so you can find it
+    from down the platform, and the two buttons are real geometry. It faces -d."""
+    m = Mesh()
+    m.box(-.17, .17, -.09, .10, .05, 2.24, 'prop_metal', r=MET['booth_side'])
+    m.box(-.22, .22, -.14, .15, 0, .055, 'car_dark', scale=.4)
+    m.front(-.098, -.17, .17, 0, 2.28, 'prop_metal', MET['help'], -1)
+    for s in (-1, 1): m.box(s * .17 - .016, s * .17 + .016, -.105, .02, 1.72, 2.30, 'prop_glow', r=GLOWS['blue'])
+    m.box(-.19, .19, -.11, .12, 2.28, 2.34, 'brushed', scale=.4)
+    m.front(-.104, -.15, .15, 1.78, 2.26, 'prop_metal', reg(420, 360, 180, 160), -1)
+    tube(m, (0, -.10, 1.245), 'd', .038, -.032, 'esc_steel', 14, rr=reg(790, 878, 24, 6), cap=('esc_steel', reg(790, 878, 24, 6)))
+    tube(m, (0, -.10, .895), 'd', .038, -.032, 'green', 14, cap=('green', (0,0,1,1)))
+    for h in (1.245, .895): tube(m, (0, -.098, h), 'd', .047, -.014, 'brushed', 14)
+    rod(m, (.10, .10, 2.2), (.10, .10, 2.85), .011, 'steel', 6)      # conduit to the ceiling
+    return m
+
+def booth():
+    """A station agent booth with thick glass, a speaking grille you have to lean into, and a
+    tray under the counter. The glass is painted rather than see-through, because the shader
+    has no see-through: the desk and the monitor are in the picture. It faces -d."""
+    m = Mesh(); X, D = 1.20, .73
+    m.box(-X, X, -D, D, 0, .10, 'car_dark', scale=.7)
+    m.box(-X, X, -D, D, .08, .96, 'prop_metal', r=MET['booth_side'])
+    m.box(-X + .04, X - .04, -D + .10, D, .96, 2.28, 'car_dark', scale=1)     # the room inside
+    m.front(-D - .006, -X, X, .10, .96, 'esc_steel', (0, 0, 1, 360 / 1024), -1)
+    m.front(-D - .004, -X + .05, X - .05, 1.03, 2.24, 'booth_glass', (0, 0, 1, 1), -1)
+    for s in (-1, 1): m.side(s * (X - .02), -D + .06, .10, 1.03, 2.24, 'booth_glass', reg(0, 0, 180, 256, (512, 256)), s)
+    for x in (-X + .02, -.62, -.06, .50, X - .02): m.box(x - .035, x + .035, -D - .025, -D + .03, .96, 2.28, 'brushed', scale=.4)
+    m.box(-X, X, -D - .025, -D + .03, 2.20, 2.28, 'brushed', scale=.5)
+    m.box(-X - .03, X + .03, -D - .13, -D + .05, .96, 1.015, 'brushed', scale=.6)   # counter ledge, worn where elbows go
+    m.front(-D - .008, -X, X, 2.28, 2.58, 'prop_metal', MET['booth_sign'], -1)
+    m.box(-X - .05, X + .05, -D - .07, D + .05, 2.58, 2.64, 'car_dark', scale=.8)
+    m.box(-X, X, -D, D, 2.28, 2.58, 'prop_metal', r=MET['booth_side'], skip='d-')
+    # speaking grille, and the tray it speaks over
+    tube(m, (-.34, -D, 1.52), 'd', .105, -.030, 'brushed', 20)
+    tube(m, (-.34, -D - .028, 1.52), 'd', .088, -.010, 'prop_metal', 20, rr=reg(458, 600, 108, 100), cap=('prop_metal', reg(458, 600, 108, 100)))
+    m.box(-.58, -.10, -D - .14, -D + .02, .90, .965, 'car_dark', scale=.3)
+    m.box(-.55, -.13, -D - .12, -D - .02, .965, .985, 'brushed', scale=.3)
+    # door on the right side, service panels at the back
+    m.side(X + .004, .16, .66, .08, 2.10, 'prop_metal', MET['booth_side'], 1)
+    m.side(X + .012, .30, .54, 1.35, 1.85, 'booth_glass', reg(300, 0, 120, 256, (512, 256)), 1)
+    tube(m, (X + .03, .22, 1.02), 'h', .012, .28, 'brushed', 8)
+    return m
+
+
+def plywood():
+    """2.4 m of painted construction wall, posters and all. Studs and a sill behind it, so it
+    still looks built when you walk round the back. The painted face looks toward -d."""
+    m = Mesh()
+    m.box(-1.2, 1.2, -.018, .018, .04, 2.44, 'plywood', r=(0, 0, 1, 1), faces={'d+': reg(0, 700, 300, 300)})
+    m.front(-.022, -1.2, 1.2, .04, 2.44, 'plywood', (0, 0, 1, 1), -1)
+    for x in (-1.14, -.60, 0., .60, 1.14): m.box(x - .024, x + .024, .018, .11, 0, 2.44, 'wood', scale=.5)
+    m.box(-1.2, 1.2, .018, .11, 2.36, 2.44, 'wood', scale=.5); m.box(-1.2, 1.2, -.05, .16, 0, .05, 'wood', scale=.5)
+    for x in (-.9, .9): rod(m, (x, .10, 1.9), (x, .72, .02), .026, 'wood', 6)      # braces with sandbags
+    for x in (-.9, .9): ball(m, (x, .66, .06), (.22, .14, .075), 'prop_bags', reg(0, 0, 512, 256, (512, 512)), 12, 6, wobble=.08, seed=30 + int(x * 10), flat=.6)
+    return m
+
+def newsstand():
+    """A lit kiosk packed to the roof. The stock is painted, but the shelves, the counter, the
+    fridge and the magazine racks are geometry, so it has depth when you walk past it.
+    It faces -d, and the tubes under the canopy are the reason it glows."""
+    m = Mesh(); X, D = 1.35, .75
+    NS = {'shelves': reg(0, 0, 1024, 440), 'mags': reg(0, 440, 512, 360), 'fridge': reg(512, 440, 256, 360),
+          'candy': reg(768, 440, 256, 360), 'counter': reg(0, 800, 1024, 120), 'sign': reg(0, 920, 1024, 104)}
+    m.box(-X, X, D - .06, D, 0, 2.55, 'car_dark', scale=1)                  # back and sides
+    for s in (-1, 1): m.box(s * X - .04, s * X + .04, -D, D, 0, 2.55, 'prop_metal', r=MET['booth_side'])
+    m.front(D - .07, -X + .05, X - .05, .92, 2.22, 'newsstand', NS['shelves'], -1)
+    for k in range(5):                                                       # shelf boards in front of the stock
+        h = .92 + k * .325; m.box(-X + .05, X - .05, D - .34, D - .07, h - .018, h, 'brushed', scale=.6)
+    rng = np.random.default_rng(42)
+    for k, h in enumerate((.92, 1.245, 1.57, 1.895)):
+        x = -X + .10
+        while x < .58:
+            w = rng.uniform(.06, .13); tall = rng.uniform(.16, .26) if k else rng.uniform(.20, .29)
+            if rng.random() > .12:
+                crop = reg(int(rng.uniform(770, 950)), int(452 + rng.integers(0, 6) * 58), 46, 46)
+                m.box(x, x + w, D - .30 + rng.uniform(-.02, .03), D - .14, h, h + tall, 'newsstand', r=crop)
+            x += w + .012
+    m.box(-X, X, -D - .04, D + .04, 2.50, 2.58, 'car_dark', scale=.8)       # roof
+    m.box(-X, X, -D - .10, -D + .16, 2.18, 2.52, 'car_dark', scale=.8)      # canopy
+    m.front(-D - .104, -X, X, 2.20, 2.50, 'newsstand', NS['sign'], -1)
+    for d in (-.35, .25): m.box(-X + .15, X - .15, d - .035, d + .035, 2.38, 2.43, 'prop_glow', r=GLOWS['tube'])
+    # counter, with the till and candy on it
+    m.box(-X + .04, .62, -D + .02, -D + .52, 0, .98, 'newsstand', r=NS['counter'])
+    m.box(-X + .02, .66, -D - .02, -D + .58, .98, 1.03, 'brushed', scale=.6)
+    m.box(-.18, .22, -D + .18, -D + .48, 1.03, 1.22, 'car_dark', scale=.3)
+    slab(m, V3((-.14, -D + .42, 1.20)), (.32, 0, 0), (0, .07, .20), (0, -.018, .006), 'prop_glow', r=GLOWS['screen'])
+    m.box(.30, .62, -D + .30, -D + .50, 1.03, 1.42, 'newsstand', r=NS['candy'])
+    for x, d in ((-.95, -.42), (-.72, -.38), (-.5, -.45)):                   # stacks of papers
+        m.box(x - .17, x + .17, d - .13, d + .13, 1.03, 1.10, 'newsstand', r=reg(10, 452, 76, 30))
+    # drinks fridge on the right, magazine racks on the left where people browse
+    m.box(.70, X - .05, -D + .02, -D + .58, 0, 2.16, 'brushed', scale=.6)
+    m.front(-D + .012, .75, X - .10, .18, 2.02, 'newsstand', NS['fridge'], -1)
+    m.box(.70, X - .05, -D, -D + .06, 2.02, 2.16, 'prop_glow', r=GLOWS['fridge'])
+    tube(m, (.78, -D - .02, .75), 'h', .012, .75, 'brushed', 8)
+    slab(m, V3((-X + .06, -D - .16, .12)), (-.02, .62, 0), (0, .10, 1.28), (-.035, 0, 0), 'newsstand', r=NS['mags'], faces={'f': NS['mags']})
+    slab(m, V3((-1.08, -D - .20, .06)), (.86, 0, 0), (0, .14, .92), (0, -.04, .008), 'newsstand', r=NS['counter'], faces={'f': NS['mags']})
+    for x, d, h in ((1.02, .35, .42), (1.05, .32, .84), (-1.08, .42, .38)):   # deliveries that never got put away
+        m.box(x - .24, x + .24, d - .18, d + .18, h - .38, h, 'wood', scale=.5)
+    tube(m, (-1.24, .58, 0), 'h', .05, .9, 'car_dark', 10)
+    return m
+
+def rat():
+    """A brown rat, nose to -d, about 40 cm with the tail. Under 300 triangles, because nobody
+    is going to get close enough to count more."""
+    m = Mesh(); fur, pink = reg(0, 0, 256, 196, (256, 256)), reg(0, 196, 256, 60, (256, 256))
+    # body and head in one sweep, so there is no seam at the neck
+    profile = [(.17, .010, .052), (.13, .042, .058), (.05, .058, .062), (-.03, .056, .060), (-.09, .044, .058),
+               (-.13, .032, .056), (-.17, .020, .052), (-.20, .009, .047)]
+    n = 8; secs = []
+    for j in range(n + 1):
+        a = 2 * math.pi * j / n
+        secs.append([(math.cos(a) * rad, d, h + math.sin(a) * rad * .88) for d, rad, h in profile])
+    edges = [('rat', (fur[0], fur[1] + k / 7 * (fur[3] - fur[1]), fur[2], fur[1] + (k + 1) / 7 * (fur[3] - fur[1])), None) for k in range(7)]
+    loft(m, secs, edges, [j / n for j in range(n + 1)], closed=False, smooth=True)
+    for s in (-1, 1):
+        ball(m, (s * .026, -.125, .088), (.017, .006, .019), 'rat', pink, 6, 2)          # ears
+        for d, h in ((-.08, .028), (.09, .032)):                                          # legs and feet
+            rod(m, (s * .038, d, h + .02), (s * .046, d + .01, .006), .011, 'rat', 5, rr=fur)
+            m.box(s * .046 - .008, s * .046 + .008, d - .030, d + .012, 0, .007, 'rat', r=pink)
+    pts = [(0, .16, .052), (.015, .24, .034), (.055, .31, .016), (.12, .35, .008), (.19, .34, .006)]
+    for a, b in zip(pts, pts[1:]): rod(m, a, b, .0075, 'rat', 4, rr=pink, r2=.0045)
+    return m
+
+BUILD = {'escalator': escalator, 'escalator_step': escalator_step, 'clock': clock, 'zebra': zebra, 'bin': bin_, 'bags': bags, 'barrier': barrier, 'wet_floor': wet_floor, 'machine': machine, 'help': help_point, 'booth': booth, 'plywood': plywood, 'newsstand': newsstand, 'rat': rat}
+for name, fn in BUILD.items():
+    if ONLY and name not in ONLY: continue
+    got = fn(); mesh, floors = got if isinstance(got, tuple) else (got, None)
+    write_prop(name, mesh, floors)
