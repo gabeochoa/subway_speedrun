@@ -836,7 +836,7 @@ l_sign_rockaway	track_wall_sign	160	872	0	0.6	to=190,872
 l_sign_8ave	track_wall_sign	160	830	180	0.6	
 l_sign_exit_east	hanging_sign	552	851	90	0.6	
 l_sign_elevator	sign	595	845	0	0.4	
-l_totem_west	information_totem	155	851	90	2.2	
+l_totem_west	information_totem	155	851	0	2.2	
 l_map_case_west	map_case	138	851	90	1.9	
 l_help_west	help_point	168	859	0	1.4	
 l_help_center	help_point	422	843	180	1.4	
@@ -878,7 +878,7 @@ pass_escalator_top_stair	stair	552	825	0	1.1	to=552,845
 lwest_columns	column_row	225	858	90	3.2	to=280,858
 lwest_lamps	lamp_row	215	858	90	0.2	to=285,858
 lwest_cameras	camera_row	245	865	90	0.3	to=275,865
-lwest_help	help_point	240	858	90	1.4	
+lwest_help	help_point	240	858	270	1.4	
 lwest_sign_fare	hanging_sign	262	875	0	0.5	
 lwest_sign_l	hanging_sign	228	858	270	0.5	
 lwest_glass	fence	220	868	90	2.4	

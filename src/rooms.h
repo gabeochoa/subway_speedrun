@@ -64,7 +64,7 @@ class Rooms {
   static Surface look(const std::string &m) {
     if (m.starts_with("wall_")) return {.28f, .045f, 0, .75f, 0, .7f};
     if (m == "floor_mezz" || m == "floor_edge") return {.66f, .03f, 0, .45f, 0, 1};
-    if (m.starts_with("floor_")) return {.33f, .045f, 0, .45f, 0, 1};
+    if (m.starts_with("floor_")) return {.50f, .036f, 0, .45f, 0, 1};
     if (m == "hall_floor") return {.30f, .045f, 0, .5f, 0};
     if (m == "hall_wall") return {.16f, .05f, 0, .7f, 0};
     if (m == "enamel" || m == "band") return {.22f, .05f, 0, m == "band" ? 0.f : .6f, 0};
@@ -73,7 +73,7 @@ class Rooms {
     if (m == "train") return {.24f, .06f, 1.5f, .8f, .85f};
     if (m == "lamp") return {1, 0, 9.f, 0, 0};
     if (m == "ads") return {.12f, .04f, 2.2f, 0, 0};
-    if (m == "green" || m == "ochre" || m == "grass" || m == "navy" || m == "red_steel" || m == "cream" || m == "rivets") return {.26f, .05f, 0, m == "rivets" ? 1.f : .6f, 0, .8f};
+    if (m == "green" || m == "ochre" || m == "tan" || m == "grass" || m == "navy" || m == "red_steel" || m == "cream" || m == "rivets") return {.26f, .05f, 0, m == "rivets" ? 1.f : .6f, 0, .8f};
     if (m == "slate") return {.26f, .05f, 0, .6f, 0, .8f};
     if (m == "girder") return {.30f, .05f, 0, 1, 0, .8f};
     if (m == "speckle") return {.60f, .035f, 0, 1, 0, .6f};
@@ -144,7 +144,7 @@ class Rooms {
   Piece::Part part(const std::string &name, GLsizei count, size_t first) {
     Surface s = look(name);
     GLuint bumps = 0;
-    static const std::map<std::string, std::string> SAME{{"wall_l", "wall_plain"}, {"wall_bway", "wall_plain"}, {"wall_mezz", "wall_plain"}, {"wall_red", "wall_plain"}, {"floor_mezz", "floor_tile"}, {"floor_edge", "floor_tile"}, {"ochre", "green"}, {"slate", "green"}, {"grass", "green"}, {"navy", "green"}, {"red_steel", "green"}, {"iron", "green"}, {"cream", "green"}, {"tie", "green"}, {"floor_lex", "floor_tile"}, {"ceiling_us", "ceiling"}, {"ceiling_flat", "ceiling"}, {"ceiling_mezz", "ceiling"}};
+    static const std::map<std::string, std::string> SAME{{"wall_l", "wall_plain"}, {"wall_bway", "wall_plain"}, {"wall_mezz", "wall_plain"}, {"wall_red", "wall_plain"}, {"floor_mezz", "floor_tile"}, {"floor_edge", "floor_tile"}, {"ochre", "green"}, {"tan", "green"}, {"slate", "green"}, {"grass", "green"}, {"navy", "green"}, {"red_steel", "green"}, {"iron", "green"}, {"cream", "green"}, {"tie", "green"}, {"floor_lex", "floor_tile"}, {"ceiling_us", "ceiling"}, {"ceiling_flat", "ceiling"}, {"ceiling_mezz", "ceiling"}};
     if (s.bump > 0) bumps = picture((SAME.contains(name) ? SAME.at(name) : name) + "_n");
     if (!bumps) s.bump = 0, bumps = blank;
     return {count, first, s, name == "lamp" || name == "glass" ? blank : picture(name == "car_led" ? "car_sign" : name), bumps, name};

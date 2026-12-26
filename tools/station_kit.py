@@ -95,16 +95,18 @@ def lamp(p, x, d, h, up, across=False, ln=1.24, holes=()):
     p.box(x - a, x + a, d - b, d + b, h, h + .055, 'lamp', 1, '', 10); n = .04 if up - h > .3 else -.02; p.box(x - a + (0 if across else .02), x + a - (0 if across else .02), d - b, d + b, h + .055 + max(0, n), h + .10 + max(0, n), 'steel', 1, '', 16)   # some light gets past the tray, up to the ceiling
     if up - h > .12:
         for q in (-ln * .32, ln * .32): p.tube((x + (q if across else 0), d + (0 if across else q), h + .09), 'h', .011, up - h - .09, 'steel', 4, 10)
-def column(p, x, d, h, zone, plain=False, m='green', name=None, wide=.14, foot=None, notice=None):
+def column(p, x, d, h, zone, plain=False, m='green', name=None, wide=.14, foot=None, notice=None, rivets=True):
     """An I-beam with a foot.  name puts the station's name on it, facing both ways, and notice a taped-up sheet of paper."""
-    big = m == 'ochre'; up = h - (0 if plain else .30)
+    big = m == 'ochre' and rivets; up = h - (0 if plain else .30)
     for a, b, skip in ((-.13, -.108, 'd-'), (.108, .13, 'd+')):   # two plates to a face, with a seam between them
         for s, t in ((-wide, wide),) if big else ((-wide, -.003), (.003, wide)): p.box(x + s, x + t, d + a, d + b, 0, up, m, 1, 'h+h-' + (skip if big else ''), 28)
     p.box(x - .011, x + .011, d - .108, d + .108, 0, up, m, 1, 'h+h-d+d-', 28)
     if big:   # the L's have two rows of round heads down each face
         for s in (-1, 1): p.quad((x + wide * s, d + s * .13, 0), (-2 * wide * s, 0, 0), (0, 0, up), 'rivets', ((0, up / .72), (1, 0), (0, -up / .72)), 28)
     if not plain:
-        p.box(x - wide - .06, x + wide + .06, d - .19, d + .19, 0, .03, foot or m, 1, 'h-'); p.box(x - wide - .03, x + wide + .03, d - .16, d + .16, .03, .24, foot or m, 1, 'h-'); p.box(x - wide - .05, x + wide + .05, d - .18, d + .18, h - .34, h - .30, m)
+        if big: p.box(x - wide - .06, x + wide + .06, d - .19, d + .19, 0, .03, foot or m, 1, 'h-'); p.box(x - wide - .03, x + wide + .03, d - .16, d + .16, .03, .24, foot or m, 1, 'h-')
+        else: p.box(x - wide - .035, x + wide + .035, d - .165, d + .165, 0, .02, foot or m, 1, 'h-'); p.box(x - wide - .012, x + wide + .012, d - .142, d + .142, .02, .11, foot or m, 1, 'h-')
+        p.box(x - wide - .05, x + wide + .05, d - .18, d + .18, h - .34, h - .30, m)
     if name is not None:
         for s in (-1, 1): p.quad((x + .15 * s, d + s * .146, 1.62), (-.30 * s, 0, 0), (0, 0, .42), 'plates', ((0, name / 4 + .25), (1, 0), (0, -.25)), 50)
     if notice is not None:
@@ -184,24 +186,36 @@ def bars(room, a, b, high, zones=(), tall=2.05, step=.13):
     for z in (.10, 1.05, tall): q.box(-.02, .02, 0, ln, z, z + .04, 'dark', 1, 'd+d-', 12)
     for i in range(int(ln / step) + 1): q.box(-.011, .011, i * step - .011, i * step + .011, .1, tall + .04, 'iron', 1, 'h+h-', 8)
     for z in zones: PLAN.block(z, q.area(-.05, .05, 0, ln))
-def iron_fence(room, a, b, high, zones=(), lid=None, h=2.18, posts=2.6, frames=True):
-    """Black bars you look down through at the trains, navy columns, red steel frames here and there, and a riveted girder up to the roof."""
+def iron_fence(room, a, b, high, zones=(), lid=None, h=2.06, posts=2.1, columns=4.2):
+    """Black bars you look down through at the trains, with thin posts and a tall red frame here and there.  columns is how far apart the blue
+    columns in it are, and they carry a riveted girder with pictures up to the roof.  0 is a fence that stands by itself."""
     q, ln = toward(room, a, b, high)
     if ln < .15: return
-    for z, w in ((.10, .045), (1.10, .022), (h, .030)): q.rod((0, 0, z), (0, ln, z), w, 'iron', 4, 10)
-    for i in range(int(ln / .155) + 1): q.tube((0, min(ln, i * .155), .1), 'h', .0095, h - .1, 'iron', 4, 6)
-    k = max(1, round(ln / posts))
-    for i in range(k + 1): d = ln * i / k; w = .13 if lid and .5 < d < ln - .5 else .05; q.box(-w, w, d - w, d + w, 0, h + .14, 'navy', 1, 'h-', 14)
-    if frames and ln > 2:
-        for i in range(0, k, 2):
-            d = ln * (i + .5) / k
-            for s, t, lo, hi in ((-.17, -.10, .32, 2.02), (.10, .17, .32, 2.02), (-.17, .17, .25, .32), (-.17, .17, 2.02, 2.09)): q.box(-.05, .05, d + s, d + t, lo, hi, 'red_steel', .6, '', 16)
-    if lid:
+    q.box(-.09, .09, 0, ln, 0, .13, 'dark', 1, 'h-', 14)
+    for z, w in ((.20, .020), (1.08, .018), (h, .028)): q.rod((0, 0, z), (0, ln, z), w, 'iron', 5, 10)
+    for i in range(int(ln / .145) + 1): q.tube((0, min(ln, i * .145), .13), 'h', .0085, h - .13, 'iron', 4, 6)
+    n = max(1, round(ln / posts))
+    for i in range(n + 1): q.box(-.032, .032, max(0, ln * i / n - .032), min(ln, ln * i / n + .032), 0, h + .09, 'iron', 1, 'h-', 12)
+    k = max(1, round(ln / (columns or 4.4)))
+    for i in range(k) if ln > 2 else ():
+        d = ln * (i + .5) / k + .37
+        for s, t, lo, hi in ((-.17, -.11, .22, 1.98), (.11, .17, .22, 1.98), (-.17, .17, .15, .22), (-.17, .17, 1.98, 2.05)): q.box(-.05, .05, d + s, d + t, lo, hi, 'red_steel', .6, '', 16)
+    if columns and lid:
+        for i in range(k + 1): d = ln * i / k; e = q.put(0, d); q.box(-.13, .13, max(0, d - .13), min(ln, d + .13), 0, lid(*e[:2]) - e[2], 'navy', 1, 'h+h-', 16); [PLAN.block(z, q.area(-.13, .13, max(0, d - .13), min(ln, d + .13)), .04) for z in zones]
         for i in range(k):   # one picture to a bay
-            for s, t, o in ((ln * i / k, ln * (i + 1) / k, .07), (ln * (i + 1) / k, ln * i / k, -.07)):
-                e, f = q.put(o, s), q.put(o, t); lo, hi = (high(*v[:2]) + 2.30 for v in (e, f)), (lid(*v[:2]) for v in (e, f)); (l0, l1), (h0, h1) = lo, hi; room.face((*e[:2], l0), (*f[:2], l1), (*f[:2], h1), (*e[:2], h0), 'girder' if ln / k > 1.4 else 'cream', ((0, 1), (1, 1), (1, 0), (0, 0)), 24)
-        q.box(-.15, .15, 0, ln, 2.27, 2.30, 'cream', 1.2, 'd+d-', 16)
+            for s, t, o in ((ln * i / k, ln * (i + 1) / k, .10), (ln * (i + 1) / k, ln * i / k, -.10)):
+                e, f = q.put(o, s), q.put(o, t); (l0, l1), (h0, h1) = (high(*v[:2]) + 2.28 for v in (e, f)), (lid(*v[:2]) for v in (e, f)); room.face((*e[:2], l0), (*f[:2], l1), (*f[:2], h1), (*e[:2], h0), 'girder' if ln / k > 1.4 else 'cream', ((0, 1), (1, 1), (1, 0), (0, 0)), 24)
+        q.box(-.19, .19, 0, ln, 2.25, 2.28, 'cream', 1.2, 'd+d-', 16)
     for z in zones: PLAN.block(z, q.area(-.06, .06, 0, ln))
+def grille(room, a, b, high, h=2.2):
+    """The park's own iron work: panels of bars with a circle in each, between heavier posts."""
+    q, ln = toward(room, a, b, high); k = max(1, round(ln / 1.25)); w = ln / k
+    for z, r in ((.12, .024), (.62, .014), (1.42, .014), (h, .030)): q.rod((0, 0, z), (0, ln, z), r, 'iron', 5, 12)
+    for i in range(k + 1): q.box(-.03, .03, max(0, i * w - .03), min(ln, i * w + .03), 0, h + .08, 'iron', 1, 'h-', 12)
+    for i in range(k):
+        for j in range(1, 7): q.tube((0, i * w + w * j / 7, .12), 'h', .009, h - .12, 'iron', 4, 8)
+        c = (i + .5) * w; R = .34; pts = [(0, c + R * math.cos(t * math.pi / 8), 1.02 + R * math.sin(t * math.pi / 8)) for t in range(17)]
+        for e, f in zip(pts, pts[1:]): q.rod(e, f, .013, 'iron', 4, 10)
 
 # ---- stairs
 class Stair:

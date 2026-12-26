@@ -31,7 +31,7 @@ def tiles(tw, th, seed, half=False, line=.0016, tone=.018):
     y, x = np.mgrid[0:H, 0:W].astype('f4'); X, Z = x / W * ACROSS, TALL - y / H * TALL; row = np.floor(Z / th); xo = (X + (row % 2) * tw / 2 * half) % ACROSS; col = np.floor(xo / tw + 1e-4); e = np.minimum(np.minimum(xo - col * tw, tw - xo + col * tw), np.minimum(Z - row * th, th - Z + row * th))
     glaze = np.clip((e - line) / .0016, 0, 1); r = np.random.default_rng(seed); tid = (row * 47 + col).astype(int) % 2003; t = r.normal(0, 1, 2003)[tid]; c = np.stack([.80 + tone * t, .795 + tone * t, .755 + tone * 1.1 * t], -1); c[r.random(2003)[tid] < .008] *= .90; return X, Z, c, glaze, t
 def age(c, glaze, X, Z, seed, grime, foot=.0):
-    n1 = noise(H, W, [(900, 1), (300, .6), (90, .35), (24, .2)], seed + 1); n2 = noise(H, W, [(40, 1), (12, .7), (5, .4)], seed + 2); c = c * glaze[..., None] + rgb(.58, .56, .50) * (.7 + .5 * n2[..., None]) * (1 - glaze[..., None])
+    n1 = noise(H, W, [(900, 1), (300, .6), (90, .35), (24, .2)], seed + 1); n2 = noise(H, W, [(40, 1), (12, .7), (5, .4)], seed + 2); c = c * glaze[..., None] + rgb(.66, .64, .58) * (.75 + .4 * n2[..., None]) * (1 - glaze[..., None])
     run = blur(np.where(noise(4, W, [(70, 1), (16, .8)], seed + 5)[:1] > .70, 1., 0.).repeat(H, 0) * np.clip((TALL - .5 - Z) * .9, 0, 1) * np.clip((Z - .2) * .8, 0, 1), 6)
     dirt = np.clip(n1 * 1.25 - .45, 0, 1) * .36 + run * .30 * n1 + np.clip(.45 - Z, 0, 1) * .55 * (.4 + .7 * n2) + np.clip(Z - 2.75, 0, 1) * 1.4 * n1; return c * (1 - np.clip(dirt * grime, 0, .8)[..., None] * rgb(.60, .70, .88))
 def mosaic(c, glaze, X, Z, lo, q, art):
@@ -81,7 +81,7 @@ if want('wall_plain'): brick(43, .15, None, 'wall_plain', True)
 if want('wall_mezz'): brick(57, .18, lambda c, g, X, Z: (raised(c, g, X, Z), picture(c, g, X, Z, 2.1, 2.27, .30, .26, fourteen, .0065)), 'wall_mezz')
 if want('wall_red'):   # and by the 4 5 6, with wine colored bands
     def bands(c, g, X, Z):
-        for a, b, k in ((2.00, 2.05, WINE), (2.09, 2.23, WINE), (2.05, 2.09, TAN), (2.27, 2.32, WINE)): m = (Z > a) & (Z < b); c[m] = k * (1 + .8 * (c[m][:, :1] - .8))
+        for a, b, k in ((1.90, 1.97, WINE), (1.97, 2.00, CREAM), (2.00, 2.19, TAN), (2.19, 2.22, CREAM), (2.22, 2.30, WINE)): m = (Z > a) & (Z < b); c[m] = k * (1 + .8 * (c[m][:, :1] - .8))
     brick(67, .2, bands, 'wall_red')
 if want('wall_old'):
     X, Z, c, g, t = tiles(.15, .0755, 61, True, tone=.03); c *= rgb(.97, .95, .88); mosaic(c, g, X, Z, 2.10, .025, ['uuuuuuuuuu', 'ubbbbbbbbu', 'ububbbbubu', 'ubbuuuubbu', 'ubbuwwubbu', 'ubbuuuubbu', 'ububbbbubu', 'ubbbbbbbbu', 'uuuuuuuuuu'])
@@ -99,7 +99,7 @@ def floor(name, base, seed, vary, odd=None, gum=90):
     normal(name, blur(g, 1.2) * .9 + n2 * .25 + t[tid] * .05, 1.1); save(name, np.asarray(im).astype('f4') / 255)
 if want('floor_tile'): floor('floor_tile', rgb(.265, .250, .215), 71, .010)
 if want('floor_lex'): floor('floor_lex', rgb(.285, .270, .235), 113, .016, rgb(.40, .38, .34), 80)
-if want('floor_mezz'): floor('floor_mezz', rgb(.385, .350, .280), 83, .012)
+if want('floor_mezz'): floor('floor_mezz', rgb(.385, .335, .255), 83, .012)
 if want('floor_edge'): floor('floor_edge', rgb(.285, .270, .245), 97, .05)
 
 # ---- ceilings, 3 m each way: painted over many times, with old leaks
@@ -111,7 +111,7 @@ if want('ceiling_us', 'ceiling_flat', 'ceiling_mezz'):
 # ---- painted steel, from the green
 if want('steel'):
     a = np.asarray(Image.open(O + 'green.png').convert('RGB')).astype('f4') / 255; l = a.mean(-1, keepdims=True); l = l / l.mean()
-    for n, c, k in (('ochre', rgb(.72, .58, .14), .5), ('slate', rgb(.150, .205, .235), .5), ('grass', rgb(.150, .305, .185), .5), ('navy', rgb(.125, .165, .275), .55), ('cream', rgb(.74, .71, .63), .40), ('tie', rgb(.135, .108, .082), .8), ('red_steel', rgb(.34, .055, .07), .6), ('iron', rgb(.062, .060, .060), .5)): save(n, c * (1 - k + k * l))
+    for n, c, k in (('ochre', rgb(.72, .58, .14), .5), ('tan', rgb(.56, .41, .205), .5), ('slate', rgb(.150, .205, .235), .5), ('grass', rgb(.150, .305, .185), .5), ('navy', rgb(.125, .165, .275), .55), ('cream', rgb(.74, .71, .63), .40), ('tie', rgb(.135, .108, .082), .8), ('red_steel', rgb(.34, .055, .07), .6), ('iron', rgb(.062, .060, .060), .5)): save(n, c * (1 - k + k * l))
 
 # ---- riveted steel, 0.36 m wide and 0.72 m tall: two rows of round heads under a lot of paint
 if want('rivets'):

@@ -826,3 +826,9 @@ if not ONLY or 'police' in ONLY:
     for y in range(262,512,14): d.line((0,y,1024,y+3),fill=(120,118,108),width=4); d.line((0,y+7,1024,y+10),fill=(225,220,205),width=3)
     d.rectangle((640,380,1024,512),fill=(52,54,50))
     save('police',ar(i))
+if not ONLY or 'info_totem' in ONLY:
+    i=Image.new('RGB',(512,1024),(12,12,14)); d=ImageDraw.Draw(i)
+    d.ellipse((186,30,326,170),outline='white',width=10); d.text((256,100),'i',font=F(100),fill='white',anchor='mm')
+    t=Image.new('RGBA',(700,90),(0,0,0,0)); ImageDraw.Draw(t).text((350,45),'Information',font=F(64),fill='white',anchor='mm'); i.paste(t.rotate(90,expand=True),(210,190),t.rotate(90,expand=True))
+    for k,c in enumerate([(230,80,150),(240,200,40),(50,170,90),(50,100,220),(230,120,30)]): d.polygon([(0,820+k*38),(512,780+k*38),(512,805+k*38),(0,845+k*38)],fill=c)
+    save('info_totem',ar(i))

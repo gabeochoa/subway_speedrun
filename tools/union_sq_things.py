@@ -10,7 +10,7 @@ def ends(r):
     u, v = float(r['u']), float(r['v']); t = [w[3:].split(',') for w in r['words'].split('; ') if w.startswith('to=')]; return (u, v), (float(t[0][0]), float(t[0][1])) if t else (u, v)
 
 # ---- on the walls: how wide each one is, and how far the spot it is placed at stands off the wall
-WIDE = {'machine': (.95, .28), 'map_case': (1.25, .07), 'notice_case': (1.65, .07), 'mirror': (.75, .07), 'newspaper_rack': (1.25, .26), 'plaque': (.4, .03), 'red_recess': (.42, 0), 'cabinet': (.9, 0), 'door_a': (1.15, .03), 'door_b': (1.15, .03), 'ad_0': (1.15, 0), 'ad_1': (1.15, 0), 'ad_2': (1.15, 0), 'ad_wide_0': (2.8, 0), 'ad_wide_1': (2.8, 0), 'shutter': (3.3, .02), 'hoarding': (3.7, .03), 'emergency': (.45, 0), 'tablet': (1.6, 0), 'police_window': (4.2, .05), 'newsstand': (3.1, .74)}
+WIDE = {'machine': (.95, .28), 'map_case': (1.25, .07), 'notice_case': (1.65, .07), 'mirror': (.75, .07), 'newspaper_rack': (1.25, .26), 'plaque': (.4, .03), 'red_recess': (.42, 0), 'cabinet': (.9, 0), 'door_a': (1.15, .03), 'door_b': (1.15, .03), 'ad_0': (1.15, 0), 'ad_1': (1.15, 0), 'ad_2': (1.15, 0), 'ad_wide_0': (2.8, 0), 'ad_wide_1': (2.8, 0), 'shutter': (3.3, .02), 'hoarding': (3.7, .03), 'emergency': (.45, 0), 'tablet': (1.6, 0), 'plain_door':(1.1,.03), 'red_strip':(.2,.02), 'police_window': (4.2, .05), 'newsstand': (3.1, .74)}
 def joined(walls):
     """Long walls are built in pieces.  This puts them back together."""
     key = lambda p: (round(p[0], 2), round(p[1], 2)); first = {}; [first.setdefault(key(w[0]), []).append(w) for w in walls]; way = lambda w: ((w[1][0] - w[0][0]) / math.dist(w[0], w[1]), (w[1][1] - w[0][1]) / math.dist(w[0], w[1]))
@@ -50,8 +50,8 @@ def row_of(names, r, apart):
     a, b = ends(r); k = max(1, min(6, round(math.dist(at(a), at(b)) / apart) + 1))
     for i in range(k): t = i / max(1, k - 1); mount(names[i % len(names)], a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, r)
 ADS, SCREENS = ('ad_wide_0', 'ad_0', 'ad_wide_1', 'ad_2'), ('ad_1', 'ad_2')
-ON_WALLS = {'ticket_machine': ('machine',), 'map_case': ('map_case',), 'information_case': ('map_case',), 'mirror': ('mirror',), 'navilens_plaque': ('plaque',), 'red_panel': ('red_recess',), 'red_wall_panel': ('red_recess',), 'access_panel': ('cabinet',), 'door': ('door_a', 'door_b'), 'ad_panel': ADS, 'digital_ad_panel': SCREENS, 'closed_kiosk': ('shutter',), 'emergency_phone': ('emergency',)}
-IN_ROWS = {'ad_panel_row': (ADS, 3.4), 'digital_ad_panel_row': (SCREENS, 1.3), 'red_wall_panel_row': (('red_recess',), 4.2), 'notice_case_row': (('notice_case',), 2.), 'door_row': (('door_a', 'door_b'), 1.4)}
+ON_WALLS = {'ticket_machine': ('machine',), 'map_case': ('map_case',), 'information_case': ('map_case',), 'mirror': ('mirror',), 'navilens_plaque': ('plaque',), 'red_panel': ('red_recess',), 'red_wall_panel': ('red_recess',), 'access_panel': ('cabinet',), 'door': ('plain_door',), 'ad_panel': ADS, 'digital_ad_panel': SCREENS, 'closed_kiosk': ('shutter',), 'emergency_phone': ('emergency',)}
+IN_ROWS = {'ad_panel_row': (ADS, 3.4), 'digital_ad_panel_row': (SCREENS, 1.3), 'red_wall_panel_row': (('red_recess',), 4.2), 'notice_case_row': (('notice_case',), 2.), 'door_row': (('plain_door',), 4.0)}
 for a, b, room in S.MACHINES:   # drawn on the map
     k = max(1, round(math.dist(at(a), at(b)) / 1.1))
     for i in range(k): t = (i + .5) / k; mount('machine', a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, room=room)
@@ -64,7 +64,7 @@ for r in ROWS:
     elif r['kind'] == 'tile_tablet' and 'union' in r['id']: mount('tablet', float(r['u']), float(r['v']), r)
 
 # ---- on the floor
-FOOT = {'bench': (.65, 2.4), 'bin': (.6, .6), 'booth': (2.4, 1.6), 'newsstand': (3., 1.4), 'pillar': (.6, .6), 'kiosk': (.8, .3), 'help': (.4, .4), 'barrier': (.5, 2.), 'police_barrier':(2.2,.5), 'newspaper_box':(.65,.5)}
+FOOT = {'bench': (.65, 2.4), 'bin': (.6, .6), 'booth': (2.4, 1.6), 'newsstand': (3., 1.4), 'pillar': (.6, .6), 'kiosk': (.8, .3), 'help': (.4, .4), 'barrier': (.5, 2.), 'police_barrier':(2.2,.5), 'newspaper_box':(.65,.5), 'info_totem':(.2,.75)}
 def clear_of(x, d, room, need=2.5):
     if any(math.dist((x, d), m) < need for st in STAIR.values() if room in (st.lower, st.upper) for m in (st.f, st.t)): return False
     return not any(math.dist((x, d), at(mid(a, b))) < need for f in S.FARE.values() for a, b in f['banks'])
@@ -80,7 +80,7 @@ for a, b, room in S.BENCHES:   # these are drawn on the map
     for k in (-.9, -.3, .3, .9) if p else ():
         for s in (-1, 1): PLAN.spot(f'stool {room} @ ' + ' '.join(f'{c:.3f}' for c in p.spin((s, 0, 0))[:2]), room, *p.put(s * .16, k)[:2])
 for u, v, room in S.BINS: stand('bin', u, v, 0., room, 1.6)
-STAND = {'booth': 'booth', 'station_booth': 'booth', 'conductor_booth': 'booth', 'newsstand': 'newsstand', 'help_point': 'help', 'totem': 'pillar', 'information_totem': 'pillar', 'digital_totem': 'kiosk', 'barrier': 'barrier', 'trash_can': 'bin'}
+STAND = {'booth': 'booth', 'station_booth': 'booth', 'conductor_booth': 'booth', 'newsstand': 'newsstand', 'help_point': 'help', 'totem': 'pillar', 'information_totem': 'info_totem', 'digital_totem': 'kiosk', 'barrier': 'barrier', 'trash_can': 'bin'}
 for r in ROWS:
     if r['kind'] not in STAND or r['id'] == 'booth_east' or r['kind'] == 'trash_can' and any(math.dist((float(r['u']), float(r['v'])), b[:2]) < 14 for b in S.BINS): continue
     stand(STAND[r['kind']], float(r['u']), float(r['v']), math.radians(90 - float(r['facing'] or 0)), room_at(float(r['u']), float(r['v']), r), 1.2 if 'booth' in r['kind'] else 2.5)
@@ -93,3 +93,4 @@ for r in ROWS:
 print('left out for want of a place:', {n: LEFT_OUT.count(n) for n in dict.fromkeys(LEFT_OUT)}, flush=True)
 
 for t, s_, side in ((78, 659.5, 1), (78, 667.8, 1), (83, 671.2, 0), (91, 671.2, 0)): u, v = S.B(t, s_); stand('police_barrier', u, v, UPTOWN + side * math.pi / 2, 'head', 1.2)   # round the police station's corner
+for u,v in ((216,400),(228,435),(240,470),(252,505),(262,535)): mount('red_strip',u,v,room='strip')

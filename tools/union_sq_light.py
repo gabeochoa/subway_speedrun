@@ -4,12 +4,16 @@ sc = start(SPP); cars.pack(1024); C, _ = add_room(sc, 'cars', cars, TEX, GLOW, {
 for n, (r, _) in PIECES.items(): r.pack(4096); objs[n] = add_room(sc, n, r, TEX, GLOW, {'tactile': (.62, .74, 3.4), 'rivets': (.8, .9, 2.4), 'ochre': (.8, .9, 2.4)}, True)   # less color off the yellow, or the steel above it looks like brass
 
 STEP = 1.0; PX, PY, PZ = (STEP / 2, STEP, int(PLAN.size[0] / STEP)), (STEP / 2, STEP, int(PLAN.size[1] / STEP)), (.25, .75, 3)
-# A spot counts when it and the four spots .28 away are all floor of the same sheet.
+# A spot counts when it and the four spots .28 away are all floor of the same sheet.  On something as narrow as an escalator the light is
+# measured at the nearest place where that is so.
+NUDGE = sorted(((a * .25, b * .25) for a in range(-2, 3) for b in range(-2, 3)), key=lambda t: math.hypot(*t))
+def roomy(x, y): c = on_cell(x, y); return c if c and all((e := on_cell(x + u, y + v)) and e[0] == c[0] for u, v in ((.28, 0), (-.28, 0), (0, .28), (0, -.28))) else None
 spots = []; mask = np.zeros((PX[2], PY[2]), bool); on_cell = lambda x, y: PLAN.where.get((math.floor(x / .25), math.floor(y / .25)))
 for i in range(PX[2]):
     for j in range(PY[2]):
         x, y = PX[0] + i * STEP, PY[0] + j * STEP; c = on_cell(x, y)
-        if c and all((e := on_cell(x + u, y + v)) and e[0] == c[0] for u, v in ((.28, 0), (-.28, 0), (0, .28), (0, -.28))): mask[i, j] = True; s = PLAN.at[c[0]]; spots.append((i, j, x - s[0] * .25, y - s[1] * .25, PLAN.on[c[0]][c[1:]][1], c))
+        got = c and next(((x + a, y + b, o) for a, b in NUDGE for o in [roomy(x + a, y + b)] if o and o[0] == c[0]), None)
+        if got: x, y, c = got; mask[i, j] = True; s = PLAN.at[c[0]]; spots.append((i, j, x - s[0] * .25, y - s[1] * .25, PLAN.on[c[0]][c[1:]][1], c))
 print('measuring light at', len(spots), 'spots', flush=True); across = 4096 // PB; n = len(spots) * PZ[2] * 6; size = (4096, (n // across + 1) * PB); pi = bpy.data.images.new('pi', *size, float_buffer=True, alpha=False); pq, puv, k, s = [], [], 0, .012
 DIRS = [(V(*a), V(*b)) for a, b in (((1, 0, 0), (0, 1, 0)), ((-1, 0, 0), (0, -1, 0)), ((0, 1, 0), (-1, 0, 0)), ((0, -1, 0), (1, 0, 0)), ((0, 0, 1), (1, 0, 0)), ((0, 0, -1), (-1, 0, 0)))]
 for i, j, x, d, h, _ in spots:
