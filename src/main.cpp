@@ -3,6 +3,7 @@
 //   --room union_sq|hall  --people N  --seed N  --size W H  --mute
 //   --bench                      how long a frame takes as the crowd grows
 //   --shot out.png --at 5        one picture
+//   --keys FILE                  a saved run plays instead of you
 //   --record out.mp4 --seconds 12
 //   --frames N                   open the window, save window.png after N frames and quit
 #define AFTER_HOURS_ENTITY_HELPER
@@ -34,7 +35,7 @@ using Clock = std::chrono::steady_clock;
 static double since(Clock::time_point t) { return std::chrono::duration<double, std::milli>(Clock::now() - t).count(); }
 
 struct Options {
-  std::string room = "union_sq", record, shot;
+  std::string room = "union_sq", record, shot, keys;
   int frames = 0, people = 0, width = 1920, height = 1080, fps = 60, samples = 4;
   unsigned seed = 1;
   float seconds = 12, at = 4, scale = 1.25f;
@@ -57,6 +58,7 @@ static Options read_options(int argc, char **argv) {
     else if (a == "--record") o.record = next();
     else if (a == "--seconds") o.seconds = std::stof(next());
     else if (a == "--shot") o.shot = next();
+    else if (a == "--keys") o.keys = next();
     else if (a == "--stand") o.stand = next();
     else if (a == "--frames") o.frames = std::stoi(next());
     else if (a == "--at") o.at = std::stof(next());
@@ -76,9 +78,13 @@ struct Game : Run {
   std::unique_ptr<Station> station;
   std::unique_ptr<Clocks> clocks;
   Hud hud;
+  Tape script;                     // keys to play instead of yours
   Tape best, tape;                 // the best anybody at these keys has done on this trip, and what they are doing now
   bool by_hand = true;             // no help from the computer so far
-  std::future<float> proof;        // the best run's time, if it still works
+  struct Proof { float time = 0; Splits splits; };
+  std::future<Proof> proof;        // the best run, if it still works
+  Splits splits, to_beat;          // how this run is going, and how the best one went
+  Splits::Legs legs;               // the fastest there has been from each gate to the next since you got to this trip
   CrowdView view;
   Run opening;                     // how this trip started, for starting it again
   Footage film;
@@ -98,6 +104,7 @@ struct Game : Run {
 
   explicit Game(const Options &o) : film(o.width, o.height, o.scale, o.samples), options(o) {
     film.on = !o.clean;
+    if (!o.keys.empty()) script = Tape::load(o.keys);
     enter(o.room);
   }
   ~Game() { forget(); }
@@ -107,20 +114,26 @@ struct Game : Run {
     if (!riding() || options.bench) return;
     enough = {};
     if (counts()) best = Tape::load(Tape::shelf(options.seed));
-    if (best.time > 0) proof = std::async(std::launch::async, [start = opening, run = best, stop = enough.get_token()] { return run.holds_up(start, stop); });
+    if (best.time > 0) proof = std::async(std::launch::async, [start = opening, run = best, stop = enough.get_token()] {
+        Proof p;
+        p.time = run.holds_up(start, stop, &p.splits);
+        return p;
+      });
     soon = std::async(std::launch::async, [start = opening, helpers = std::max(1, static_cast<int>(std::thread::hardware_concurrency()) / 3), stop = enough.get_token()] { return find_perfect(start, helpers, stop); });
   }
   void forget() {
     enough.request_stop();
     if (soon.valid()) soon.wait(), soon = {};
     if (proof.valid()) proof.wait(), proof = {};
-    perfect = {}, best = {};
+    perfect = {}, best = {}, to_beat = {}, legs = {};
   }
   bool counts() const { return riding() && options.people == 0; }  // with as many people as there are for everybody else
   void learn(bool wait) {
-    if (proof.valid() && (wait || proof.wait_for(std::chrono::seconds(0)) == std::future_status::ready)) {
-      best.time = proof.get();
+    if (proof.valid() && (wait || !window || proof.wait_for(std::chrono::seconds(0)) == std::future_status::ready)) {
+      Proof p = proof.get();
+      best.time = p.time;
       if (best.time == 0) best = {};
+      else to_beat = std::move(p.splits), to_beat.teach(legs);
     }
     if (!soon.valid() || (!wait && soon.wait_for(std::chrono::seconds(0)) != std::future_status::ready)) return;
     perfect = soon.get();
@@ -162,7 +175,7 @@ struct Game : Run {
     begin(*station->plan, view.kinds, options.seed, crowd_size, station->start, cores);
     if (riding()) drop_litter(*floor, options.seed, station->rooms);
     opening = *this;
-    fresh = true, over = false, watching = nullptr, tape = {}, by_hand = true;
+    fresh = true, over = false, watching = nullptr, tape = {}, splits = {}, by_hand = true;
     work_it_out();
   }
 
@@ -172,7 +185,7 @@ struct Game : Run {
     static_cast<Run &>(*this) = opening;
     you.alone = alone;
     doors();
-    fresh = true, over = false, watching = nullptr, tape = {}, by_hand = true;
+    fresh = true, over = false, watching = nullptr, tape = {}, splits = {}, by_hand = true;
   }
 
   void tick(float dt) {
@@ -180,10 +193,12 @@ struct Game : Run {
     behind += dt;
     while (behind >= Player::STEP) {
       behind -= Player::STEP;
+      if (!script.steps.empty() && !watching) script.press(you, beat);
       if (watching && !you.alone) best.press(you, beat);
       else if (you.alone) by_hand &= trip.state != Trip::WALKING && beat == tape.steps.size();
       else if (!over) tape.write(you);
       step(cores);
+      splits.follow(*this, watching && !you.alone ? nullptr : &to_beat, by_hand && !watching ? &legs : nullptr);
     }
     step_ms = since(t);
     if (riding()) learn(!window && trip.state >= Trip::MADE_IT);
@@ -193,7 +208,7 @@ struct Game : Run {
     if (trip.state != Trip::MADE_IT || !by_hand || watching || !counts() || tape.steps.size() != beat) return;
     if (best.time > 0 && best.time <= trip.time) return;
     if (proof.valid()) proof.wait(), proof = {};
-    best = std::move(tape), best.time = trip.time, best.save(Tape::shelf(options.seed));
+    best = std::move(tape), best.time = trip.time, best.save(Tape::shelf(options.seed)), to_beat = splits;
   }
 
   // From the plan to where you really are, plus however far the train has taken you.
@@ -330,7 +345,7 @@ struct Game : Run {
     gone_before = gone;
     film.develop(v, before, view, you.time);
     before = v.vp;
-    if (riding() && options.words) hud.draw(film.out, trip, *floor, options.seed, before_best, best.time, you.gate >= 0 && !you.paid && !you.alone, watching);
+    if (riding() && options.words) hud.draw(film.out, trip, *floor, options.seed, before_best, best.time, you.gate >= 0 && !you.paid && !you.alone, watching, splits, to_beat);
   }
 
   std::vector<uint8_t> read() const {

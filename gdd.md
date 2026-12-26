@@ -241,7 +241,8 @@ You can play 14 St-Union Sq, built from a [scan of the real one](CREDITS.md), wi
 - Trains run to a timetable. Miss yours and you wait for the next one with that letter, with a worse time.
 - Between 900 and 1,500 people, depending on the seed, and more in the trains. Nobody just stands there: they are all on the way somewhere.
 - Tap in within the last couple of steps before the bar and you never break stride. Too early and it refuses you.
-- Your ticket shows your time, your medal, and how fast the tool-assisted perfect run is. V plays it for you. R starts the same trip again in an instant.
+- Play a seed again and you race your best run. There is an invisible gate wherever you come into another part of the station: a hall, the corridor, the turnstiles, a platform. At each one you see how many seconds you are ahead or behind. If you go some other way, you are compared with when that run had as far left to go as you do. Gold is the fastest you have got from one gate to the next.
+- You get your time on a HurryCard, with your medal, what the next one takes, and how you did against your best run. V plays the tool-assisted perfect run. R starts the same trip again in an instant.
 - Every arrow in the station is checked: follow it and the train it promises gets closer.
 
 Three kinds of train, each with its own length, doors and seats:

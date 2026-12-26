@@ -15,7 +15,9 @@ On a Mac with Homebrew:
     cd subway_speedrun
     zig build run
 
-Every trip has a seed, shown under the clock. The same seed is the same trip with the same people, so you can race somebody on it: `zig build run -- --seed 48`.
+Every trip has a seed, shown beside the clock. The same seed is the same trip with the same people, so you can race somebody on it: `zig build run -- --seed 48`.
+
+Play a seed again and you race your best run on it. Every time you come into another part of the station you see how far ahead or behind you are, and it works whichever way you go.
 
 | Key | What it does |
 |---|---|
@@ -40,7 +42,7 @@ Every trip has a seed, shown under the clock. The same seed is the same trip wit
 - [concept_art](concept_art/README.md): how it should look
 - [map/nyc](map/nyc/README.md): the real subway, all 445 stations of it, built from public data. [Here is the picture](map/nyc/map.png)
 - [research](research/research.md): real subways, what makes them hard to walk, what to take from [Trackmania](research/trackmania.md), and [how competitive walkers walk](research/competitive_walking.md)
-- `src`: the game. `run.h` is one run, `trip.h` is the goal and the clock, `perfect.h` is how the computer finds the best run, `persona.h` is who is in the crowd, `crowd.h` is how they move, `player.h` is you, `rooms.h` draws the station, `footage.h` is the camera
+- `src`: the game. `run.h` is one run, `trip.h` is the goal and the clock, `splits.h` is how you are doing against your best run, `perfect.h` is how the computer finds the best run, `persona.h` is who is in the crowd, `crowd.h` is how they move, `player.h` is you, `rooms.h` draws the station, `footage.h` is the camera
 - `resources/rooms/union_sq.plan`: where people can walk, written by `tools/union_sq.py`
 - `tools/build_assets.sh`: rebuilds the art
 

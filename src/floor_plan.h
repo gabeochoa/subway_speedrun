@@ -165,13 +165,15 @@ struct FloorPlan {
   std::vector<Zones> sees;                // for each zone, the zones that can be seen from it
   std::vector<int8_t> car;                // for each zone, the train it is inside, or -1
   std::vector<uint8_t> splits;            // for each zone, 1 if there is a choice of ways to go on
+  std::vector<int8_t> place;              // for each zone, what people would call it, out of places, or -1
+  std::vector<std::string> places;        // letters of trains are in brackets
   std::vector<Spot> shift;                // for each zone, what to add to get to where it really is
   size_t tastes = 1;                      // ways to each goal, because people do not agree on the best one. 0 is the shortest, the last few keep left
 
   FloorPlan(float x_min, float z_min, float x_max, float z_max)
       : x0(std::floor(x_min / CELL) * CELL), z0(std::floor(z_min / CELL) * CELL), w(static_cast<int>(std::ceil((x_max - x0) / CELL))), h(static_cast<int>(std::ceil((z_max - z0) / CELL))),
         open(cells(), 0), door(cells(), 0), zone(cells(), 0), steep(cells(), 0), lane(cells(), 0), hop(cells(), 0), twin(cells(), 0), belt(cells(), 0), onto(cells(), {0, 0}), beside(cells(), 0), rise(cells(), 0),
-        zones{"room"}, sees{1}, car{-1}, shift{{0, 0}} {}
+        zones{"room"}, sees{1}, car{-1}, place{-1}, shift{{0, 0}} {}
 
   size_t cells() const { return static_cast<size_t>(w) * static_cast<size_t>(h); }
   int at(int cx, int cz) const { return std::clamp(cz, 0, h - 1) * w + std::clamp(cx, 0, w - 1); }
@@ -496,6 +498,7 @@ inline FloorPlan FloorPlan::read(const std::string &path) {
         if (c.name == l[1]) c.chairs.push_back({num(l[2]), num(l[3]), num(l[4]), num(l[5])});
   for (auto &l : lines)
     if (l[0] == "zone") p.sees.push_back(Zones{}.set(p.zones.size())), p.zones.push_back(l[1]), p.car.push_back(-1), p.shift.push_back({l.size() > 3 ? num(l[2]) : 0, l.size() > 3 ? -num(l[3]) : 0});
+  p.place.assign(p.zones.size(), -1);
   for (auto &l : lines) {
     auto each = [&](auto fn) { p.each(num(l[1]), -num(l[4]), num(l[3]), -num(l[2]), fn); };
     if (l[0] == "sees") {
@@ -546,6 +549,12 @@ inline FloorPlan FloorPlan::read(const std::string &path) {
       p.each(num(l[1]), -num(l[4]), num(l[3]), -num(l[2]), [&](size_t c, float, float) {
         if (p.onto[c][0] != t + 1) p.onto[c][p.onto[c][0] ? 1 : 0] = static_cast<uint8_t>(t + 1);
       });
+    }
+    if (l[0] == "place" && zone_of(l[1]) < p.zones.size()) {
+      const std::string name = plain(l[2]);
+      const auto at = std::find(p.places.begin(), p.places.end(), name);
+      p.place[zone_of(l[1])] = static_cast<int8_t>(at - p.places.begin());
+      if (at == p.places.end()) p.places.push_back(name);
     }
     if (l[0] == "door") p.trains[train_of(l[1])].doors.push_back({num(l[2]), -num(l[3])});  // the middle of one
     if (l[0] == "sill") p.each(num(l[1]), -num(l[4]), num(l[3]), -num(l[2]), [&](size_t c, float, float) { p.door[c] = static_cast<uint8_t>(train_of(l[5]) + 1); });  // and the floor in it

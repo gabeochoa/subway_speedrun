@@ -211,6 +211,9 @@ RAMP_RAILS = [[(591.7, 849.8), (591.7, 844.4), (617.5, 845.3), (635.8, 867.0)], 
 SIGNAL_ROOM = [(528.0, 645.8), (538.5, 642.2), (556.0, 675.0), (542.5, 679.6)]     # under the crossing, so not on the map.  Read off a video
 PLATES = [((564.7, 680.5), (573.6, 701.5), 1), ((588.0, 733.0), (597.4, 752.0), 1), ((543.3, 626.0), (550.4, 646.0), 1), ((518.6, 641.0), (527.8, 667.0), 0), ((511.0, 612.0), (514.2, 628.0), 0)]     # on the downtown platform: from, to, and which edge
 PARK_CURB = [(434, 650.8), (391.6, 668.8), (390.2, 667), (426, 651.6), (427, 651), (433.3, 648.7)]     # between the corridor and the way out by the park there is only a curb, with iron work on it you can see through
+PLACES = {'(L) platform': ('l',), 'Downtown (NQRW)': ('bway_down',), 'Uptown (NQRW)': ('bway_up',), 'Downtown (456)': ('lex_down',), 'Uptown (456)': ('lex_up',), 'Long hall': ('north', 'strip', 'head'), '(NQRW) hall': ('ramp', 'hall'),
+    'Corridor': ('link', 'link_e'), 'Crossing': ('bridge_n',), 'Overlook': ('cut',), '(456) hall': ('main',), 'Downtown walkway': ('gallery_d',), 'Uptown walkway': ('gallery_u',), '(L) passage': ('west_n', 'west_s', 'west', 'west_landing'),
+    '(L) stairs': ('little', 'little_landing', 'b1_mid', 'b1_low', 'b2_mid', 'b2_low'), 'Turnstiles': ('north_out', 'out_pw', 'out_pk', 'out_15', 'out_sw', 'out_se', 'out_lw')}   # what people would call it, for the splits
 LOW_FENCES = [*zip(PARK_CURB, PARK_CURB[1:])]
 # the columns of the mezzanines that are not on the scan, counted off in floor tiles from walls and rails in the videos
 MIDDLE_ROW = [B(70.7, s) for s in (*(283 + 17 * i for i in range(10)), 692, 709, 726, 743, 760, 777, 794)]     # between Broadway's two rows, in both halls but not in the long stretch between them

@@ -187,6 +187,40 @@ chair r142 -0.910 1.473 1 0
 chair r142 -0.910 13.777 1 0
 chair r142 -0.910 14.310 1 0
 chair r142 -0.910 14.843 1 0
+place l (L)_platform
+place bway_down Downtown_(NQRW)
+place bway_up Uptown_(NQRW)
+place lex_down Downtown_(456)
+place lex_up Uptown_(456)
+place north Long_hall
+place strip Long_hall
+place head Long_hall
+place ramp (NQRW)_hall
+place hall (NQRW)_hall
+place link Corridor
+place link_e Corridor
+place bridge_n Crossing
+place cut Overlook
+place main (456)_hall
+place gallery_d Downtown_walkway
+place gallery_u Uptown_walkway
+place west_n (L)_passage
+place west_s (L)_passage
+place west (L)_passage
+place west_landing (L)_passage
+place little (L)_stairs
+place little_landing (L)_stairs
+place b1_mid (L)_stairs
+place b1_low (L)_stairs
+place b2_mid (L)_stairs
+place b2_low (L)_stairs
+place north_out Turnstiles
+place out_pw Turnstiles
+place out_pk Turnstiles
+place out_15 Turnstiles
+place out_sw Turnstiles
+place out_se Turnstiles
+place out_lw Turnstiles
 zone l -98.75 -496.50
 zone bway_down -77.50 -83.50
 zone bway_up -77.50 -83.50

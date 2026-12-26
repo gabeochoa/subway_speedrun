@@ -324,6 +324,43 @@ int main() {
   while (replay.beat < same_tape.steps.size()) same_tape.press(replay.you, replay.beat), replay.step(none);
   check(same_tape.time == 12.5f && hand.you.x == replay.you.x && hand.you.z == replay.you.z && hand.you.breath == replay.you.breath && hand.crowd.x == replay.crowd.x, std::format("a run played back from its keys is the same run, {:.0f} m from where it began", std::hypot(hand.you.x - start(9, none).you.x, hand.you.z - start(9, none).you.z)));
 
+  // Splits, against the best run: the same way, slower, and some other way.
+  auto race = [&](size_t taste, float push, const Splits *best, Tape &keys) {
+    Run r = start(14, seven);
+    Splits s;
+    r.you.alone = false;
+    while (r.trip.clock < 200 && r.trip.state < Trip::MADE_IT) {
+      const float way = static_cast<float>(plan.way(r.trip.to * plan.tastes + taste, r.here())) / 254.f * 2 * PI_F;
+      if (r.trip.state == Trip::WALKING) r.you.yaw += std::remainder(way - r.you.yaw, 2 * PI_F) * .06f, r.you.keys = {push, 0, std::fmod(r.trip.clock, 9.f) < 6, true};
+      keys.write(r.you), r.step(seven), s.follow(r, best);
+    }
+    keys.time = r.trip.time;
+    return s;
+  };
+  Tape quick, twin, slow;
+  const Splits best = race(0, 1, nullptr, quick), level = race(0, 1, &best, twin), late = race(0, .8f, &best, slow);
+  Splits roundabout;
+  auto detour = [&] { return roundabout.over && std::ranges::any_of(roundabout.gates, [&](const Splits::Gate &g) { return g.place >= 0 && !best.been[static_cast<size_t>(g.place)]; }); };
+  for (size_t taste = 1; taste < plan.tastes && !detour(); taste++) {
+    Tape around;
+    roundabout = race(taste, 1, &best, around);
+  }
+  auto names = [&](const Splits &s) {
+    std::string all;
+    for (const Splits::Gate &g : s.gates) all += std::format("{} {:+.1f}, ", g.place == Splits::END ? "there" : plan.places[static_cast<size_t>(g.place)], g.off);
+    return all;
+  };
+  std::printf("      slower: %s\n      another way: %s\n", names(late).c_str(), names(roundabout).c_str());
+  auto told = [&](const Splits &s) {  // every gate has something to say, and the last one is the difference between the two times
+    return s.over && s.gates.size() > 2 && std::ranges::all_of(s.gates, &Splits::Gate::raced) && std::fabs(s.gates.back().off - (s.gates.back().time - best.gates.back().time)) < .001f && best.ahead_of(s).empty();
+  };
+  check(told(level) && std::ranges::all_of(level.gates, [](const Splits::Gate &g) { return std::fabs(g.off) < .001f && !g.gold; }), "racing your own best run, you are level with it at every gate");
+  check(told(late) && slow.time > quick.time && late.gates.size() == best.gates.size(), "a slower run is behind by as much as it took longer");
+  check(told(roundabout) && detour(), "and going some other way you still know how you are doing");
+  Splits went;
+  quick.holds_up(start(14, none), {}, &went);
+  check(std::ranges::equal(went.gates, best.gates, [](const Splits::Gate &a, const Splits::Gate &b) { return a.place == b.place && a.time == b.time; }), "a saved run remembers its splits");
+
   Run one = start(5, seven), two = start(5, none);
   Run again = one;
   play(one, seven, 60), play(two, none, 60), play(again, seven, 60);

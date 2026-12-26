@@ -1,6 +1,6 @@
 #pragma once
 // A run is its seed and your keys, so this is all it takes to see the same run again.
-#include "run.h"
+#include "splits.h"
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -26,9 +26,13 @@ struct Tape {
   }
 
   // The time it gets there in, if that is still the same. Not once the station or the crowd has changed, and then it is 0.
-  float holds_up(Run run, std::stop_token stop = {}) const {
+  // Along the way it fills in how that run went.
+  float holds_up(Run run, std::stop_token stop = {}, Splits *went = nullptr) const {
     Workers none(0);
-    while (run.beat < steps.size() && run.trip.state < Trip::MADE_IT && !stop.stop_requested()) press(run.you, run.beat), run.step(none);
+    while (run.beat < steps.size() && run.trip.state < Trip::MADE_IT && !stop.stop_requested()) {
+      press(run.you, run.beat), run.step(none);
+      if (went) went->follow(run);
+    }
     const float off = time - run.trip.time;  // runs from before the countdown have the wait for it in their time
     return run.trip.state == Trip::MADE_IT && (std::fabs(off) < .01f || (run.trip.came < 0 && std::fabs(off - Trip::GO) < .01f)) ? run.trip.time : 0;
   }
