@@ -5,7 +5,7 @@
 #include "trip.h"
 
 struct Run {
-  FloorPlan *floor = nullptr;
+  const FloorPlan *floor = nullptr;
   Crowd crowd;
   Player you;
   Trip trip;
@@ -18,7 +18,7 @@ struct Run {
   int inside() const { return floor->car[floor->zone[here()]]; }
 
   // Sets out a trip, with everyone in their places.
-  void begin(FloorPlan &plan, const std::vector<PersonKind> &kinds, unsigned seed, int people, Spot start, Workers &cores) {
+  void begin(const FloorPlan &plan, const std::vector<PersonKind> &kinds, unsigned seed, int people, Spot start, Workers &cores) {
     bool alone = you.alone;
     floor = &plan, you = Player{}, you.alone = alone, behind = 0, beat = 0;
     crowd.plan = floor, crowd.kinds = kinds;
@@ -48,9 +48,9 @@ struct Run {
       const float along = train.along(trip.clock);
       const Train::Visit *v = train.visit(trip.clock);
       carried[t] = {floor->trains[t].travel.x * along, floor->trains[t].travel.z * along};
-      floor->shut[t] = train.doors(trip.clock) < .55f;
-      floor->opened[t] = v ? trip.clock - v->due : 0.f;
-      floor->showing[t] = v ? static_cast<int8_t>(v->service) : int8_t{-1};
+      crowd.doors.shut[t] = train.doors(trip.clock) < .55f;
+      crowd.doors.opened[t] = v ? trip.clock - v->due : 0.f;
+      crowd.doors.showing[t] = v ? static_cast<int8_t>(v->service) : int8_t{-1};
     }
   }
 
@@ -62,10 +62,10 @@ struct Run {
 
   void step(Workers &cores) {
     if (riding()) {
-      const auto was = floor->showing;
+      const auto was = crowd.doors.showing;
       doors();
       for (size_t t = 0; t < floor->trains.size(); t++)
-        if (was[t] < 0 && floor->showing[t] >= 0 && static_cast<int>(t) != inside()) crowd.arrive(static_cast<int>(t));
+        if (was[t] < 0 && crowd.doors.showing[t] >= 0 && static_cast<int>(t) != inside()) crowd.arrive(static_cast<int>(t));
       you.held = trip.state != Trip::WALKING;
       if (trip.state >= Trip::MADE_IT) look_back();
     }

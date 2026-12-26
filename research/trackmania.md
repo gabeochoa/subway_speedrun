@@ -12,7 +12,7 @@ One key puts you back at the start, with no loading and no menu. Players try one
 
 Every track has bronze, silver, gold and author times. The author time is a real run by whoever made the track. The game works out the others from it: gold is 106% of it, silver 120%, bronze 150% ([medals](https://www.trackmania.wiki/wiki/STM)). A beginner and an expert play the same track for different medals.
 
-**For us:** nobody can drive an author time for every random trip. The game can, because it knows the whole map: it finds the fastest route and how long that takes at a good walking pace. Every seed gets medals for free.
+**For us:** nobody can drive an author time for every random trip. The game can: the computer plays each trip many times over with the same legs as you, and its best run is the author time. Every seed gets medals for free.
 
 ## The clock talks to you on the way
 

@@ -22,6 +22,7 @@ On a Mac with Homebrew:
 | Space or click | Tap in at a turnstile, in the last couple of steps before the bar. Going out is free |
 | R | Start again, same people in the same places |
 | N | A new trip |
+| V | Watch the perfect run |
 | H | One giant hall with thousands of people |
 | [ and ] | Fewer or more people |
 | P | Let it walk by itself |
@@ -36,7 +37,7 @@ On a Mac with Homebrew:
 - [concept_art](concept_art/README.md): how it should look
 - [map/nyc](map/nyc/README.md): the real subway, all 445 stations of it, built from public data. [Here is the picture](map/nyc/map.png)
 - [research](research/research.md): real subways, what makes them hard to walk, what to take from [Trackmania](research/trackmania.md), and [how competitive walkers walk](research/competitive_walking.md)
-- `src`: the game. `run.h` is one run, `trip.h` is the goal and the clock, `persona.h` is who is in the crowd, `crowd.h` is how they move, `player.h` is you, `rooms.h` draws the station, `footage.h` is the camera
+- `src`: the game. `run.h` is one run, `trip.h` is the goal and the clock, `perfect.h` is how the computer finds the best run, `persona.h` is who is in the crowd, `crowd.h` is how they move, `player.h` is you, `rooms.h` draws the station, `footage.h` is the camera
 - `resources/rooms/union_sq.plan`: where people can walk, written by `tools/union_sq.py`
 - `tools/build_assets.sh`: rebuilds the art
 

@@ -7,7 +7,7 @@
 #include "src/graphics.h"
 #include "src/plugins/math3d.h"
 
-#include "run.h"
+#include "perfect.h"
 #include <chrono>
 #include <map>
 
@@ -88,12 +88,12 @@ static void check_people(const FloorPlan &plan, Run r, Workers &cores) {
       Stop &s = stops[k];
       auto car_of = [&](size_t i) { return static_cast<size_t>(std::clamp(static_cast<int>(((c.x[i] - b.x) * b.along.x + (c.z[i] - b.z) * b.along.z) / plan.cars[static_cast<size_t>(b.car)].pitch), 0, b.cars - 1)); };
       if (t == 0) {
-        s.open = !plan.shut[k];  // half way through a stop, so it does not count
-      } else if (!plan.shut[k] && !s.open) {
+        s.open = !r.crowd.doors.shut[k];  // half way through a stop, so it does not count
+      } else if (!r.crowd.doors.shut[k] && !s.open) {
         s = {{}, std::vector<int>(static_cast<size_t>(b.cars)), 0, true};
         for (size_t i = 0; i < c.x.size(); i++)
           if (riding(i) == static_cast<int>(k)) s.then[c.luck[i]] = static_cast<int>(car_of(i));
-      } else if (plan.shut[k] && s.open) {
+      } else if (r.crowd.doors.shut[k] && s.open) {
         s.open = false;
         if (s.off.empty()) continue;
         for (size_t i = 0; i < c.x.size(); i++)
@@ -119,6 +119,37 @@ static void check_people(const FloorPlan &plan, Run r, Workers &cores) {
   check(all.made_it > .97 * all.people, "people get where they are going");
   const Tally &local = by[LOCAL], &tourist = by[TOURIST];
   check(tourist.wrong_turns / tourist.people > 5 * local.wrong_turns / local.people && tourist.still / tourist.seconds > 3 * local.still / local.seconds && tourist.metres / tourist.walking < .85 * local.metres / local.walking, "tourists get lost, stop and dawdle. Locals do not");
+}
+
+// The computer plays each trip as well as it can. That has to work, never wait for a train, and be the same every time.
+static void check_perfect(const FloorPlan &plan, auto start, Workers &cores) {
+  int made = 0, waited = 0, top = 0, medals[5]{};
+  float ratio = 0;
+  for (unsigned seed = 1; seed <= 12; seed++) {
+    const Run r = start(seed, cores);
+    const Perfect p = find_perfect(r, 4);
+    auto play = [&](std::vector<uint8_t> moves) {
+      Run q = r;
+      q.trip.perfect = p.time, q.you.moves = std::move(moves);
+      while (q.trip.clock < 300 && q.trip.state < Trip::MADE_IT) q.step(cores);
+      return q;
+    };
+    const Run again = play(p.moves), once = play({0});
+    made += p.time > 0, top += again.trip.time == p.time && again.trip.medal() == Trip::Top, medals[once.trip.medal()]++;
+    if (r.trip.boards >= 0)
+      for (const Train::Visit &v : r.trip.trains[static_cast<size_t>(r.trip.boards)].visits)
+        if (v.service == r.trip.want && v.leaves > p.time) {
+          waited += v.due + 1.5f > p.time;
+          break;
+        }
+    ratio += p.time / r.trip.best / 12;
+  }
+  std::printf("      a perfect run takes %.0f%% of the time a good walk would with nobody in the way\n", 100 * ratio);
+  std::printf("      one ordinary good run at each: %d top, %d gold, %d silver, %d bronze, %d nothing\n", medals[Trip::Top], medals[Trip::Gold], medals[Trip::Silver], medals[Trip::Bronze], medals[Trip::NoMedal]);
+  check(made == 12 && top == 12, "the computer finds a perfect run for every trip, and it plays back exactly");
+  check(waited == 0, "your train is there before a perfect run is");
+  const Run r = start(5, cores);
+  check(find_perfect(r, 1).moves == find_perfect(r, 6).moves, "and it is the same perfect run, however many cores");
 }
 
 // Of all the people walking past each other in opposite directions, how many go by on each other's left. On stairs, on
@@ -192,6 +223,7 @@ int main() {
   check(same / n < 5.9, "a fifth fewer people going your way");
 
   check_people(plan, start(4, seven), seven);
+  check_perfect(plan, start, seven);
 
   Run busy = start(3, seven);
   std::array<double, 3> sides{};

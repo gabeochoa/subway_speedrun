@@ -2631,20 +2631,20 @@ prop pillar 50.150 274.750 270 0.00 0.00 l
 prop pillar 134.750 274.750 270 0.00 0.00 l
 prop kiosk 95.000 164.000 0 5.60 0.00 lex_down
 prop kiosk 109.500 40.000 0 5.60 0.00 lex_up
-prop fan 19.750 274.750 270 0.00 0.00 l
-prop fan 43.750 274.750 270 0.00 0.00 l
-prop fan 61.750 274.750 270 0.00 0.00 l
-prop fan 92.750 274.750 270 0.00 0.00 l
-prop fan 126.250 274.750 270 0.00 0.00 l
-prop fan 144.750 274.750 270 0.00 0.00 l
-prop fan 95.000 160.000 0 5.60 0.00 lex_down
-prop fan 95.000 174.000 0 5.60 0.00 lex_down
-prop fan 95.000 190.000 0 5.60 0.00 lex_down
-prop fan 95.000 210.000 0 5.60 0.00 lex_down
-prop fan 109.500 22.000 0 5.60 0.00 lex_up
+prop fan 5.750 274.750 270 0.00 0.00 l
+prop fan 38.350 274.750 270 0.00 0.00 l
+prop fan 68.950 274.750 270 0.00 0.00 l
+prop fan 83.750 274.750 270 0.00 0.00 l
+prop fan 97.150 274.750 270 0.00 0.00 l
+prop fan 135.750 274.750 270 0.00 0.00 l
+prop fan 143.750 274.750 270 0.00 0.00 l
+prop fan 153.750 274.750 270 0.00 0.00 l
+prop fan 95.000 168.000 0 5.60 0.00 lex_down
+prop fan 95.000 190.500 0 5.60 0.00 lex_down
+prop fan 95.000 211.000 0 5.60 0.00 lex_down
+prop fan 109.500 24.000 0 5.60 0.00 lex_up
 prop fan 109.500 42.000 0 5.60 0.00 lex_up
-prop fan 109.500 60.000 0 5.60 0.00 lex_up
-prop fan 109.500 74.000 0 5.60 0.00 lex_up
+prop fan 109.500 64.000 0 5.60 0.00 lex_up
 sign 40.180 274.750 1 0 up bway_down
 sign 67.320 274.750 -1 0 up bway_up
 sign 86.880 274.750 1 0 up lex_down,lex_up

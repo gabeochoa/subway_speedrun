@@ -7,6 +7,7 @@ struct Trip {
   static constexpr float RIDE = 6.5f;   // seconds to read the sign before the doors open
   static constexpr float PACE = 2.1f;   // a good walk, metres a second
   static constexpr float DWELL = 26;    // how long a train stands there
+  static constexpr float SOONEST = .62f; // nobody gets anywhere in less of the time a good walk takes than this
   enum State { RIDING, WALKING, MADE_IT, WRONG_TRAIN, OUTSIDE };
   enum Medal { NoMedal, Bronze, Silver, Gold, Top };
 
@@ -18,6 +19,7 @@ struct Trip {
   float clock = -RIDE;             // seconds since the doors opened
   float leaves = 0;                // when the train you were told to catch goes, or when you have to be out
   float best = 0;                  // how long the shortest way takes at a good walk, with nobody in it
+  float perfect = 0;               // the best the computer could do, or 0 while it is still at it
   float time = 0;                  // yours
   State state = RIDING;
   bool missed = false;             // the first one went without you
@@ -53,14 +55,21 @@ struct Trip {
       float gap = 62 + static_cast<float>(rng() % 26), first = 4 + static_cast<float>(rng() % 50);
       int letter = static_cast<int>(rng() % services(t));
       if (static_cast<int>(t) == came) first = -.5f;
+      // It is standing there before anybody could be, and does not go until it said it would.
+      int yours = -1;
+      float held = 0;
       if (static_cast<int>(t) == boards) {
-        const int before = static_cast<int>((leaves - DWELL + 30) / gap), n = static_cast<int>(services(t));
-        first = leaves - DWELL - gap * static_cast<float>(before);
-        letter = ((want - before) % n + n) % n;
+        const float due = best * SOONEST - 2;
+        const int n = static_cast<int>(services(t));
+        yours = static_cast<int>((due + 30) / gap), first = due - gap * static_cast<float>(yours), held = leaves - DWELL - due;
+        letter = ((want - yours) % n + n) % n;
       }
-      for (int k = 0; k < 9; k++) trains[t].visits.push_back({first + gap * static_cast<float>(k), first + gap * static_cast<float>(k) + DWELL, (letter + k) % static_cast<int>(services(t))});
+      for (int k = 0; k < 9; k++) {
+        const float due = first + gap * static_cast<float>(k) + (yours >= 0 && k > yours ? held : 0.f);
+        trains[t].visits.push_back({due, due + DWELL + (k == yours ? held : 0.f), (letter + k) % static_cast<int>(services(t))});
+      }
     }
-    clock = -RIDE, state = RIDING, missed = false, time = 0, on = came;
+    clock = -RIDE, state = RIDING, missed = false, time = perfect = 0, on = came;
     rode = on_service = came < 0 ? 0 : trains[static_cast<size_t>(came)].visits[0].service;
   }
 
@@ -85,10 +94,13 @@ struct Trip {
   }
 
   Medal medal() const {
-    if (state != MADE_IT) return NoMedal;
-    return time <= best * 1.06f ? Top : time <= best * 1.15f ? Gold : time <= best * 1.3f ? Silver : time <= best * 1.6f ? Bronze : NoMedal;
+    if (state != MADE_IT || perfect == 0) return NoMedal;
+    for (Medal m : {Top, Gold, Silver, Bronze})
+      if (time <= needed(m)) return m;
+    return NoMedal;
   }
-  float needed(Medal m) const { return best * (m == Top ? 1.06f : m == Gold ? 1.15f : m == Silver ? 1.3f : 1.6f); }
+  // Everything but bronze is measured against the perfect run. Bronze is making your train.
+  float needed(Medal m) const { return m == Bronze ? leaves : perfect * (m == Top ? 1.04f : m == Gold ? 1.15f : 1.35f); }
 
   // The next time your train goes, once the first has.
   float next_leaves() const {

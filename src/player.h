@@ -13,11 +13,19 @@ struct Player {
   float shaken = 0;             // 1 just after a hit, back to 0 over the next few seconds
   float since_hit = 9, hit_side = 0;
   float breath = 1;             // what is left for hurrying
+  bool winded = false;
   float stopped = 1;            // arms down: 0 walking, 1 standing
   int hits = 0, goal = 0, want = -1;  // want: which of the trains at that platform
   bool alone = true;
   bool held = false;            // on a moving train, or before the doors open: look, but do not walk
   struct Keys { float forward = 0, right = 0; bool hurry = false, tap = false; } keys;
+
+  // Ways to play for a computer that is trying its best. A perfect run is a list of these, one for every two seconds.
+  struct Style { float room, ahead; bool save_breath; };  // how close it goes past people, how many seconds it looks ahead, and hurrying only on the stairs
+  static constexpr std::array<Style, 6> STYLES{{{.60f, .8f, false}, {.50f, .7f, false}, {.70f, .9f, false}, {.58f, 1.3f, false}, {.55f, .8f, true}, {.60f, .5f, false}}};
+  static constexpr unsigned STYLE_FOR = 240;  // in steps
+  std::vector<uint8_t> moves;
+  unsigned moved = 0;
 
   // Ticket gates. Tap in the last couple of steps before the bar and you never break stride.
   static constexpr float READER = 1.35f;
@@ -36,6 +44,7 @@ struct Player {
     time += STEP, since_hit += STEP, shaken = std::max(0.f, shaken - STEP / 6);
     last_x = x, last_z = z, last_steps = steps;
     if (held) vx = vz = 0;
+    else if (alone && !moves.empty()) race(c);
     else if (alone) find_way(c);
     else drive(c);
     move(c, between);
@@ -101,7 +110,7 @@ private:
     if (f.trains.empty() && f.left(static_cast<size_t>(goal) * f.tastes, here) < 6) goal = (goal * 5 + 3) % static_cast<int>(f.goals.size());
     if (const int bound = f.goals[static_cast<size_t>(goal)].train; bound >= 0) {
       const float left = f.left(static_cast<size_t>(goal) * f.tastes, here);
-      const bool in = !f.shut[static_cast<size_t>(bound)] && (want < 0 || f.showing[static_cast<size_t>(bound)] == want);
+      const bool in = !c.doors.shut[static_cast<size_t>(bound)] && (want < 0 || c.doors.showing[static_cast<size_t>(bound)] == want);
       if (left < .6f || (left < 4.5f && !in && f.car[f.zone[here]] < 0)) return void((vx *= .9f, vz *= .9f));
     }
     float to = static_cast<float>(f.way(static_cast<size_t>(goal) * f.tastes, here)) / 254.f * 2 * PI_F, best = 1e9f, take = to, pace = 0;
@@ -124,9 +133,9 @@ private:
         float cost = std::fabs(static_cast<float>(k)) * .10f + std::fabs(std::remainder(a - now, 2 * PI_F)) * .28f + (2.3f - speed) * .75f;
         for (float t : {.3f, .7f, 1.2f}) {
           float px = x + hx * t, pz = z + hz * t;
-          if (edge && !f.walkable(px, pz)) px += f.hops[edge].x, pz += f.hops[edge].z;  // over the edge ahead
+          if (edge && !c.walkable(px, pz)) px += f.hops[edge].x, pz += f.hops[edge].z;  // over the edge ahead
           const size_t there = static_cast<size_t>(f.cell(px, pz));
-          cost += !f.walkable(px, pz) ? 5.f : std::max(0.f, .55f - f.wall[there]) * 3 * snug + std::max(0.f, -f.right_side(there, std::sin(to), std::cos(to))) * .25f;
+          cost += !c.walkable(px, pz) ? 5.f : std::max(0.f, .55f - f.wall[there]) * 3 * snug + std::max(0.f, -f.right_side(there, std::sin(to), std::cos(to))) * .25f;
         }
         for (const Near &i : seen) {
           size_t j = i.who;
@@ -141,11 +150,55 @@ private:
     if (std::hypot(vx, vz) > .15f) yaw += std::remainder(std::atan2(vx, vz) - yaw, 2 * PI_F) * std::min(1.f, STEP * 2.2f);
   }
 
+  // Plays to win, on the same keys, legs and breath as you.
+  void race(const Crowd &c) {
+    const Style &s = STYLES[moves[std::min(moves.size() - 1, static_cast<size_t>(moved / STYLE_FOR))]];
+    if (moved++ % 4 == 0) decide(c, s);
+    yaw += std::remainder(take - yaw, 2 * PI_F) * std::min(1.f, STEP * 7);
+    keys.forward = std::cos(take - yaw) * push, keys.right = -std::sin(take - yaw) * push;
+    drive(c);
+  }
+  float take = 0, push = 0, boxed = 0;  // which way it is going, how hard, and how many seconds it has been hemmed in
+
+  // Of all the ways it could go for the next second or two, the one that ends up nearest without touching anybody.
+  void decide(const Crowd &c, const Style &s) {
+    const FloorPlan &f = *c.plan;
+    const size_t route = static_cast<size_t>(goal) * f.tastes, here = static_cast<size_t>(f.cell(x, z));
+    const int bound = f.goals[static_cast<size_t>(goal)].train;
+    push = 0;
+    if (bound >= 0 && f.car[f.zone[here]] != bound && f.left(route, here) < 3.2f && (c.doors.shut[static_cast<size_t>(bound)] || c.doors.showing[static_cast<size_t>(bound)] != want)) return;
+    keys.hurry = f.steep[here] || !s.save_breath;
+    boxed = std::hypot(vx, vz) < .6f ? boxed + 4 * STEP : 0.f;
+    const float care = 7 / (1 + 2 * boxed);  // nobody waits for ever
+    const float to = static_cast<float>(f.way(route, here)) / 254 * 2 * PI_F, now = std::atan2(vx, vz), climb = f.steep[here] ? .85f : 1.f, top = (keys.hurry && !winded && breath > .03f ? 3.f : 2.1f) * legs() * climb;
+    const Spot carry = f.belts[f.belt[here]];
+    float best = 1e9f;
+    for (int k = -13; k <= 13; k++)
+      for (float share : {1.f, .5f}) {
+        const float a = to + static_cast<float>(k) * .13f, ux = std::sin(a) * top * share, uz = std::cos(a) * top * share;
+        float px = x, pz = z, cost = std::fabs(std::remainder(a - now, 2 * PI_F)) * .12f + (share < 1 ? .1f : 0.f);
+        const int steps = 1 + static_cast<int>(top * share * s.ahead / .2f);  // short enough not to step over a wall
+        for (int i = 0; i < steps; i++) {
+          const float nx = px + (ux + carry.x) * s.ahead / static_cast<float>(steps), nz = pz + (uz + carry.z) * s.ahead / static_cast<float>(steps);
+          if (c.walkable(nx, pz)) px = nx;  // and slide along what it runs into, the way you do
+          if (c.walkable(px, nz)) pz = nz;
+          if (const uint8_t e = f.hop[static_cast<size_t>(f.cell(px, pz))]) px += f.hops[e].x, pz += f.hops[e].z;
+        }
+        cost += f.left_from(route, px, pz) + std::max(0.f, .30f - f.wall[static_cast<size_t>(f.cell(px, pz))]) * 1.5f;
+        for (const Near &i : close) {
+          const float dx = c.x[i.who] + i.x - x, dz = c.z[i.who] + i.z - z, wx = ux - c.vx[i.who], wz = uz - c.vz[i.who], fast = wx * wx + wz * wz, t = std::clamp((dx * wx + dz * wz) / (fast + .03f), 0.f, s.ahead + .3f), miss = std::hypot(dx - wx * t, dz - wz * t), soon = 1 - t / (s.ahead + 1);
+          if (miss < s.room) cost += (s.room - miss) * care * soon;
+          if (miss < .43f && fast > 2) cost += care * .3f * soon;  // that would be a stumble
+        }
+        if (cost < best) best = cost, take = a, push = share;
+      }
+  }
+
   void drive(const Crowd &c) {
     const float climb = c.plan->steep[static_cast<size_t>(c.plan->cell(x, z))] ? (keys.hurry ? .85f : .72f) : 1.f;  // hurrying takes them two at a time
-    bool burst = keys.hurry && breath > 0 && (keys.forward != 0 || keys.right != 0);
-    breath = std::clamp(breath + (burst ? -STEP / 4 : STEP / 7), burst ? 0.f : -.01f, 1.f);
-    if (burst && breath <= 0) breath = -.5f;  // out of puff: no more until it comes back
+    winded = breath <= 0 || (winded && breath < .3f);  // out of puff: no more until some of it is back
+    const bool burst = keys.hurry && !winded && (keys.forward != 0 || keys.right != 0);
+    breath = std::clamp(breath + (burst ? -STEP / 4 : STEP / 7), 0.f, 1.f);
     float len = std::max(1.f, std::hypot(keys.forward, keys.right)), speed = (burst ? 3.f : 2.1f) * legs() * climb, s = std::sin(yaw), co = std::cos(yaw), k = std::min(1.f, STEP * 8);
     vx += ((s * keys.forward - co * keys.right) / len * speed - vx) * k, vz += ((co * keys.forward + s * keys.right) / len * speed - vz) * k;
   }
@@ -179,11 +232,11 @@ private:
   }
 
   // Caught in closing doors: out to whichever side is nearer.
-  void squeeze_out(const FloorPlan &f, float &nx, float &nz) {
+  void squeeze_out(const Crowd &c, float &nx, float &nz) {
     for (float r = FloorPlan::CELL; r < 1.2f; r += FloorPlan::CELL)
       for (int k = 0; k < 8; k++) {
         float a = static_cast<float>(k) * PI_F / 4, dx = std::sin(a), dz = std::cos(a);
-        if (!f.walkable(x + dx * r, z + dz * r)) continue;
+        if (!c.walkable(x + dx * r, z + dz * r)) continue;
         x += dx * 2 * STEP, z += dz * 2 * STEP, nx = x, nz = z;
         return;
       }
@@ -210,9 +263,9 @@ private:
       if (into > 0) vx += dx * into * std::min(1.f, STEP * 7), vz += dz * into * std::min(1.f, STEP * 7);
     }
     if (!f.gates.empty()) gates(f, nz);
-    if (!f.walkable(x, z)) squeeze_out(f, nx, nz);
-    if (f.walkable(nx, z)) x = nx; else vx = 0;
-    if (f.walkable(x, nz)) z = nz; else vz = 0;
+    if (!c.walkable(x, z)) squeeze_out(c, nx, nz);
+    if (c.walkable(nx, z)) x = nx; else vx = 0;
+    if (c.walkable(x, nz)) z = nz; else vz = 0;
     if (uint8_t k = f.hop[static_cast<size_t>(f.cell(x, z))]) x += f.hops[k].x, z += f.hops[k].z, last_x += f.hops[k].x, last_z += f.hops[k].z;
     steps += std::hypot(vx, vz) * STEP / 1.55f * 2;
   }

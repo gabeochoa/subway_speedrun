@@ -51,6 +51,12 @@ struct Berth {  // where trains stop
   std::vector<Service> services;
 };
 
+struct Doors {  // how every train's doors are at the moment
+  std::array<bool, 16> shut{};
+  std::array<float, 16> opened{};    // seconds since they opened
+  std::array<int8_t, 16> showing{};  // and which of its services is in, or -1
+};
+
 struct FloorPlan {
   static constexpr float CELL = .25f, FINE = .02f;
   static constexpr uint8_t STUCK = 255;
@@ -81,9 +87,6 @@ struct FloorPlan {
   std::vector<int8_t> car;                // for each zone, the train it is inside, or -1
   std::vector<uint8_t> splits;            // for each zone, 1 if there is a choice of ways to go on
   std::vector<Spot> shift;                // for each zone, what to add to get to where it really is
-  std::array<bool, 16> shut{};            // trains with their doors closed
-  std::array<float, 16> opened{};         // seconds since they opened
-  std::array<int8_t, 16> showing{};       // and which of its services is in
   size_t tastes = 1;                      // ways to each goal, because people do not agree on the best one. 0 is the shortest, the last few keep left
 
   FloorPlan(float x_min, float z_min, float x_max, float z_max)
@@ -96,8 +99,12 @@ struct FloorPlan {
   int cell(float x, float z) const { return at(static_cast<int>((x - x0) / CELL), static_cast<int>((z - z0) / CELL)); }
   bool walkable(float x, float z) const {
     if (!(x >= x0 && z >= z0 && x < x0 + static_cast<float>(w) * CELL && z < z0 + static_cast<float>(h) * CELL)) return false;
-    size_t c = static_cast<size_t>(cell(x, z));
-    return open[c] && !(door[c] && shut[door[c] - 1u]);
+    return open[static_cast<size_t>(cell(x, z))];
+  }
+  bool walkable(float x, float z, const Doors &d) const {
+    if (!walkable(x, z)) return false;
+    const uint8_t t = door[static_cast<size_t>(cell(x, z))];
+    return !t || !d.shut[t - 1u];
   }
   Spot shift_at(float x, float z) const { return shift[zone[static_cast<size_t>(cell(x, z))]]; }
 
@@ -112,24 +119,17 @@ struct FloorPlan {
     return (left ? tastes - LEFTIES : 1) + std::min(n - 1, static_cast<size_t>(luck * static_cast<float>(n)));
   }
 
-  // Follows a route until this much of it is left, or something is in the way.
-  Spot follow(size_t route, Spot at, float stop) const {
-    for (int i = 0; i < 6000; i++) {
-      const size_t c = static_cast<size_t>(cell(at.x, at.z));
-      const uint8_t w = way(route, c);
-      if (w == STUCK || left(route, c) <= stop) break;
-      const float a = static_cast<float>(w) / 254 * 6.2831853f, nx = at.x + std::sin(a) * CELL, nz = at.z + std::cos(a) * CELL;
-      if (walkable(nx, nz)) at = {nx, nz};
-      else if (walkable(nx, at.z)) at.x = nx;
-      else if (walkable(at.x, nz)) at.z = nz;
-      else break;
-      if (const uint8_t k = hop[static_cast<size_t>(cell(at.x, at.z))]) at.x += hops[k].x, at.z += hops[k].z;
-    }
-    return at;
-  }
-
   // How far over to the right somebody heading this way is, -1 to 1. People meet left shoulder to left shoulder.
   float right_side(size_t c, float hx, float hz) const { return (static_cast<float>(side_z[c]) * hx - static_cast<float>(side_x[c]) * hz) / 127; }
+
+  // How far it still is, for telling two spots in one cell apart.
+  float left_from(size_t route, float x, float z) const {
+    const size_t c = static_cast<size_t>(cell(x, z));
+    const uint8_t to = way(route, c);
+    if (to == STUCK) return LOST;
+    const float a = static_cast<float>(to) / 254 * 6.2831853f, mx = x0 + (static_cast<float>(c % static_cast<size_t>(w)) + .5f) * CELL, mz = z0 + (static_cast<float>(c / static_cast<size_t>(w)) + .5f) * CELL;
+    return left(route, c) - ((x - mx) * std::sin(a) + (z - mz) * std::cos(a)) * (steep[c] && !belt[c] ? 1 / STAIRS : 1.f);
+  }
 
   float height(float x, float z) const {
     size_t c = static_cast<size_t>(cell(x, z));

@@ -143,7 +143,7 @@ Notes on the real places are in [research](research/research.md), and what makes
 The longer notes are in [research/trackmania.md](research/trackmania.md).
 
 - **Restart in an instant.** One button, same trip, same people in the same places.
-- **Medals for every seed.** The game finds the fastest route itself and works out bronze, silver, gold and a top time from it.
+- **Medals for every seed.** The computer plays every trip itself, as well as it can, and the medals are measured against that run.
 - **A plus or minus along the way**, against your best.
 - **A run is the seed plus your button presses.** That makes ghosts, clips and checked records small and exact.
 - **About 25 named trips**, so rivals have the same thing to chase.
@@ -229,10 +229,11 @@ You can play 14 St-Union Sq, laid out like the real one, with all ten tracks. Th
 - Five ways lead up from the L platform. Two stairs go straight to the N Q R W, one downtown and one uptown. An escalator, and stairs next to it and further along, go to the 4 5 6. A long quiet passage at the west end goes around everybody.
 - Uptown and downtown are different platforms, and locals and expresses share them. The 4 and the 5 stop on the same track, so read the letter before you get on. Wrong train, no time.
 - The clocks over the platforms show which train is next. Before the doors open you see which train you are on, and it stays in the corner while you walk.
+- Your train is standing there before a perfect run could reach it, so nobody loses time waiting. It leaves when it said it would.
 - Trains run to a timetable. Miss yours and you wait for the next one with that letter, with a worse time.
 - Between 900 and 1,500 people, depending on the seed, and more in the trains. Nobody just stands there: they are all on the way somewhere.
 - Tap in within the last couple of steps before the bar and you never break stride. Too early and it refuses you.
-- Your ticket shows your time, your medal and the next one up. R starts the same trip again in an instant.
+- Your ticket shows your time, your medal, and how fast a perfect run is. V plays that perfect run for you. R starts the same trip again in an instant.
 - Every arrow in the station is checked: follow it and the train it promises gets closer.
 
 Three kinds of train, each with its own length, doors and seats:
@@ -255,14 +256,16 @@ The steel sides show the platform: the yellow edge, the columns in their own col
 
 What is not like the real one yet: the 4 5 6 platforms are straight, and the real ones curve. The elevators are missing. Some 6 trains are older cars with red seats, and the N and Q sometimes run other cars too.
 
-| Medal | Your time, next to the shortest way at a good walk |
+| Medal | Your time |
 |---|---|
-| Top time | up to 1.06 times as long |
-| Gold | 1.15 |
-| Silver | 1.3 |
-| Bronze | 1.6 |
+| Top time | within 4% of the perfect run |
+| Gold | within 15% |
+| Silver | within 35% |
+| Bronze | you made your train |
 
-These are first guesses. A computer walker that never hurries usually gets bronze.
+The perfect run is played by the computer while you play yours. It has your walking speed, your breath and the same crowd. Every two seconds it goes back to its three best attempts and carries on from each of them in six ways, and the fastest one that gets there is the perfect run. A search three times as big was only about 1% faster.
+
+One ordinary good run by the computer, with no going back, gets gold on most trips. One that never hurries gets bronze.
 
 Next: suitcases and photo stops, things that go wrong (a closed stair, a dead escalator), ghosts, and a second station to ride to.
 
