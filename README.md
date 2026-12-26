@@ -2,7 +2,7 @@
 
 You are dropped in the New York subway and told which train to catch. Read the signs, get through the crowd, and make it before the doors close.
 
-![The computer's perfect run: off the L and onto a downtown W](concept_art/engine_test/trip.webp)
+![Tool-assisted perfect run: off the L and onto a downtown W](concept_art/engine_test/trip.webp)
 
 This is early. You can play one station, 14 St-Union Sq, laid out like the real one: the L at the bottom, the N Q R W and the 4 5 6 above it, and a mezzanine on top. The trains are modeled on the ones that really stop there. The seed picks which train you step off, or which street you come in from, and where you have to be.
 
@@ -22,7 +22,7 @@ On a Mac with Homebrew:
 | Space or click | Tap in at a turnstile, in the last couple of steps before the bar. Going out is free |
 | R | Start again, same people in the same places |
 | N | A new trip |
-| V | Watch the perfect run |
+| V | Watch the tool-assisted perfect run |
 | H | One giant hall with thousands of people |
 | [ and ] | Fewer or more people |
 | P | Let it walk by itself |

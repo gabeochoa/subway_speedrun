@@ -89,7 +89,7 @@ public:
       float tw = wide(bold, "0:00.0", 64);
       box(w - 72 - tw, 36, tw + 36, 84, BOARD), box(w - 72 - tw, 42, tw + 36, 3, CHALK), write(bold, now, w - 54 - tw, 48, 64, CHALK);
       if (watching) {
-        const char *what = "The perfect run";
+        const char *what = "Tool-assisted perfect run";
         const float pw = wide(bold, what, 40);
         box((w - pw) / 2 - 24, 36, pw + 48, 68, BOARD), box((w - pw) / 2 - 24, 42, pw + 48, 3, CHALK), write(bold, what, (w - pw) / 2, 52, 40, CHALK);
       }
@@ -113,12 +113,12 @@ public:
         std::string t_ = timer(trip.time);
         write(bold, t_, x + (bw - wide(bold, t_, 150)) / 2, y + 158, 150, INK);
         const bool known = trip.perfect > 0;
-        const std::string medal = watching ? "The perfect run" : known ? NAME[m] : "";
+        const std::string medal = watching ? "Tool-assisted perfect run" : known ? NAME[m] : "";
         write(bold, medal, x + (bw - wide(bold, medal, 52)) / 2, y + 316, 52, watching ? COLOR[Trip::Top] : COLOR[m]);
         std::string next = m == Trip::Top ? "As good as the computer" : std::format("{} is {}", NAME[m + 1], timer(trip.needed(static_cast<Trip::Medal>(m + 1))));
         if (trip.missed) next = (out_to ? "You were late. " : "You missed the 7:05. ") + next;
         if (watching) next = "Your turn";
-        else next = known ? next + ". A perfect run is " + timer(trip.perfect) : "Still working out how fast this can be done";
+        else if (!known) next = "Still working out how fast this can be done";
         write(plain, next, x + (bw - wide(plain, next, 32)) / 2, y + 380, 32, FADED);
         if (best_time > 0 && !watching) {
           std::string b = trip.time <= best_time ? "Your best so far" : std::format("+{:.1f} on your best", trip.time - best_time);
@@ -136,7 +136,7 @@ public:
         write(plain, went, x + (bw - wide(plain, went, 34)) / 2, y + 250, 34, FADED);
       }
       if (trip.perfect > 0 && !watching) {
-        const char *see = "V  watch the perfect run";
+        const std::string see = "V  watch the tool-assisted perfect run, " + timer(trip.perfect);
         write(plain, see, x + (bw - wide(plain, see, 30)) / 2, y + bh - 116, 30, INK);
       }
       const std::string foot = std::format("Trip {}      R  again      N  new trip", seed);

@@ -39,7 +39,7 @@ It all happens in the New York subway, as close to the real one as we can get it
 
 ## Walking (decided)
 
-- You walk fast, 2.8 metres a second, with short bursts at 4 that tire you out. The quickest people around you do about 2.
+- You walk fast, 2.8 metres a second, and hurry at 4 for up to 20 seconds before you are out of breath. The quickest people around you do about 2.
 - Turning and stopping feel real.
 - Bumping into someone is a full stumble. You can give people a polite nudge.
 - You turn sideways by yourself to squeeze through a gap. Try it and see.
@@ -155,7 +155,7 @@ The longer notes are in [research/trackmania.md](research/trackmania.md).
 
 Footage, picked from six styles. This is the game running in Afterhours, not a sketch:
 
-![The computer's perfect run: off the L and onto a downtown W](concept_art/engine_test/trip.webp)
+![Tool-assisted perfect run: off the L and onto a downtown W](concept_art/engine_test/trip.webp)
 
 ![A walk through a hall with 8,000 people in it](concept_art/engine_test/crowd.webp)
 
@@ -231,11 +231,11 @@ You can play 14 St-Union Sq, laid out like the real one, with all ten tracks. Th
 - Five ways lead up from the L platform. Two stairs go straight to the N Q R W, one downtown and one uptown. An escalator, and stairs next to it and further along, go to the 4 5 6. A long quiet passage at the west end goes around everybody.
 - Uptown and downtown are different platforms, and locals and expresses share them. The 4 and the 5 stop on the same track, so read the letter before you get on. Wrong train, no time.
 - The clocks over the platforms show which train is next. Before the doors open you see which train you are on, and it stays in the corner while you walk.
-- Your train is standing there before a perfect run could reach it, so nobody loses time waiting. It leaves when it said it would.
+- Your train is standing there before the tool-assisted perfect run could reach it, so nobody loses time waiting. It leaves when it said it would.
 - Trains run to a timetable. Miss yours and you wait for the next one with that letter, with a worse time.
 - Between 900 and 1,500 people, depending on the seed, and more in the trains. Nobody just stands there: they are all on the way somewhere.
 - Tap in within the last couple of steps before the bar and you never break stride. Too early and it refuses you.
-- Your ticket shows your time, your medal, and how fast a perfect run is. V plays that perfect run for you. R starts the same trip again in an instant.
+- Your ticket shows your time, your medal, and how fast the tool-assisted perfect run is. V plays it for you. R starts the same trip again in an instant.
 - Every arrow in the station is checked: follow it and the train it promises gets closer.
 
 Three kinds of train, each with its own length, doors and seats:
@@ -260,12 +260,12 @@ What is not like the real one yet: the 4 5 6 platforms are straight, and the rea
 
 | Medal | Your time |
 |---|---|
-| Top time | within 4% of the perfect run |
+| Top time | within 4% of the tool-assisted perfect run |
 | Gold | within 15% |
 | Silver | within 35% |
 | Bronze | you made your train |
 
-The perfect run is played by the computer while you play yours. It has your walking speed, your breath and the same crowd. Every two seconds it goes back to its three best attempts and carries on from each of them in six ways, and the fastest one that gets there is the perfect run. A search three times as big was only about 1% faster.
+The tool-assisted perfect run is played by the computer while you play yours. It has your walking speed, your breath and the same crowd. Every two seconds it goes back to its three best attempts and carries on from each of them in six ways, and the fastest one that gets there is the perfect run. A search three times as big was only about 1% faster.
 
 One ordinary good run by the computer, with no going back, got gold or better on 11 of 12 trips. One that never hurries gets bronze.
 

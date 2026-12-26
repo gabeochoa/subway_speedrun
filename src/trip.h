@@ -7,7 +7,7 @@ struct Trip {
   static constexpr float RIDE = 6.5f;   // seconds to read the sign before the doors open
   static constexpr float PACE = 2.8f;   // a good walk, metres a second
   static constexpr float DWELL = 26;    // how long a train stands there
-  static constexpr float SOONEST = .62f; // nobody gets anywhere in less of the time a good walk takes than this
+  static constexpr float SOONEST = .5f; // nobody gets anywhere in less of the time a good walk takes than this
   enum State { RIDING, WALKING, MADE_IT, WRONG_TRAIN, OUTSIDE };
   enum Medal { NoMedal, Bronze, Silver, Gold, Top };
 
@@ -99,7 +99,7 @@ struct Trip {
       if (time <= needed(m)) return m;
     return NoMedal;
   }
-  // Everything but bronze is measured against the perfect run. Bronze is making your train.
+  // Everything but bronze is measured against the tool-assisted perfect run. Bronze is making your train.
   float needed(Medal m) const { return m == Bronze ? leaves : perfect * (m == Top ? 1.04f : m == Gold ? 1.15f : 1.35f); }
 
   // The next time your train goes, once the first has.

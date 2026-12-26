@@ -114,7 +114,8 @@ struct Crowd {
     size_t car = 0;
     for (size_t k = 0; k < in.size(); car++) {
       const bool off = k >= stay;
-      const int size = off ? company(static_cast<int>(in.size() - k)) : 1;
+      const size_t left = in.size() - k, bare = stay + cars > car ? stay + cars - car : 0;  // cars that nobody gets off yet
+      const int size = off ? company(static_cast<int>(left > bare ? left - bare + 1 : 1)) : 1;
       const uint32_t dice = rng();
       for (int j = 0; j < size; j++, k++) {
         const size_t i = in[k];

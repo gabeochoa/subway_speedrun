@@ -9,6 +9,7 @@ struct Player {
   static constexpr float HEIGHT = 1.38f;  // where the camera is held
   static constexpr float ARM = .36f;      // and how far in front of you
   static constexpr float WALK = 2.8f, HURRY = 4;  // metres a second
+  static constexpr float PUFF = 20, REST = 7;     // seconds of hurrying in you, and seconds to get it all back
   static constexpr float GIRTH = .24f;    // you do not fit closer to a wall than this
 
   float x = 0, z = 0, vx = 0, vz = 0, yaw = 0, pitch = 0, steps = 0, time = 0;
@@ -24,7 +25,7 @@ struct Player {
   bool held = false;            // on a moving train, or before the doors open: look, but do not walk
   struct Keys { float forward = 0, right = 0; bool hurry = false, tap = false; } keys;
 
-  // Ways to play for a computer that is trying its best. A perfect run is a list of these, one for every two seconds.
+  // Ways to play for a computer that is trying its best. A tool-assisted run is a list of these, one for every two seconds.
   struct Style { float room, ahead; bool save_breath; };  // how close it goes past people, how many seconds it looks ahead, and hurrying only on the stairs
   static constexpr std::array<Style, 6> STYLES{{{.60f, .8f, false}, {.50f, .7f, false}, {.70f, .9f, false}, {.58f, 1.3f, false}, {.55f, .8f, true}, {.60f, .5f, false}}};
   static constexpr unsigned STYLE_FOR = 240;  // in steps
@@ -208,7 +209,7 @@ private:
     const float climb = c.plan->steep[static_cast<size_t>(c.plan->cell(x, z))] ? (keys.hurry ? .85f : .72f) : 1.f;  // hurrying takes them two at a time
     winded = breath <= 0 || (winded && breath < .3f);  // out of puff: no more until some of it is back
     const bool burst = keys.hurry && !winded && (keys.forward != 0 || keys.right != 0);
-    breath = std::clamp(breath + (burst ? -STEP / 4 : STEP / 7), 0.f, 1.f);
+    breath = std::clamp(breath + (burst ? -STEP / PUFF : STEP / REST), 0.f, 1.f);
     float len = std::max(1.f, std::hypot(keys.forward, keys.right)), speed = (burst ? HURRY : WALK) * legs() * climb, s = std::sin(yaw), co = std::cos(yaw), k = std::min(1.f, STEP * 8);
     vx += ((s * keys.forward - co * keys.right) / len * speed - vx) * k, vz += ((co * keys.forward + s * keys.right) / len * speed - vz) * k;
   }

@@ -35,6 +35,7 @@ struct Options {
   int frames = 0, people = 0, width = 1920, height = 1080, fps = 60, samples = 4;
   unsigned seed = 1;
   float seconds = 12, at = 4, scale = 1.25f;
+  std::string stand;               // stills from these places instead: zone x d yaw pitch, over and over
   bool bench = false, clean = false, words = true, mute = false, perfect = false;
 };
 
@@ -53,6 +54,7 @@ static Options read_options(int argc, char **argv) {
     else if (a == "--record") o.record = next();
     else if (a == "--seconds") o.seconds = std::stof(next());
     else if (a == "--shot") o.shot = next();
+    else if (a == "--stand") o.stand = next();
     else if (a == "--frames") o.frames = std::stoi(next());
     else if (a == "--at") o.at = std::stof(next());
     else if (a == "--bench") o.bench = true;
@@ -346,6 +348,27 @@ static void record(Game &g) {
   std::printf("recorded %d frames to %s\n", frames, g.options.record.c_str());
 }
 
+// One picture from each place in --stand, measured the way the station tools do: metres east and uptown, and 90 looks east.
+static void stills(Game &g) {
+  std::istringstream in(g.options.stand);
+  std::string zone;
+  float x, d, yaw, pitch;
+  for (int k = 0; in >> zone >> x >> d >> yaw >> pitch; k++) {
+    const auto &names = g.floor->zones;
+    const size_t z = static_cast<size_t>(std::find(names.begin(), names.end(), zone) - names.begin());
+    if (z == names.size()) {
+      log_warn("no zone called {}", zone);
+      continue;
+    }
+    const Spot s = g.floor->shift[z];
+    Player &you = g.you;
+    you.x = you.last_x = x - s.x, you.z = you.last_z = -d - s.z, you.yaw = PI_F - yaw * DEG2RAD, you.pitch = pitch, you.vx = you.vz = 0;
+    for (int i = 0; i < 2; i++) g.fresh = true, g.draw();
+    auto px = g.read();
+    raylib::ExportImage({px.data(), g.film.out.w, g.film.out.h, 1, raylib::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8}, std::format("{}_{:02}.png", g.options.shot, k).c_str());
+  }
+}
+
 static void keys(Game &g, float dt) {
   auto down = [](int a, int b) { return (graphics::is_key_down(a) || graphics::is_key_down(b)) ? 1.f : 0.f; };
   float forward = down(raylib::KEY_W, raylib::KEY_UP) - down(raylib::KEY_S, raylib::KEY_DOWN), right = down(raylib::KEY_D, raylib::KEY_RIGHT) - down(raylib::KEY_A, raylib::KEY_LEFT);
@@ -418,6 +441,7 @@ int main(int argc, char **argv) {
         if (g.you.hits > before) std::printf("hit at %.1f s\n", t);
         if (g.riding() && g.trip.state >= Trip::MADE_IT && !over) over = true, std::printf("finished in %.1f s, shortest way %.1f s, %d hits, %s\n", g.trip.time, g.trip.best, g.you.hits, g.trip.state == Trip::MADE_IT ? g.trip.missed ? "missed the first one" : "made it" : "wrong train");
       }
+      if (!o.stand.empty()) return stills(g), 0;
       g.draw(), g.tick(1 / 60.f), g.draw();
       auto px = g.read();
       raylib::ExportImage({px.data(), g.film.out.w, g.film.out.h, 1, raylib::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8}, o.shot.c_str());
