@@ -333,3 +333,8 @@ if want('car_sign'):
             for yy in range(0, h, 6): r = 4.4 * (1 - xx / w) ** .7; d.ellipse((x + xx + 3 - r, y + yy + 3 - r, x + xx + 3 + r, y + yy + 3 + r), fill=(108, 30, 34))
         S.paste(A.resize((768, SIGN_H * 3 // 4), Image.LANCZOS), (0, SIGN_H * 3 // 4 * int(s['row'])))
     save('car_sign', np.asarray(S).astype('f4') / 255); S.resize((64, 720)).save(O + 'car_led.png')  # the lit ones share its picture in the game
+if want('frame_leaves'):
+    S = Image.new('RGBA', (512, 512), (52, 74, 42, 0)); d = ImageDraw.Draw(S); r = np.random.default_rng(801)
+    for _ in range(900):
+        a, b = r.normal(256, 105), r.normal(256, 105); s = r.uniform(7, 20); c = (int(r.uniform(34, 86)), int(r.uniform(62, 112)), int(r.uniform(30, 58)), 255); d.ellipse((a-s,b-s*.45,a+s,b+s*.45), fill=c)
+    S.save(O + 'frame_leaves.png')

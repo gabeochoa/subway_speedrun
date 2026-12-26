@@ -968,8 +968,10 @@ def tree():
     for k in range(9):
         a = k * 2.4; rod(m, (0, 0, 2.2 + (k % 3) * .35), (1.5 * math.cos(a), 1.5 * math.sin(a), 3.6 + (k % 4) * .3), .045, 'wood', 6)
         rod(m, (1.5 * math.cos(a), 1.5 * math.sin(a), 3.6 + (k % 4) * .3), (2.3 * math.cos(a + .4), 2.3 * math.sin(a + .4), 4.6), .02, 'wood', 5)
-    for k in range(26):
-        a = k * 2.7; ball(m, (1.5 * math.cos(a), 1.5 * math.sin(a), 3.9 + (k % 5) * .32), (.55, .55, .42), 'grass', (0, 0, 1, 1), 8, 6)
+    for k in range(42):   # leaf sprays on crossed quads, with sky through the gaps
+        a = k * 2.4; c = (1.45 * math.cos(a) * (1 + .25 * math.sin(k * 3)), 1.45 * math.sin(a), 4.1 + (k % 7) * .24)
+        for t in (0, 1.57, .78):
+            u = (math.cos(a + t), math.sin(a + t), .25); m.quad((c[0]-u[0]*.75,c[1]-u[1]*.75,c[2]-.6),(u[0]*1.5,u[1]*1.5,.3),(0,0,1.2),'frame_leaves',((0,1),(1,0),(0,-1)))
     return m
 def canopy():
     """The polygonal park kiosk: a dark green octagon on columns, sign bands, and a low dome."""
@@ -1035,7 +1037,9 @@ def car(color='car_dark', tall=False):
     for x, rev in ((-w, True), (w, False)):
         pts=[(x,d,h) for d,h in prof]; pts=pts[::-1] if rev else pts
         for i in range(1,len(pts)-1): m.poly([pts[0],pts[i],pts[i+1]],color,[(0,0),(1,0),(1,1)])
-    for (d0,h0),(d1,h1) in zip(prof,prof[1:]): m.quad((-w,d0,h0),(2*w,0,0),(0,d1-d0,h1-h0),color,((0,0),(1,0),(0,.3)))
+    for (d0,h0),(d1,h1) in zip(prof,prof[1:]):
+        w0, w1 = w * (1 - .22 * max(0, h0 - .85)), w * (1 - .22 * max(0, h1 - .85))
+        m.poly([(-w0,d0,h0),(w0,d0,h0),(w1,d1,h1),(-w1,d1,h1)],color,[(0,0),(1,0),(1,1),(0,1)])
     for x in (-w-.012,w+.012): # glasshouse and door lines on both sides
         g=[(-.45,.88),(-.48,1.34),(.65,1.38 if not tall else 1.64),(1.25,1.36 if not tall else 1.62),(1.70,.90)]
         pts=[(x,d,h) for d,h in g]; pts=pts[::-1] if x<0 else pts
