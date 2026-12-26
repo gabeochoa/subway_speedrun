@@ -62,9 +62,9 @@ def bowery(d, w, h):
     d.ellipse((w * .74, h * .12, w * .84, h * .22), fill=(236, 210, 140))
 
 if want('wall_l'):
-    X, Z, c, g, t = tiles(.10, .10, 11, tone=.010); c *= 1.13; panel_edges(c, X, Z, 2.24); mosaic(c, g, X, Z, 2.24, .03125, FRIEZE_L); picture(c, g, X, Z, 2.25 - .20, 2.24, .40, .344, hexagon); warning(c, g, X, Z); normal('wall_l', blur(g, 1.1) + t * .012 * g, 1.6); save('wall_l', age(c, g, X, Z, 11, .30))
+    X, Z, c, g, t = tiles(.10, .10, 11, tone=.010); c *= 1.13; panel_edges(c, X, Z, 2.24); mosaic(c, g, X, Z, 2.24, .03125, FRIEZE_L); picture(c, g, X, Z, 2.25 - .20, 2.24, .40, .344, hexagon); warning(c, g, X, Z); normal('wall_l', blur(g, 1.1) + t * .012 * g, 1.6); save('wall_l', age(c, g, X, Z, 11, .75))
 if want('wall_bway'):
-    X, Z, c, g, t = tiles(.10, .10, 23, tone=.010); c *= 1.13; panel_edges(c, X, Z, 2.24); mosaic(c, g, X, Z, 2.24, .03125, FRIEZE_B); picture(c, g, X, Z, 2.25 - .24, 2.16, .48, .48, bowery); warning(c, g, X, Z); save('wall_bway', age(c, g, X, Z, 23, .30))
+    X, Z, c, g, t = tiles(.10, .10, 23, tone=.010); c *= 1.13; panel_edges(c, X, Z, 2.24); mosaic(c, g, X, Z, 2.24, .03125, FRIEZE_B); picture(c, g, X, Z, 2.25 - .24, 2.16, .48, .48, bowery); warning(c, g, X, Z); save('wall_bway', age(c, g, X, Z, 23, .75))
 if want('wall_lex'):   # narrow upright strips of white glass
     X, Z, c, g, t = tiles(.075, .76, 31, tone=.012); c *= rgb(1.12, 1.11, 1.07); warning(c, g, X, Z); normal('wall_lex', blur(g, 1.1) + t * .010 * g, 1.6); save('wall_lex', age(c, g, X, Z, 31, .5))
 BASE = .28
@@ -77,12 +77,12 @@ def raised(c, g, X, Z, lo=2.24, hi=2.56):
     """The molded border along the top of the mezzanine walls: the same cream, only the edges show."""
     u = X % .45; m = (Z > lo) & (Z < hi); z = (Z - lo) / (hi - lo); q = np.minimum.reduce([np.abs(u - v) for v in (0, .06, .195, .255, .39, .45)]); cross = ((np.abs(z - .5) < .035) | (np.abs(z - .16) < .02) | (np.abs(z - .84) < .02) | (q < .0045)); c[m & cross] *= rgb(.70, .69, .66); c[(np.abs(Z - lo) < .005) | (np.abs(Z - hi) < .005)] *= .6; g[m] = 1
 def fourteen(d, w, h): d.rectangle((0, 0, w, h), fill=I8(DEEP)); d.rectangle((w * .05, h * .06, w * .95, h * .94), fill=(34, 74, 54)); d.text((w / 2, h / 2), '14', font=ImageFont.truetype(TIMES, int(h * .80)), fill=I8(CREAM), anchor='mm')
-if want('wall_plain'): brick(43, .35, None, 'wall_plain', True)
-if want('wall_mezz'): brick(57, .55, lambda c, g, X, Z: (raised(c, g, X, Z), picture(c, g, X, Z, 2.1, 2.27, .30, .26, fourteen, .0065)), 'wall_mezz')
+if want('wall_plain'): brick(43, .8, None, 'wall_plain', True)
+if want('wall_mezz'): brick(57, 1.05, lambda c, g, X, Z: (raised(c, g, X, Z), picture(c, g, X, Z, 2.1, 2.27, .30, .26, fourteen, .0065)), 'wall_mezz')
 if want('wall_red'):   # and by the 4 5 6, with wine colored bands
     def bands(c, g, X, Z):
         for a, b, k in ((2.00, 2.05, WINE), (2.09, 2.23, WINE), (2.05, 2.09, TAN), (2.27, 2.32, WINE)): m = (Z > a) & (Z < b); c[m] = k * (1 + .8 * (c[m][:, :1] - .8))
-    brick(67, .6, bands, 'wall_red')
+    brick(67, 1.0, bands, 'wall_red')
 if want('wall_old'):
     X, Z, c, g, t = tiles(.15, .0755, 61, True, tone=.03); c *= rgb(.97, .95, .88); mosaic(c, g, X, Z, 2.10, .025, ['uuuuuuuuuu', 'ubbbbbbbbu', 'ububbbbubu', 'ubbuuuubbu', 'ubbuwwubbu', 'ubbuuuubbu', 'ububbbbubu', 'ubbbbbbbbu', 'uuuuuuuuuu'])
     m = Z > 2.62; k = Z[m] - 2.62; c[m] = rgb(.72, .52, .16)[None] * (.72 + .5 * np.abs(np.sin(k * 26)))[:, None] * (1 + .035 * np.sign(np.sin(X[m] * 2 * math.pi / .15)))[:, None]; f = Z < .22; c[f] = rgb(.30, .15, .10) * (1 + .8 * (c[f][:, :1] - .75)); normal('wall_old', blur(g, 1.1) + t * .014 * g, 1.6); save('wall_old', age(c, g, X, Z, 61, 1.5))

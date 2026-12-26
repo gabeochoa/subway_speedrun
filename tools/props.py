@@ -968,8 +968,8 @@ def tree():
     for k in range(9):
         a = k * 2.4; rod(m, (0, 0, 2.2 + (k % 3) * .35), (1.5 * math.cos(a), 1.5 * math.sin(a), 3.6 + (k % 4) * .3), .045, 'wood', 6)
         rod(m, (1.5 * math.cos(a), 1.5 * math.sin(a), 3.6 + (k % 4) * .3), (2.3 * math.cos(a + .4), 2.3 * math.sin(a + .4), 4.6), .02, 'wood', 5)
-    for k in range(14):
-        a = k * 2.7; ball(m, (1.3 * math.cos(a), 1.3 * math.sin(a), 3.9 + (k % 5) * .28), (.85, .85, .62), 'grass', (0, 0, 1, 1), 9, 6)
+    for k in range(26):
+        a = k * 2.7; ball(m, (1.5 * math.cos(a), 1.5 * math.sin(a), 3.9 + (k % 5) * .32), (.55, .55, .42), 'grass', (0, 0, 1, 1), 8, 6)
     return m
 def canopy():
     """The polygonal park kiosk: a dark green octagon on columns, sign bands, and a low dome."""
@@ -1031,7 +1031,7 @@ def bike_rack():
 def car(color='car_dark', tall=False):
     """A parked car from its side profile: hood, windshield, roof, trunk, capped wheels."""
     m = Mesh(); w = .92
-    prof = [(-2.35,.25),(-2.35,.62),(-2.1,.78),(-1.2,.82),(-.55,1.42 if tall else 1.38),(.7,1.72 if tall else 1.44),(1.35,1.70 if tall else 1.40),(1.9,.92),(2.35,.86),(2.35,.25)]
+    prof = [(-2.35,.18),(-2.38,.55),(-2.2,.72),(-1.4,.80),(-.8,.88),(-.25,1.38 if tall else 1.36),(.55,1.68 if tall else 1.43),(1.15,1.66 if tall else 1.40),(1.75,.96),(2.25,.90),(2.38,.62),(2.35,.18)]
     for x, rev in ((-w, True), (w, False)):
         pts=[(x,d,h) for d,h in prof]; pts=pts[::-1] if rev else pts
         for i in range(1,len(pts)-1): m.poly([pts[0],pts[i],pts[i+1]],color,[(0,0),(1,0),(1,1)])
@@ -1042,11 +1042,12 @@ def car(color='car_dark', tall=False):
         for i in range(1,len(pts)-1): m.poly([pts[0],pts[i],pts[i+1]],'booth_glass',[(0,0),(1,0),(1,1)])
         for d in (-.2,.75): m.box(x-.008,x+.008,d-.012,d+.012,.30,.86,'dark',scale=.3)
         for d in (-1.55,1.55): # arches, capped wheels, hubs
-            ring=[(x,d+.42*math.cos(a),.36+.42*math.sin(a)) for a in [i*math.pi/8 for i in range(17)]]
+            ring=[(x,d+.335*math.cos(a),.335+.335*math.sin(a)) for a in [i*math.pi/8 for i in range(17)]]
             m.capped(ring,'dark',(0,0,1,1),up=x>0)
-            ring=[(x+(.03 if x>0 else -.03),d+.20*math.cos(a),.36+.20*math.sin(a)) for a in [i*math.pi/8 for i in range(17)]]
+            ring=[(x+(.03 if x>0 else -.03),d+.18*math.cos(a),.335+.18*math.sin(a)) for a in [i*math.pi/8 for i in range(17)]]
             m.capped(ring,'steel',(0,0,1,1),up=x>0)
-    m.box(-.78,.78,2.33,2.38,.52,.70,'prop_glow',r=GLOWS['tube']); m.box(-.78,.78,-2.38,-2.33,.55,.72,'red_steel',scale=.5)
+    if color == 'ochre': m.box(-.28,.28,.05,.45,1.45,1.62,'prop_glow',r=GLOWS['tube'])
+    m.box(-.86,.86,2.30,2.42,.22,.42,'dark',scale=.4); m.box(-.86,.86,-2.42,-2.30,.22,.42,'dark',scale=.4); m.box(-.78,.78,2.33,2.38,.52,.70,'prop_glow',r=GLOWS['tube']); m.box(-.78,.78,-2.38,-2.33,.55,.72,'red_steel',scale=.5)
     return m
 def traffic_light():
     m = Mesh(); tube(m, (0, 0, 0), 'h', .055, 4.6, 'grass', 10); rod(m, (0, 0, 4.6), (2.6, 0, 4.9), .04, 'grass', 7)
