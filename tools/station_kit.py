@@ -56,7 +56,7 @@ class Plan:
             if far < best: t = min(1, max(0, (d - b) / (e - b) if axis == 'd' else (x - a) / (c - a))); best, h = far, lo + (hi - lo) * t
         return h, best
 
-PLAN = Plan(); BOARDS = []
+PLAN = Plan(); BOARDS = []; STREETS = {}
 def walk(p, x0, x1, d0, d1, zone, h0=0., h1=None):
     a = p.area(x0, x1, d0, d1); up = p.spin((0, 1, 0)); axis = 'd' if abs(up[1]) > .5 else 'x'; lo, hi = h0 + p.o[2], (h0 if h1 is None else h1) + p.o[2]
     if up[0] + up[1] < 0: lo, hi = hi, lo
@@ -136,7 +136,7 @@ def sign(p, x, d, front, back, up, h=2.18, zone=None, w=2.4):
         if b is None: p.quad(P, U, (0, 0, hh), 'dark', ((0, 0), (1, 0), (0, .2)), 20); continue
         i = board(b); u, v = i % 2 * .5, i // 2 * 3 / 64; p.quad(P, U, (0, 0, hh), 'sign_board', ((u, v + 3 / 64), (.5, 0), (0, -3 / 64)), 50)
         if zone and b[2] and b[4]:
-            q = p.o + p.spin((x, d - .8 * way, 0)); f = p.spin((0, way, 0)); PLAN.spot(f'sign @ {f[0]:.0f} {f[1]:.0f} {b[2].replace(" ", "_")} {",".join(b[4])}', zone, q[0], q[1])
+            q = p.o + p.spin((x, d - .8 * way, 0)); f = p.spin((0, way, 0)); PLAN.spot(f'sign @ {f[0]:.3f} {f[1]:.3f} {b[2].replace(" ", "_")} {",".join(b[4])}', zone, q[0], q[1])
     p.box(x - w / 2, x + w / 2, d, d + .06, h, h + hh, 'dark', 1, 'd+d-', 20)
     if up > h + hh + .03:
         for q in (-w/2+.3, w/2-.3): p.tube((x + q, d + .03, h + hh), 'h', .011, up - h - hh, 'steel', 5, 12)
@@ -260,11 +260,14 @@ def open_stairs(p, x0, x1, up, lower, upper, me, m, ceil=TOP, cut=True):
     return hole
 
 BORE = 15.75     # the tunnel carries on this far past each end of a platform, so trains stick out into the dark
-def track(p, x, side, L, wide, wallname=None, tab=None, post='cream', half=1.5, T=TOP, abandoned=False):
+def track(p, x, side, L, wide, wallname=None, tab=None, post='cream', half=1.5, T=TOP, abandoned=False, holes=()):
     """Rails and bed beside a platform edge at x.  With a wall name it has a tiled wall on its far side."""
     far = x + side * wide; lo, hi = min(x, far), max(x, far); A0, A1 = -BORE, L + BORE; UP = T + .3; along = lambda a, b: ((far, a), (far, b)) if side < 0 else ((far, b), (far, a))
-    for a, b in cuts(A0, A1): p.quad((lo, a, -1.15), (hi - lo, 0, 0), (0, b - a, 0), 'bed', ((0, 0), ((hi - lo) / 3, 0), (0, (b - a) / 4.5)), 14); p.quad((lo, b, UP), (hi - lo, 0, 0), (0, a - b, 0), 'iron', ((0, 0), (1.3, 0), (0, 1.5)), 12)
-    for i in range(int((A1 - A0) / 1.5)): d = A0 + .75 + i * 1.5; p.box(lo, hi, d - .06, d + .06, T + .02, UP, 'iron', 1, 'h+x+x-', 10)
+    for a, b in cuts(A0, A1): p.quad((lo, a, -1.15), (hi - lo, 0, 0), (0, b - a, 0), 'bed', ((0, 0), ((hi - lo) / 3, 0), (0, (b - a) / 4.5)), 14)
+    plate(p, lo, hi, A0, A1, UP, 'iron', True, holes=[(lo, hi, a, b) for a, b in holes], den=12)
+    for i in range(int((A1 - A0) / 1.5)):
+        d = A0 + .75 + i * 1.5
+        if not any(a - .2 < d < b + .2 for a, b in holes): p.box(lo, hi, d - .06, d + .06, T + .02, UP, 'iron', 1, 'h+x+x-', 10)
     p.quad(*(((x, L, -1.15), (0, -L, 0)) if side < 0 else ((x, 0, -1.15), (0, L, 0))), (0, 0, 1.15), 'dark', ((0, .5), (L / 2, 0), (0, -.5)), 12)
     for s, t in ((A0, 0), (L, A1)): wall(p, *(((x, t), (x, s)) if side < 0 else ((x, s), (x, t))), UP, 'stair', low=-1.15, den=12)
     if wallname:
@@ -301,7 +304,7 @@ def track(p, x, side, L, wide, wallname=None, tab=None, post='cream', half=1.5, 
 def island(p, wide, nb, zone, holes, columns, paint, skip=(), T=TOP, inset=1.0, thick=.14, foot=None, flat=False, floor='floor_tile', length=None, cut_h=None, dark=False):
     """The platform itself: floor, yellow edges, columns a metre in under two girders, lamps and pipes.  skip is where there is no roof.
     flat is one smooth painted ceiling, with nothing under it but the lamps."""
-    L = length or nb * BAY; X0, X1 = -wide / 2, wide / 2; plate(p, X0 + .62, X1 - .62, 0, L, 0, floor, holes=holes); walk(p, X0, X1, 0, L, zone); roof(p, X0, X1, 0, L, T, 'ceiling_flat' if flat else 'ceiling_us', holes=[*holes, *skip]); off = [*holes, *skip]
+    L = length or nb * BAY; X0, X1 = -wide / 2, wide / 2; plate(p, X0 + .62, X1 - .62, 0, L, 0, floor, holes=holes); walk(p, X0, X1, 0, L, zone); block(p, X0 - 1, X1 + 1, -1.2, -.05, zone) if zone == 'lex_up' else None; roof(p, X0, X1, 0, L, T, 'ceiling_flat' if flat else 'ceiling_us', holes=[*holes, *skip]); off = [*holes, *skip]
     for a, b in cuts(0, L, 3.72):
         for x in (X0, X1 - .62): p.quad((x, a, .004), (.62, 0, 0), (0, b - a, 0), 'tactile', ((0, a / 1.24), (1, 0), (0, (b - a) / 1.24)))
     for x in (X0 + inset, X1 - inset):
@@ -311,11 +314,12 @@ def island(p, wide, nb, zone, holes, columns, paint, skip=(), T=TOP, inset=1.0, 
         for i in range(3): e = d + .75 + i * 1.5; flat or over(X0, X1, e - .1, e + .1, off) or joist(p, X0, X1, e, T)
         for x in (X0 + inset, X1 - inset):
             if columns and 1 < d < L - 1: column(p, x, d, cut_h if cut_h and over(x - .3, x + .3, d - .3, d + .3, skip) else T if flat else T - .15, zone, m=paint, name=b // 2 % 2 if b % 2 else None, wide=thick, foot=foot, notice=b if b % 6 == (2 if x < 0 else 4) else None)
-        if dark and d + 2.25 < L and not over(X0 + 1, X1 - 1, d + 2, d + 2.5, holes):
+        if dark and d + 2.25 < L:
             plate(p, X0 + .25, X1 - .25, d + .25, min(L, d + BAY - .25), T - .035, 'iron', True, holes=holes, den=12)
             lamp(p, 0, d + 2.25, T - .42, T, True, 5.6)
         for x, n in ((X0 + .45, 4.0), (0, 1.24), (X1 - .45, 4.0)):
             if d + 2.25 < L and not dark: lamp(p, x, d + 2.25, T - (.22 if flat else .56), T, ln=n, holes=holes)
+    for d in (1.0, L - 1.0): lamp(p, 0, d, T - .42, T, True, min(5.6, wide - 1))
     for x, h, r, m in ((X0 + 1.45, .30, .045, 'cream'), (X0 + 1.57, .28, .028, 'cream'), (X0 + 1.65, .28, .028, 'cream'), (X0 + .80, .30, .035, 'steel'), (X1 - 1.50, .30, .05, 'cream'), (X1 - 1.62, .28, .025, 'cream'), (X1 - .80, .30, .035, 'steel')) if not flat else ((X0 + .72, .05, .03, 'cream'), (X1 - .72, .05, .03, 'cream'), (0, .05, .035, 'cream')):
         for a, b in cuts(0, L): over(x - .1, x + .1, a, b, holes) or p.tube((x, a, T - h), 'd', r, b - a, m, 6)
 
@@ -328,7 +332,7 @@ def street(p, x0, x1, up, me, out, kind='sidewalk'):
         a, b = (0, mouth) if s > 0 else (mouth, 0); p.quad((x, a, k * a - .3), (0, b - a, k * (b - a)), (0, 0, head + .3), W, ((a / BAY, 1 - (k * a - .3) / TILE), ((b - a) / BAY, -k * (b - a) / TILE), (0, -(head + .3) / TILE)), 32)
         a, b = (mouth, ln) if s > 0 else (ln, mouth); p.quad((x, a, k * a - .3), (0, b - a, k * (b - a)), (0, 0, .3 + .02), 'dark', ((0, 0), (1.4, 0), (0, .1)), 24); p.quad((x, a, k * mouth), (0, b - a, 0), (0, 0, up - k * mouth), 'dark', ((0, .1), (1.4, 0), (0, .6)), 24)
     p.quad((x0, mouth, up), (x1 - x0, 0, 0), (0, -mouth, head - up), 'ceiling_us', ((0, 0), ((x1 - x0) / 3, 0), (0, mouth / 3)), 28); lamp(p, (x0 + x1) / 2, mouth * .45, k * mouth * .45 + head - .13, k * mouth * .45 + head, True); p.box(x0, x1, mouth - .12, mouth, up - .36, up + .02, 'iron', 1, 'x+x-', 20)
-    q = Part(p.room, *(p.o + p.spin((0, 0, 0)))[:2], p.o[2] + up); q.c, q.s = p.c, p.s
+    q = Part(STREETS.setdefault(out, Room(.4)), *(p.o + p.spin((0, 0, 0)))[:2], p.o[2] + up); q.c, q.s = p.c, p.s   # its own piece, so shop signs don't show through the open cut
     curb = ln + (9. if kind == 'park' else 3.6)
     plate(q, -wide, wide, -5, curb, 0, 'sidewalk', holes=[(x0, x1, mouth, ln)], den=9); plate(q, -wide, wide, curb, far, -.16, 'road', den=5); q.quad((-wide, curb, -.16), (2 * wide, 0, 0), (0, 0, .16), 'sidewalk', ((0, 0), (10, 0), (0, .04)), 6)
     if kind == 'park':

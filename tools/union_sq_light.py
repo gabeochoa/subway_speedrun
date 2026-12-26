@@ -6,7 +6,7 @@ for n, (r, _) in PIECES.items(): r.pack(4096); objs[n] = add_room(sc, n, r, TEX,
 STEP = 1.5; PX, PY, PZ = (STEP / 2, STEP, int(PLAN.size[0] / STEP)), (STEP / 2, STEP, int(PLAN.size[1] / STEP)), (.25, .75, 3)
 gx, gy = np.meshgrid(PX[0] + STEP * np.arange(PX[2]), PY[0] + STEP * np.arange(PY[2]), indexing='ij'); mask = np.zeros(gx.shape, bool)
 def inside(a, z, grow): s = PLAN.by(z); return (gx > a[0] + s[0] - grow) & (gx < a[2] + s[0] + grow) & (gy > a[1] + s[1] - grow) & (gy < a[3] + s[1] + grow)
-for z, *f in PLAN.floors: mask |= inside(f[:4], z, -.1)
+for z, *f in PLAN.floors: mask |= inside(f[:4], z, -.28)
 for kind, z, a, rest in PLAN.rows:
     if kind == 'block': mask &= ~inside(a, z, .1)
 spots = []
@@ -30,6 +30,8 @@ for (i, j, x, d, h, sheet), v in zip(spots, lit):
     z = next((z for z, a, b, c, e, *_ in PLAN.floors if PLAN.sheet[z] == sheet and a <= x <= c and b <= d <= e), sheet)
     by_zone.setdefault(z, []).append(v)
 dark = {z: float(np.mean(v)) for z, v in by_zone.items() if len(v) >= 4 and np.mean(v) < .1 * lit.mean()}
+patches = [(round(float(v), 3), z, round(float(x), 1), round(float(d), 1)) for (i, j, x, d, h, sheet), v in zip(spots, lit) if v < .05 * lit.mean() for z in [next((z for z, a, b, c, e, *_ in PLAN.floors if PLAN.sheet[z] == sheet and a <= x <= c and b <= d <= e), sheet)] if not z.startswith('up_')]
+if patches: dark['patches'] = patches[:20]
 print('floor light', {z: round(float(np.mean(v)), 3) for z, v in sorted(by_zone.items()) if len(v) >= 4}, 'station', round(float(lit.mean()), 3), flush=True)
 if dark: raise SystemExit(f'walkable floors came out black: {dark}')
 
