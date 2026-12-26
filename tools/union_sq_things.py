@@ -53,10 +53,11 @@ def row_of(names, r, apart):
 ADS, SCREENS = ('ad_wide_0', 'ad_0', 'ad_wide_1', 'ad_2'), ('ad_1', 'ad_2')
 ON_WALLS = {'ticket_machine': ('machine',), 'map_case': ('map_case',), 'information_case': ('map_case',), 'mirror': ('mirror',), 'navilens_plaque': ('plaque',), 'red_panel': ('red_recess',), 'red_wall_panel': ('red_recess',), 'access_panel': ('cabinet',), 'door': ('plain_door',), 'ad_panel': ADS, 'digital_ad_panel': SCREENS, 'closed_kiosk': ('shutter',), 'emergency_phone': ('emergency',)}
 IN_ROWS = {'ad_panel_row': (ADS, 3.4), 'digital_ad_panel_row': (SCREENS, 1.3), 'red_wall_panel_row': (('red_recess',), 4.2), 'notice_case_row': (('notice_case',), 2.), 'door_row': (('plain_door',), 4.0)}
-for u, v, room, w, h, items in ((430, 655, 'out_pk', 2.2, 2.0, ('Exit', 'Union Sq East &\n15 Street', '|', '>')), (512, 672, 'link_e', 1.0, 2.1, ('<', '(456)')), (512, 697, 'link_e', 1.2, 2.1, ('@', '(NQRW)', '^>')), (586, 650, 'bridge_n', 3.2, 2.0, ('<', 'Exit', '14 St-16 St\nUnion Sq West', '((LNQRW))', '|', '<', 'Downtown\n& Brooklyn', '(456)')), (598, 643, 'bridge_n', 1.4, 2.0, ('Exit', '15 Street &\nUnion Sq East', '>')), (569, 661, 'bridge_n', 1.1, 2.05, ('<', 'POLICE\nTransit Bureau'))):   # signs on the walls
+LEX_, BWAY_ = ('lex_down', 'lex_up'), ('bway_down', 'bway_up'); LEADS = {(512, 672): [('>', LEX_)], (586, 650): [('<', BWAY_), ('<', ('lex_down',))]}   # what the arrows on the walls promise
+for u, v, room, w, h, items in ((430, 655, 'out_pk', 2.2, 2.0, ('Exit', 'Union Sq East &\n15 Street', '|', '>')), (512, 672, 'link_e', 1.0, 2.1, ('(456)', '>')), (512, 697, 'link_e', 1.2, 2.1, ('@', '(NQRW)', '^>')), (586, 650, 'bridge_n', 3.2, 2.0, ('<', 'Exit', '14 St-16 St\nUnion Sq West', '((LNQRW))', '|', '<', 'Downtown\n& Brooklyn', '(456)')), (598, 643, 'bridge_n', 1.4, 2.0, ('Exit', '15 Street &\nUnion Sq East', '>')), (569, 661, 'bridge_n', 1.1, 2.05, ('<', 'POLICE\nTransit Bureau'))):   # signs on the walls
     b = on_wall([room], *at((u, v)), w)
     if not b: LEFT_OUT.append('sign ' + items[1]); continue
-    _, i, t, q, a, z, hz = b; TAKEN.setdefault(i, []).append((t - w / 2, t + w / 2)); n = (a[1], -a[0]); flat_board(Place(ROOM_PIECE[z], *q, hz, math.atan2(n[0], -n[1])), 0, 0, long_board(w, *items), h)
+    _, i, t, q, a, z, hz = b; TAKEN.setdefault(i, []).append((t - w / 2, t + w / 2)); n = (a[1], -a[0]); flat_board(Place(ROOM_PIECE[z], *q, hz, math.atan2(n[0], -n[1])), 0, 0, long_board(w, *items, to=LEADS.get((u, v), ())), h, z)
 for a, b, room in S.MACHINES:   # drawn on the map
     k = max(1, round(math.dist(at(a), at(b)) / 1.1))
     for i in range(k): t = (i + .5) / k; mount('machine', a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, room=room)
@@ -114,7 +115,8 @@ for k in range(7): mount('red_strip', 216 + 50 * k / 6, 400 + 145 * k / 6, room=
 for q in UPWARD:   # red notices on the columns beside the plates that slide out
     s, t = SX.find(*q)
     if t > 0 or taken(q[0], q[1], on='lex_down') or not any(abs(t - E['lex_down'][side](s)) < 1.9 and min(e) - 1.5 < s < max(e) + 1.5 for a, b, side in S.PLATES for e in [[SX.find(*at(c))[0] for c in (a, b)]]): continue
-    w_ = SX.smooth_way(s); [prop(Place(lex, *q, lexh(*q), math.atan2(-w_[0], w_[1]) + k), 'stand_clear', 0, -.15, 'lex_down') for k in (0., math.pi)]
+    w_ = SX.smooth_way(s); edge = next(side for a, b, side in S.PLATES if abs(t - E['lex_down'][side](s)) < 1.9); e = SX.put(s, E['lex_down'][edge](s))
+    for a in (math.atan2(-w_[0], w_[1]), math.atan2(w_[0], -w_[1])): prop(Place(lex, *q, lexh(*q), a), 'stand_clear' if (e[0] - q[0]) * math.cos(a) + (e[1] - q[1]) * math.sin(a) > 0 else 'stand_clear_left', 0, -.15, 'lex_down')   # the arrow points at the plates
 for r in ROWS:
     if r['kind']=='tile_tablet' and '_14_' in r['id']: mount('tablet14',float(r['u']),float(r['v']),r)
 a, b = (np.array(at(p)) for p in S.SIGNAL_ROOM[:1:-1]); a, b = (a, b) if a[0] < b[0] else (b, a)

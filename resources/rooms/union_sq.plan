@@ -26427,6 +26427,9 @@ door lex_up/express 139.486 127.683
 door lex_up/express 137.472 132.341
 door lex_up/express 135.457 136.999
 goal lex_up_express 15 train lex_up/express
+sign 111.986 345.988 0.285 0.959 right lex_down,lex_up
+sign 133.257 352.252 -0.569 0.822 left bway_down,bway_up
+sign 133.257 352.252 -0.569 0.822 left lex_down
 prop machine 44.958 342.465 110.4 9.62 0.00 out_pw
 prop machine 45.354 341.403 110.4 9.59 0.00 out_pw
 prop machine 90.480 356.673 281.6 9.63 0.00 out_pk
@@ -26697,22 +26700,22 @@ prop red_strip 44.284 392.836 288.9 11.32 0.00 strip
 prop red_strip 46.235 387.136 288.9 11.17 0.00 strip
 prop red_strip 48.446 380.679 288.9 10.99 0.00 strip
 prop stand_clear 137.680 112.034 28.1 5.39 0.00 lex_down
-prop stand_clear 137.539 112.299 208.1 5.39 0.00 lex_down
+prop stand_clear_left 137.539 112.299 208.1 5.39 0.00 lex_down
 prop stand_clear 135.583 116.233 26.7 5.50 0.00 lex_down
-prop stand_clear 135.448 116.501 206.7 5.50 0.00 lex_down
+prop stand_clear_left 135.448 116.501 206.7 5.50 0.00 lex_down
 prop stand_clear 131.705 124.729 24.4 5.71 0.00 lex_down
-prop stand_clear 131.581 125.002 204.4 5.71 0.00 lex_down
+prop stand_clear_left 131.581 125.002 204.4 5.71 0.00 lex_down
 prop stand_clear 129.819 128.981 23.4 5.82 0.00 lex_down
-prop stand_clear 129.700 129.256 203.4 5.82 0.00 lex_down
-prop stand_clear 121.068 135.654 20.9 6.04 0.00 lex_down
+prop stand_clear_left 129.700 129.256 203.4 5.82 0.00 lex_down
+prop stand_clear_left 121.068 135.654 20.9 6.04 0.00 lex_down
 prop stand_clear 120.961 135.934 200.9 6.04 0.00 lex_down
 prop stand_clear 126.237 137.625 20.9 6.04 0.00 lex_down
-prop stand_clear 126.130 137.905 200.9 6.04 0.00 lex_down
-prop stand_clear 119.351 140.280 18.9 6.15 0.00 lex_down
+prop stand_clear_left 126.130 137.905 200.9 6.04 0.00 lex_down
+prop stand_clear_left 119.351 140.280 18.9 6.15 0.00 lex_down
 prop stand_clear 119.254 140.563 198.9 6.15 0.00 lex_down
 prop stand_clear 124.610 142.078 18.9 6.15 0.00 lex_down
-prop stand_clear 124.513 142.362 198.9 6.15 0.00 lex_down
-prop stand_clear 117.903 145.082 16.4 6.25 0.00 lex_down
+prop stand_clear_left 124.513 142.362 198.9 6.15 0.00 lex_down
+prop stand_clear_left 117.903 145.082 16.4 6.25 0.00 lex_down
 prop stand_clear 117.818 145.369 196.4 6.25 0.00 lex_down
 prop tablet14 22.369 431.160 109.5 12.41 0.00 north
 prop tablet14 34.672 420.821 288.9 12.06 0.00 strip

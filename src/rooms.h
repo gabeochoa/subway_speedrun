@@ -89,6 +89,7 @@ class Rooms {
     if (m.starts_with("sign")) return {.95f, .006f, m == "signs" ? .55f : .22f, 0, 0};
     if (m.starts_with("poster")) return {.12f, .04f, 0, 0, 0};
     if (m == "notice") return {.7f, .02f, 0, 0, 0};
+    if (m.starts_with("stand_clear")) return {.4f, .04f, 0, 0, 0};
     if (m == "strip" || m == "tactile") return {.5f, .03f, 0, .8f, 0, .9f};
     if (m == "car_steel" || m == "car_steel_r68") return {.28f, .06f, 0, .45f, .90f};
     if (m == "car_led") return {.20f, .04f, 1.1f, 0, 0};

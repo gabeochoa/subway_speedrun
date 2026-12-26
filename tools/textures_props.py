@@ -831,8 +831,10 @@ if not ONLY or 'info_totem' in ONLY:   # drawn at its real shape, .20 by 2.20 m,
     t = Image.new('L', (900, 150), 0); ImageDraw.Draw(t).text((0, 75), 'Information', font=F(112), fill=255, anchor='lm'); t = t.rotate(90, expand=True); i.paste((240, 240, 238), (24, 260), t)
     for k, c in enumerate([(230, 80, 150), (240, 200, 40), (50, 170, 90), (50, 100, 220), (230, 120, 30)]): d.polygon([(0, 1760 + k * 74), (200, 1640 + k * 74), (200, 1682 + k * 74), (0, 1802 + k * 74)], fill=c)
     save('info_totem', ar(i.resize((512, 1024), Image.LANCZOS)))
-if not ONLY or 'stand_clear' in ONLY:
-    i=Image.new('RGB',(256,384),(170,28,24)); d=ImageDraw.Draw(i); d.text((128,70),'Stand clear',font=F(38),fill='white',anchor='mm'); d.text((128,140),'of moving',font=F(34),fill='white',anchor='mm'); d.text((128,200),'platform',font=F(38),fill='white',anchor='mm'); d.line((92,262,164,334),fill='white',width=16); d.polygon([(186,356),(182,296),(126,352)],fill='white'); save('stand_clear',ar(i))
+for n, m in (('stand_clear', lambda x: x), ('stand_clear_left', lambda x: 256 - x)):   # the arrow points down at the gap, so there is one for each side
+    if ONLY and n not in ONLY: continue
+    i = Image.new('RGB', (256, 384), (170, 28, 24)); d = ImageDraw.Draw(i); [d.text((128, y), w, font=F(k), fill='white', anchor='mm') for y, w, k in ((70, 'Stand clear', 38), (140, 'of moving', 34), (200, 'platform', 38))]
+    d.line((m(92), 262, m(164), 334), fill='white', width=16); d.polygon([(m(186), 356), (m(182), 296), (m(126), 352)], fill='white'); save(n, ar(i))
 if not ONLY or 'tablet14' in ONLY:
     i=Image.new('RGB',(256,192),(24,74,54)); d=ImageDraw.Draw(i); d.rectangle((8,8,248,184),outline=(225,215,190),width=6); d.text((128,96),'14',font=F(110),fill=(240,235,215),anchor='mm'); save('tablet14',ar(i))
 if not ONLY or 'old_exit' in ONLY:

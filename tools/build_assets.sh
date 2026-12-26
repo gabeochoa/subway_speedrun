@@ -45,7 +45,7 @@ for n in frame_wide frame_end; do pack $n alpha 1024; done; for n in frame_door 
 for n in hall_floor hall_wall hall_ceiling; do pack $n color 2048; pack ${n}_n normal 1024; done
 for n in green steel dark stair wood strip enamel; do pack $n color 1024; pack ${n}_n normal 512; done
 for n in poster_0 poster_1 poster_2 band brushed signs; do pack $n color 1024; done
-pack ads color 2048; pack police color 1024; pack info_totem color 1024; pack stand_clear color 256; pack tablet14 color 256; pack old_exit color 512
+pack ads color 2048; pack police color 1024; pack info_totem color 1024; pack stand_clear color 256; pack stand_clear_left color 256; pack tablet14 color 256; pack old_exit color 512
 pack esc_steel color 1024; pack esc_step color 512; pack prop_rubber color 256
 for n in prop_paint prop_metal plywood newsstand; do pack $n color 1024; done
 for n in prop_glow prop_bags booth_glass; do pack $n color 512; done; pack rat color 256
