@@ -2,6 +2,7 @@
 // The screens that say which trains come next, one row of the picture for each platform.
 #include "hud.h"
 #include "rooms.h"
+#include <set>
 
 class Clocks {
   static constexpr int WIDE = 704, TALL = 120;
@@ -19,7 +20,12 @@ public:
   ~Clocks() { raylib::UnloadRenderTexture(sheet), raylib::UnloadFont(font); }
 
   GLuint picture() const { return sheet.texture.id; }
-  int row(const std::string &platform) const { return static_cast<int>(std::find(platforms.begin(), platforms.end(), platform) - platforms.begin()); }
+  int row(const std::string &zone) const {
+    const auto p = std::find(platforms.begin(), platforms.end(), zone);
+    if (p != platforms.end()) return static_cast<int>(p - platforms.begin());
+    static const std::set<std::string> BROADWAY{"north_out", "north", "strip", "head", "ramp", "hall", "link"};
+    return static_cast<int>(platforms.size()) + (BROADWAY.contains(zone) ? 0 : 1);  // off the platforms: all of Broadway, or all of Lexington
+  }
 
   void update(const FloorPlan &f, const Trip &trip) {
     const int now = static_cast<int>(std::floor(trip.clock));
@@ -32,10 +38,11 @@ public:
     raylib::ClearBackground({4, 5, 4, 255});
     auto wide = [&](const std::string &s, float size) { return raylib::MeasureTextEx(font, s.c_str(), size, 0).x; };
     auto write = [&](const std::string &s, float x, float y, float size, raylib::Color c) { raylib::DrawTextEx(font, s.c_str(), {x, y}, size, 0, c); };
-    for (size_t p = 0; p < platforms.size() && p < Rooms::SCREENS; p++) {
+    for (size_t p = 0; p < platforms.size() + 2 && p < Rooms::SCREENS; p++) {
+      auto shows = [&](const std::string &name) { return p < platforms.size() ? name == platforms[p] : name.starts_with(p == platforms.size() ? "bway" : "lex"); };
       std::vector<Next> next;
       for (size_t t = 0; t < f.trains.size(); t++)
-        if (Trip::platform(f.trains[t]) == platforms[p])
+        if (shows(Trip::platform(f.trains[t])))
           for (const Train::Visit &v : trip.trains[t].visits)
             if (v.leaves > trip.clock + 2) next.push_back({v.due - trip.clock, &f.trains[t].services[static_cast<size_t>(v.service)]});
       std::sort(next.begin(), next.end(), [](const Next &a, const Next &b) { return a.due < b.due; });

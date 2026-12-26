@@ -1,5 +1,5 @@
 # Written by the station tools. Metres, x east and d uptown, every floor on its own sheet.
-shine us_l 0 3.0 4.5 1000 0 0 2.2 .07 0 997.125 2 .07 0 2.875 2 .07
+shine us_l 0 3.0 4.5 1000 0 0 1.0 .07 0 997.125 2 .07 0 2.875 2 .07
 shine us_bway 5.375 2.9 13.457 4.5 9.437 2.25 .07 0.62 6.710 2.25 .07 2 12.165 2.25 .07 2
 lie us_bway -19.710 -0.00850 0.02374
 shine us_lex 5.334 2.7 13.2 4.5 12.575 2.25 .07 0.62 10.025 2.25 .07 2 1.925 2.25 .07 2
@@ -296,8 +296,8 @@ zone train_lex_down_express -77.50 -83.50
 zone train_lex_up_local -77.50 -83.50
 zone train_lex_up_express -77.50 -83.50
 sees l b1_low b1c b2_low b2c belt k3 k4 little_landing main train_l1 train_l2 w1 w2 west_landing
-sees bway_down b1_mid b1a hall m1 n1 n2 north s1 s3 train_down_express train_down_local train_down_w
-sees bway_up b2_mid b2a hall m2 n3 n4 north s2 s4 train_up_express train_up_local train_up_w
+sees bway_down b1_mid b1a bway_up hall m1 n1 n2 north s1 s3 train_down_express train_down_local train_down_w train_up_express train_up_local train_up_w
+sees bway_up b2_mid b2a bway_down hall m2 n3 n4 north s2 s4 train_down_express train_down_local train_down_w train_up_express train_up_local train_up_w
 sees lex_down bridge_n cut gallery_d gallery_u lex_up main train_lex_down_express train_lex_down_local train_lex_up_express train_lex_up_local x1 x2 x3 x4 x5 y1 y2 y3 y4 y5 z1 z2 z3
 sees lex_up bridge_n cut gallery_d gallery_u lex_down main train_lex_down_express train_lex_down_local train_lex_up_express train_lex_up_local x1 x2 x3 x4 x5 y1 y2 y3 y4 y5 z1 z2 z3
 sees north_out n1 n2 n3 n4 north st_16 st_16w strip up_16 up_16w
@@ -393,12 +393,12 @@ sees up_zk out_se st_zk
 sees up_15 out_15 st_15
 sees train_l1 b1c b2c belt k3 k4 l train_l2 w1 w2
 sees train_l2 b1c b2c belt k3 k4 l train_l1 w1 w2
-sees train_down_local b1a bway_down m1 n1 n2 s1 s3 train_down_express train_down_w
-sees train_down_w b1a bway_down m1 n1 n2 s1 s3 train_down_express train_down_local
-sees train_down_express b1a bway_down m1 n1 n2 s1 s3 train_down_local train_down_w
-sees train_up_local b2a bway_up m2 n3 n4 s2 s4 train_up_express train_up_w
-sees train_up_w b2a bway_up m2 n3 n4 s2 s4 train_up_express train_up_local
-sees train_up_express b2a bway_up m2 n3 n4 s2 s4 train_up_local train_up_w
+sees train_down_local b1a bway_down bway_up m1 n1 n2 s1 s3 train_down_express train_down_w train_up_express train_up_local train_up_w
+sees train_down_w b1a bway_down bway_up m1 n1 n2 s1 s3 train_down_express train_down_local train_up_express train_up_local train_up_w
+sees train_down_express b1a bway_down bway_up m1 n1 n2 s1 s3 train_down_local train_down_w train_up_express train_up_local train_up_w
+sees train_up_local b2a bway_down bway_up m2 n3 n4 s2 s4 train_down_express train_down_local train_down_w train_up_express train_up_w
+sees train_up_w b2a bway_down bway_up m2 n3 n4 s2 s4 train_down_express train_down_local train_down_w train_up_express train_up_local
+sees train_up_express b2a bway_down bway_up m2 n3 n4 s2 s4 train_down_express train_down_local train_down_w train_up_local train_up_w
 sees train_lex_down_local bridge_n cut gallery_d gallery_u lex_down lex_up main train_lex_down_express train_lex_up_express train_lex_up_local x1 x2 x3 x4 x5 y1 y2 y3 y4 y5 z1 z2 z3
 sees train_lex_down_express bridge_n cut gallery_d gallery_u lex_down lex_up main train_lex_down_local train_lex_up_express train_lex_up_local x1 x2 x3 x4 x5 y1 y2 y3 y4 y5 z1 z2 z3
 sees train_lex_up_local bridge_n cut gallery_d gallery_u lex_down lex_up main train_lex_down_express train_lex_down_local train_lex_up_express x1 x2 x3 x4 x5 y1 y2 y3 y4 y5 z1 z2 z3
@@ -661,66 +661,70 @@ floor 139.75 493.75 143.75 494.5 0.000 0.000 x l
 floor 144.25 493.75 148.25 494.5 0.000 0.000 x l
 floor 149 493.75 153 494.5 0.000 0.000 x l
 floor 153.5 493.75 157.5 494.5 0.000 0.000 x l
-floor 158 493.75 162 494.25 0.000 0.000 x l
+floor 158 493.75 162 494 0.000 0.000 x l
 floor 162.5 493.75 166.5 494.5 0.000 0.000 x l
 floor 167.25 493.75 171.25 494.5 0.000 0.000 x l
 floor 171.75 493.75 177 494.5 0.000 0.000 x l
 floor 43.75 494 46.25 494.5 0.000 0.000 x l
 floor 46.75 494 47.75 494.5 0.000 0.000 x l
+floor 158 494 160 494.25 0.000 0.000 x l
 floor 158 494.25 159.25 494.5 0.000 0.000 x l
-floor 20.5 494.5 105 495 0.000 0.000 x l
-floor 109.75 494.5 150.5 494.75 0.000 0.000 x l
+floor 20.5 494.5 107 494.75 0.000 0.000 x l
+floor 108.75 494.5 150.5 494.75 0.000 0.000 x l
 floor 151.25 494.5 159.25 497.5 0.000 0.000 x l
 floor 162.5 494.5 177 497.5 0.000 0.000 x l
-floor 109.75 494.75 134.75 495 0.000 0.000 x l
+floor 20.5 494.75 105 495 0.000 0.000 x l
+floor 105.5 494.75 107 495 0.000 0.000 x l
+floor 109 494.75 134.75 495 0.000 0.000 x l
 floor 148.75 494.75 150.5 495 0.000 0.000 x l
 floor 20.5 495 59.75 495.25 0.000 0.000 x l
-floor 60.5 495 105 495.25 0.000 0.000 x l
-floor 109.5 495 134.75 495.25 0.000 0.000 x l
+floor 60.5 495 104.75 495.25 0.000 0.000 x l
+floor 109.25 495 134.75 495.25 0.000 0.000 x l
 floor 150.75 495 151.25 495.25 0.229 -0.021 x l
 floor 20.5 495.25 47.5 495.75 0.000 0.000 x l
 floor 60.5 495.25 92.25 496.25 0.000 0.000 x l
-floor 93.25 495.25 104.75 495.5 0.000 0.000 x l
-floor 104.75 495.25 105 497 0.000 0.000 x l
+floor 93.25 495.25 95.25 495.5 0.000 0.000 x l
+floor 95.5 495.25 104.75 495.5 0.000 0.000 x l
+floor 104.75 495.25 105 496.75 0.000 0.000 x l
 floor 105 495.25 105.5 496.25 0.036 0.377 x l
-floor 109.5 495.25 122 495.75 0.000 0.000 x l
-floor 124 495.25 134.5 495.75 0.000 0.000 x l
+floor 109.25 495.25 134.5 495.5 0.000 0.000 x l
 floor 134.5 495.25 134.75 497.75 0.000 0.000 x l
 floor 134.75 495.25 135.25 495.5 0.006 0.253 x l
 floor 150.75 495.25 151.25 495.5 0.230 -0.020 x l
 floor 60 495.5 60.5 495.75 0.250 -0.062 x l
-floor 92.25 495.5 92.5 496 0.000 0.000 x l
-floor 92.5 495.5 93 495.75 0.067 0.421 x l
-floor 98.25 495.5 104.75 497 0.000 0.000 x l
+floor 97.25 495.5 104.75 495.75 0.000 0.000 x l
+floor 109.5 495.5 121.5 495.75 0.000 0.000 x l
+floor 124 495.5 134.5 495.75 0.000 0.000 x l
 floor 134.75 495.5 135.25 495.75 0.006 0.252 x l
 floor 150.75 495.5 151.25 495.75 0.231 -0.019 x l
 floor 20.5 495.75 47.25 496 0.000 0.000 x l
 floor 47.25 495.75 47.5 497.25 0.000 0.000 x l
 floor 47.5 495.75 48 496 -0.062 0.310 x l
 floor 60 495.75 60.5 496 0.256 -0.057 x l
+floor 92.25 495.75 92.5 496 0.000 0.000 x l
 floor 92.5 495.75 93 496 0.074 0.428 x l
-floor 109.5 495.75 124.25 496.25 0.000 0.000 x l
+floor 97.5 495.75 104.75 496.25 0.000 0.000 x l
+floor 109.75 495.75 124.25 496 0.000 0.000 x l
 floor 130.25 495.75 134.5 497.75 0.000 0.000 x l
 floor 134.75 495.75 135.25 496.25 0.005 0.251 x l
 floor 150.75 495.75 151.25 496 0.232 -0.018 x l
 floor 20.5 496 33.75 496.75 0.000 0.000 x l
-floor 34.5 496 47.25 496.25 0.000 0.000 x l
+floor 34.5 496 47.25 496.75 0.000 0.000 x l
 floor 47.5 496 48 496.25 -0.064 0.308 x l
 floor 60 496 60.5 496.25 0.261 -0.051 x l
 floor 92.25 496 93 496.25 -0.087 0.434 x l
+floor 109.5 496 124.25 496.25 0.000 0.000 x l
 floor 150.75 496 151.25 496.25 0.234 -0.016 x l
-floor 34.5 496.25 42.5 496.5 0.000 0.000 x l
-floor 43.25 496.25 47.25 496.5 0.000 0.000 x l
 floor 47.5 496.25 48 496.5 -0.066 0.306 x l
 floor 60 496.25 60.5 496.5 0.267 -0.046 x l
 floor 60.5 496.25 68.5 497 0.000 0.000 x l
 floor 69.25 496.25 92.25 496.5 0.000 0.000 x l
 floor 92.25 496.25 93 496.5 -0.089 0.443 x l
-floor 105 496.25 105.5 497 0.036 0.376 x l
-floor 109.5 496.25 124.5 497.25 0.000 0.000 x l
+floor 97.75 496.25 104.75 496.75 0.000 0.000 x l
+floor 105 496.25 105.5 496.75 0.036 0.376 x l
+floor 109.5 496.25 124.5 496.75 0.000 0.000 x l
 floor 134.75 496.25 135.25 496.75 0.004 0.250 x l
 floor 150.75 496.25 151.25 496.5 0.235 -0.015 x l
-floor 34.5 496.5 47.25 496.75 0.000 0.000 x l
 floor 47.5 496.5 48 496.75 -0.068 0.304 x l
 floor 60 496.5 60.5 496.75 0.273 -0.040 x l
 floor 69.25 496.5 92 497 0.000 0.000 x l
@@ -731,30 +735,38 @@ floor 20.5 496.75 47.25 497.25 0.000 0.000 x l
 floor 47.5 496.75 48 497 -0.070 0.302 x l
 floor 60 496.75 60.5 497 0.278 -0.035 x l
 floor 92.25 496.75 92.75 497 -0.074 0.280 x l
+floor 98 496.75 104.75 497 0.000 0.000 x l
+floor 109.25 496.75 124.5 497.25 0.000 0.000 x l
 floor 134.75 496.75 135.25 497 0.003 0.249 x l
 floor 150.75 496.75 151.25 497 0.237 -0.013 x l
 floor 47.5 497 48 497.25 -0.072 0.300 x l
 floor 60 497 60.25 497.25 0.205 0.205 x l
 floor 60.5 497 92 497.5 0.000 0.000 x l
 floor 92.25 497 92.75 497.25 -0.067 0.287 x l
-floor 98.25 497 105 497.5 0.000 0.000 x l
+floor 98.25 497 104.75 497.25 0.000 0.000 x l
+floor 105.75 497 106.75 497.25 0.000 0.000 x l
 floor 134.75 497 135.25 497.25 0.002 0.249 x l
 floor 150.75 497 151.25 497.25 0.238 -0.011 x l
-floor 20.5 497.25 47.5 497.75 0.000 0.000 x l
+floor 20.5 497.25 42.5 497.5 0.000 0.000 x l
+floor 43.25 497.25 47.5 497.5 0.000 0.000 x l
 floor 92.25 497.25 92.75 497.5 -0.060 0.294 x l
-floor 109.5 497.25 124.25 497.75 0.000 0.000 x l
+floor 98.25 497.25 106.75 498.25 0.000 0.000 x l
+floor 109.25 497.25 124.25 497.75 0.000 0.000 x l
 floor 134.75 497.25 135.25 497.5 0.002 0.248 x l
 floor 150.75 497.25 151.25 497.5 0.240 -0.010 x l
+floor 20.5 497.5 47.5 497.75 0.000 0.000 x l
 floor 48.25 497.5 92.25 497.75 0.000 0.000 x l
-floor 98.25 497.5 109.25 497.75 0.000 0.000 x l
 floor 134.75 497.5 135.25 497.75 0.001 0.247 x l
 floor 151.25 497.5 177 498 0.000 0.000 x l
-floor 20.5 497.75 92.25 498.5 0.000 0.000 x l
-floor 98.25 497.75 122 498.25 0.000 0.000 x l
+floor 20.5 497.75 92.25 498 0.000 0.000 x l
+floor 93 497.75 95 498 0.000 0.000 x l
+floor 109 497.75 121.5 498 0.000 0.000 x l
 floor 124 497.75 134.75 498 0.000 0.000 x l
 floor 135.5 497.75 140.75 498 0.000 0.000 x l
-floor 124 498 177 498.25 0.000 0.000 x l
-floor 98.25 498.25 177 498.5 0.000 0.000 x l
+floor 20.5 498 95 498.25 0.000 0.000 x l
+floor 109 498 177 498.5 0.000 0.000 x l
+floor 20.5 498.25 95.5 498.5 0.000 0.000 x l
+floor 98.25 498.25 107.75 498.5 0.000 0.000 x l
 floor 20.5 498.5 25 499.25 0.000 0.000 x l
 floor 25.5 498.5 29.5 499.25 0.000 0.000 x l
 floor 30 498.5 34 499.25 0.000 0.000 x l
@@ -771,10 +783,11 @@ floor 75.75 498.5 79.75 499.25 0.000 0.000 x l
 floor 80.25 498.5 84.25 499.25 0.000 0.000 x l
 floor 85 498.5 89 499.25 0.000 0.000 x l
 floor 89.5 498.5 93.5 499.25 0.000 0.000 x l
-floor 94 498.5 96.75 498.75 0.000 0.000 x l
+floor 94 498.5 96.25 498.75 0.000 0.000 x l
 floor 98.5 498.5 102.5 499.25 0.000 0.000 x l
 floor 103.25 498.5 107.25 499.25 0.000 0.000 x l
-floor 107.75 498.5 111.75 499.25 0.000 0.000 x l
+floor 107.75 498.5 108.5 498.75 0.000 0.000 x l
+floor 109 498.5 111.75 498.75 0.000 0.000 x l
 floor 112.25 498.5 116.25 498.75 0.000 0.000 x l
 floor 117 498.5 121 499.25 0.000 0.000 x l
 floor 121.5 498.5 125.5 499.25 0.000 0.000 x l
@@ -789,9 +802,12 @@ floor 158 498.5 162 499.25 0.000 0.000 x l
 floor 162.5 498.5 166.5 499.25 0.000 0.000 x l
 floor 167.25 498.5 171.25 499.25 0.000 0.000 x l
 floor 171.75 498.5 177 499.25 0.000 0.000 x l
-floor 94 498.75 98 499.25 0.000 0.000 x l
+floor 94 498.75 97 499 0.000 0.000 x l
+floor 97.25 498.75 98 499 0.000 0.000 x l
+floor 107.75 498.75 111.75 499.25 0.000 0.000 x l
 floor 112.25 498.75 114 499.25 0.000 0.000 x l
 floor 114.5 498.75 116.25 499.25 0.000 0.000 x l
+floor 94 499 98 499.25 0.000 0.000 x l
 floor 20.5 499.25 177 499.5 0.000 0.000 x l
 floor 20.5 499.5 25.5 499.75 0.000 0.000 x l
 floor 25.5 499.5 26.75 500 0.000 0.000 x train_l1
@@ -3747,7 +3763,8 @@ floor 70.5 115 71.75 115.25 6.186 6.175 x train_up_express
 floor 72.75 115 74.75 115.25 6.166 6.149 x bway_up
 floor 78 115 79.5 115.25 6.122 6.109 x bway_up
 floor 126.5 115 128.75 115.25 5.562 5.539 x train_lex_down_local
-floor 129.5 115 134.75 115.25 5.531 5.479 x lex_down
+floor 129.5 115 132.25 115.25 5.531 5.504 x lex_down
+floor 132.5 115 134.75 115.25 5.501 5.479 x lex_down
 floor 134.75 115 135.25 115.25 5.458 5.535 x lex_down
 floor 135.75 115 137.25 115.25 5.468 5.453 x lex_down
 floor 138.5 115 140.75 115.25 5.440 5.418 x train_lex_down_express
@@ -3894,7 +3911,7 @@ floor 64.25 117.25 67.75 117.5 6.292 6.262 x train_down_express
 floor 68.75 117.25 71 117.5 6.254 6.235 x train_up_express
 floor 72 117.25 78.75 117.5 6.226 6.169 x bway_up
 floor 125.75 117.25 127.5 117.5 5.614 5.596 x train_lex_down_local
-floor 128.25 117.25 131.25 117.5 5.588 5.559 x lex_down
+floor 128.25 117.25 131 117.5 5.588 5.561 x lex_down
 floor 132 117.25 136.25 117.5 5.551 5.509 x lex_down
 floor 137.25 117.25 139 117.5 5.500 5.482 x train_lex_down_express
 floor 141.75 117.25 144.5 117.5 5.454 5.425 x train_lex_up_express
@@ -3906,7 +3923,8 @@ floor 64.5 117.5 67.5 117.75 6.296 6.270 x train_down_express
 floor 68.75 117.5 71 117.75 6.260 6.241 x train_up_express
 floor 72 117.5 78.75 117.75 6.232 6.175 x bway_up
 floor 125.75 117.5 127.5 117.75 5.619 5.601 x train_lex_down_local
-floor 128.25 117.5 136 117.75 5.593 5.516 x lex_down
+floor 128.25 117.5 131.5 117.75 5.593 5.562 x lex_down
+floor 131.75 117.5 136 117.75 5.559 5.516 x lex_down
 floor 137.25 117.5 139 117.75 5.505 5.487 x train_lex_down_express
 floor 141.5 117.5 144.25 117.75 5.462 5.433 x train_lex_up_express
 floor 144.75 117.5 149.5 117.75 5.425 5.373 x lex_up
@@ -3918,7 +3936,7 @@ floor 68.5 117.75 71.5 118 6.268 6.242 x train_up_express
 floor 71.75 117.75 78.5 118 6.240 6.183 x bway_up
 floor 125.5 117.75 127.25 118 5.627 5.609 x train_lex_down_local
 floor 128 117.75 131 118 5.601 5.572 x lex_down
-floor 131.25 117.75 135.75 118 5.569 5.524 x lex_down
+floor 131.5 117.75 135.75 118 5.567 5.524 x lex_down
 floor 135.75 117.75 136.25 118 5.525 5.520 x train_lex_down_express
 floor 136.5 117.75 138.75 118 5.518 5.495 x train_lex_down_express
 floor 141.5 117.75 144.5 118 5.467 5.435 x train_lex_up_express
@@ -4049,7 +4067,7 @@ floor 68.5 120 70 120.25 6.321 6.309 x train_up_express
 floor 71 120 73 120.25 6.300 6.283 x bway_up
 floor 76.25 120 78.25 120.25 6.255 6.238 x bway_up
 floor 124 120 126.75 120.25 5.686 5.658 x train_lex_down_local
-floor 127 120 130.25 120.25 5.656 5.625 x lex_down
+floor 127 120 130 120.25 5.656 5.627 x lex_down
 floor 130.75 120 135 120.25 5.620 5.578 x lex_down
 floor 136 120 138.25 120.25 5.569 5.547 x train_lex_down_express
 floor 140.75 120 142.5 120.25 5.521 5.502 x train_lex_up_express
@@ -4284,21 +4302,23 @@ floor 134 124.25 136.25 124.5 5.678 5.655 x train_lex_down_express
 floor 141.25 124.25 148 124.5 5.605 5.534 x lex_up
 floor 149 124.25 150.75 124.5 5.525 5.504 x train_lex_up_local
 floor 55 124.5 57.75 124.75 6.543 6.520 x bway_down
-floor 58 124.5 61.75 124.75 6.517 6.486 x bway_down
+floor 58 124.5 58.5 124.75 6.517 6.513 x bway_down
+floor 59 124.5 61.75 124.75 6.509 6.486 x bway_down
 floor 63 124.5 64.25 124.75 6.475 6.464 x train_down_express
 floor 66.75 124.5 69.75 124.75 6.443 6.418 x train_up_express
 floor 69.75 124.5 73 124.75 6.418 6.390 x bway_up
 floor 73 124.5 74.5 124.75 6.367 6.633 x bway_up
 floor 75 124.5 76.75 124.75 6.373 6.358 x bway_up
 floor 121.75 124.5 124.5 124.75 5.798 5.773 x train_lex_down_local
-floor 124.75 124.5 131.5 124.75 5.771 5.707 x lex_down
+floor 124.75 124.5 128 124.75 5.771 5.741 x lex_down
+floor 128.25 124.5 131.5 124.75 5.738 5.707 x lex_down
 floor 131.75 124.5 133 124.75 5.705 5.693 x lex_down
 floor 133.75 124.5 136 124.75 5.685 5.663 x train_lex_down_express
 floor 141 124.5 146.25 124.75 5.613 5.558 x lex_up
 floor 146.75 124.5 148 124.75 5.553 5.539 x lex_up
 floor 148.75 124.5 150.5 124.75 5.534 5.512 x train_lex_up_local
 floor 55 124.75 57.75 125 6.549 6.526 x bway_down
-floor 58.5 124.75 61.75 125 6.519 6.491 x bway_down
+floor 59.75 124.75 61.75 125 6.509 6.491 x bway_down
 floor 62.75 124.75 64.25 125 6.483 6.470 x train_down_express
 floor 67 124.75 69.75 125 6.447 6.423 x train_up_express
 floor 69.75 124.75 73.5 125 6.423 6.392 x bway_up
@@ -4307,7 +4327,7 @@ floor 73.75 124.75 74.25 125 6.372 6.462 x bway_up
 floor 74.75 124.75 76.5 125 6.381 6.366 x bway_up
 floor 121.75 124.75 124.25 125 5.803 5.781 x train_lex_down_local
 floor 124.75 124.75 128 125 5.776 5.746 x lex_down
-floor 128.5 124.75 131.25 125 5.741 5.715 x lex_down
+floor 128.75 124.75 131.25 125 5.739 5.715 x lex_down
 floor 132 124.75 132.75 125 5.708 5.700 x lex_down
 floor 133.75 124.75 136 125 5.691 5.668 x train_lex_down_express
 floor 141 124.75 146.25 125 5.618 5.564 x lex_up
@@ -4315,7 +4335,7 @@ floor 147 124.75 147.75 125 5.556 5.548 x lex_up
 floor 148.75 124.75 150.5 125 5.539 5.518 x train_lex_up_local
 floor 54.5 125 54.75 125.25 6.558 6.558 x bway_down
 floor 55 125 57.75 125.25 6.555 6.531 x bway_down
-floor 59 125 61.75 125.25 6.521 6.497 x bway_down
+floor 60.25 125 61.75 125.25 6.510 6.497 x bway_down
 floor 62.75 125 64 125.25 6.489 6.478 x train_down_express
 floor 66.75 125 69 125.25 6.455 6.436 x train_up_express
 floor 69.25 125 69.75 125.25 6.434 6.429 x train_up_express
@@ -4331,7 +4351,7 @@ floor 140.75 125 146.5 125.25 5.626 5.566 x lex_up
 floor 146.75 125 147.75 125.25 5.564 5.553 x lex_up
 floor 148.5 125 150.25 125.25 5.547 5.526 x train_lex_up_local
 floor 54.25 125.25 57.5 125.5 6.567 6.540 x bway_down
-floor 59.75 125.25 61.5 125.5 6.520 6.505 x bway_down
+floor 60.25 125.25 61.5 125.5 6.516 6.505 x bway_down
 floor 62.75 125.25 64 125.5 6.495 6.484 x train_down_express
 floor 66.75 125.25 68 125.5 6.461 6.450 x train_up_express
 floor 68.75 125.25 69 125.5 6.443 6.443 x train_up_express
@@ -4421,7 +4441,7 @@ floor 68.5 126.75 74 127 6.482 6.435 x bway_up
 floor 74.5 126.75 76 127 6.431 6.418 x bway_up
 floor 121.25 126.75 123 127 5.849 5.833 x train_lex_down_local
 floor 123.75 126.75 124.5 127 5.827 5.820 x lex_down
-floor 125.25 126.75 127 127 5.813 5.797 x lex_down
+floor 125.25 126.75 126.75 127 5.813 5.800 x lex_down
 floor 127.75 126.75 132 127 5.790 5.750 x lex_down
 floor 132.75 126.75 134 127 5.743 5.731 x train_lex_down_express
 floor 137 126.75 139.75 127 5.701 5.675 x train_lex_up_express
@@ -4439,7 +4459,8 @@ floor 68.5 127 73.75 127.25 6.488 6.443 x bway_up
 floor 74.5 127 75.75 127.25 6.436 6.426 x bway_up
 floor 121.25 127 122.75 127.25 5.854 5.840 x train_lex_down_local
 floor 123.75 127 124.5 127.25 5.832 5.825 x lex_down
-floor 125.25 127 131.75 127.25 5.819 5.758 x lex_down
+floor 125.25 127 127.25 127.25 5.819 5.800 x lex_down
+floor 127.5 127 131.75 127.25 5.798 5.758 x lex_down
 floor 132.75 127 134.5 127.25 5.748 5.732 x train_lex_down_express
 floor 137 127 139.75 127.25 5.707 5.681 x train_lex_up_express
 floor 140 127 140.75 127.25 5.677 5.670 x lex_up
@@ -4585,7 +4606,8 @@ floor 64.5 129.75 68 130 6.587 6.557 x train_up_express
 floor 68 129.75 68.5 130 6.557 6.553 x bway_up
 floor 72.75 129.75 74.25 130 6.517 6.504 x bway_up
 floor 119.5 129.75 122.75 130 5.926 5.897 x train_lex_down_local
-floor 122.75 129.75 130.5 130 5.899 5.829 x lex_down
+floor 122.75 129.75 124.75 130 5.899 5.881 x lex_down
+floor 125.5 129.75 130.5 130 5.874 5.829 x lex_down
 floor 131.5 129.75 133.75 130 5.819 5.799 x train_lex_down_express
 floor 136.25 129.75 138 130 5.774 5.758 x train_lex_up_express
 floor 138.75 129.75 139.75 130 5.750 5.740 x lex_up
@@ -4597,7 +4619,8 @@ floor 65 130 67.75 130.25 6.588 6.565 x train_up_express
 floor 67.75 130 68.75 130.25 6.565 6.557 x bway_up
 floor 72.75 130 74.25 130.25 6.523 6.510 x bway_up
 floor 119.5 130 122.75 130.25 5.931 5.902 x train_lex_down_local
-floor 122.75 130 130.5 130.25 5.904 5.834 x lex_down
+floor 122.75 130 124.5 130.25 5.904 5.889 x lex_down
+floor 126.25 130 130.5 130.25 5.873 5.834 x lex_down
 floor 131.5 130 133.25 130.25 5.825 5.809 x train_lex_down_express
 floor 136 130 137.75 130.25 5.782 5.766 x train_lex_up_express
 floor 138.5 130 140 130.25 5.758 5.743 x lex_up
@@ -4611,7 +4634,8 @@ floor 67.25 130.25 67.75 130.5 6.575 6.571 x train_up_express
 floor 67.75 130.25 68.75 130.5 6.571 6.563 x bway_up
 floor 72.5 130.25 74 130.5 6.531 6.518 x bway_up
 floor 119.75 130.25 122.75 130.5 5.934 5.907 x train_lex_down_local
-floor 122.75 130.25 130.5 130.5 5.909 5.840 x lex_down
+floor 122.75 130.25 124.5 130.5 5.909 5.894 x lex_down
+floor 127 130.25 130.5 130.5 5.872 5.840 x lex_down
 floor 131.25 130.25 133 130.5 5.832 5.816 x train_lex_down_express
 floor 136 130.25 137.75 130.5 5.788 5.771 x train_lex_up_express
 floor 138.5 130.25 140.5 130.5 5.763 5.744 x lex_up
@@ -4624,7 +4648,8 @@ floor 66.75 130.5 67 130.75 6.584 6.584 x train_up_express
 floor 67.25 130.5 68.75 130.75 6.581 6.568 x bway_up
 floor 72.5 130.5 74 130.75 6.537 6.524 x bway_up
 floor 119.5 130.5 122.5 130.75 5.942 5.914 x train_lex_down_local
-floor 122.5 130.5 130.25 130.75 5.917 5.847 x lex_down
+floor 122.5 130.5 124.25 130.75 5.917 5.901 x lex_down
+floor 127.75 130.5 130.25 130.75 5.870 5.847 x lex_down
 floor 131.25 130.5 133 130.75 5.838 5.822 x train_lex_down_express
 floor 135.25 130.5 137.5 130.75 5.800 5.779 x train_lex_up_express
 floor 138.25 130.5 144 130.75 5.771 5.714 x lex_up
@@ -4637,7 +4662,8 @@ floor 67.25 130.75 68.5 131 6.587 6.577 x bway_up
 floor 72.5 130.75 74 131 6.543 6.530 x bway_up
 floor 119.5 130.75 121.75 131 5.947 5.926 x train_lex_down_local
 floor 122 130.75 122.5 131 5.924 5.920 x train_lex_down_local
-floor 122.5 130.75 130.25 131 5.922 5.853 x lex_down
+floor 122.5 130.75 124.25 131 5.922 5.907 x lex_down
+floor 128.5 130.75 130.25 131 5.869 5.853 x lex_down
 floor 131.25 130.75 132.75 131 5.843 5.830 x train_lex_down_express
 floor 135.25 130.75 137.5 131 5.806 5.785 x train_lex_up_express
 floor 138.25 130.75 143.75 131 5.777 5.723 x lex_up
@@ -4651,7 +4677,8 @@ floor 72.25 131 72.5 131.25 6.550 6.550 x bway_up
 floor 73 131 73.75 131.25 6.544 6.538 x bway_up
 floor 119.5 131 121 131.25 5.952 5.938 x train_lex_down_local
 floor 121.75 131 122.75 131.25 5.933 5.925 x lex_down
-floor 123.25 131 130 131.25 5.921 5.860 x lex_down
+floor 123.25 131 124.25 131.25 5.921 5.912 x lex_down
+floor 128.5 131 130 131.25 5.874 5.860 x lex_down
 floor 131 131 132.75 131.25 5.851 5.835 x train_lex_down_express
 floor 135.25 131 137.25 131.25 5.811 5.792 x train_lex_up_express
 floor 138 131 143.75 131.25 5.785 5.728 x lex_up
@@ -4664,7 +4691,8 @@ floor 67 131.25 68.5 131.5 6.601 6.588 x bway_up
 floor 73 131.25 73.75 131.5 6.550 6.544 x bway_up
 floor 119.25 131.25 121 131.5 5.959 5.943 x train_lex_down_local
 floor 121.75 131.25 122.5 131.5 5.939 5.932 x lex_down
-floor 123.25 131.25 130 131.5 5.926 5.866 x lex_down
+floor 123.25 131.25 124 131.5 5.926 5.919 x lex_down
+floor 128.5 131.25 130 131.5 5.879 5.866 x lex_down
 floor 131 131.25 132.75 131.5 5.856 5.840 x train_lex_down_express
 floor 135 131.25 137.75 131.5 5.819 5.793 x train_lex_up_express
 floor 138 131.25 143.5 131.5 5.790 5.736 x lex_up
@@ -4676,7 +4704,8 @@ floor 67 131.5 68.25 131.75 6.607 6.596 x bway_up
 floor 72 131.5 74 131.75 6.565 6.548 x bway_up
 floor 119.25 131.5 121 131.75 5.964 5.948 x train_lex_down_local
 floor 121.5 131.5 122.75 131.75 5.946 5.935 x lex_down
-floor 123 131.5 129.75 131.75 5.933 5.873 x lex_down
+floor 123 131.5 124 131.75 5.933 5.925 x lex_down
+floor 128.25 131.5 129.75 131.75 5.887 5.873 x lex_down
 floor 130.75 131.5 132.5 131.75 5.864 5.848 x train_lex_down_express
 floor 135 131.5 137.5 131.75 5.825 5.801 x train_lex_up_express
 floor 137.75 131.5 140.25 131.75 5.798 5.774 x lex_up
@@ -4688,8 +4717,8 @@ floor 64.5 131.75 65.75 132 6.634 6.624 x train_up_express
 floor 66.75 131.75 68.25 132 6.615 6.602 x bway_up
 floor 72 131.75 74 132 6.571 6.553 x bway_up
 floor 119 131.75 120.75 132 5.972 5.956 x train_lex_down_local
-floor 121.5 131.75 123.25 132 5.951 5.936 x lex_down
-floor 124 131.75 129.75 132 5.930 5.879 x lex_down
+floor 121.5 131.75 123.75 132 5.951 5.932 x lex_down
+floor 128 131.75 129.75 132 5.895 5.879 x lex_down
 floor 130.75 131.75 132.5 132 5.869 5.854 x train_lex_down_express
 floor 134.75 131.75 138 132 5.833 5.802 x train_lex_up_express
 floor 138 131.75 140 132 5.801 5.782 x lex_up
@@ -4701,8 +4730,8 @@ floor 64.25 132 65.75 132.25 6.642 6.630 x train_up_express
 floor 66.75 132 68 132.25 6.621 6.610 x bway_up
 floor 71.75 132 74 132.25 6.579 6.559 x bway_up
 floor 119 132 120.75 132.25 5.977 5.961 x train_lex_down_local
-floor 121.5 132 123.25 132.25 5.956 5.942 x lex_down
-floor 124.75 132 129.75 132.25 5.929 5.884 x lex_down
+floor 121.5 132 123.75 132.25 5.956 5.937 x lex_down
+floor 128 132 129.75 132.25 5.900 5.884 x lex_down
 floor 130.25 132 130.5 132.25 5.878 5.878 x train_lex_down_express
 floor 130.75 132 132.25 132.25 5.875 5.861 x train_lex_down_express
 floor 134.75 132 138.25 132.25 5.838 5.805 x train_lex_up_express
@@ -4716,8 +4745,8 @@ floor 64.25 132.25 65.5 132.5 6.648 6.638 x train_up_express
 floor 66.75 132.25 68 132.5 6.627 6.616 x bway_up
 floor 71.75 132.25 74 132.5 6.584 6.565 x bway_up
 floor 118.75 132.25 120.5 132.5 5.984 5.968 x train_lex_down_local
-floor 121.25 132.25 123.25 132.5 5.964 5.947 x lex_down
-floor 125.5 132.25 129.25 132.5 5.927 5.894 x lex_down
+floor 121.25 132.25 123.5 132.5 5.964 5.945 x lex_down
+floor 127.75 132.25 129.25 132.5 5.908 5.894 x lex_down
 floor 129.25 132.25 132.25 132.5 5.894 5.867 x train_lex_down_express
 floor 135 132.25 138 132.5 5.841 5.813 x train_lex_up_express
 floor 138 132.25 142 132.5 5.812 5.773 x lex_up
@@ -4732,8 +4761,8 @@ floor 66.5 132.5 67.75 132.75 6.635 6.624 x bway_up
 floor 71.5 132.5 73.25 132.75 6.593 6.578 x bway_up
 floor 73.5 132.5 73.75 132.75 6.574 6.574 x bway_up
 floor 118.75 132.5 120.5 132.75 5.989 5.974 x train_lex_down_local
-floor 121.25 132.5 123 132.75 5.969 5.954 x lex_down
-floor 126.25 132.5 129.25 132.75 5.926 5.899 x lex_down
+floor 121.25 132.5 123.5 132.75 5.969 5.950 x lex_down
+floor 127.75 132.5 129.25 132.75 5.913 5.899 x lex_down
 floor 129.25 132.5 132 132.75 5.899 5.874 x train_lex_down_express
 floor 135 132.5 138 132.75 5.847 5.818 x train_lex_up_express
 floor 138 132.5 141.75 132.75 5.818 5.782 x lex_up
@@ -4746,8 +4775,8 @@ floor 64 132.75 65.5 133 6.662 6.650 x train_up_express
 floor 66.5 132.75 67.75 133 6.641 6.630 x bway_up
 floor 71.5 132.75 73.25 133 6.598 6.584 x bway_up
 floor 118.5 132.75 120.25 133 5.997 5.981 x train_lex_down_local
-floor 121 132.75 123 133 5.976 5.959 x lex_down
-floor 126.25 132.75 129 133 5.931 5.907 x lex_down
+floor 121 132.75 123.25 133 5.976 5.957 x lex_down
+floor 127.5 132.75 129 133 5.920 5.907 x lex_down
 floor 129 132.75 132.5 133 5.907 5.875 x train_lex_down_express
 floor 135 132.75 137 133 5.852 5.833 x train_lex_up_express
 floor 137.25 132.75 137.75 133 5.831 5.826 x train_lex_up_express
@@ -4759,8 +4788,8 @@ floor 64 133 65.25 133.25 6.668 6.658 x train_up_express
 floor 66.25 133 67.75 133.25 6.649 6.636 x bway_up
 floor 71.5 133 73.75 133.25 6.604 6.585 x bway_up
 floor 118 133 120.25 133.25 6.006 5.986 x train_lex_down_local
-floor 121 133 123 133.25 5.981 5.965 x lex_down
-floor 126.25 133 127.75 133.25 5.937 5.924 x lex_down
+floor 121 133 123.25 133.25 5.981 5.963 x lex_down
+floor 127.5 133 127.75 133.25 5.925 5.925 x lex_down
 floor 128 133 129 133.25 5.921 5.912 x lex_down
 floor 129 133 132.5 133.25 5.912 5.881 x train_lex_down_express
 floor 134.75 133 136.5 133.25 5.860 5.843 x train_lex_up_express
@@ -4774,8 +4803,8 @@ floor 63.75 133.25 65.25 133.5 6.676 6.664 x train_up_express
 floor 66.25 133.25 67.5 133.5 6.655 6.644 x bway_up
 floor 71.25 133.25 73.5 133.5 6.612 6.593 x bway_up
 floor 118 133.25 120 133.5 6.012 5.993 x train_lex_down_local
-floor 120.75 133.25 122.75 133.5 5.989 5.972 x lex_down
-floor 126 133.25 127.5 133.5 5.944 5.931 x lex_down
+floor 120.75 133.25 123.25 133.5 5.989 5.968 x lex_down
+floor 127.25 133.25 127.5 133.5 5.932 5.932 x lex_down
 floor 128.25 133.25 129 133.5 5.925 5.918 x lex_down
 floor 129.5 133.25 132.25 133.5 5.913 5.888 x train_lex_down_express
 floor 134.75 133.25 136.25 133.5 5.866 5.851 x train_lex_up_express
@@ -4787,8 +4816,8 @@ floor 63 133.5 65.25 133.75 6.689 6.669 x train_up_express
 floor 66.25 133.5 67.5 133.75 6.661 6.650 x bway_up
 floor 71.25 133.5 73.5 133.75 6.618 6.599 x bway_up
 floor 117.75 133.5 120 133.75 6.019 5.999 x train_lex_down_local
-floor 120.75 133.5 122.75 133.75 5.994 5.977 x lex_down
-floor 126 133.5 127.75 133.75 5.950 5.934 x lex_down
+floor 120.75 133.5 123 133.75 5.994 5.975 x lex_down
+floor 127.25 133.5 127.75 133.75 5.939 5.934 x lex_down
 floor 128.25 133.5 129 133.75 5.930 5.923 x lex_down
 floor 129.5 133.5 132.25 133.75 5.919 5.894 x train_lex_down_express
 floor 134.5 133.5 136.25 133.75 5.873 5.857 x train_lex_up_express
@@ -4800,8 +4829,8 @@ floor 63 133.75 65 134 6.695 6.678 x train_up_express
 floor 66 133.75 67 134 6.669 6.661 x bway_up
 floor 71 133.75 73.5 134 6.626 6.605 x bway_up
 floor 117.75 133.75 120.25 134 6.024 6.001 x train_lex_down_local
-floor 120.75 133.75 122.5 134 5.999 5.985 x lex_down
-floor 126 133.75 129 134 5.955 5.929 x lex_down
+floor 120.75 133.75 123 134 5.999 5.980 x lex_down
+floor 127 133.75 129 134 5.946 5.929 x lex_down
 floor 129.5 133.75 132 134 5.924 5.902 x train_lex_down_express
 floor 134.5 133.75 136.25 134 5.879 5.862 x train_lex_up_express
 floor 137 133.75 142.5 134 5.855 5.802 x lex_up
@@ -4812,8 +4841,8 @@ floor 62.75 134 65.75 134.25 6.703 6.677 x train_up_express
 floor 66 134 66.75 134.25 6.675 6.669 x bway_up
 floor 71 134 72.75 134.25 6.632 6.618 x bway_up
 floor 117.5 134 120.25 134.25 6.031 6.007 x train_lex_down_local
-floor 120.5 134 122.5 134.25 6.006 5.990 x lex_down
-floor 125.75 134 128.75 134.25 5.962 5.936 x lex_down
+floor 120.5 134 122.75 134.25 6.006 5.988 x lex_down
+floor 127 134 128.75 134.25 5.952 5.936 x lex_down
 floor 129.75 134 132 134.25 5.927 5.907 x train_lex_down_express
 floor 134.25 134 136 134.25 5.887 5.870 x train_lex_up_express
 floor 136.75 134 142.5 134.25 5.863 5.808 x lex_up
@@ -4824,8 +4853,8 @@ floor 62.75 134.25 65.75 134.5 6.709 6.683 x train_up_express
 floor 66 134.25 67 134.5 6.681 6.672 x bway_up
 floor 70.75 134.25 72.75 134.5 6.640 6.623 x bway_up
 floor 117.5 134.25 120.5 134.5 6.037 6.009 x train_lex_down_local
-floor 120.5 134.25 122.5 134.5 6.011 5.995 x lex_down
-floor 125.75 134.25 128.75 134.5 5.968 5.942 x lex_down
+floor 120.5 134.25 122.75 134.5 6.011 5.993 x lex_down
+floor 126.75 134.25 128.75 134.5 5.959 5.942 x lex_down
 floor 129.75 134.25 131.75 134.5 5.933 5.915 x train_lex_down_express
 floor 134.25 134.25 136 134.5 5.892 5.876 x train_lex_up_express
 floor 136.75 134.25 142.25 134.5 5.869 5.816 x lex_up
@@ -4836,8 +4865,8 @@ floor 62.5 134.5 66 134.75 6.717 6.687 x train_up_express
 floor 66 134.5 67 134.75 6.687 6.678 x bway_up
 floor 70.75 134.5 72.5 134.75 6.646 6.632 x bway_up
 floor 117.25 134.5 120.75 134.75 6.044 6.012 x train_lex_down_local
-floor 120.75 134.5 122.25 134.75 6.015 6.002 x lex_down
-floor 125.5 134.5 128.5 134.75 5.975 5.949 x lex_down
+floor 120.75 134.5 122.5 134.75 6.015 6.000 x lex_down
+floor 126.75 134.5 128.5 134.75 5.965 5.949 x lex_down
 floor 129.5 134.5 131.25 134.75 5.940 5.925 x train_lex_down_express
 floor 131.5 134.5 131.75 134.75 5.921 5.921 x train_lex_down_express
 floor 134.25 134.5 135.75 134.75 5.898 5.884 x train_lex_up_express
@@ -4849,8 +4878,8 @@ floor 62.5 134.75 66.25 135 6.723 6.691 x train_up_express
 floor 66.25 134.75 67 135 6.691 6.684 x bway_up
 floor 70.75 134.75 72.5 135 6.652 6.637 x bway_up
 floor 117.75 134.75 120.75 135 6.045 6.017 x train_lex_down_local
-floor 120.75 134.75 122.25 135 6.020 6.008 x lex_down
-floor 125.5 134.75 128.5 135 5.981 5.955 x lex_down
+floor 120.75 134.75 122.5 135 6.020 6.006 x lex_down
+floor 126.5 134.75 128.5 135 5.972 5.955 x lex_down
 floor 129.5 134.75 131.25 135 5.946 5.930 x train_lex_down_express
 floor 134 134.75 135.75 135 5.906 5.889 x train_lex_up_express
 floor 136.5 134.75 141.5 135 5.882 5.834 x lex_up
@@ -4864,8 +4893,8 @@ floor 62.5 135 66 135.25 6.728 6.699 x train_up_express
 floor 66 135 66.75 135.25 6.699 6.692 x bway_up
 floor 70.5 135 72.5 135.25 6.660 6.643 x bway_up
 floor 117.5 135 120.5 135.25 6.052 6.025 x train_lex_down_local
-floor 120.5 135 122.25 135.25 6.027 6.013 x lex_down
-floor 125.5 135 128.5 135.25 5.986 5.960 x lex_down
+floor 120.5 135 122.5 135.25 6.027 6.011 x lex_down
+floor 126.25 135 128.5 135.25 5.980 5.960 x lex_down
 floor 129.25 135 131 135.25 5.954 5.938 x train_lex_down_express
 floor 133.5 135 133.75 135.25 5.915 5.915 x train_lex_up_express
 floor 134 135 135.5 135.25 5.911 5.897 x train_lex_up_express
@@ -4880,8 +4909,8 @@ floor 66 135.25 66.75 135.5 6.705 6.698 x bway_up
 floor 70.5 135.25 71 135.5 6.666 6.662 x bway_up
 floor 71.5 135.25 72.25 135.5 6.658 6.651 x bway_up
 floor 117.5 135.25 120.5 135.5 6.057 6.030 x train_lex_down_local
-floor 120.5 135.25 122 135.5 6.032 6.020 x lex_down
-floor 125.25 135.25 128.25 135.5 5.993 5.968 x lex_down
+floor 120.5 135.25 122.25 135.5 6.032 6.018 x lex_down
+floor 126.25 135.25 128.25 135.5 5.985 5.968 x lex_down
 floor 129.25 135.25 131 135.5 5.959 5.943 x train_lex_down_express
 floor 133.25 135.25 135.5 135.5 5.924 5.902 x train_lex_up_express
 floor 136.25 135.25 141.25 135.5 5.896 5.848 x lex_up
@@ -4896,8 +4925,8 @@ floor 71.5 135.5 72.25 135.75 6.664 6.657 x bway_up
 floor 117.5 135.5 119 135.75 6.062 6.049 x train_lex_down_local
 floor 119.25 135.5 119.5 135.75 6.045 6.045 x train_lex_down_local
 floor 120 135.5 120.75 135.75 6.041 6.035 x lex_down
-floor 121.5 135.5 122 135.75 6.029 6.025 x lex_down
-floor 125.25 135.5 128.25 135.75 5.999 5.973 x lex_down
+floor 121.5 135.5 122.25 135.75 6.029 6.023 x lex_down
+floor 126 135.5 128.25 135.75 5.992 5.973 x lex_down
 floor 129.25 135.5 130.75 135.75 5.964 5.951 x train_lex_down_express
 floor 133.25 135.5 135.5 135.75 5.929 5.908 x train_lex_up_express
 floor 136.25 135.5 138.5 135.75 5.901 5.880 x lex_up
@@ -4912,7 +4941,7 @@ floor 70.25 135.75 72.25 136 6.680 6.663 x bway_up
 floor 117.25 135.75 119 136 6.070 6.054 x train_lex_down_local
 floor 119.75 135.75 120.75 136 6.048 6.041 x lex_down
 floor 121.25 135.75 122 136 6.037 6.031 x lex_down
-floor 125.25 135.75 128 136 6.004 5.981 x lex_down
+floor 126 135.75 128 136 5.998 5.981 x lex_down
 floor 129 135.75 130.75 136 5.972 5.956 x train_lex_down_express
 floor 133 135.75 135.5 136 5.937 5.913 x train_lex_up_express
 floor 136 135.75 138.25 136 5.909 5.888 x lex_up
@@ -4925,8 +4954,8 @@ floor 65.25 136 68 136.25 6.729 6.705 x bway_up
 floor 70 136 72 136.25 6.688 6.671 x bway_up
 floor 117.75 136 119 136.25 6.070 6.059 x train_lex_down_local
 floor 119.75 136 121 136.25 6.054 6.044 x lex_down
-floor 121.25 136 121.75 136.25 6.042 6.038 x lex_down
-floor 125 136 128 136.25 6.011 5.986 x lex_down
+floor 121.25 136 122 136.25 6.042 6.036 x lex_down
+floor 125.75 136 128 136.25 6.005 5.986 x lex_down
 floor 129 136 130.75 136.25 5.978 5.962 x train_lex_down_express
 floor 133 136 135.75 136.25 5.943 5.917 x train_lex_up_express
 floor 136 136 137.75 136.25 5.915 5.898 x lex_up
@@ -4940,7 +4969,7 @@ floor 65.25 136.25 68.75 136.5 6.735 6.705 x bway_up
 floor 70 136.25 72 136.5 6.694 6.677 x bway_up
 floor 118.25 136.25 118.75 136.5 6.071 6.066 x train_lex_down_local
 floor 119.75 136.25 121.75 136.5 6.059 6.043 x lex_down
-floor 125 136.25 128 136.5 6.017 5.992 x lex_down
+floor 125.75 136.25 128 136.5 6.011 5.992 x lex_down
 floor 128.75 136.25 130.5 136.5 5.985 5.969 x train_lex_down_express
 floor 133 136.25 135.5 136.5 5.948 5.924 x train_lex_up_express
 floor 135.75 136.25 137.75 136.5 5.923 5.904 x lex_up
@@ -4952,8 +4981,8 @@ floor 58.5 136.5 60 136.75 6.798 6.785 x train_down_express
 floor 62.75 136.5 64 136.75 6.762 6.751 x train_up_express
 floor 65 136.5 69.5 136.75 6.743 6.705 x bway_up
 floor 70 136.5 71.75 136.75 6.700 6.685 x bway_up
-floor 119.5 136.5 121.5 136.75 6.066 6.050 x lex_down
-floor 124.75 136.5 127.75 136.75 6.024 5.999 x lex_down
+floor 119.5 136.5 121.75 136.75 6.066 6.048 x lex_down
+floor 125.5 136.5 127.75 136.75 6.018 5.999 x lex_down
 floor 128.75 136.5 130.5 136.75 5.991 5.975 x train_lex_down_express
 floor 132.75 136.5 136 136.75 5.956 5.925 x train_lex_up_express
 floor 136 136.5 137.75 136.75 5.926 5.910 x lex_up
@@ -4965,8 +4994,8 @@ floor 56.75 136.75 57.5 137 6.819 6.813 x bway_down
 floor 58.5 136.75 60 137 6.804 6.791 x train_down_express
 floor 62.5 136.75 64 137 6.770 6.757 x train_up_express
 floor 65 136.75 72 137 6.749 6.689 x bway_up
-floor 119.5 136.75 121.5 137 6.071 6.056 x lex_down
-floor 124.75 136.75 127.5 137 6.029 6.007 x lex_down
+floor 119.5 136.75 121.75 137 6.071 6.054 x lex_down
+floor 125.5 136.75 127.5 137 6.023 6.007 x lex_down
 floor 127.5 136.75 127.75 137 6.006 6.006 x train_lex_down_express
 floor 128.25 136.75 130.25 137 6.001 5.983 x train_lex_down_express
 floor 132.75 136.75 136 137 5.962 5.931 x train_lex_up_express
@@ -4978,7 +5007,7 @@ floor 58.5 137 59.75 137.25 6.810 6.799 x train_down_express
 floor 62.5 137 64 137.25 6.776 6.763 x train_up_express
 floor 65 137 72.25 137.25 6.755 6.693 x bway_up
 floor 119.25 137 121.5 137.25 6.078 6.061 x lex_down
-floor 124.75 137 127.25 137.25 6.035 6.014 x lex_down
+floor 125.25 137 127.25 137.25 6.031 6.014 x lex_down
 floor 127.25 137 130.25 137.25 6.015 5.988 x train_lex_down_express
 floor 133 137 136 137.25 5.965 5.936 x train_lex_up_express
 floor 136 137 140.75 137.25 5.937 5.893 x lex_up
@@ -4988,8 +5017,8 @@ floor 58.25 137.25 59.75 137.5 6.818 6.805 x train_down_express
 floor 62.5 137.25 63.75 137.5 6.782 6.771 x train_up_express
 floor 64.75 137.25 72.25 137.5 6.763 6.699 x bway_up
 floor 116.75 137.25 117.5 137.5 6.101 6.097 x train_lex_down_local
-floor 119.25 137.25 121.25 137.5 6.083 6.068 x lex_down
-floor 124.5 137.25 127.25 137.5 6.042 6.020 x lex_down
+floor 119.25 137.25 121.5 137.5 6.083 6.066 x lex_down
+floor 125.25 137.25 127.25 137.5 6.036 6.020 x lex_down
 floor 127.25 137.25 130 137.5 6.021 5.996 x train_lex_down_express
 floor 133 137.25 136 137.5 5.970 5.942 x train_lex_up_express
 floor 136 137.25 140.5 137.5 5.943 5.901 x lex_up
@@ -5000,7 +5029,7 @@ floor 62.25 137.5 63.75 137.75 6.790 6.777 x train_up_express
 floor 64.75 137.5 72 137.75 6.769 6.707 x bway_up
 floor 116.5 137.5 118.25 137.75 6.107 6.098 x train_lex_down_local
 floor 119.25 137.5 121.25 137.75 6.088 6.073 x lex_down
-floor 124.5 137.5 126 137.75 6.047 6.035 x lex_down
+floor 125 137.5 126 137.75 6.043 6.035 x lex_down
 floor 126.5 137.5 127 137.75 6.031 6.027 x lex_down
 floor 127 137.5 130.5 137.75 6.028 5.997 x train_lex_down_express
 floor 132.75 137.5 135 137.75 5.978 5.957 x train_lex_up_express
@@ -5017,7 +5046,7 @@ floor 62.25 137.75 63.75 138 6.796 6.783 x train_up_express
 floor 64.75 137.75 72 138 6.775 6.713 x bway_up
 floor 116.5 137.75 118.25 138 6.112 6.103 x train_lex_down_local
 floor 119 137.75 121.25 138 6.095 6.078 x lex_down
-floor 124.5 137.75 125.75 138 6.053 6.043 x lex_down
+floor 125 137.75 125.75 138 6.049 6.043 x lex_down
 floor 126.5 137.75 127 138 6.037 6.032 x lex_down
 floor 127 137.75 130.5 138 6.034 6.002 x train_lex_down_express
 floor 132.75 137.75 134.5 138 5.984 5.967 x train_lex_up_express
@@ -5030,7 +5059,7 @@ floor 64.5 138 65.5 138.25 6.783 6.774 x bway_up
 floor 66 138 71.75 138.25 6.770 6.721 x bway_up
 floor 116.5 138 118 138.25 6.118 6.109 x train_lex_down_local
 floor 119 138 121 138.25 6.100 6.085 x lex_down
-floor 124.25 138 126.25 138.25 6.060 6.044 x lex_down
+floor 124.75 138 126.25 138.25 6.056 6.044 x lex_down
 floor 126.5 138 127.25 138.25 6.042 6.036 x lex_down
 floor 127.75 138 130.25 138.25 6.032 6.010 x train_lex_down_express
 floor 132.75 138 134.25 138.25 5.989 5.975 x train_lex_up_express
@@ -5043,7 +5072,7 @@ floor 64.5 138.25 65.25 138.5 6.789 6.782 x bway_up
 floor 66 138.25 71.75 138.5 6.776 6.727 x bway_up
 floor 116 138.25 118 138.5 6.125 6.114 x train_lex_down_local
 floor 119 138.25 121 138.5 6.106 6.091 x lex_down
-floor 124.25 138.25 127 138.5 6.065 6.043 x lex_down
+floor 124.5 138.25 127 138.5 6.063 6.043 x lex_down
 floor 127.5 138.25 130.25 138.5 6.040 6.015 x train_lex_down_express
 floor 133.25 138.25 134.25 138.5 5.990 5.980 x train_lex_up_express
 floor 135 138.25 140 138.5 5.974 5.928 x lex_up
@@ -5055,7 +5084,7 @@ floor 62 138.5 63.25 138.75 6.816 6.805 x train_up_express
 floor 64.5 138.5 71.75 138.75 6.795 6.733 x bway_up
 floor 116 138.5 118 138.75 6.131 6.120 x train_lex_down_local
 floor 118.75 138.5 120.75 138.75 6.113 6.098 x lex_down
-floor 124 138.5 127 138.75 6.073 6.049 x lex_down
+floor 124.5 138.5 127 138.75 6.069 6.049 x lex_down
 floor 127.75 138.5 130 138.75 6.043 6.023 x train_lex_down_express
 floor 135 138.5 139.75 138.75 5.980 5.936 x lex_up
 floor 140.75 138.5 142.5 138.75 5.930 5.908 x train_lex_up_local
@@ -5065,7 +5094,7 @@ floor 61 138.75 63.25 139 6.830 6.811 x train_up_express
 floor 64.25 138.75 71 139 6.803 6.745 x bway_up
 floor 115.75 138.75 118.25 139 6.137 6.123 x train_lex_down_local
 floor 118.75 138.75 120.75 139 6.118 6.103 x lex_down
-floor 124 138.75 127 139 6.078 6.054 x lex_down
+floor 124.25 138.75 127 139 6.076 6.054 x lex_down
 floor 127.75 138.75 130 139 6.049 6.028 x train_lex_down_express
 floor 135 138.75 139.75 139 5.986 5.942 x lex_up
 floor 140.5 138.75 142.25 139 5.938 5.917 x train_lex_up_local
@@ -5075,7 +5104,7 @@ floor 61 139 63.25 139.25 6.836 6.817 x train_up_express
 floor 64.25 139 71 139.25 6.809 6.751 x bway_up
 floor 115.75 139 118.25 139.25 6.142 6.128 x train_lex_down_local
 floor 118.5 139 120.75 139.25 6.125 6.108 x lex_down
-floor 124 139 126.75 139.25 6.083 6.062 x lex_down
+floor 124.25 139 126.75 139.25 6.081 6.062 x lex_down
 floor 127.75 139 130 139.25 6.054 6.034 x train_lex_down_express
 floor 134.75 139 139.5 139.25 5.993 5.950 x lex_up
 floor 140.5 139 142.25 139.25 5.943 5.922 x train_lex_up_local
@@ -5085,7 +5114,7 @@ floor 61 139.25 63.75 139.5 6.842 6.819 x train_up_express
 floor 64.25 139.25 71 139.5 6.814 6.757 x bway_up
 floor 115.75 139.25 119 139.5 6.147 6.129 x train_lex_down_local
 floor 119 139.25 120.5 139.5 6.126 6.115 x lex_down
-floor 123.75 139.25 126.75 139.5 6.091 6.067 x lex_down
+floor 124 139.25 126.75 139.5 6.089 6.067 x lex_down
 floor 127.5 139.25 129.25 139.5 6.062 6.046 x train_lex_down_express
 floor 129.5 139.25 129.75 139.5 6.043 6.043 x train_lex_down_express
 floor 134.75 139.25 139 139.5 5.999 5.961 x lex_up
@@ -5100,7 +5129,7 @@ floor 64 139.5 69.25 139.75 6.823 6.778 x bway_up
 floor 70 139.5 70.75 139.75 6.771 6.765 x bway_up
 floor 115.5 139.5 118.75 139.75 6.154 6.136 x train_lex_down_local
 floor 118.75 139.5 120.5 139.75 6.133 6.120 x lex_down
-floor 123.75 139.5 126.5 139.75 6.096 6.074 x lex_down
+floor 124 139.5 126.5 139.75 6.094 6.074 x lex_down
 floor 127.5 139.5 129.25 139.75 6.067 6.051 x train_lex_down_express
 floor 134.5 139.5 138.75 139.75 6.007 5.969 x lex_up
 floor 138.75 139.5 142 139.75 5.976 5.936 x train_lex_up_local
@@ -9114,7 +9143,7 @@ floor 49.75 293 52.5 293.75 5.650 5.650 x west
 floor 137.75 293 140.75 293.25 8.030 8.030 x main
 floor 141 293 149.75 293.25 8.030 8.030 x main
 floor 167.5 293 173.25 293.25 8.030 8.030 x main
-floor 181.75 293 189.25 293.5 8.030 8.030 x out_se
+floor 181.25 293 189.25 293.25 8.030 8.030 x out_se
 stair 30.5 293.25 35 293.5 3.037 5.486 x w3 33
 stair 35 293.25 35.5 293.5 5.506 5.698 x w3 33
 floor 130.75 293.25 136 295 8.030 8.030 x out_sw
@@ -9125,7 +9154,8 @@ lane 138.5 293.25 139.25 293.5 14
 floor 139.25 293.25 150.25 293.5 8.030 8.030 x main
 floor 167.25 293.25 170.5 293.5 8.030 8.030 x main
 floor 170.75 293.25 173.75 293.5 8.030 8.030 x main
-floor 180.75 293.25 181.25 293.5 8.030 8.030 x out_se
+floor 180.75 293.25 187 293.5 8.030 8.030 x out_se
+floor 187.25 293.25 189.25 293.5 8.030 8.030 x out_se
 stair 30.5 293.5 35 293.75 3.035 5.484 x w3 33
 stair 35 293.5 35.5 293.75 5.504 5.699 x w3 33
 floor 136 293.5 137.75 294 8.030 8.030 x out_sw
@@ -9136,8 +9166,7 @@ floor 139.25 293.5 145 293.75 8.030 8.030 x main
 floor 145.25 293.5 150.5 293.75 8.030 8.030 x main
 floor 167 293.5 170.25 293.75 8.030 8.030 x main
 floor 171 293.5 174.25 293.75 8.030 8.030 x main
-floor 180.25 293.5 181.25 293.75 8.030 8.030 x out_se
-floor 181.75 293.5 187 293.75 8.030 8.030 x out_se
+floor 180.25 293.5 187 293.75 8.030 8.030 x out_se
 floor 187.5 293.5 189 293.75 8.030 8.030 x out_se
 stair 30.5 293.75 35 294 3.034 5.483 x w3 33
 stair 35 293.75 35.5 294 5.501 5.700 x w3 33
@@ -9230,12 +9259,14 @@ floor 134.5 295.75 137.5 296.5 8.030 8.030 x out_sw
 floor 137.75 295.75 143.25 296 8.030 8.030 x main
 floor 143.75 295.75 145 296 8.030 8.030 x main
 floor 145.25 295.75 145.5 296 8.030 8.030 x main
-floor 146 295.75 152.5 296 8.030 8.030 x main
+floor 146 295.75 147.5 296 8.030 8.030 x main
+floor 147.75 295.75 152.5 296 8.030 8.030 x main
 floor 165.5 295.75 173.75 296 8.030 8.030 x main
 floor 115.25 296 119.5 296.25 8.030 8.030 x main
 floor 137.75 296 143 296.25 8.030 8.030 x main
 floor 143.5 296 145.25 296.25 8.030 8.030 x main
-floor 145.75 296 152.25 296.25 8.030 8.030 x main
+floor 145.75 296 147.25 296.25 8.030 8.030 x main
+floor 148 296 152.25 296.25 8.030 8.030 x main
 floor 165.5 296 173.5 296.25 8.030 8.030 x main
 floor 174 296 186.75 296.25 8.030 8.030 x out_se
 floor 37.5 296.25 42 296.5 5.650 5.650 x west
@@ -9245,7 +9276,8 @@ floor 51.75 296.25 52.5 296.75 5.650 5.650 x west
 floor 115.25 296.25 129.75 297.5 8.030 8.030 x main
 floor 137.75 296.25 142.75 296.5 8.030 8.030 x main
 floor 143.25 296.25 145 296.5 8.030 8.030 x main
-floor 145.5 296.25 152 296.5 8.030 8.030 x main
+floor 145.5 296.25 147.5 296.5 8.030 8.030 x main
+floor 148 296.25 152 296.5 8.030 8.030 x main
 floor 165.25 296.25 173.5 296.5 8.030 8.030 x main
 floor 174 296.25 186.5 296.5 8.030 8.030 x out_se
 floor 37.5 296.5 40.5 297 5.650 5.650 x west
@@ -9263,21 +9295,21 @@ floor 137.75 296.5 142.5 297 8.030 8.030 x main
 floor 143 296.5 144.75 296.75 8.030 8.030 x main
 floor 145.25 296.5 152.5 296.75 8.030 8.030 x main
 floor 165 296.5 173.25 297 8.030 8.030 x main
-floor 173.75 296.5 182.75 296.75 8.030 8.030 x out_se
-floor 183.5 296.5 186.25 296.75 8.030 8.030 x out_se
+floor 173.75 296.5 182.25 296.75 8.030 8.030 x out_se
+floor 183 296.5 186.25 296.75 8.030 8.030 x out_se
 floor 41 296.75 52.5 297 5.650 5.650 x west
 floor 143 296.75 144.5 297 8.030 8.030 x main
 floor 145 296.75 152.75 297 8.030 8.030 x main
 floor 155.5 296.75 155.75 297 8.030 8.030 x main
-floor 173.5 296.75 182.75 297 8.030 8.030 x out_se
-floor 183.25 296.75 186 297 8.030 8.030 x out_se
+floor 173.5 296.75 182.25 297.25 8.030 8.030 x out_se
+floor 183 296.75 186 297 8.030 8.030 x out_se
 floor 37.5 297 52.5 299.5 5.650 5.650 x west
 floor 137.75 297 142.25 297.25 8.030 8.030 x main
 floor 142.75 297 144.25 297.25 8.030 8.030 x main
 floor 144.75 297 153.25 297.25 8.030 8.030 x main
 floor 155.5 297 156 297.25 8.030 8.030 x main
 floor 164.75 297 173 297.25 8.030 8.030 x main
-floor 173.5 297 185.75 297.25 8.030 8.030 x out_se
+floor 183 297 185.75 297.25 8.030 8.030 x out_se
 floor 131 297.25 131.5 298.25 8.030 8.030 x main
 lane 131 297.25 131.5 298.25 11
 floor 132 297.25 132.5 298.25 8.030 8.030 x main
@@ -9292,7 +9324,8 @@ floor 144.75 297.25 153.75 297.5 8.030 8.030 x main
 floor 155.25 297.25 156.5 297.5 8.030 8.030 x main
 floor 164.5 297.25 168 297.75 8.030 8.030 x main
 floor 168.5 297.25 173 297.5 8.030 8.030 x main
-floor 173.25 297.25 185.5 297.5 8.030 8.030 x out_se
+floor 173.25 297.25 182.5 297.75 8.030 8.030 x out_se
+floor 183.25 297.25 185.5 297.5 8.030 8.030 x out_se
 floor 27 297.5 30.5 299.25 3.070 3.070 x west_landing
 floor 30.5 297.5 30.75 299.25 3.070 3.070 x west_landing
 floor 30.75 297.5 31.25 297.75 3.066 2.753 x west_landing
@@ -9303,7 +9336,7 @@ floor 144.5 297.5 154 297.75 8.030 8.030 x main
 floor 155 297.5 157 297.75 8.030 8.030 x main
 floor 168.5 297.5 171 297.75 8.030 8.030 x main
 floor 171.5 297.5 172.75 297.75 8.030 8.030 x main
-floor 173.25 297.5 185.25 297.75 8.030 8.030 x out_se
+floor 183.25 297.5 185.25 297.75 8.030 8.030 x out_se
 floor 26.5 297.75 27 298 2.728 3.100 x west_landing
 floor 30.75 297.75 31.25 298 3.071 2.759 x west_landing
 floor 137.75 297.75 141.5 298.25 8.030 8.030 x main
@@ -9390,8 +9423,7 @@ floor 169.5 299.5 170 299.75 8.030 8.030 x main
 lane 169.5 299.5 170 299.75 15
 floor 170 299.5 170.75 299.75 8.030 8.030 x out_se
 lane 170 299.5 170.75 299.75 15
-floor 171 299.5 178.75 299.75 8.030 8.030 x out_se
-floor 179.25 299.5 183.5 299.75 8.030 8.030 x out_se
+floor 171 299.5 183.5 299.75 8.030 8.030 x out_se
 floor 49.75 299.75 52.5 300 5.665 5.665 x west_s
 floor 135 299.75 142 300 8.030 8.030 x main
 floor 142.5 299.75 149.25 300 8.030 8.030 x main
@@ -9401,8 +9433,7 @@ floor 168 299.75 169.25 300 8.030 8.030 x main
 lane 168 299.75 169.25 300 15
 floor 170 299.75 171.5 300 8.030 8.030 x out_se
 lane 170 299.75 171.5 300 15
-floor 171.5 299.75 178.5 300 8.030 8.030 x out_se
-floor 179.25 299.75 183.25 300 8.030 8.030 x out_se
+floor 171.5 299.75 183.25 300 8.030 8.030 x out_se
 floor 49.75 300 52.5 300.25 5.684 5.685 x west_s
 floor 135 300 141.75 300.25 8.030 8.030 x main
 floor 142.25 300 149 300.25 8.030 8.030 x main
@@ -9437,18 +9468,23 @@ floor 169.25 300.5 169.5 300.75 8.030 8.030 x main
 lane 169.25 300.5 169.5 300.75 15
 floor 169.5 300.5 171.25 300.75 8.030 8.030 x out_se
 lane 169.5 300.5 171.25 300.75 15
-floor 171.25 300.5 182.5 300.75 8.030 8.030 x out_se
+floor 171.25 300.5 179.5 300.75 8.030 8.030 x out_se
+floor 179.75 300.5 182.5 300.75 8.030 8.030 x out_se
 floor 49.75 300.75 52.5 301 5.743 5.743 x west_s
-floor 116.5 300.75 134.5 301 8.030 8.030 x main
+floor 116.5 300.75 118 301.5 8.030 8.030 x main
+floor 118.5 300.75 122 301.5 8.030 8.030 x main
+floor 122.5 300.75 134.5 301 8.030 8.030 x main
 floor 139.5 300.75 148.75 301 8.030 8.030 x main
 floor 167.5 300.75 169 301 8.030 8.030 x main
 lane 167.5 300.75 169 301 15
 floor 169.75 300.75 171.25 301 8.030 8.030 x out_se
 lane 169.75 300.75 171.25 301 15
-floor 171.25 300.75 182.25 301 8.030 8.030 x out_se
+floor 171.25 300.75 179.25 301 8.030 8.030 x out_se
+floor 180 300.75 182.25 301.25 8.030 8.030 x out_se
 floor 49.75 301 52.5 301.25 5.763 5.763 x west_s
-floor 116.5 301 127.5 301.25 8.030 8.030 x main
-floor 127.75 301 148.5 301.25 8.030 8.030 x main
+floor 122.5 301 126 301.5 8.030 8.030 x main
+floor 126.5 301 130 301.5 8.030 8.030 x main
+floor 130.5 301 148.5 301.25 8.030 8.030 x main
 floor 150.75 301 167.25 301.25 8.030 8.030 x main
 floor 167.25 301 168 301.25 8.030 8.030 x main
 lane 167.25 301 168 301.25 16
@@ -9458,10 +9494,10 @@ floor 169 301 169.5 301.25 8.030 8.030 x out_se
 lane 169 301 169.5 301.25 15
 floor 170 301 171 301.25 8.030 8.030 x out_se
 lane 170 301 171 301.25 15
-floor 171 301 182.25 301.25 8.030 8.030 x out_se
+floor 171 301 179.5 301.25 8.030 8.030 x out_se
 floor 49.75 301.25 52.5 301.5 5.782 5.783 x west_s
-floor 116.5 301.25 127.25 301.5 8.030 8.030 x main
-floor 128 301.25 148.25 301.5 8.030 8.030 x main
+floor 130.5 301.25 139 301.5 8.030 8.030 x main
+floor 139.75 301.25 148.25 301.5 8.030 8.030 x main
 floor 150.5 301.25 165.5 301.75 8.030 8.030 x main
 floor 166.25 301.25 167 301.75 8.030 8.030 x main
 floor 167 301.25 168 301.5 8.030 8.030 x main
@@ -9472,29 +9508,34 @@ floor 169 301.25 169.75 301.5 8.030 8.030 x out_se
 lane 169 301.25 169.75 301.5 15
 floor 170 301.25 170.75 301.5 8.030 8.030 x out_se
 lane 170 301.25 170.75 301.5 15
-floor 170.75 301.25 182 301.5 8.030 8.030 x out_se
+floor 170.75 301.25 174.75 301.5 8.030 8.030 x out_se
+floor 175 301.25 182 301.5 8.030 8.030 x out_se
 floor 49.75 301.5 52.5 301.75 5.802 5.802 x west_s
-floor 116.5 301.5 127.5 301.75 8.030 8.030 x main
-floor 127.75 301.5 148 301.75 8.030 8.030 x main
+floor 116.5 301.5 139 301.75 8.030 8.030 x main
+floor 139.5 301.5 148 301.75 8.030 8.030 x main
 floor 167 301.5 168.5 301.75 8.030 8.030 x main
 lane 167 301.5 168.5 301.75 16
 floor 169.25 301.5 170.75 301.75 8.030 8.030 x out_se
 lane 169.25 301.5 170.75 301.75 15
-floor 170.75 301.5 181.75 301.75 8.030 8.030 x out_se
+floor 170.75 301.5 174.5 301.75 8.030 8.030 x out_se
+floor 175.25 301.5 181.75 301.75 8.030 8.030 x out_se
 floor 49.75 301.75 52.5 302 5.821 5.822 x west_s
-floor 116.5 301.75 146 302.25 8.030 8.030 x main
+floor 116.5 301.75 134 302.25 8.030 8.030 x main
+floor 134.5 301.75 146 302.25 8.030 8.030 x main
 floor 146.75 301.75 147.75 302 8.030 8.030 x main
 floor 148.5 301.75 148.75 302 7.711 7.711 x main
-floor 150.25 301.75 166.75 302 8.030 8.030 x main
+floor 150.25 301.75 162 302.25 8.030 8.030 x main
+floor 162.5 301.75 166.75 302 8.030 8.030 x main
 floor 166.75 301.75 168.75 302 8.030 8.030 x main
 lane 166.75 301.75 168.75 302 16
 floor 169.5 301.75 170.5 302 8.030 8.030 x out_se
 lane 169.5 301.75 170.5 302 15
-floor 170.5 301.75 181.5 302 8.030 8.030 x out_se
+floor 170.5 301.75 174.5 302 8.030 8.030 x out_se
+floor 175 301.75 181.5 302 8.030 8.030 x out_se
 floor 49.75 302 52.5 302.25 5.841 5.841 x west_s
 floor 146.5 302 148 302.25 8.030 8.030 x main
 floor 148.25 302 149 302.25 7.982 7.720 x main
-floor 150.25 302 166.5 302.25 8.030 8.030 x main
+floor 162.75 302 166.5 302.25 8.030 8.030 x main
 floor 166.5 302 167.5 302.25 8.030 8.030 x main
 lane 166.5 302 167.5 302.25 16
 floor 168.25 302 168.5 302.25 8.030 8.030 x main
@@ -9511,7 +9552,8 @@ floor 116.5 302.25 120.25 302.5 8.030 8.030 x main
 floor 120.5 302.25 148.25 302.5 8.030 8.030 x main
 floor 148.25 302.25 148.5 302.5 8.030 8.030 x main
 floor 148.5 302.25 149.5 302.5 8.035 7.686 x main
-floor 150 302.25 166.5 302.5 8.030 8.030 x main
+floor 150 302.25 162.25 302.5 8.030 8.030 x main
+floor 162.5 302.25 166.5 302.5 8.030 8.030 x main
 floor 166.5 302.25 167.75 302.5 8.030 8.030 x main
 lane 166.5 302.25 167.75 302.5 16
 floor 168.5 302.25 170 302.5 8.030 8.030 x out_se
@@ -9520,8 +9562,7 @@ floor 170 302.25 170.25 302.5 8.030 8.030 x out_se
 lane 170 302.25 170.25 302.5 15
 floor 49.75 302.5 52.5 302.75 5.880 5.880 x west_s
 floor 116.5 302.5 120 302.75 8.030 8.030 x main
-floor 120.75 302.5 139 302.75 8.030 8.030 x main
-floor 139.25 302.5 148.75 302.75 8.030 8.030 x main
+floor 120.75 302.5 148.75 302.75 8.030 8.030 x main
 floor 148.75 302.5 149 302.75 8.030 8.030 x main
 floor 149 302.5 149.5 302.75 8.001 7.827 x main
 floor 150 302.5 166.25 302.75 8.030 8.030 x main
@@ -9529,12 +9570,10 @@ floor 166.25 302.5 168.25 302.75 8.030 8.030 x main
 lane 166.25 302.5 168.25 302.75 16
 floor 169 302.5 170 303 8.030 8.030 x out_se
 lane 169 302.5 170 303 16
-floor 170 302.5 174.5 303 8.030 8.030 x out_se
-floor 175.25 302.5 181.25 303 8.030 8.030 x out_se
+floor 170 302.5 181.25 303 8.030 8.030 x out_se
 floor 49.75 302.75 52.5 303 5.900 5.900 x west_s
 floor 116.75 302.75 120.25 303 8.030 8.030 x main
-floor 120.75 302.75 138.75 303 8.030 8.030 x main
-floor 139.5 302.75 149.25 303 8.030 8.030 x main
+floor 120.75 302.75 149.25 303 8.030 8.030 x main
 floor 149.75 302.75 166.25 303 8.030 8.030 x main
 floor 166.25 302.75 167 303 8.030 8.030 x main
 lane 166.25 302.75 167 303 16
@@ -9543,8 +9582,7 @@ lane 167.5 302.75 168 303 16
 floor 168 302.75 168.75 303 8.030 8.030 x out_se
 lane 168 302.75 168.75 303 16
 floor 49.75 303 52.5 303.25 5.919 5.920 x west_s
-floor 116.75 303 139 303.25 8.030 8.030 x main
-floor 139.5 303 166 303.25 8.030 8.030 x main
+floor 116.75 303 166 303.25 8.030 8.030 x main
 floor 166 303 167.25 303.25 8.030 8.030 x main
 lane 166 303 167.25 303.25 16
 floor 168 303 169.75 303.25 8.030 8.030 x out_se
@@ -9558,35 +9596,36 @@ floor 168.5 303.25 169.5 303.75 8.030 8.030 x out_se
 lane 168.5 303.25 169.5 303.75 16
 floor 169.5 303.25 181.25 303.75 8.030 8.030 x out_se
 floor 49.75 303.5 52.5 303.75 5.958 5.959 x west_s
-floor 116.75 303.5 166.5 303.75 8.030 8.030 x main
+floor 116.75 303.5 138 303.75 8.030 8.030 x main
+floor 138.25 303.5 166.5 303.75 8.030 8.030 x main
 floor 167 303.5 167.5 303.75 8.030 8.030 x main
 lane 167 303.5 167.5 303.75 16
 floor 167.5 303.5 168 303.75 8.030 8.030 x out_se
 lane 167.5 303.5 168 303.75 16
 floor 49.75 303.75 52.5 304 5.978 5.978 x west_s
 floor 116.75 303.75 121.75 304 8.030 8.030 x main
-floor 122 303.75 131.75 304 8.030 8.030 x main
-floor 132.25 303.75 161.25 304 8.030 8.030 x main
+floor 122 303.75 138 304 8.030 8.030 x main
+floor 138.5 303.75 161.25 304 8.030 8.030 x main
 floor 161.75 303.75 166.75 304 8.030 8.030 x main
 floor 167.5 303.75 169.25 304 8.030 8.030 x out_se
 lane 167.5 303.75 169.25 304 16
 floor 169.25 303.75 181.25 304.25 8.030 8.030 x out_se
 floor 49.75 304 52.5 304.25 5.998 5.998 x west_s
 floor 116.75 304 117.5 304.25 8.030 8.030 x main
-floor 126.25 304 131.5 304.25 8.030 8.030 x main
-floor 132.25 304 161 304.25 8.030 8.030 x main
+floor 126.25 304 133 304.75 8.030 8.030 x main
+floor 133.25 304 138 304.25 8.030 8.030 x main
+floor 138.5 304 161 304.25 8.030 8.030 x main
 floor 161.75 304 167 304.25 8.030 8.030 x main
 floor 167.75 304 169.25 304.25 8.030 8.030 x out_se
 lane 167.75 304 169.25 304.25 16
 floor 49.75 304.25 52.5 304.5 6.017 6.017 x west_s
-floor 126.25 304.25 132 304.5 8.030 8.030 x main
-floor 132.25 304.25 167 304.5 8.030 8.030 x main
+floor 133.5 304.25 167 304.5 8.030 8.030 x main
 floor 167.25 304.25 167.5 304.5 8.030 8.030 x out_se
 floor 168 304.25 169 304.5 8.030 8.030 x out_se
 lane 168 304.25 169 304.5 16
 floor 169 304.25 181.25 304.5 8.030 8.030 x out_se
 floor 49.75 304.5 52.5 304.75 6.037 6.037 x west_s
-floor 126.25 304.5 166.75 304.75 8.030 8.030 x main
+floor 133.25 304.5 166.75 304.75 8.030 8.030 x main
 floor 167.25 304.5 168.25 304.75 8.030 8.030 x out_se
 floor 168.25 304.5 168.75 304.75 8.030 8.030 x out_se
 lane 168.25 304.5 168.75 304.75 16
@@ -9599,44 +9638,50 @@ floor 126.25 305 163.25 305.25 8.030 8.030 x main
 floor 163.5 305 166.75 305.25 8.030 8.030 x main
 floor 167 305 181.75 305.25 8.030 8.030 x out_se
 floor 49.75 305.25 52.5 305.5 6.095 6.096 x west_s
-floor 126.25 305.25 143.25 306 8.030 8.030 x main
+floor 126.25 305.25 143.25 305.75 8.030 8.030 x main
 floor 143.5 305.25 163 305.5 8.030 8.030 x main
 floor 163.75 305.25 166.75 305.75 8.030 8.030 x main
-floor 167.5 305.25 182 305.5 8.030 8.030 x out_se
+floor 168.25 305.25 182 305.5 8.030 8.030 x out_se
 floor 49.75 305.5 52.5 305.75 6.115 6.115 x west_s
 floor 143.75 305.5 163.25 305.75 8.030 8.030 x main
-floor 168.25 305.5 182.5 305.75 8.030 8.030 x out_se
+floor 168.75 305.5 182.5 305.75 8.030 8.030 x out_se
 floor 49.75 305.75 52.5 306 6.135 6.135 x west_s
+floor 126.25 305.75 137.25 306 8.030 8.030 x main
+floor 137.75 305.75 143.25 306 8.030 8.030 x main
 floor 143.75 305.75 166.5 306 8.030 8.030 x main
-floor 168.5 305.75 183 306 8.030 8.030 x out_se
+floor 169 305.75 183 306 8.030 8.030 x out_se
 floor 49.75 306 52.5 306.25 6.154 6.155 x west_s
-floor 126.25 306 159.75 306.5 8.030 8.030 x main
+floor 126.25 306 137 306.25 8.030 8.030 x main
+floor 137.75 306 159.75 306.25 8.030 8.030 x main
 floor 160.5 306 166.5 306.25 8.030 8.030 x main
-floor 169 306 183.25 306.25 8.030 8.030 x out_se
+floor 169.5 306 183.25 306.25 8.030 8.030 x out_se
 floor 49.75 306.25 52.5 306.5 6.174 6.174 x west_s
+floor 126.25 306.25 159.75 306.5 8.030 8.030 x main
 floor 160.75 306.25 166.5 306.5 8.030 8.030 x main
-floor 169.25 306.25 183.75 306.5 8.030 8.030 x out_se
+floor 169.75 306.25 183.75 306.5 8.030 8.030 x out_se
 floor 49.75 306.5 52.5 306.75 6.193 6.194 x west_s
-floor 126.25 306.5 136 307 8.030 8.030 x main
-floor 136.75 306.5 159.5 306.75 8.030 8.030 x main
+floor 126.25 306.5 132 306.75 8.030 8.030 x main
+floor 132.25 306.5 159.5 306.75 8.030 8.030 x main
 floor 161.25 306.5 166.25 306.75 8.030 8.030 x main
-floor 169.75 306.5 184.25 306.75 8.030 8.030 x out_se
+floor 170 306.5 184.25 306.75 8.030 8.030 x out_se
 floor 49.75 306.75 52.5 307 6.213 6.213 x west_s
-floor 136.5 306.75 145.75 307 8.030 8.030 x main
+floor 126.25 306.75 131.75 307 8.030 8.030 x main
+floor 132.25 306.75 145.75 307 8.030 8.030 x main
 floor 146 306.75 159.5 307 8.030 8.030 x main
 floor 161.75 306.75 166.25 307 8.030 8.030 x main
 floor 170 306.75 177.25 307 8.030 8.030 x out_se
 floor 177.75 306.75 184.75 307 8.030 8.030 x out_se
 floor 49.75 307 52.5 307.25 6.232 6.233 x west_s
 floor 122 307 125.75 307.25 7.750 7.774 x main
-floor 126.25 307 145.5 307.25 8.030 8.030 x main
+floor 127 307 132 307.25 8.030 8.030 x main
+floor 132.25 307 145.5 307.25 8.030 8.030 x main
 floor 146.25 307 159.25 307.25 8.030 8.030 x main
 floor 161.75 307 166 307.25 8.030 8.030 x main
-floor 170.5 307 177 307.25 8.030 8.030 x out_se
+floor 170.25 307 177 307.25 8.030 8.030 x out_se
 floor 177.75 307 185 307.25 8.030 8.030 x out_se
 floor 49.75 307.25 52.5 307.5 6.252 6.252 x west_s
 floor 122 307.25 125.75 307.5 7.927 7.952 x main
-floor 126.25 307.25 145.75 307.5 8.030 8.030 x main
+floor 127 307.25 145.75 307.5 8.030 8.030 x main
 floor 146 307.25 159 307.5 8.030 8.030 x main
 floor 162.25 307.25 166 307.5 8.030 8.030 x main
 floor 170.5 307.25 177.5 307.5 8.030 8.030 x out_se
@@ -9650,16 +9695,22 @@ floor 170.25 307.5 188 308 8.030 8.030 x out_se
 floor 49.75 307.75 52.5 308 6.291 6.292 x west_s
 floor 122 307.75 123.75 308 8.044 8.030 x cut
 floor 123.75 307.75 128.75 308 8.030 8.030 x main
-floor 129.5 307.75 158.75 308.25 8.030 8.030 x main
+floor 129.5 307.75 136.5 308 8.030 8.030 x main
+floor 136.75 307.75 143.25 308 8.030 8.030 x main
+floor 144 307.75 158.75 308 8.030 8.030 x main
 floor 163 307.75 165.75 308 8.030 8.030 x main
 floor 49.75 308 52.5 308.25 6.311 6.311 x west_s
 floor 122 308 125.25 308.25 8.056 8.030 x cut
 floor 125.25 308 129 308.25 8.030 8.030 x main
+floor 129.5 308 136.25 308.25 8.030 8.030 x main
+floor 137 308 143.25 308.25 8.030 8.030 x main
+floor 143.75 308 158.75 308.25 8.030 8.030 x main
 floor 163.5 308 165.5 308.25 8.030 8.030 x main
 floor 170 308 188 308.25 8.030 8.030 x out_se
 floor 49.75 308.25 52.5 308.5 6.330 6.331 x west_s
 floor 122 308.25 126.75 308.5 8.067 8.029 x cut
-floor 126.75 308.25 158.25 308.5 8.030 8.030 x main
+floor 126.75 308.25 136.5 308.5 8.030 8.030 x main
+floor 136.75 308.25 158.25 308.5 8.030 8.030 x main
 floor 164 308.25 165.25 308.5 8.030 8.030 x main
 floor 169.75 308.25 188 308.75 8.030 8.030 x out_se
 floor 49.75 308.5 52.5 308.75 6.350 6.350 x west_s
@@ -9675,25 +9726,21 @@ floor 169.5 308.75 180.5 309 8.030 8.030 x out_se
 floor 180.75 308.75 188 309 8.030 8.030 x out_se
 floor 49.75 309 52.5 309.25 6.389 6.389 x west_s
 floor 122 309 131 309.25 8.101 8.029 x cut
-floor 131 309 138.25 309.25 8.030 8.030 x main
-floor 139 309 140.5 309.25 8.030 8.030 x main
+floor 131 309 139.75 309.25 8.030 8.030 x main
 floor 140.75 309 158.25 309.25 8.030 8.030 x main
 floor 158.5 309 159.5 309.25 8.022 7.692 x main
-floor 169.25 309 180.25 309.25 8.030 8.030 x out_se
+floor 169.25 309 180.5 309.5 8.030 8.030 x out_se
 floor 181 309 188 309.5 8.030 8.030 x out_se
 floor 49.75 309.25 52.5 309.5 6.409 6.409 x west_s
 floor 122 309.25 132.25 309.5 8.113 8.031 x cut
-floor 132.25 309.25 138.25 309.5 8.030 8.030 x main
-floor 139 309.25 140.25 309.5 8.030 8.030 x main
+floor 132.25 309.25 139.75 309.5 8.030 8.030 x main
 floor 141 309.25 158.75 309.5 8.030 8.030 x main
 floor 158.75 309.25 159 309.5 8.030 8.030 x main
 floor 159 309.25 159.75 309.5 7.995 7.748 x main
-floor 169.25 309.25 180.5 309.5 8.030 8.030 x out_se
 floor 49.75 309.5 52.75 309.75 6.428 6.429 x west_s
 floor 122.25 309.5 133.75 309.75 8.122 8.030 x cut
 floor 133.75 309.5 134.5 309.75 8.030 8.030 x main
-floor 134.75 309.5 138.25 309.75 8.030 8.030 x main
-floor 139 309.5 140.5 309.75 8.030 8.030 x main
+floor 134.75 309.5 139.75 309.75 8.030 8.030 x main
 floor 141 309.5 141.5 309.75 8.030 8.030 x main
 floor 141.75 309.5 159 309.75 8.030 8.030 x main
 floor 159 309.5 159.25 309.75 8.030 8.030 x main
@@ -9701,18 +9748,21 @@ floor 159.25 309.5 160 309.75 8.050 7.803 x main
 floor 169.75 309.5 188 309.75 8.030 8.030 x out_se
 floor 49.75 309.75 52.75 310 6.448 6.448 x west_s
 floor 122.25 309.75 134.25 310 8.140 8.043 x cut
-floor 135 309.75 141.5 310 8.034 8.033 x main
+floor 135 309.75 136 310 8.034 8.034 x main
+floor 136.25 309.75 141.5 310 8.034 8.033 x main
 floor 142 309.75 159.75 310 8.033 8.030 x main
 floor 170 309.75 188 310 8.030 8.030 x out_se
 floor 49.75 310 52.75 310.25 6.467 6.468 x west_s
 floor 122.25 310 134 310.25 8.159 8.068 x cut
-floor 135.25 310 141.25 310.25 8.043 8.042 x main
+floor 135.25 310 136 310.25 8.043 8.043 x main
+floor 136.5 310 141.25 310.25 8.043 8.042 x main
 floor 141.75 310 142.25 310.25 7.830 8.007 x main
 floor 142.25 310 159.5 310.25 8.042 8.039 x main
 floor 170.5 310 188 310.25 8.030 8.030 x out_se
 floor 49.75 310.25 52.75 310.5 6.487 6.487 x west_s
 floor 122.25 310.25 133.75 310.5 8.179 8.092 x cut
-floor 135.75 310.25 141.25 310.5 8.052 8.051 x main
+floor 135.75 310.25 136 310.5 8.052 8.052 x main
+floor 136.5 310.25 141.25 310.5 8.052 8.051 x main
 floor 141.75 310.25 142.75 310.5 7.701 8.054 x main
 floor 142.75 310.25 159.5 310.5 8.051 8.048 x main
 floor 170.75 310.25 188 310.5 8.030 8.030 x out_se
@@ -10068,15 +10118,14 @@ floor 141.5 322.5 142.25 322.75 8.487 8.487 x main
 floor 148.75 322.5 153.5 322.75 7.961 7.888 x gallery_u
 floor 50 322.75 51.75 323 8.857 8.862 x west_n
 floor 51.75 322.75 53 323 8.850 8.969 x west_n
-floor 120.5 322.75 122.75 323 8.958 8.957 x cut
-floor 123.25 322.75 125.75 323 8.957 8.962 x cut
+floor 120.5 322.75 124.25 323 8.958 8.957 x cut
+floor 124.25 322.75 125.75 323 8.956 8.963 x cut
 floor 134.5 322.75 137.25 323 8.497 8.497 x main
 floor 148.75 322.75 149.25 323 7.968 7.960 x gallery_u
 floor 149.5 322.75 153.25 323 7.957 7.899 x gallery_u
 floor 50 323 51.75 323.25 8.878 8.883 x west_n
 floor 51.75 323 53 323.25 8.873 8.990 x west_n
-floor 120.5 323 122.75 323.25 8.970 8.969 x cut
-floor 123.25 323 125.5 323.25 8.969 8.974 x cut
+floor 120.5 323 125.5 323.25 8.970 8.974 x cut
 floor 134.25 323 136.75 323.25 8.506 8.506 x main
 floor 148.5 323 149 323.25 7.979 7.971 x gallery_u
 floor 149.75 323 153.25 323.25 7.960 7.905 x gallery_u
@@ -10207,8 +10256,8 @@ floor 122 327.25 123.25 327.5 9.146 9.155 x cut
 floor 146 327.25 150.75 327.5 8.134 8.061 x gallery_u
 floor 51.5 327.5 52.75 327.75 9.204 9.198 x west_n
 floor 52.75 327.5 61.25 327.75 9.197 9.125 x hall
-floor 118 327.5 120.25 327.75 9.152 9.154 x cut
-floor 120.75 327.5 123 327.75 9.155 9.163 x cut
+floor 118 327.5 121.75 327.75 9.152 9.156 x cut
+floor 121.75 327.5 123 327.75 9.155 9.163 x cut
 floor 146 327.5 150.5 327.75 8.141 8.071 x gallery_u
 floor 51.75 327.75 52.5 328 9.208 9.206 x west_n
 floor 52.5 327.75 62.5 328 9.206 9.120 x hall
@@ -10217,8 +10266,8 @@ floor 121.75 327.75 123 328 9.164 9.173 x cut
 floor 145.75 327.75 150.5 328 8.152 8.078 x gallery_u
 floor 52 328 52.5 328.25 9.212 9.212 x west_n
 floor 52.5 328 63.5 328.25 9.211 9.118 x hall
-floor 117.75 328 121.5 328.25 9.169 9.173 x cut
-floor 121.5 328 122.75 328.25 9.173 9.181 x cut
+floor 117.75 328 120 328.25 9.169 9.172 x cut
+floor 120.5 328 122.75 328.25 9.172 9.181 x cut
 floor 145.5 328 150.25 328.25 8.162 8.089 x gallery_u
 floor 52.25 328.25 52.5 328.5 9.218 9.218 x west_n
 floor 52.5 328.25 64.25 328.5 9.217 9.117 x hall
@@ -10238,8 +10287,8 @@ floor 117.25 329 121 329.25 9.202 9.207 x cut
 floor 121 329 122.25 329.25 9.206 9.215 x cut
 floor 145 329 149.75 329.25 8.197 8.124 x gallery_u
 floor 52 329.25 67.25 329.5 9.245 9.116 x hall
-floor 117 329.25 119.5 329.5 9.209 9.213 x cut
-floor 119.75 329.25 122.25 329.5 9.213 9.224 x cut
+floor 117 329.25 121 329.5 9.209 9.215 x cut
+floor 121 329.25 122.25 329.5 9.214 9.224 x cut
 floor 145 329.25 149.5 329.5 8.204 8.135 x gallery_u
 floor 52 329.5 68 329.75 9.251 9.115 x hall
 floor 117 329.5 120.75 329.75 9.217 9.222 x cut
@@ -10314,7 +10363,8 @@ floor 31.5 331.75 32.25 332 12.200 12.200 x st_pw
 stair 32.25 331.75 35.5 332 12.137 10.426 x st_pw 72
 floor 51.25 331.75 56.75 332 9.311 9.264 x hall
 floor 58.75 331.75 59.75 332 8.921 9.126 x hall
-floor 60.25 331.75 69.5 332 9.235 9.156 x hall
+floor 60.25 331.75 64.5 332 9.235 9.198 x hall
+floor 64.75 331.75 69.5 332 9.196 9.156 x hall
 floor 70.25 331.75 75 332 9.150 9.109 x hall
 floor 115.75 331.75 117.75 332 9.278 9.282 x cut
 floor 118.5 331.75 119.75 332 9.283 9.285 x cut
@@ -10324,7 +10374,8 @@ floor 31.5 332 32 332.5 12.200 12.200 x st_pw
 stair 32 332 36.25 332.25 12.220 9.983 x st_pw 72
 floor 51.25 332 56.5 332.25 9.317 9.272 x hall
 floor 59.5 332 59.75 332.25 8.957 8.957 x hall
-floor 60.25 332 69.5 332.25 9.241 9.162 x hall
+floor 60.25 332 64.5 332.25 9.241 9.204 x hall
+floor 65.25 332 69.5 332.25 9.198 9.162 x hall
 floor 70 332 76 332.25 9.158 9.107 x hall
 floor 115.5 332 117.75 332.25 9.284 9.288 x cut
 floor 118.5 332 119.5 332.25 9.289 9.291 x cut
@@ -10332,7 +10383,8 @@ floor 119.5 332 121 332.25 9.290 9.303 x cut
 floor 143.25 332 146 332.25 8.307 8.264 x gallery_u
 stair 32 332.25 36.75 332.5 12.171 9.672 x st_pw 72
 floor 51.25 332.25 56.5 332.5 9.323 9.278 x hall
-floor 60 332.25 76.75 332.5 9.249 9.106 x hall
+floor 60 332.25 64.5 332.5 9.249 9.210 x hall
+floor 65 332.25 76.75 332.5 9.206 9.106 x hall
 floor 115.25 332.25 118 332.5 9.290 9.295 x cut
 floor 118.5 332.25 120.75 332.5 9.295 9.308 x cut
 floor 143.25 332.25 146 332.5 8.314 8.271 x gallery_u
@@ -10377,8 +10429,7 @@ stair 34.75 333.5 36.75 333.75 10.482 9.430 x st_pw 72
 floor 36.75 333.5 40.25 333.75 9.476 9.446 x out_pw
 floor 50.75 333.5 56 333.75 9.357 9.312 x hall
 floor 59.5 333.5 79 333.75 9.282 9.117 x hall
-floor 114.75 333.5 117 333.75 9.318 9.322 x cut
-floor 117.5 333.5 118.75 333.75 9.323 9.325 x cut
+floor 114.75 333.5 118.75 333.75 9.318 9.325 x cut
 floor 118.75 333.5 120.25 333.75 9.324 9.338 x cut
 floor 142.5 333.5 145.5 333.75 8.359 8.313 x gallery_u
 floor 145.75 333.5 147 333.75 8.340 7.896 x gallery_u
@@ -10389,7 +10440,8 @@ stair 36.25 333.75 36.75 334 9.621 9.451 x st_pw 72
 floor 36.75 333.75 41 334 9.482 9.446 x out_pw
 floor 50.75 333.75 56 334 9.363 9.318 x hall
 floor 59.5 333.75 79 334 9.288 9.123 x hall
-floor 114.5 333.75 118.75 334 9.323 9.330 x cut
+floor 114.5 333.75 117 334 9.323 9.327 x cut
+floor 117.5 333.75 118.75 334 9.328 9.330 x cut
 floor 118.75 333.75 120 334 9.330 9.342 x cut
 floor 142.25 333.75 146 334 8.370 8.312 x gallery_u
 floor 146 333.75 146.25 334 8.310 8.310 x gallery_u
@@ -10401,7 +10453,8 @@ floor 36.5 334 41.75 334.25 9.490 9.445 x out_pw
 floor 50.75 334 55.75 334.25 9.369 9.326 x hall
 floor 59.25 334 69.75 334.25 9.296 9.207 x hall
 floor 70.25 334 79 334.25 9.203 9.129 x hall
-floor 114.5 334 118.5 334.25 9.328 9.335 x cut
+floor 114.5 334 117 334.25 9.328 9.332 x cut
+floor 117.5 334 118.5 334.25 9.333 9.335 x cut
 floor 118.5 334 120 334.25 9.334 9.349 x cut
 floor 142 334 146.75 334.25 8.381 8.307 x gallery_u
 stair 31.25 334.25 36 334.5 12.179 9.679 x st_pw 71
@@ -10419,7 +10472,7 @@ stair 31.75 334.5 36 334.75 11.867 9.631 x st_pw 71
 stair 36 334.5 36.5 334.75 9.601 9.458 x st_pw 71
 floor 36.5 334.5 43 334.75 9.502 9.447 x out_pw
 floor 50.5 334.5 56.75 334.75 9.383 9.330 x hall
-floor 59.25 334.5 69.5 334.75 9.308 9.221 x hall
+floor 59.5 334.5 69.5 334.75 9.306 9.221 x hall
 floor 70 334.5 71.25 334.75 8.974 9.200 x hall
 floor 71.25 334.5 79.25 334.75 9.206 9.138 x hall
 floor 114 334.5 118.25 334.75 9.337 9.345 x cut
@@ -10429,7 +10482,7 @@ floor 143 334.5 146.5 334.75 8.379 8.325 x gallery_u
 stair 32.5 334.75 36.25 335 11.424 9.451 x st_pw 71
 floor 36.25 334.75 43.75 335 9.510 9.446 x out_pw
 floor 50.5 334.75 57.25 335 9.389 9.331 x hall
-floor 59 334.75 69.5 335 9.316 9.227 x hall
+floor 59.5 334.75 69.5 335 9.312 9.227 x hall
 floor 70.5 334.75 72 335 8.938 9.209 x hall
 floor 72 334.75 79.25 335 9.206 9.144 x hall
 floor 114 334.75 118 335 9.342 9.349 x cut
@@ -10443,8 +10496,7 @@ floor 50.25 335 58 335.25 9.397 9.331 x hall
 floor 59 335 69.5 335.25 9.322 9.233 x hall
 floor 71.25 335 72.5 335.25 8.948 9.174 x hall
 floor 73 335 79.25 335.25 9.203 9.150 x hall
-floor 113.75 335 116.25 335.25 9.346 9.351 x cut
-floor 116.5 335 118 335.25 9.351 9.354 x cut
+floor 113.75 335 118 335.25 9.346 9.354 x cut
 floor 118 335 119.5 335.25 9.353 9.368 x cut
 floor 141.5 335 146.25 335.25 8.416 8.343 x gallery_u
 stair 34 335.25 36 335.5 10.538 9.486 x st_pw 71
@@ -10453,9 +10505,8 @@ floor 50.25 335.25 58.75 335.5 9.403 9.330 x hall
 floor 59 335.25 69.25 335.5 9.328 9.241 x hall
 floor 72 335.25 72.5 335.5 8.957 9.048 x hall
 floor 73 335.25 79.25 335.5 9.209 9.156 x hall
-floor 113.75 335.25 116.25 335.5 9.351 9.355 x cut
-floor 116.5 335.25 118 335.5 9.356 9.358 x cut
-floor 118 335.25 119.25 335.5 9.358 9.371 x cut
+floor 113.75 335.25 117.75 335.5 9.351 9.358 x cut
+floor 117.75 335.25 119.25 335.5 9.357 9.371 x cut
 floor 141.5 335.25 146 335.5 8.423 8.353 x gallery_u
 stair 34.5 335.5 36 335.75 10.227 9.437 x st_pw 71
 floor 36 335.5 45.75 335.75 9.530 9.447 x out_pw
@@ -10486,7 +10537,8 @@ floor 36.75 336.25 48 336.5 9.541 9.446 x out_pw
 floor 50 336.25 51.25 336.5 9.429 9.418 x hall
 floor 51.25 336.25 51.75 336.5 9.418 9.414 x hall
 lane 51.25 336.25 51.75 336.5 6
-floor 51.75 336.25 68 336.5 9.414 9.275 x hall
+floor 51.75 336.25 63 336.5 9.414 9.318 x hall
+floor 63.75 336.25 68 336.5 9.312 9.275 x hall
 floor 68.5 336.25 69 336.5 9.271 9.267 x hall
 floor 72.5 336.25 79.25 336.5 9.237 9.180 x hall
 floor 113.25 336.25 117.25 336.5 9.367 9.374 x cut
@@ -10498,7 +10550,8 @@ floor 51 336.5 52 336.75 9.426 9.417 x hall
 lane 51 336.5 52 336.75 6
 floor 52 336.5 52.25 336.75 9.416 9.416 x hall
 lane 52 336.5 52.25 336.75 5
-floor 52.25 336.5 68.25 336.75 9.415 9.279 x hall
+floor 52.25 336.5 63 336.75 9.415 9.324 x hall
+floor 63.5 336.5 68.25 336.75 9.320 9.279 x hall
 floor 68.5 336.5 69 336.75 9.277 9.273 x hall
 floor 72.5 336.5 79.25 336.75 9.243 9.186 x hall
 floor 113 336.5 115.25 336.75 9.370 9.374 x cut
@@ -10648,39 +10701,36 @@ floor 45.5 339.5 51 339.75 9.544 9.497 x out_pw
 floor 51 339.5 51.5 339.75 9.497 9.493 x out_pw
 lane 51 339.5 51.5 339.75 5
 floor 51.5 339.5 53.75 339.75 9.493 9.474 x out_pw
-floor 54.5 339.5 77.25 339.75 9.467 9.274 x hall
+floor 54.5 339.5 55 339.75 9.467 9.463 x hall
+floor 55.5 339.5 77.25 339.75 9.459 9.274 x hall
 floor 77.25 339.5 80 339.75 9.273 9.278 x link
 floor 80 339.5 83 339.75 9.277 9.316 x link
 floor 109.75 339.5 111.75 339.75 9.410 9.400 x link_e
-floor 111.75 339.5 115.75 339.75 9.400 9.400 x bridge_n
+floor 111.75 339.5 115.75 340 9.400 9.400 x bridge_n
 floor 115.75 339.5 119.75 339.75 9.399 9.437 x bridge_n
 floor 139 339.5 143.25 339.75 8.578 8.512 x gallery_u
 floor 45.75 339.75 54.25 340 9.548 9.476 x out_pw
-floor 55 339.75 77 340 9.469 9.282 x hall
+floor 56.25 339.75 77 340 9.459 9.282 x hall
 floor 77 339.75 78.5 340 9.282 9.280 x link
 floor 78.5 339.75 80.25 340 9.280 9.288 x link
 floor 80.25 339.75 82 340 9.288 9.309 x link
 floor 82 339.75 83.75 340 9.309 9.341 x link
 floor 108.5 339.75 111.75 340 9.422 9.400 x link_e
-floor 111.75 339.75 113.5 340 9.400 9.400 x bridge_n
-floor 114.25 339.75 115.75 340 9.400 9.400 x bridge_n
 floor 115.75 339.75 120.25 340 9.400 9.443 x bridge_n
 floor 138.75 339.75 143.25 340 8.589 8.519 x gallery_u
 floor 45.5 340 54.25 340.25 9.556 9.481 x out_pw
-floor 55.5 340 76.5 340.25 9.471 9.292 x hall
+floor 56.75 340 76.5 340.25 9.460 9.292 x hall
 floor 76.5 340 78.25 340.25 9.292 9.287 x link
 floor 78.25 340 80.25 340.25 9.287 9.296 x link
 floor 80.25 340 82 340.25 9.296 9.317 x link
 floor 82 340 84.25 340.25 9.317 9.362 x link
 floor 107.25 340 109.5 340.25 9.440 9.413 x link_e
 floor 109.5 340 112 340.25 9.413 9.399 x link_e
-floor 112 340 113.5 340.25 9.400 9.400 x bridge_n
-floor 114 340 115.5 340.5 9.400 9.400 x bridge_n
-floor 115.5 340 118 340.25 9.399 9.423 x bridge_n
-floor 118.25 340 120.5 340.25 9.425 9.447 x bridge_n
+floor 112 340 115.5 340.5 9.400 9.400 x bridge_n
+floor 115.5 340 120.5 340.25 9.399 9.447 x bridge_n
 floor 138.5 340 143 340.25 8.599 8.530 x gallery_u
 floor 45.5 340.25 54.25 340.5 9.562 9.487 x out_pw
-floor 56.25 340.25 66.5 340.5 9.470 9.383 x hall
+floor 56.75 340.25 66.5 340.5 9.466 9.383 x hall
 floor 67 340.25 76.25 340.5 9.379 9.300 x hall
 floor 76.25 340.25 78.25 340.5 9.300 9.294 x link
 floor 78.25 340.25 80.5 340.5 9.294 9.306 x link
@@ -10688,12 +10738,11 @@ floor 80.5 340.25 82.75 340.5 9.306 9.339 x link
 floor 82.75 340.25 85 340.5 9.339 9.391 x link
 floor 106 340.25 109 340.5 9.461 9.419 x link_e
 floor 109 340.25 112 340.5 9.419 9.399 x link_e
-floor 112 340.25 113.75 340.5 9.400 9.400 x bridge_n
-floor 115.5 340.25 118 340.5 9.400 9.424 x bridge_n
-floor 118.5 340.25 121 340.5 9.429 9.453 x bridge_n
+floor 115.5 340.25 121 340.5 9.400 9.453 x bridge_n
 floor 138.5 340.25 142.75 340.5 8.606 8.541 x gallery_u
 floor 45.25 340.5 54.25 340.75 9.570 9.493 x out_pw
-floor 56.75 340.5 66.25 340.75 9.472 9.391 x hall
+floor 56.75 340.5 61.5 340.75 9.472 9.432 x hall
+floor 62 340.5 66.25 340.75 9.427 9.391 x hall
 floor 67 340.5 75.75 340.75 9.385 9.310 x hall
 floor 75.75 340.5 78 340.75 9.310 9.301 x link
 floor 78 340.5 80.5 340.75 9.301 9.314 x link
@@ -10703,11 +10752,11 @@ floor 104.75 340.5 106.25 340.75 9.470 9.459 x link_e
 floor 106.25 340.5 109.25 340.75 9.459 9.417 x link_e
 floor 109.25 340.5 112 340.75 9.417 9.400 x link_e
 floor 112 340.5 115.25 340.75 9.400 9.400 x bridge_n
-floor 115.25 340.5 118 340.75 9.399 9.425 x bridge_n
-floor 118.5 340.5 121.25 340.75 9.430 9.456 x bridge_n
+floor 115.25 340.5 121.25 340.75 9.399 9.456 x bridge_n
 floor 138.25 340.5 142.75 340.75 8.617 8.547 x gallery_u
 floor 45.5 340.75 54.25 341 9.574 9.499 x out_pw
-floor 57 340.75 66.75 341 9.476 9.393 x hall
+floor 57 340.75 61.25 341 9.476 9.440 x hall
+floor 62 340.75 66.75 341 9.433 9.393 x hall
 floor 67 340.75 75.5 341 9.391 9.319 x hall
 floor 75.5 340.75 78 341 9.318 9.307 x link
 floor 78 340.75 80.75 341 9.307 9.324 x link
@@ -10811,7 +10860,7 @@ floor 53.25 342.5 53.5 342.75 9.548 9.548 x out_pw
 floor 53.75 342.5 54.25 342.75 9.545 9.541 x out_pw
 floor 56.25 342.5 64.75 342.75 9.524 9.451 x hall
 floor 70 342.5 73 342.75 9.407 9.381 x hall
-floor 73 342.5 76 342.75 9.381 9.347 x link
+floor 73.25 342.5 76 342.75 9.377 9.347 x link
 floor 76 342.5 77.5 342.75 9.348 9.344 x link
 floor 77.5 342.5 79.25 342.75 9.344 9.352 x link
 floor 79.25 342.5 81.5 342.75 9.352 9.379 x link
@@ -10829,10 +10878,10 @@ lane 52.5 342.75 53.5 343 4
 floor 54 342.75 54.25 343 9.548 9.548 x out_pw
 floor 56 342.75 64.5 343 9.532 9.460 x hall
 floor 71 342.75 72.75 343 9.404 9.389 x hall
-floor 72.75 342.75 75.75 343 9.388 9.352 x link
-floor 75.75 342.75 77.25 343 9.353 9.348 x link
-floor 77.25 342.75 79 343 9.348 9.355 x link
-floor 79 342.75 81.25 343 9.354 9.380 x link
+floor 73.25 342.75 76 343 9.381 9.351 x link
+floor 76 342.75 77.5 343 9.351 9.349 x link
+floor 77.5 342.75 79.25 343 9.349 9.356 x link
+floor 79.25 342.75 81.25 343 9.356 9.380 x link
 floor 81.25 342.75 83.75 343 9.380 9.432 x link
 floor 83.75 342.75 90.75 343 9.433 9.528 x link
 floor 95.75 342.75 107 343 9.544 9.457 x link_e
@@ -10889,11 +10938,10 @@ floor 54 343.5 54.5 343.75 9.567 9.562 x hall
 lane 54 343.5 54.5 343.75 4
 floor 55 343.5 55.75 343.75 9.558 9.552 x hall
 floor 56.25 343.5 64.25 343.75 9.548 9.479 x hall
-floor 72 343.5 75.25 343.75 9.409 9.364 x link
-floor 75.25 343.5 76.75 343.75 9.365 9.359 x link
-floor 76.75 343.5 78.75 343.75 9.359 9.365 x link
-floor 78.75 343.5 80.5 343.75 9.365 9.383 x link
-floor 80.5 343.5 82.75 343.75 9.383 9.424 x link
+floor 72 343.5 74.5 343.75 9.410 9.371 x link
+floor 74.5 343.5 77.25 343.75 9.371 9.359 x link
+floor 77.5 343.5 80.25 343.75 9.359 9.379 x link
+floor 80.25 343.5 82.75 343.75 9.379 9.424 x link
 floor 82.75 343.5 92.75 343.75 9.424 9.560 x link
 floor 92.75 343.5 107.25 343.75 9.569 9.456 x link_e
 floor 107.25 343.5 110.25 343.75 9.457 9.417 x link_e
@@ -10909,17 +10957,15 @@ lane 52.5 343.75 53.25 344 4
 floor 54 343.75 55.25 344 9.573 9.562 x hall
 lane 54 343.75 55.25 344 4
 floor 55.25 343.75 64.25 344 9.562 9.485 x hall
-floor 72 343.75 74 344 9.412 9.379 x link
-floor 74 343.75 75.25 344 9.379 9.367 x link
-floor 75.25 343.75 76.75 344 9.367 9.362 x link
-floor 76.75 343.75 78.75 344 9.362 9.368 x link
-floor 78.75 343.75 80.25 344 9.368 9.383 x link
+floor 72 343.75 74.5 344 9.412 9.373 x link
+floor 74.5 343.75 77.25 344 9.373 9.362 x link
+floor 77.75 343.75 80.25 344 9.363 9.383 x link
 floor 80.25 343.75 82.25 344 9.383 9.418 x link
 floor 82.25 343.75 92.75 344 9.419 9.561 x link
-floor 92.75 343.75 101.75 344 9.569 9.500 x link_e
-floor 102.25 343.75 107.5 344 9.496 9.455 x link_e
-floor 107.5 343.75 110.5 344 9.455 9.415 x link_e
-floor 110.5 343.75 113.25 344 9.415 9.400 x link_e
+floor 92.75 343.75 103.25 344 9.569 9.488 x link_e
+floor 104.5 343.75 108.25 344 9.478 9.444 x link_e
+floor 109 343.75 111 344 9.432 9.411 x link_e
+floor 111 343.75 113.25 344 9.411 9.400 x link_e
 floor 113.25 343.75 126 344 9.399 9.518 x bridge_n
 floor 138.5 343.75 140.5 344 8.702 8.671 x gallery_u
 floor 44 344 51.75 344.25 9.664 9.598 x out_pw
@@ -10930,18 +10976,16 @@ lane 53 344 53.5 344.25 4
 floor 54.25 344 55.5 344.25 9.576 9.566 x hall
 lane 54.25 344 55.5 344.25 4
 floor 55.5 344 64.25 344.25 9.566 9.491 x hall
-floor 72.25 344 74 344.25 9.409 9.381 x link
-floor 74 344 75.25 344.25 9.380 9.369 x link
-floor 75.25 344 76.75 344.25 9.369 9.364 x link
-floor 76.75 344 78.75 344.25 9.364 9.371 x link
-floor 78.75 344 80.25 344.25 9.371 9.387 x link
-floor 80.25 344 82 344.25 9.387 9.417 x link
+floor 72.25 344 74.5 344.25 9.409 9.375 x link
+floor 74.5 344 77.25 344.25 9.375 9.364 x link
+floor 77.75 344 79.5 344.25 9.366 9.378 x link
+floor 79.5 344 81.75 344.25 9.378 9.411 x link
 floor 82 344 92.75 344.25 9.417 9.563 x link
-floor 92.75 344 101.75 344.25 9.570 9.500 x link_e
-floor 102.25 344 103.5 344.25 9.496 9.486 x link_e
-floor 104 344 108 344.25 9.483 9.450 x link_e
-floor 108.5 344 111 344.25 9.441 9.412 x link_e
-floor 111 344 113.5 344.25 9.412 9.399 x link_e
+floor 92.75 344 103.25 344.25 9.570 9.488 x link_e
+floor 104.5 344 107.5 344.25 9.479 9.455 x link_e
+floor 107.5 344 108.5 344.25 9.456 9.441 x link_e
+floor 109 344 111 344.25 9.433 9.412 x link_e
+floor 111 344 113 344.25 9.412 9.401 x link_e
 floor 113.5 344 126.25 344.25 9.399 9.522 x bridge_n
 floor 138.5 344 140.5 344.25 8.709 8.678 x gallery_u
 floor 44 344.25 51.5 344.5 9.670 9.606 x out_pw
@@ -10954,16 +10998,15 @@ lane 53.5 344.25 54 344.5 4
 floor 54.5 344.25 55.25 344.5 9.580 9.574 x hall
 lane 54.5 344.25 55.25 344.5 4
 floor 55.25 344.25 64 344.5 9.574 9.499 x hall
-floor 72.25 344.25 75 344.5 9.410 9.372 x link
-floor 75 344.25 76.75 344.5 9.372 9.366 x link
-floor 76.75 344.25 78.5 344.5 9.366 9.372 x link
-floor 78.5 344.25 80 344.5 9.372 9.387 x link
-floor 80 344.25 92.75 344.5 9.387 9.564 x link
-floor 92.75 344.25 103.5 344.5 9.570 9.487 x link_e
-floor 104.25 344.25 108 344.5 9.481 9.451 x link_e
-floor 108.5 344.25 110.5 344.5 9.442 9.417 x link_e
-floor 110.5 344.25 112.75 344.5 9.417 9.402 x link_e
-floor 113 344.25 113.5 344.5 9.401 9.400 x link_e
+floor 72.25 344.25 74.25 344.5 9.411 9.379 x link
+floor 74.25 344.25 76.75 344.5 9.379 9.366 x link
+floor 76.75 344.25 79 344.5 9.366 9.376 x link
+floor 79 344.25 81.75 344.5 9.376 9.415 x link
+floor 82.25 344.25 92.75 344.5 9.422 9.564 x link
+floor 92.75 344.25 107.5 344.5 9.570 9.456 x link_e
+floor 107.5 344.25 108.5 344.5 9.457 9.442 x link_e
+floor 108.75 344.25 110.75 344.5 9.438 9.414 x link_e
+floor 110.75 344.25 113 344.5 9.414 9.401 x link_e
 floor 113.5 344.25 126.75 344.5 9.400 9.528 x bridge_n
 floor 138.25 344.25 140.25 344.5 8.720 8.689 x gallery_u
 floor 43.75 344.5 51.5 344.75 9.678 9.612 x out_pw
@@ -10974,16 +11017,15 @@ lane 53.25 344.5 53.75 344.75 3
 floor 53.75 344.5 55.25 344.75 9.593 9.580 x hall
 lane 53.75 344.5 55.25 344.75 4
 floor 55.25 344.5 64 344.75 9.580 9.505 x hall
-floor 72.25 344.5 73.75 345 9.412 9.386 x link
-floor 73.75 344.5 75 344.75 9.385 9.374 x link
-floor 75 344.5 76.5 344.75 9.374 9.368 x link
-floor 76.5 344.5 78.5 344.75 9.368 9.375 x link
-floor 78.5 344.5 80 344.75 9.375 9.390 x link
-floor 80 344.5 92.75 344.75 9.390 9.566 x link
-floor 92.75 344.5 108 344.75 9.571 9.452 x link_e
-floor 108.25 344.5 110.25 344.75 9.447 9.420 x link_e
-floor 110.25 344.5 112.5 344.75 9.420 9.403 x link_e
-floor 113 344.5 113.5 344.75 9.401 9.401 x link_e
+floor 72.25 344.5 74.25 344.75 9.411 9.380 x link
+floor 74.25 344.5 76.75 344.75 9.380 9.368 x link
+floor 76.75 344.5 79 344.75 9.368 9.379 x link
+floor 79 344.5 81.5 344.75 9.379 9.413 x link
+floor 82.25 344.5 92.75 344.75 9.423 9.565 x link
+floor 92.75 344.5 107.75 344.75 9.571 9.454 x link_e
+floor 107.75 344.5 110.25 344.75 9.455 9.420 x link_e
+floor 110.25 344.5 113 344.75 9.420 9.401 x link_e
+floor 113.25 344.5 113.5 344.75 9.401 9.401 x link_e
 floor 113.5 344.5 127 344.75 9.402 9.531 x bridge_n
 floor 136.25 344.5 137 344.75 8.652 8.351 x gallery_u
 floor 138 344.5 140 344.75 8.731 8.700 x gallery_u
@@ -10994,15 +11036,18 @@ floor 53.75 344.75 54.25 345 9.598 9.594 x hall
 lane 53.75 344.75 54.25 345 3
 floor 54.25 344.75 55 345 9.594 9.588 x hall
 lane 54.25 344.75 55 345 4
-floor 55 344.75 63.75 345 9.588 9.513 x hall
-floor 73.75 344.75 75 345 9.386 9.375 x link
-floor 75 344.75 76.75 345 9.375 9.370 x link
-floor 76.75 344.75 78.5 345 9.370 9.377 x link
-floor 78.5 344.75 92.75 345 9.376 9.567 x link
-floor 92.75 344.75 107.75 345 9.571 9.455 x link_e
-floor 107.75 344.75 110 345 9.456 9.424 x link_e
-floor 110 344.75 112.5 345 9.424 9.403 x link_e
-floor 113.25 344.75 113.75 345 9.401 9.405 x link_e
+floor 55 344.75 60 345 9.588 9.545 x hall
+floor 60.5 344.75 63.75 345 9.541 9.513 x hall
+floor 72.25 344.75 74.75 345 9.412 9.376 x link
+floor 74.75 344.75 77.75 345 9.376 9.372 x link
+floor 77.75 344.75 79.75 345 9.372 9.389 x link
+floor 79.75 344.75 86.25 345 9.389 9.479 x link
+floor 86.5 344.75 92.75 345 9.482 9.567 x link
+floor 92.75 344.75 99.25 345 9.571 9.521 x link_e
+floor 99.75 344.75 107.75 345 9.517 9.455 x link_e
+floor 107.75 344.75 111.25 345 9.455 9.411 x link_e
+floor 111.25 344.75 113 345 9.412 9.401 x link_e
+floor 113 344.75 113.75 345 9.401 9.405 x link_e
 floor 113.75 344.75 127.25 345 9.405 9.535 x bridge_n
 floor 136 344.75 136.25 345 8.766 8.766 x gallery_u
 floor 136.25 344.75 136.5 345 8.762 8.762 x gallery_u
@@ -11017,15 +11062,16 @@ floor 54 345 54.75 345.25 9.602 9.596 x hall
 lane 54 345 54.75 345.25 3
 floor 54.75 345 55 345.25 9.595 9.595 x hall
 lane 54.75 345 55 345.25 4
-floor 55 345 63.75 345.25 9.594 9.519 x hall
+floor 55 345 59.75 345.25 9.594 9.553 x hall
+floor 60.5 345 63.75 345.25 9.547 9.519 x hall
 floor 72.25 345 73.5 345.25 9.413 9.390 x link
-floor 73.5 345 75 345.25 9.390 9.376 x link
-floor 75 345 76.5 345.25 9.376 9.371 x link
-floor 76.5 345 78.25 345.25 9.371 9.377 x link
-floor 78.25 345 79.75 345.25 9.377 9.391 x link
-floor 79.75 345 92.75 345.25 9.392 9.568 x link
-floor 92.75 345 99 345.25 9.572 9.523 x link_e
-floor 99.75 345 107.75 345.25 9.517 9.455 x link_e
+floor 73.5 345 74.75 345.25 9.390 9.378 x link
+floor 74.75 345 77.75 345.25 9.377 9.374 x link
+floor 77.75 345 79.5 345.25 9.374 9.388 x link
+floor 79.5 345 86.25 345.25 9.389 9.480 x link
+floor 87 345 92.75 345.25 9.491 9.568 x link
+floor 92.75 345 99.25 345.25 9.572 9.521 x link_e
+floor 100 345 107.75 345.25 9.515 9.455 x link_e
 floor 107.75 345 111.25 345.25 9.456 9.412 x link_e
 floor 111.25 345 112.75 345.25 9.412 9.403 x link_e
 floor 112.75 345 113.75 345.25 9.402 9.406 x link_e
@@ -11039,19 +11085,19 @@ floor 52.75 345.25 53 345.5 9.618 9.618 x out_pw
 lane 52.75 345.25 53 345.5 3
 floor 53 345.25 54.75 345.5 9.617 9.602 x hall
 lane 53 345.25 54.75 345.5 3
-floor 54.75 345.25 63.75 345.5 9.602 9.525 x hall
-floor 72.5 345.25 73.5 345.5 9.408 9.390 x link
-floor 73.5 345.25 75.25 345.5 9.389 9.375 x link
-floor 75.25 345.25 76.75 345.5 9.375 9.372 x link
-floor 76.75 345.25 78.5 345.5 9.372 9.380 x link
-floor 78.5 345.25 92.75 345.5 9.380 9.570 x link
-floor 92.75 345.25 99.25 345.5 9.572 9.522 x link_e
+floor 54.75 345.25 60.25 345.5 9.602 9.555 x hall
+floor 60.5 345.25 63.75 345.5 9.553 9.525 x hall
+floor 72.5 345.25 74.75 345.75 9.407 9.378 x link
+floor 74.75 345.25 77.75 345.5 9.378 9.375 x link
+floor 77.75 345.25 79.5 345.5 9.375 9.390 x link
+floor 79.5 345.25 86.25 345.5 9.391 9.482 x link
+floor 86.75 345.25 92.75 345.5 9.489 9.570 x link
+floor 92.75 345.25 99.5 345.5 9.572 9.520 x link_e
 floor 99.75 345.25 108 345.5 9.518 9.454 x link_e
 floor 108 345.25 111.5 345.5 9.454 9.411 x link_e
 floor 111.5 345.25 112.75 345.5 9.411 9.403 x link_e
 floor 112.75 345.25 114 345.5 9.402 9.410 x link_e
-floor 114 345.25 117 345.5 9.410 9.439 x bridge_n
-floor 117.75 345.25 128 345.5 9.446 9.545 x bridge_n
+floor 114 345.25 128 345.5 9.410 9.545 x bridge_n
 floor 135.75 345.25 137.25 345.5 8.786 8.763 x gallery_u
 floor 137.75 345.25 139.75 345.5 8.755 8.724 x gallery_u
 floor 44.5 345.5 47.25 345.75 9.695 9.672 x out_pw
@@ -11059,18 +11105,16 @@ floor 49 345.5 52.5 345.75 9.657 9.627 x out_pw
 floor 53 345.5 54.5 345.75 9.623 9.610 x hall
 lane 53 345.5 54.5 345.75 3
 floor 54.5 345.5 63.5 345.75 9.610 9.533 x hall
-floor 72.5 345.5 73.5 345.75 9.407 9.389 x link
-floor 73.5 345.5 75 345.75 9.389 9.377 x link
-floor 75 345.5 76.5 346 9.377 9.373 x link
-floor 76.5 345.5 78.25 345.75 9.373 9.380 x link
-floor 78.25 345.5 92.75 345.75 9.379 9.571 x link
-floor 92.75 345.5 99.25 345.75 9.573 9.522 x link_e
-floor 99.5 345.5 108 345.75 9.520 9.454 x link_e
+floor 74.75 345.5 77.75 345.75 9.378 9.376 x link
+floor 77.75 345.5 79.5 345.75 9.376 9.392 x link
+floor 79.5 345.5 86.5 345.75 9.392 9.487 x link
+floor 86.75 345.5 92.75 345.75 9.490 9.571 x link
+floor 92.75 345.5 95 345.75 9.573 9.555 x link_e
+floor 95.5 345.5 108 345.75 9.551 9.454 x link_e
 floor 108 345.5 111.5 345.75 9.455 9.411 x link_e
 floor 111.5 345.5 112.75 345.75 9.412 9.404 x link_e
 floor 112.75 345.5 114 345.75 9.403 9.411 x link_e
-floor 114 345.5 117 345.75 9.411 9.440 x bridge_n
-floor 117.5 345.5 128.5 345.75 9.445 9.551 x bridge_n
+floor 114 345.5 128.5 345.75 9.411 9.551 x bridge_n
 floor 135.75 345.5 139.5 345.75 8.793 8.735 x gallery_u
 floor 45.25 345.75 47 346 9.694 9.680 x out_pw
 floor 49.75 345.75 52.25 346 9.656 9.635 x out_pw
@@ -11079,14 +11123,16 @@ lane 53.5 345.75 54.5 346 3
 floor 54.5 345.75 63.5 346 9.616 9.539 x hall
 floor 72.5 345.75 73.25 346 9.406 9.392 x link
 floor 73.25 345.75 75 346 9.392 9.377 x link
-floor 76.5 345.75 78.25 346.25 9.373 9.381 x link
-floor 78.25 345.75 92.5 346 9.380 9.569 x link
-floor 92.5 345.75 108.25 346 9.575 9.453 x link_e
-floor 108.25 345.75 111.5 346 9.453 9.412 x link_e
-floor 111.5 345.75 112.5 346 9.412 9.405 x link_e
-floor 112.5 345.75 114 346 9.404 9.412 x link_e
-floor 114 345.75 117.25 346 9.413 9.444 x bridge_n
-floor 117.5 345.75 128.75 346 9.446 9.554 x bridge_n
+floor 75 345.75 76.5 346 9.377 9.373 x link
+floor 76.5 345.75 78.25 346 9.373 9.381 x link
+floor 78.25 345.75 90.75 346 9.380 9.546 x link
+floor 91.25 345.75 92.5 346 9.553 9.569 x link
+floor 92.5 345.75 95 346 9.575 9.556 x link_e
+floor 95.5 345.75 108.25 346.25 9.552 9.453 x link_e
+floor 108.25 345.75 111.75 346 9.453 9.410 x link_e
+floor 111.75 345.75 112.75 346 9.410 9.404 x link_e
+floor 112.75 345.75 114 346 9.404 9.412 x link_e
+floor 114 345.75 128.75 346 9.413 9.554 x bridge_n
 floor 135.5 345.75 139.25 346 8.803 8.745 x gallery_u
 floor 46 346 47 346.25 9.694 9.686 x out_pw
 floor 50.5 346 52.25 346.25 9.656 9.641 x out_pw
@@ -11096,10 +11142,10 @@ lane 53.5 346 54.25 346.25 3
 floor 54.25 346 63.5 346.25 9.624 9.545 x hall
 floor 72.5 346 73.25 346.25 9.405 9.391 x link
 floor 73.25 346 75 346.25 9.391 9.376 x link
-floor 75 346 76.5 346.5 9.376 9.373 x link
-floor 78.25 346 92.5 346.25 9.381 9.571 x link
-floor 92.5 346 94.75 346.25 9.576 9.558 x link_e
-floor 95.25 346 108.25 346.25 9.554 9.453 x link_e
+floor 75 346 78 346.25 9.376 9.379 x link
+floor 78 346 90.75 346.25 9.379 9.547 x link
+floor 91.25 346 92.5 346.25 9.554 9.571 x link
+floor 92.5 346 95 346.25 9.576 9.556 x link_e
 floor 108.25 346 111.75 346.5 9.454 9.411 x link_e
 floor 111.75 346 112.5 346.25 9.411 9.406 x link_e
 floor 112.5 346 114.25 346.25 9.405 9.416 x link_e
@@ -11113,55 +11159,50 @@ lane 54 346.25 54.25 346.5 3
 floor 54.25 346.25 63.25 346.5 9.630 9.553 x hall
 floor 72.5 346.25 73.25 346.5 9.403 9.389 x link
 floor 73.25 346.25 75 346.5 9.390 9.376 x link
-floor 76.5 346.25 78.25 346.5 9.373 9.382 x link
-floor 78.25 346.25 92.5 346.5 9.381 9.572 x link
-floor 93 346.25 94.75 346.5 9.572 9.559 x link_e
-floor 95.25 346.25 108.25 346.5 9.555 9.454 x link_e
+floor 75 346.25 78 346.5 9.375 9.379 x link
+floor 78 346.25 91 346.5 9.379 9.552 x link
+floor 91.25 346.25 92.5 346.5 9.555 9.572 x link
+floor 92.5 346.25 108.25 346.5 9.576 9.454 x link_e
 floor 111.75 346.25 113.5 346.5 9.411 9.410 x link_e
 floor 114.75 346.25 129.5 346.5 9.422 9.564 x bridge_n
 floor 135.25 346.25 139 346.5 8.821 8.763 x gallery_u
 floor 50.5 346.5 52 346.75 9.668 9.655 x out_pw
 floor 52.5 346.5 63.25 346.75 9.651 9.559 x hall
-floor 72.5 346.5 73.5 346.75 9.401 9.385 x link
-floor 73.5 346.5 75.25 346.75 9.386 9.374 x link
-floor 75.25 346.5 78.25 346.75 9.373 9.381 x link
-floor 78.25 346.5 92.5 346.75 9.381 9.574 x link
-floor 93 346.5 94.75 346.75 9.573 9.559 x link_e
-floor 95.25 346.5 108.5 346.75 9.555 9.452 x link_e
+floor 72.5 346.5 74.25 346.75 9.400 9.379 x link
+floor 74.25 346.5 76.75 346.75 9.379 9.373 x link
+floor 77.25 346.5 78.5 346.75 9.375 9.384 x link
+floor 78.5 346.5 92.5 346.75 9.384 9.574 x link
+floor 92.5 346.5 108.5 346.75 9.576 9.452 x link_e
 floor 108.5 346.5 110.75 346.75 9.453 9.422 x link_e
 floor 110.75 346.5 112.75 346.75 9.422 9.407 x link_e
-floor 115.25 346.5 121.5 346.75 9.428 9.488 x bridge_n
-floor 121.75 346.5 129.75 346.75 9.491 9.568 x bridge_n
+floor 115.25 346.5 129.75 346.75 9.428 9.568 x bridge_n
 floor 135.25 346.5 138.75 346.75 8.828 8.774 x gallery_u
 floor 50.5 346.75 52 347 9.674 9.661 x out_pw
 floor 52.25 346.75 63.25 347 9.659 9.565 x hall
-floor 72.75 346.75 75.25 347 9.392 9.372 x link
-floor 75.25 346.75 78 347 9.372 9.379 x link
+floor 72.75 346.75 74.5 347 9.393 9.376 x link
+floor 74.5 346.75 76.5 347 9.376 9.372 x link
+floor 77.25 346.75 78 347 9.375 9.380 x link
 floor 78 346.75 92.5 347 9.379 9.575 x link
-floor 93 346.75 108.5 347 9.573 9.453 x link_e
+floor 92.5 346.75 108.5 347.25 9.577 9.453 x link_e
 floor 108.5 346.75 110.5 347 9.453 9.426 x link_e
 floor 110.5 346.75 112.5 347 9.425 9.408 x link_e
-floor 115.75 346.75 121.25 347 9.434 9.487 x bridge_n
-floor 122 346.75 130.25 347 9.494 9.574 x bridge_n
+floor 115.75 346.75 130.25 347 9.434 9.574 x bridge_n
 floor 135 346.75 138.75 347 8.839 8.781 x gallery_u
 floor 50.5 347 52 347.25 9.680 9.667 x out_pw
 floor 52.25 347 63 347.25 9.665 9.573 x hall
-floor 72.75 347 75 347.25 9.390 9.372 x link
-floor 75 347 77.5 347.25 9.372 9.375 x link
-floor 77.5 347 90.25 347.25 9.375 9.546 x link
-floor 91 347 92.5 347.25 9.557 9.577 x link
-floor 92.5 347 108.5 347.25 9.577 9.453 x link_e
+floor 72.75 347 74.75 347.25 9.390 9.373 x link
+floor 74.75 347 76.75 347.25 9.373 9.372 x link
+floor 77 347 77.75 347.25 9.373 9.377 x link
+floor 77.75 347 92.5 347.25 9.377 9.577 x link
 floor 108.5 347 111.75 347.25 9.454 9.413 x link_e
-floor 116.25 347 121.25 347.25 9.440 9.488 x bridge_n
-floor 121.75 347 130.5 347.25 9.493 9.577 x bridge_n
+floor 116.25 347 130.5 347.25 9.440 9.577 x bridge_n
 floor 135 347 138.5 347.25 8.845 8.791 x gallery_u
 floor 50.5 347.25 51.75 347.5 9.685 9.675 x out_pw
 floor 52.25 347.25 54.25 347.5 9.671 9.654 x hall
 floor 54.5 347.25 63 347.5 9.651 9.579 x hall
 floor 72.75 347.25 75 347.5 9.388 9.370 x link
 floor 75 347.25 77.25 347.5 9.370 9.373 x link
-floor 77.25 347.25 90.25 347.5 9.372 9.548 x link
-floor 90.75 347.25 92.5 347.5 9.555 9.578 x link
+floor 77.25 347.25 92.5 347.5 9.372 9.578 x link
 floor 92.5 347.25 108.75 347.75 9.578 9.452 x link_e
 floor 108.75 347.25 110.75 347.5 9.452 9.424 x link_e
 floor 116.75 347.25 131 347.5 9.446 9.584 x bridge_n
@@ -11169,11 +11210,10 @@ floor 134.75 347.25 138.25 347.5 8.856 8.802 x gallery_u
 floor 50.25 347.5 51.75 347.75 9.694 9.681 x out_pw
 floor 52 347.5 54 347.75 9.679 9.662 x hall
 floor 54.75 347.5 63 347.75 9.655 9.585 x hall
-floor 72.75 347.5 74.75 347.75 9.385 9.369 x link
-floor 74.75 347.5 77 347.75 9.369 9.370 x link
-floor 77.25 347.5 81 347.75 9.373 9.424 x link
-floor 81.5 347.5 90.5 347.75 9.431 9.553 x link
-floor 90.75 347.5 92.5 347.75 9.556 9.580 x link
+floor 72.75 347.5 74.5 347.75 9.385 9.370 x link
+floor 74.5 347.5 76.75 347.75 9.370 9.369 x link
+floor 76.75 347.5 81 347.75 9.368 9.424 x link
+floor 81.5 347.5 92.5 347.75 9.431 9.580 x link
 floor 108.75 347.5 110 347.75 9.453 9.435 x link_e
 floor 117.25 347.5 124.25 347.75 9.452 9.520 x bridge_n
 floor 124.75 347.5 131.25 347.75 9.525 9.587 x bridge_n
@@ -11182,21 +11222,19 @@ floor 50.25 347.75 51.75 348 9.699 9.687 x out_pw
 floor 52 347.75 54.25 348 9.685 9.665 x hall
 floor 54.5 347.75 62.75 348 9.663 9.593 x hall
 floor 72.75 347.75 74.5 348 9.382 9.368 x link
-floor 74.5 347.75 76.75 348 9.368 9.367 x link
-floor 77.5 347.75 80.75 348 9.378 9.422 x link
-floor 82 347.75 86 348 9.439 9.493 x link
-floor 86.25 347.75 92.5 348 9.497 9.581 x link
+floor 74.5 347.75 76.5 348 9.368 9.366 x link
+floor 76.5 347.75 80.75 348 9.365 9.422 x link
+floor 82 347.75 92.5 348 9.439 9.581 x link
 floor 92.5 347.75 109.25 348 9.579 9.449 x link_e
 floor 117.75 347.75 124.25 348 9.459 9.521 x bridge_n
 floor 125.25 347.75 131.75 348 9.531 9.593 x bridge_n
 floor 134.5 347.75 138 348 8.874 8.820 x gallery_u
 floor 50.75 348 51.5 348.25 9.701 9.695 x out_pw
 floor 52 348 62.75 348.25 9.691 9.599 x hall
-floor 72.75 348 74.75 348.25 9.379 9.364 x link
-floor 74.75 348 76.75 348.25 9.364 9.368 x link
-floor 77.25 348 81.25 348.25 9.376 9.430 x link
-floor 82.75 348 85.75 348.25 9.451 9.491 x link
-floor 86.5 348 92.5 348.25 9.502 9.582 x link
+floor 72.75 348 74.25 348.25 9.379 9.366 x link
+floor 74.25 348 76.25 348.25 9.366 9.363 x link
+floor 76.25 348 81.25 348.25 9.363 9.430 x link
+floor 82.75 348 92.5 348.25 9.451 9.582 x link
 floor 92.5 348 108.25 348.25 9.579 9.457 x link_e
 floor 118.25 348 119.5 348.25 9.465 9.477 x bridge_n
 floor 119.75 348 124 348.25 9.479 9.520 x bridge_n
@@ -11206,9 +11244,8 @@ stair 134.5 348 135 348.25 8.896 8.868 x z2 62
 floor 135 348 138 348.25 8.873 8.826 x gallery_u
 floor 51.75 348.25 62.5 348.5 9.699 9.607 x hall
 floor 73 348.25 75.75 348.5 9.372 9.360 x link
-floor 75.75 348.25 81.25 348.5 9.359 9.432 x link
-floor 83.25 348.25 85.75 348.5 9.459 9.493 x link
-floor 86.25 348.25 92.5 348.5 9.500 9.582 x link
+floor 75.75 348.25 81.75 348.5 9.359 9.439 x link
+floor 83.25 348.25 92.5 348.5 9.459 9.582 x link
 floor 92.5 348.25 107.5 348.5 9.580 9.463 x link_e
 floor 118.75 348.25 119.5 348.5 9.471 9.478 x bridge_n
 stair 120 348.25 120.25 348.5 9.501 9.501 x z1 59
@@ -11219,8 +11256,7 @@ stair 135 348.25 135.5 348.5 8.900 8.867 x z2 62
 floor 135.5 348.25 137.75 348.5 8.872 8.837 x gallery_u
 floor 51.5 348.5 62.5 348.75 9.707 9.613 x hall
 floor 73 348.5 75.5 348.75 9.369 9.357 x link
-floor 75.5 348.5 81.25 348.75 9.356 9.433 x link
-floor 81.75 348.5 82.25 348.75 9.440 9.447 x link
+floor 75.5 348.5 81.5 348.75 9.356 9.437 x link
 floor 83.75 348.5 92.5 348.75 9.467 9.582 x link
 floor 92.5 348.5 106.5 348.75 9.580 9.471 x link_e
 floor 119 348.5 119.25 348.75 9.475 9.475 x bridge_n
@@ -11233,7 +11269,8 @@ stair 135.75 348.5 136 348.75 8.875 8.875 x z2 61
 floor 136 348.5 137.5 348.75 8.871 8.848 x gallery_u
 floor 51.5 348.75 62.5 349 9.713 9.619 x hall
 floor 73 348.75 75.25 349 9.365 9.353 x link
-floor 75.25 348.75 83 349 9.354 9.459 x link
+floor 75.25 348.75 81.5 349 9.354 9.438 x link
+floor 82 348.75 83 349 9.445 9.459 x link
 floor 84.5 348.75 91.75 349 9.479 9.577 x link
 floor 91.75 348.75 92.5 349 9.578 9.580 x link
 floor 92.5 348.75 105.75 349 9.581 9.478 x link_e
@@ -11245,10 +11282,13 @@ stair 134 348.75 135.75 349 9.357 8.979 x z2 62
 stair 135.75 348.75 136 349 8.952 8.952 x z2 61
 stair 136 348.75 136.5 349 8.909 8.864 x z2 61
 floor 136.5 348.75 137.5 349 8.870 8.855 x gallery_u
-floor 51.5 349 62.25 349.25 9.718 9.627 x hall
+floor 51.5 349 58.5 349.25 9.718 9.659 x hall
+floor 59 349 62.25 349.25 9.655 9.627 x hall
 floor 73 349 74.75 349.25 9.360 9.350 x link
-floor 74.75 349 83.5 349.25 9.349 9.467 x link
-floor 85 349 91.75 349.25 9.487 9.578 x link
+floor 74.75 349 81.75 349.25 9.349 9.443 x link
+floor 82 349 83.5 349.25 9.447 9.467 x link
+floor 85 349 85.5 349.25 9.487 9.494 x link
+floor 86 349 91.75 349.25 9.501 9.578 x link
 floor 91.75 349 92.5 349.25 9.580 9.580 x link
 floor 92.5 349 104.75 349.25 9.581 9.486 x link_e
 stair 119.5 349 121 349.25 8.926 9.396 x z1 59
@@ -11259,10 +11299,11 @@ stair 133.75 349 135.5 349.25 9.522 9.144 x z2 62
 stair 135.5 349 136.5 349.25 9.144 8.927 x z2 61
 stair 136.5 349 137 349.25 8.913 8.863 x z2 61
 floor 137 349 137.25 349.25 8.867 8.867 x gallery_u
-floor 51.25 349.25 62.25 349.5 9.727 9.633 x hall
+floor 51.25 349.25 58.25 349.5 9.727 9.667 x hall
+floor 59 349.25 62.25 349.5 9.661 9.633 x hall
 floor 73 349.25 74.5 349.5 9.356 9.347 x link
 floor 74.5 349.25 84 349.5 9.347 9.475 x link
-floor 85.5 349.25 91.5 349.5 9.495 9.577 x link
+floor 86.25 349.25 91.5 349.5 9.505 9.577 x link
 floor 91.5 349.25 92.5 349.5 9.578 9.580 x link
 floor 92.5 349.25 103.75 349.5 9.581 9.494 x link_e
 stair 119.5 349.25 119.75 349.5 8.850 8.850 x z1 59
@@ -11273,7 +11314,8 @@ floor 122 349.25 123.5 349.5 9.507 9.521 x bridge_n
 floor 127.25 349.25 133.5 349.5 9.557 9.617 x bridge_n
 stair 133.75 349.25 135.5 349.5 9.633 9.255 x z2 62
 stair 135.5 349.25 137.25 349.5 9.255 8.876 x z2 61
-floor 51.25 349.5 62.25 349.75 9.732 9.639 x hall
+floor 51.25 349.5 58.75 349.75 9.732 9.669 x hall
+floor 59 349.5 62.25 349.75 9.667 9.639 x hall
 floor 73.25 349.5 74.25 349.75 9.349 9.343 x link
 floor 74.25 349.5 84.5 349.75 9.345 9.483 x link
 floor 86.25 349.5 91.5 349.75 9.507 9.578 x link
@@ -11418,7 +11460,8 @@ floor 90 353 90.25 353.25 9.584 9.584 x out_pk
 floor 90.75 353 92 353.25 9.587 9.594 x out_pk
 floor 118 353 121.75 353.25 8.919 8.899 x gallery_d
 floor 132.75 353 139.25 353.25 9.629 9.691 x bridge_n
-floor 48.5 353.25 61.75 353.5 9.845 9.732 x hall
+floor 48.5 353.25 57 353.5 9.845 9.773 x hall
+floor 57.5 353.25 61.75 353.5 9.768 9.732 x hall
 floor 62.5 353.25 66.5 353.5 9.726 9.692 x hall
 floor 82 353.25 84 353.5 9.472 9.499 x link
 floor 84 353.25 85.75 353.5 9.499 9.522 x link
@@ -11432,7 +11475,8 @@ floor 89.25 353.25 89.75 353.5 9.570 9.576 x link
 floor 90 353.25 92 353.5 9.587 9.597 x out_pk
 floor 117.75 353.25 121.75 353.5 8.926 8.904 x gallery_d
 floor 133 353.25 139.5 353.5 9.632 9.695 x bridge_n
-floor 48.5 353.5 66.25 353.75 9.851 9.700 x hall
+floor 48.5 353.5 56.75 353.75 9.851 9.781 x hall
+floor 57.5 353.5 66.25 353.75 9.774 9.700 x hall
 floor 82.5 353.5 83.75 353.75 9.480 9.497 x link
 floor 83.75 353.5 85.5 353.75 9.497 9.520 x link
 lane 83.75 353.5 85.5 353.75 8
@@ -11688,7 +11732,8 @@ floor 140.25 357.25 141.75 357.5 9.720 9.720 x out_15
 lane 140.25 357.25 141.75 357.5 18
 floor 141.75 357.25 145 357.5 9.720 9.720 x out_15
 floor 49.25 357.5 52.75 357.75 10.068 9.913 x ramp
-floor 52.75 357.5 60.25 357.75 9.910 9.846 x hall
+floor 52.75 357.5 55.25 357.75 9.910 9.888 x hall
+floor 55.75 357.5 60.25 357.75 9.884 9.846 x hall
 floor 61 357.5 64.5 357.75 9.839 9.810 x hall
 floor 85 357.5 87.75 357.75 9.602 9.633 x out_pk
 floor 87.75 357.5 90.5 357.75 9.633 9.648 x out_pk
@@ -11699,7 +11744,8 @@ lane 140.25 357.5 141.5 357.75 18
 floor 141.5 357.5 145.5 357.75 9.720 9.720 x out_15
 floor 146.25 357.5 146.5 357.75 9.720 9.720 x out_15
 floor 49.25 357.75 53.5 358 10.099 9.910 x ramp
-floor 53.5 357.75 64.5 358 9.909 9.816 x hall
+floor 53.5 357.75 55.25 358 9.909 9.894 x hall
+floor 56 357.75 64.5 358 9.888 9.816 x hall
 floor 85 357.75 87.75 358 9.608 9.637 x out_pk
 floor 87.75 357.75 90.5 358 9.637 9.651 x out_pk
 floor 116 357.75 120.25 358 9.038 9.015 x gallery_d
@@ -11709,7 +11755,8 @@ lane 140.25 357.75 141.25 358 18
 floor 141.25 357.75 145.75 358 9.720 9.720 x out_15
 floor 146 357.75 146.5 358 9.720 9.720 x out_15
 floor 49.25 358 54.25 358.25 10.130 9.908 x ramp
-floor 54.25 358 64.25 358.25 9.909 9.824 x hall
+floor 54.25 358 55.5 358.25 9.909 9.898 x hall
+floor 55.75 358 64.25 358.25 9.896 9.824 x hall
 floor 85 358 87.75 358.25 9.614 9.640 x out_pk
 floor 87.75 358 90.5 358.25 9.641 9.650 x out_pk
 floor 116 358 120.25 358.25 9.043 9.021 x gallery_d
@@ -12345,11 +12392,13 @@ floor 25.75 421.25 31.25 421.5 12.153 12.106 x north
 floor 31.25 421.25 34.5 421.5 12.106 12.078 x strip
 floor 25.5 421.5 32 421.75 12.161 12.105 x north
 floor 32 421.5 34.5 421.75 12.105 12.084 x strip
-floor 25.5 421.75 32.5 422 12.167 12.107 x north
+floor 25.5 421.75 32.25 422 12.167 12.109 x north
 floor 32.5 421.75 34.25 422 12.107 12.092 x strip
-floor 25.5 422 33.25 422.25 12.173 12.107 x north
+floor 25.5 422 32.25 422.25 12.173 12.115 x north
+floor 33 422 33.25 422.25 12.108 12.108 x north
 floor 33.25 422 34.25 422.25 12.107 12.098 x strip
-floor 25.25 422.25 34 422.5 12.181 12.106 x north
+floor 25.25 422.25 32.25 422.5 12.181 12.121 x north
+floor 32.75 422.25 34 422.5 12.117 12.106 x north
 floor 34 422.25 34.25 422.5 12.105 12.105 x strip
 floor 25.25 422.5 34.75 422.75 12.187 12.106 x north
 floor 25.25 422.75 35.5 423 12.193 12.105 x north
@@ -12371,9 +12420,12 @@ floor 24.25 425.5 36 425.75 12.266 12.166 x north
 floor 36.5 425.5 40.75 425.75 12.162 12.126 x north
 floor 24.25 425.75 36 426 12.272 12.172 x north
 floor 36.5 425.75 40.75 426 12.168 12.132 x north
-floor 24 426 40.75 426.25 12.280 12.138 x north
-floor 24 426.25 40.5 426.5 12.286 12.146 x north
-floor 24 426.5 40.5 426.75 12.292 12.152 x north
+floor 24 426 30.75 426.25 12.280 12.223 x north
+floor 31 426 40.75 426.25 12.221 12.138 x north
+floor 24 426.25 30.75 426.5 12.286 12.229 x north
+floor 31.5 426.25 40.5 426.5 12.222 12.146 x north
+floor 24 426.5 30.75 426.75 12.292 12.235 x north
+floor 31.25 426.5 40.5 426.75 12.231 12.152 x north
 floor 23.75 426.75 40.5 427 12.300 12.158 x north
 floor 23.75 427 40.25 427.25 12.306 12.166 x north
 floor 23.5 427.25 40.25 427.5 12.314 12.172 x north
@@ -12395,8 +12447,10 @@ floor 35 429.75 39.25 430 12.276 12.240 x north
 floor 22.75 430 34.5 430.25 12.386 12.286 x north
 floor 35 430 39.25 430.25 12.282 12.246 x north
 floor 22.5 430.25 39 430.5 12.394 12.254 x north
-floor 22.5 430.5 39 430.75 12.400 12.260 x north
-floor 22.5 430.75 39 431 12.406 12.266 x north
+floor 22.5 430.5 29.25 430.75 12.400 12.343 x north
+floor 29.75 430.5 39 430.75 12.338 12.260 x north
+floor 22.5 430.75 29.25 431 12.406 12.348 x north
+floor 29.75 430.75 39 431 12.344 12.266 x north
 floor 22.25 431 38.75 431.25 12.414 12.274 x north
 floor 22.25 431.25 38.75 431.5 12.420 12.280 x north
 floor 22.25 431.5 38.5 431.75 12.426 12.288 x north
@@ -12418,9 +12472,12 @@ floor 33.5 434 37.75 434.25 12.389 12.353 x north
 floor 23.5 434.25 33 434.5 12.480 12.400 x north
 floor 33.5 434.25 37.5 434.5 12.395 12.361 x north
 floor 23.5 434.5 37.5 434.75 12.486 12.367 x north
-floor 23.25 434.75 37.5 435 12.494 12.373 x north
-floor 23.25 435 37.25 435.25 12.500 12.381 x north
-floor 23.25 435.25 37.25 435.5 12.506 12.387 x north
+floor 23.25 434.75 27.75 435 12.494 12.456 x north
+floor 28.25 434.75 37.5 435 12.452 12.373 x north
+floor 23.25 435 27.5 435.25 12.500 12.464 x north
+floor 28.25 435 37.25 435.25 12.458 12.381 x north
+floor 23.25 435.25 28 435.5 12.506 12.466 x north
+floor 28.25 435.25 37.25 435.5 12.464 12.387 x north
 floor 23 435.5 37 435.75 12.514 12.395 x north
 floor 23 435.75 37 436 12.520 12.401 x north
 floor 23 436 37 436.25 12.526 12.407 x north
@@ -12438,9 +12495,12 @@ floor 32 438.25 36 438.5 12.503 12.469 x north
 floor 22 438.5 31.5 438.75 12.594 12.513 x north
 floor 32 438.5 36 438.75 12.509 12.475 x north
 floor 21.75 438.75 36 439 12.602 12.481 x north
-floor 21.75 439 35.75 439.25 12.608 12.489 x north
-floor 21.5 439.25 35.75 439.5 12.616 12.495 x north
-floor 21.5 439.5 35.5 439.75 12.622 12.503 x north
+floor 21.75 439 26.25 439.25 12.608 12.570 x north
+floor 26.75 439 35.75 439.25 12.566 12.489 x north
+floor 21.5 439.25 26 439.5 12.616 12.578 x north
+floor 26.75 439.25 35.75 439.5 12.572 12.495 x north
+floor 21.5 439.5 26.5 439.75 12.622 12.580 x north
+floor 26.75 439.5 35.5 439.75 12.577 12.503 x north
 floor 21.5 439.75 35.5 440 12.628 12.509 x north
 floor 21.25 440 35.5 440.25 12.636 12.515 x north
 floor 21.25 440.25 35.25 440.5 12.642 12.523 x north
@@ -12458,9 +12518,12 @@ floor 30.5 442.5 34.5 442.75 12.617 12.583 x north
 floor 19.75 442.75 30.25 443 12.714 12.625 x north
 floor 30.5 442.75 34.5 443 12.623 12.589 x north
 floor 19.5 443 34.25 443.25 12.722 12.597 x north
-floor 19.5 443.25 34.25 443.5 12.728 12.603 x north
-floor 20.25 443.5 34 443.75 12.728 12.611 x north
-floor 20 443.75 34 444 12.736 12.617 x north
+floor 19.5 443.25 24.75 443.5 12.728 12.683 x north
+floor 25.25 443.25 34.25 443.5 12.679 12.603 x north
+floor 20.25 443.5 24.5 443.75 12.728 12.692 x north
+floor 25.25 443.5 34 443.75 12.685 12.611 x north
+floor 20 443.75 25 444 12.736 12.693 x north
+floor 25.25 443.75 34 444 12.691 12.617 x north
 floor 20 444 34 444.25 12.742 12.623 x north
 floor 19.75 444.25 33.75 444.5 12.750 12.631 x north
 floor 19.75 444.5 33.75 444.75 12.756 12.637 x north
@@ -12468,9 +12531,9 @@ floor 19.75 444.75 33.75 445 12.762 12.643 x north
 floor 19.5 445 33.5 445.25 12.770 12.651 x north
 floor 19.5 445.25 33.5 445.5 12.776 12.657 x north
 floor 16.25 445.5 16.75 445.75 12.600 12.476 x north
-floor 19.5 445.5 33.25 445.75 12.782 12.665 x north
+floor 19.75 445.5 33.25 445.75 12.779 12.665 x north
 floor 16.25 445.75 17.5 446 12.772 12.463 x north
-floor 19.25 445.75 33.25 446 12.790 12.671 x north
+floor 19.75 445.75 33.25 446 12.785 12.671 x north
 floor 16 446 16.75 446.25 12.823 12.817 x north
 floor 16.75 446 18.25 446.25 12.820 12.451 x north
 floor 19.25 446 33.25 446.25 12.796 12.676 x north
@@ -12489,11 +12552,14 @@ floor 29 446.75 32.75 447 12.730 12.699 x north
 floor 15.5 447 32.75 447.25 12.851 12.704 x north
 floor 15.5 447.25 29 447.5 12.857 12.742 x north
 floor 29.25 447.25 32.5 447.5 12.740 12.713 x north
-floor 15.5 447.5 28.75 447.75 12.863 12.750 x north
+floor 15.5 447.5 23 447.75 12.863 12.799 x north
+floor 23.5 447.5 28.75 447.75 12.795 12.750 x north
 floor 30 447.5 32.5 447.75 12.740 12.718 x north
-floor 15.25 447.75 28.75 448 12.871 12.756 x north
+floor 15.25 447.75 23 448 12.871 12.805 x north
+floor 23.75 447.75 28.75 448 12.799 12.756 x north
 floor 30.5 447.75 32.5 448 12.741 12.724 x north
-floor 15.25 448 28.75 448.25 12.877 12.762 x north
+floor 15.25 448 23.25 448.25 12.877 12.809 x north
+floor 23.5 448 28.75 448.25 12.807 12.762 x north
 floor 31.25 448 32.25 448.25 12.741 12.732 x north
 floor 15 448.25 28.5 448.5 12.885 12.770 x north
 floor 32 448.25 32.25 448.5 12.739 12.739 x north
@@ -12515,19 +12581,19 @@ floor 14.25 450.75 26.75 451 12.951 12.845 x north
 floor 27.25 450.75 28.5 451 12.840 12.830 x north
 floor 28.5 450.75 28.75 451 12.829 12.829 x north
 floor 28.75 450.75 30.25 451 12.810 12.434 x north
-floor 14 451 21 451.25 12.959 12.899 x north
-floor 21.75 451 26.75 451.25 12.893 12.850 x north
+floor 14 451 26.75 451.25 12.959 12.850 x north
 floor 27.5 451 29.25 451.25 12.844 12.829 x north
 floor 29.25 451 30.75 451.25 12.859 12.484 x north
-floor 14 451.25 21 451.5 12.965 12.905 x north
+floor 14 451.25 21.25 451.5 12.965 12.903 x north
 floor 21.75 451.25 27 451.5 12.899 12.854 x north
 floor 27.25 451.25 29.75 451.5 12.852 12.831 x north
 floor 29.75 451.25 30 451.5 12.830 12.830 x north
 floor 30 451.25 30.5 451.5 12.847 12.721 x north
-floor 14 451.5 21 451.75 12.971 12.911 x north
+floor 14 451.5 21.25 451.75 12.971 12.909 x north
 floor 21.75 451.5 30.5 451.75 12.905 12.830 x north
-floor 13.75 451.75 30.5 452 12.979 12.836 x north
-floor 13.75 452 21.75 452.25 12.985 12.917 x north
+floor 13.75 451.75 21.25 452 12.979 12.915 x north
+floor 22 451.75 30.5 452 12.909 12.836 x north
+floor 13.75 452 21.5 452.25 12.985 12.919 x north
 floor 22.25 452 30.5 452.25 12.912 12.842 x north
 floor 13.5 452.25 21.5 452.5 12.993 12.925 x north
 floor 22 452.25 30.5 452.5 12.921 12.848 x north
@@ -12538,9 +12604,9 @@ floor 15 453.25 30 453.5 13.004 12.876 x north
 floor 15.5 453.5 30 453.75 13.005 12.882 x north
 floor 16.25 453.75 29.75 454 13.005 12.890 x north
 floor 5 454 6.25 454.25 16.100 16.100 x st_16w
-floor 16.25 454 29.75 454.25 13.011 12.896 x north
+floor 16.5 454 29.75 454.25 13.009 12.896 x north
 floor 3.5 454.25 6.25 454.5 16.100 16.100 x st_16w
-floor 16 454.25 29.5 454.5 13.019 12.904 x north
+floor 16.5 454.25 29.5 454.5 13.015 12.904 x north
 floor 3 454.5 5 454.75 16.100 16.100 x st_16w
 stair 5 454.5 6.25 454.75 16.109 15.987 x st_16w 76
 floor 16 454.5 29.5 454.75 13.025 12.910 x north
@@ -12565,15 +12631,18 @@ stair 4.75 455.75 6.5 456 15.379 15.208 x st_16w 76
 floor 15.5 455.75 29 456 13.059 12.944 x north
 stair 3.25 456 4.75 456.25 15.374 15.228 x st_16w 75
 stair 4.75 456 6.5 456.25 15.228 15.057 x st_16w 76
-floor 15.5 456 29 456.25 13.065 12.950 x north
+floor 15.5 456 20 456.25 13.065 13.027 x north
+floor 20.5 456 29 456.25 13.022 12.950 x north
 stair 3.25 456.25 4.75 456.5 15.223 15.077 x st_16w 75
 stair 4.75 456.25 6.5 456.5 15.077 14.906 x st_16w 76
 floor 12.5 456.25 13 456.5 12.900 12.790 x north
-floor 15.5 456.25 28.75 456.5 13.071 12.958 x north
+floor 15.5 456.25 20 456.5 13.071 13.032 x north
+floor 20.75 456.25 28.75 456.5 13.026 12.958 x north
 stair 3.25 456.5 5 456.75 15.072 14.902 x st_16w 75
 stair 5 456.5 6.5 456.75 14.902 14.755 x st_16w 76
 floor 12.25 456.5 13.75 456.75 13.109 12.779 x north
-floor 15.25 456.5 28.75 456.75 13.079 12.964 x north
+floor 15.25 456.5 20.25 456.75 13.079 13.036 x north
+floor 20.5 456.5 28.75 456.75 13.034 12.964 x north
 stair 3.25 456.75 5 457 14.922 14.751 x st_16w 75
 stair 5 456.75 6.5 457 14.751 14.604 x st_16w 76
 floor 12 456.75 12.75 457 13.112 13.106 x north
@@ -12633,7 +12702,8 @@ floor 12.5 460 19.75 460.25 13.185 13.124 x north
 floor 20.25 460 24 460.25 13.119 13.087 x north
 floor 3.75 460.25 10.75 460.5 13.266 13.206 x north_out
 floor 11.25 460.25 11.75 460.5 13.202 13.198 x north
-floor 12.75 460.25 19.75 460.5 13.189 13.130 x north
+floor 12.75 460.25 18.5 460.5 13.189 13.140 x north
+floor 18.75 460.25 19.75 460.5 13.138 13.130 x north
 floor 20.25 460.25 24 460.5 13.125 13.093 x north
 floor 24.5 460.25 25 460.5 12.882 12.771 x north
 floor 3.75 460.5 10.75 460.75 13.272 13.212 x north_out
@@ -12642,7 +12712,8 @@ floor 12.75 460.5 13.25 460.75 13.195 13.191 x north
 floor 13.5 460.5 14.75 460.75 13.189 13.178 x north
 floor 14.75 460.5 15.75 460.75 13.178 13.170 x north
 lane 14.75 460.5 15.75 460.75 2
-floor 15.75 460.5 24 460.75 13.170 13.099 x north
+floor 15.75 460.5 18.5 460.75 13.170 13.146 x north
+floor 19.25 460.5 24 460.75 13.140 13.099 x north
 floor 24.5 460.5 25.75 460.75 13.037 12.759 x north
 floor 3.75 460.75 10.5 461 13.278 13.220 x north_out
 floor 11 460.75 11.75 461 13.216 13.209 x north_out
@@ -12650,7 +12721,8 @@ floor 12.5 460.75 13.25 461 13.203 13.197 x north
 floor 13.75 460.75 14.75 461 13.192 13.184 x north
 floor 14.75 460.75 16.25 461 13.184 13.171 x north
 lane 14.75 460.75 16.25 461 2
-floor 16.25 460.75 24.75 461 13.171 13.099 x north
+floor 16.25 460.75 18.5 461 13.171 13.152 x north
+floor 19 460.75 24.75 461 13.148 13.099 x north
 floor 24.75 460.75 25 461 13.098 13.098 x north
 floor 25 460.75 26.5 461 13.081 12.748 x north
 floor 3.75 461 11.5 461.25 13.283 13.218 x north_out
@@ -13555,8 +13627,9 @@ floor 185.25 516.5 186.5 516.75 4.050 4.050 x b1b
 stair 186.5 516.5 187.25 516.75 4.024 3.835 x b1b 23
 floor 185.5 516.75 187 517 4.050 4.050 x b1b
 floor 186.25 517 187 517.25 4.050 4.050 x b1b
-floor 257.75 513.5 258.25 514.25 0.000 0.000 x b1c
+floor 257.75 513.5 258 513.75 0.000 0.000 x b1c
 stair 258.25 513.5 259.5 513.75 0.067 0.953 x b1c 25
+floor 257.75 513.75 258.25 514.25 0.000 0.000 x b1c
 stair 258.25 513.75 261.25 514 0.074 2.200 x b1c 25
 floor 261.25 513.75 261.75 515.5 2.160 2.160 x b1c
 stair 258.25 514 261.25 514.25 0.081 2.207 x b1c 25
@@ -13640,10 +13713,11 @@ floor 168.5 517 169.75 517.25 3.574 3.554 x b2b
 floor 169.5 517.25 169.75 517.5 3.569 3.569 x b2b
 stair 268.5 513.5 270.5 513.75 0.207 1.569 x b2c 31
 floor 270.5 513.5 271 515.5 1.500 1.500 x b2c
-floor 267.75 513.75 268.25 515.5 0.000 0.000 x b2c
+floor 267.75 513.75 268.25 515.25 0.000 0.000 x b2c
 stair 268.25 513.75 270.5 514 0.036 1.569 x b2c 31
 stair 268.25 514 270.5 514.5 0.036 1.568 x b2c 31
 stair 268.25 514.5 270.5 515.5 0.036 1.568 x b2c 32
+floor 267.75 515.25 268 515.5 0.000 0.000 x b2c
 floor 289 513.5 289.5 515 0.000 0.000 x w1
 stair 289.5 513.5 293.75 513.75 -0.062 3.100 x w1 33
 floor 293.75 513.5 294.25 515 3.070 3.070 x w1
@@ -18249,16 +18323,19 @@ twin 72.75 88.5 74.75 89.25 112.00 429.00
 twin 72.5 89.25 74.5 89.75 112.00 429.00
 twin 73.25 89.75 74.5 90 112.00 429.00
 twin 74 90 74.25 90.25 112.00 429.00
-hop 257.75 513.5 258.25 514.25 -165.75 -18.00
+hop 257.75 513.5 258 513.75 -165.75 -18.00
+hop 257.75 513.75 258.25 514.25 -165.75 -18.00
 hop 257.5 514.25 258.25 514.5 -165.75 -18.00
 hop 257.5 514.5 258 515.5 -165.75 -18.00
-twin 257.75 513.5 259.5 513.75 -165.75 -18.00
+twin 257.75 513.5 258 513.75 -165.75 -18.00
+twin 258.25 513.5 259.5 513.75 -165.75 -18.00
 twin 257.75 513.75 259.75 514.25 -165.75 -18.00
 twin 257.5 514.25 259.75 515 -165.75 -18.00
 twin 257.5 515 259.5 515.5 -165.75 -18.00
-hop 92.5 495.5 93 496.5 165.75 18.00
+hop 92.5 495.75 93 496.5 165.75 18.00
 hop 92.25 496.5 92.75 497.5 165.75 18.00
-twin 90 495.5 93 496.25 165.75 18.00
+twin 90 495.5 92.25 495.75 165.75 18.00
+twin 90 495.75 93 496.25 165.75 18.00
 twin 89.75 496.25 93 496.5 165.75 18.00
 twin 89.75 496.5 92.75 497.5 165.75 18.00
 hop 261.25 513.75 261.75 515.5 -187.00 -431.00
@@ -18367,11 +18444,15 @@ twin 84.75 87.5 86.75 88.25 82.75 430.00
 twin 84.75 88.25 86.5 88.5 82.75 430.00
 twin 84.5 88.5 86.5 89 82.75 430.00
 twin 85.5 89 86.25 89.25 82.75 430.00
-hop 267.75 513.75 268.25 515.5 -163.25 -18.50
+hop 267.75 513.75 268.25 515.25 -163.25 -18.50
+hop 267.75 515.25 268 515.5 -163.25 -18.50
 twin 268.5 513.5 269.25 513.75 -163.25 -18.50
-twin 267.75 513.75 269.25 515.5 -163.25 -18.50
-hop 105 495.25 105.5 497 163.25 18.50
-twin 102.5 495.25 105.5 497 163.25 18.50
+twin 267.75 513.75 269.25 515.25 -163.25 -18.50
+twin 267.75 515.25 268 515.5 -163.25 -18.50
+twin 268.25 515.25 269.25 515.5 -163.25 -18.50
+hop 105 495.25 105.5 496.75 163.25 18.50
+twin 102.5 495.25 105.5 496.75 163.25 18.50
+twin 102.5 496.75 104.75 497 163.25 18.50
 hop 270.5 513.5 271 515.5 -184.50 -431.50
 twin 269.25 513.5 271 515.5 -184.50 -431.50
 hop 85.5 82.25 86 83.75 184.50 431.50
@@ -18591,8 +18672,7 @@ hop 141.75 310 142.25 310.25 -56.00 204.00
 hop 141.75 310.25 142.75 310.5 -56.00 204.00
 hop 142.25 310.5 143 310.75 -56.00 204.00
 hop 142.5 310.75 142.75 311 -56.00 204.00
-twin 143.25 307.75 143.5 308 -56.00 204.00
-twin 143 308 143.75 308.25 -56.00 204.00
+twin 143 308 143.25 308.25 -56.00 204.00
 twin 143 308.25 144.25 308.5 -56.00 204.00
 twin 142.75 308.5 144.5 308.75 -56.00 204.00
 twin 142.5 308.75 144.25 309.25 -56.00 204.00
@@ -25065,12 +25145,22 @@ sill 135.25 136.75 136 137.25 lex_up/express
 sill 135 137.25 136 137.5 lex_up/express
 sill 135.5 137.5 135.75 137.75 lex_up/express
 prop elevator_bway 58.617 126.572 19.7 6.56 0.00 bway_down
+prop folding_gate 59.348 124.975 19.7 6.56 0.00 bway_down
 prop elevator 55.117 341.572 19.7 9.51 0.00 hall
+prop folding_gate 55.848 339.975 19.7 9.51 0.00 hall
 prop elevator 160.912 495.848 0.0 0.00 0.00 l
+prop folding_gate 161.062 494.098 0.0 0.00 0.00 l
 prop elevator 136.162 297.848 0.0 8.03 0.00 main
+prop folding_gate 136.312 296.098 0.0 8.03 0.00 main
 prop elevator 174.919 314.933 125.5 8.03 0.00 out_se
-prop booth 168.765 307.303 300.3 8.03 0.00 out_se
+prop folding_gate 176.256 316.071 125.5 8.03 0.00 out_se
+prop booth 168.327 306.656 31.4 8.03 0.00 out_se
 prop escalator_long 301.862 514.009 270.1 0.00 0.00 belt
+prop column_wrap 25.336 428.670 19.7 12.33 0.00 north
+prop column_wrap 26.862 424.410 19.7 12.22 0.00 north
+prop column_wrap 28.389 420.149 19.7 12.10 0.00 strip
+prop column_wrap 57.436 339.066 19.7 9.43 0.00 hall
+prop column_wrap 61.737 340.763 19.7 9.43 0.00 hall
 prop turnstile 14.271 461.757 204.1 13.21 0.00 north_out
 gate 14.705 461.950 -0.408 0.913
 prop turnstile 15.139 462.144 204.1 13.21 0.00 north_out
@@ -26349,36 +26439,32 @@ prop machine 145.730 357.412 214.0 9.72 0.00 out_15
 prop newsstand 153.847 296.576 212.0 8.03 0.00 main
 prop hoarding 39.787 381.896 109.5 11.10 0.00 strip
 prop hoarding 41.392 377.358 109.5 10.97 0.00 strip
-prop shutter 40.113 404.959 288.9 11.64 0.00 strip
-prop shutter 45.281 389.862 288.9 11.24 0.00 strip
 prop notice_case 139.666 291.485 179.8 8.03 0.00 main
 prop shutter 143.404 291.423 179.8 8.03 0.00 main
 prop map_case 52.198 329.321 107.0 9.24 0.00 hall
-prop shutter 42.383 398.329 288.9 11.46 0.00 strip
 prop shutter 130.790 292.639 90.3 8.03 0.00 out_sw
 prop notice_case 40.829 292.315 179.3 5.65 0.00 west
 prop map_case 46.135 299.601 0.9 5.65 0.00 west
 prop police_window 50.778 373.710 288.9 10.81 0.00 strip
 prop police_window 52.193 369.577 288.9 10.70 0.00 strip
+prop old_exit 91.715 353.834 293.2 9.60 0.00 out_pk
+prop sprinkler_case 39.001 292.286 179.3 5.65 0.00 west
+prop bar_gate 52.856 323.361 268.4 8.97 0.00 west_n
 prop shutter 45.837 362.439 110.8 10.58 0.00 head
 prop ad_0 35.338 418.970 288.9 12.01 0.00 strip
-prop ad_wide_1 39.027 408.193 288.9 11.73 0.00 strip
-prop ad_2 43.558 394.957 288.9 11.37 0.00 strip
-prop ad_wide_0 47.707 382.838 288.9 11.05 0.00 strip
-prop ad_2 63.296 346.817 289.9 9.56 0.00 hall
-prop ad_0 25.312 422.748 109.5 12.19 0.00 north
-prop ad_wide_1 31.303 405.803 109.5 11.74 0.00 strip
-prop ad_2 37.329 388.759 109.5 11.28 0.00 strip
-prop ad_wide_0 44.838 371.546 109.7 10.81 0.00 strip
-prop ad_0 48.563 353.271 111.1 9.84 0.00 hall
-prop ad_2 81.591 338.996 202.7 9.28 0.00 link
-prop ad_wide_0 89.283 342.211 202.7 9.50 0.00 link
-prop ad_0 100.016 341.808 165.9 9.51 0.00 link_e
-prop ad_wide_1 108.923 339.790 168.7 9.42 0.00 link_e
-prop ad_0 142.500 362.966 307.7 9.72 0.00 out_15
-prop ad_wide_0 49.816 311.705 89.7 6.59 0.00 west_s
-prop ad_0 49.957 321.532 89.0 8.74 0.00 west_n
-prop ad_2 83.588 339.831 202.7 9.35 0.00 link
+prop ad_wide_0 63.296 346.817 289.9 9.56 0.00 hall
+prop ad_wide_1 25.312 422.748 109.5 12.19 0.00 north
+prop ad_2 44.672 372.010 109.7 10.82 0.00 strip
+prop ad_wide_0 48.563 353.271 111.1 9.84 0.00 hall
+prop ad_wide_1 81.591 338.996 202.7 9.28 0.00 link
+prop ad_2 89.283 342.211 202.7 9.50 0.00 link
+prop ad_wide_0 100.016 341.808 165.9 9.51 0.00 link_e
+prop ad_0 108.923 339.790 168.7 9.42 0.00 link_e
+prop ad_wide_0 142.500 362.966 307.7 9.72 0.00 out_15
+prop ad_2 49.816 311.705 89.7 6.59 0.00 west_s
+prop ad_wide_0 49.957 321.532 89.0 8.74 0.00 west_n
+prop ad_0 30.684 296.457 267.3 3.07 0.00 west_landing
+prop ad_wide_1 84.326 340.139 202.7 9.37 0.00 link
 prop ad_1 11.884 469.342 288.2 13.40 0.00 north_out
 prop ad_2 12.954 469.010 19.8 13.38 0.00 north_out
 prop ad_1 14.779 469.668 19.8 13.38 0.00 north_out
@@ -26387,8 +26473,6 @@ prop ad_1 25.498 466.036 288.9 13.22 0.00 north
 prop ad_2 77.734 351.564 23.1 9.40 0.00 link
 prop ad_1 102.286 349.767 345.7 9.51 0.00 link_e
 prop ad_2 123.583 349.122 296.0 9.52 0.00 bridge_n
-prop ad_1 80.069 338.360 202.7 9.25 0.00 link
-prop ad_2 109.615 496.799 90.3 0.00 0.00 l
 prop plain_door 72.165 343.954 79.9 9.40 0.00 link
 prop plain_door 53.680 367.398 19.7 10.62 0.00 head
 prop plain_door 80.588 98.678 199.7 5.72 0.00 bway_up
@@ -26396,16 +26480,16 @@ prop plain_door 136.991 110.709 29.1 5.36 0.00 lex_down
 prop plain_door 37.563 298.880 88.7 5.65 0.00 west
 prop machine 24.117 469.019 290.2 13.30 0.00 north_out
 prop cabinet 22.976 429.355 109.5 12.37 0.00 north
-prop mirror 135.149 354.693 34.7 9.66 0.00 bridge_n
+prop mirror 134.492 354.238 34.7 9.65 0.00 bridge_n
 prop emergency 176.900 493.971 270.0 0.00 0.00 l
 prop red_recess 34.858 422.685 199.7 12.12 0.00 north
-prop red_recess 38.405 410.010 288.9 11.78 0.00 strip
+prop red_recess 38.534 409.632 288.9 11.77 0.00 strip
 prop red_recess 44.015 393.623 288.9 11.34 0.00 strip
 prop red_recess 49.553 377.445 288.9 10.91 0.00 strip
 prop red_recess 59.837 364.274 289.7 10.42 0.00 ramp
-prop red_recess 63.781 345.474 289.9 9.53 0.00 hall
+prop red_recess 63.917 345.098 289.9 9.52 0.00 hall
 prop red_recess 83.270 99.607 199.7 5.72 0.00 bway_up
-prop red_recess 134.242 354.150 34.7 9.65 0.00 bridge_n
+prop red_recess 137.038 356.086 34.7 9.69 0.00 bridge_n
 prop red_recess 118.347 304.077 356.5 8.03 0.00 main
 prop red_recess 4.927 470.942 83.9 13.40 0.00 north_out
 prop plaque 67.727 341.977 17.5 9.40 0.00 hall
@@ -26414,15 +26498,14 @@ prop red_recess 148.909 315.648 31.2 8.22 0.00 main
 prop red_recess 149.212 118.692 208.0 5.41 0.00 lex_up
 prop red_recess 149.735 118.970 208.0 5.41 0.00 lex_up
 prop red_recess 158.036 102.746 208.8 5.08 0.00 lex_up
-prop red_recess 112.549 346.864 343.4 9.41 0.00 link_e
 prop red_recess 181.595 305.085 210.3 8.03 0.00 out_se
 prop red_recess 184.601 306.844 210.3 8.03 0.00 out_se
 prop red_recess 187.974 310.304 270.3 8.03 0.00 out_se
-prop ad_wide_0 169.280 306.482 31.8 8.03 0.00 out_se
 prop ad_2 184.946 312.298 270.3 8.03 0.00 out_se
 prop ad_wide_0 186.449 311.631 0.3 8.03 0.00 out_se
 prop ad_wide_0 52.829 320.277 268.4 8.65 0.00 west_n
 prop ad_0 52.747 317.349 268.4 8.40 0.00 west_n
+prop ad_wide_1 52.651 312.787 269.6 6.68 0.00 west_s
 prop ad_2 52.626 309.049 269.6 6.38 0.00 west_s
 prop notice_case 49.837 302.865 89.7 5.90 0.00 west_s
 prop notice_case 48.314 299.637 0.9 5.65 0.00 west
@@ -26436,8 +26519,8 @@ prop ad_1 159.211 299.060 212.0 8.03 0.00 main
 prop ad_2 160.443 299.275 167.7 8.03 0.00 main
 prop ad_1 161.904 298.957 167.7 8.03 0.00 main
 prop ad_2 164.120 298.001 124.3 8.03 0.00 main
-prop ad_wide_0 97.657 342.401 165.9 9.53 0.00 link_e
-prop bench 58.114 165.178 200.2 7.48 0.00 bway_up
+prop ad_wide_0 96.978 342.572 165.9 9.53 0.00 link_e
+prop bench_bway 58.114 165.178 200.2 7.48 0.00 bway_up
 stool bway_up 57.954 166.078 0.939 0.345
 stool bway_up 57.654 165.968 -0.939 -0.345
 stool bway_up 58.161 165.515 0.939 0.345
@@ -26446,7 +26529,7 @@ stool bway_up 58.368 164.952 0.939 0.345
 stool bway_up 58.067 164.842 -0.939 -0.345
 stool bway_up 58.575 164.389 0.939 0.345
 stool bway_up 58.274 164.278 -0.939 -0.345
-prop bench 67.122 101.627 204.2 5.89 0.00 bway_down
+prop bench_bway 67.122 101.627 204.2 5.89 0.00 bway_down
 stool bway_down 66.900 102.513 0.912 0.409
 stool bway_down 66.608 102.382 -0.912 -0.409
 stool bway_down 67.145 101.966 0.912 0.409
@@ -26455,7 +26538,7 @@ stool bway_down 67.391 101.419 0.912 0.409
 stool bway_down 67.099 101.288 -0.912 -0.409
 stool bway_down 67.637 100.871 0.912 0.409
 stool bway_down 67.345 100.740 -0.912 -0.409
-prop bench 79.226 104.950 201.6 5.87 0.00 bway_up
+prop bench_bway 79.226 104.950 201.6 5.87 0.00 bway_up
 stool bway_up 79.044 105.846 0.930 0.367
 stool bway_up 78.747 105.728 -0.930 -0.367
 stool bway_up 79.265 105.288 0.930 0.367
@@ -26464,7 +26547,7 @@ stool bway_up 79.485 104.730 0.930 0.367
 stool bway_up 79.188 104.612 -0.930 -0.367
 stool bway_up 79.706 104.172 0.930 0.367
 stool bway_up 79.408 104.054 -0.930 -0.367
-prop bench 127.788 125.905 208.7 5.77 0.00 lex_down
+prop bench_lex 127.788 125.905 208.7 5.77 0.00 lex_down
 stool lex_down 127.496 126.772 0.877 0.480
 stool lex_down 127.215 126.618 -0.877 -0.480
 stool lex_down 127.784 126.245 0.877 0.480
@@ -26473,7 +26556,7 @@ stool lex_down 128.072 125.719 0.877 0.480
 stool lex_down 127.791 125.565 -0.877 -0.480
 stool lex_down 128.360 125.193 0.877 0.480
 stool lex_down 128.080 125.039 -0.877 -0.480
-prop bench 130.775 119.006 205.1 5.60 0.00 lex_down
+prop bench_lex 130.775 119.006 205.1 5.60 0.00 lex_down
 stool lex_down 130.538 119.889 0.905 0.425
 stool lex_down 130.248 119.753 -0.905 -0.425
 stool lex_down 130.793 119.346 0.905 0.425
@@ -26482,7 +26565,7 @@ stool lex_down 131.048 118.802 0.905 0.425
 stool lex_down 130.758 118.667 -0.905 -0.425
 stool lex_down 131.302 118.259 0.905 0.425
 stool lex_down 131.013 118.123 -0.905 -0.425
-prop bench 132.018 116.343 205.1 5.53 0.00 lex_down
+prop bench_lex 132.018 116.343 205.1 5.53 0.00 lex_down
 stool lex_down 131.781 117.226 0.905 0.425
 stool lex_down 131.491 117.090 -0.905 -0.425
 stool lex_down 132.036 116.682 0.905 0.425
@@ -26500,17 +26583,17 @@ prop bin 66.227 104.185 0.0 5.96 0.00 bway_down
 prop bin 79.904 103.031 0.0 5.82 0.00 bway_up
 prop bin 116.002 182.153 0.0 7.08 0.00 lex_down
 prop bin 129.519 121.776 0.0 5.67 0.00 lex_down
-prop bin 138.716 309.343 0.0 8.03 0.00 main
-prop bin 181.523 293.448 0.0 8.03 0.00 out_se
+prop bin 140.135 309.374 0.0 8.03 0.00 main
+prop bin 182.709 296.930 0.0 8.03 0.00 out_se
 prop booth 54.755 341.891 200.0 9.52 0.00 hall
 prop booth 56.153 169.867 20.0 7.61 0.00 bway_up
 prop barrier 49.813 366.962 290.0 10.66 0.00 strip
 prop help 21.850 452.252 200.0 12.92 0.00 north
 prop kiosk 39.114 219.972 290.0 8.94 0.00 bway_up
 prop kiosk 36.862 226.635 290.0 9.12 0.00 bway_up
-prop bin 21.320 451.449 90.0 12.90 0.00 north
+prop bin 21.499 451.675 90.0 12.91 0.00 north
 prop bin 37.513 224.769 90.0 9.07 0.00 bway_up
-prop bin 92.643 346.635 90.0 9.58 0.00 link_e
+prop bin 91.575 346.272 90.0 9.58 0.00 link_e
 prop bin 130.872 128.352 90.0 5.79 0.00 lex_down
 prop help 140.100 100.633 212.0 5.17 0.00 lex_down
 prop pillar 140.629 101.437 122.0 5.18 0.00 lex_down
@@ -26519,109 +26602,222 @@ prop help 147.731 121.234 32.0 5.47 0.00 lex_up
 prop bin 138.037 136.401 90.0 5.90 0.00 lex_up
 prop bin 68.792 496.578 90.0 0.00 0.00 l
 prop bin 34.082 496.390 90.0 0.00 0.00 l
-prop info_totem 42.893 496.438 90.0 0.00 0.00 l
+prop info_totem 42.888 497.346 90.0 0.00 0.00 l
 prop help 46.376 494.321 90.0 0.00 0.00 l
 prop help 114.170 498.960 270.0 0.00 0.00 l
 prop help 40.848 296.692 180.0 5.65 0.00 west
 prop help 19.938 460.252 270.0 13.13 0.00 north
-prop bin 102.003 344.015 90.0 9.50 0.00 link_e
-prop cctv 18.581 464.250 160.0 13.23 1.81 north_out
-prop cctv 22.644 453.592 160.0 12.94 2.31 north
-prop cctv 67.319 339.022 160.0 9.34 2.46 hall
-prop cctv 89.956 349.824 90.0 9.56 2.26 link
-prop cctv 136.659 354.082 238.0 9.67 2.26 bridge_n
-prop cctv 168.973 303.526 148.0 8.03 2.46 out_se
-prop cctv 42.193 294.830 90.0 5.65 2.26 west
-prop cctv 46.198 294.852 90.0 5.65 2.26 west
-prop cctv 50.203 294.873 90.0 5.65 2.26 west
-prop cctv 7.865 470.867 90.0 13.40 1.81 north_out
-prop cctv 14.558 467.566 90.0 13.34 1.81 north_out
+prop bin 103.579 344.024 90.0 9.49 0.00 link_e
+prop dome_cam 18.581 464.250 160.0 13.23 2.29 north_out
+prop dome_cam 22.644 453.592 160.0 12.94 2.79 north
+prop dome_cam 67.319 339.022 160.0 9.34 2.94 hall
+prop dome_cam 89.956 349.824 90.0 9.56 2.74 link
+prop dome_cam 136.659 354.082 238.0 9.67 2.74 bridge_n
+prop dome_cam 168.973 303.526 148.0 8.03 2.94 out_se
+prop dome_cam 42.193 294.830 90.0 5.65 2.74 west
+prop dome_cam 46.198 294.852 90.0 5.65 2.74 west
+prop dome_cam 50.203 294.873 90.0 5.65 2.74 west
+prop dome_cam 7.865 470.867 90.0 13.40 2.29 north_out
+prop dome_cam 14.558 467.566 90.0 13.34 2.29 north_out
+prop dome_cam 18.627 455.706 0.0 13.03 2.79 north
+prop dome_cam 28.239 455.758 0.0 12.95 2.79 north
+prop dome_cam 24.054 439.715 0.0 12.60 2.79 north
+prop dome_cam 35.972 408.273 0.0 11.75 2.79 strip
+prop dome_cam 42.214 389.617 0.0 11.26 2.79 strip
+prop dome_cam 48.456 370.960 0.0 10.76 2.79 strip
+prop dome_cam 61.454 337.388 0.0 9.36 2.94 hall
+prop dome_cam 70.515 340.641 0.0 9.36 2.94 hall
+prop dome_cam 56.680 331.488 0.0 9.26 2.94 hall
+prop dome_cam 75.828 345.476 0.0 9.37 2.74 link
+prop dome_cam 86.508 345.534 0.0 9.49 2.74 link
+prop dome_cam 97.995 344.528 0.0 9.53 2.74 link_e
+prop dome_cam 109.212 344.054 0.0 9.43 2.74 link_e
+prop dome_cam 51.527 321.581 0.0 8.75 2.54 west_n
+prop dome_cam 43.524 295.638 0.0 5.65 2.74 west
+prop dome_cam 50.741 294.075 0.0 5.65 2.74 west
+prop dome_cam 127.614 347.892 0.0 9.55 2.74 bridge_n
+prop dome_cam 147.594 306.882 0.0 8.03 2.94 main
+prop dome_cam 163.649 300.560 0.0 8.03 2.94 main
+prop dome_cam 125.190 302.488 0.0 8.03 2.94 main
+prop dome_cam 136.914 306.824 0.0 8.03 2.94 main
+prop dome_cam 174.323 301.686 0.0 8.03 2.94 out_se
+prop dome_cam 185.050 292.933 0.0 8.03 2.94 out_se
+prop dome_cam 119.444 328.090 0.0 9.17 2.61 cut
+prop dome_cam 27.299 496.150 0.0 0.00 3.09 l
+prop dome_cam 38.463 496.150 0.0 0.00 3.09 l
+prop dome_cam 60.791 496.150 0.0 0.00 3.09 l
+prop dome_cam 71.956 496.150 0.0 0.00 3.09 l
+prop dome_cam 83.120 496.150 0.0 0.00 3.09 l
+prop dome_cam 116.613 496.150 0.0 0.00 3.09 l
+prop dome_cam 172.434 496.150 0.0 0.00 3.09 l
+prop dome_cam 65.432 103.786 0.0 5.96 2.59 bway_down
+prop dome_cam 55.777 130.735 0.0 6.68 2.59 bway_down
+prop dome_cam 46.123 157.684 0.0 7.40 3.09 bway_down
+prop dome_cam 41.296 171.159 0.0 7.76 3.09 bway_down
+prop dome_cam 36.468 184.634 0.0 8.13 3.09 bway_down
+prop dome_cam 31.641 198.108 0.0 8.49 3.09 bway_down
+prop dome_cam 26.814 211.583 0.0 8.85 3.09 bway_down
+prop dome_cam 21.987 225.058 0.0 9.21 3.09 bway_down
+prop dome_cam 12.332 252.007 0.0 9.93 3.09 bway_down
+prop dome_cam 7.505 265.482 0.0 10.29 3.09 bway_down
+prop dome_cam 78.530 107.125 0.0 5.93 2.59 bway_up
+prop dome_cam 59.024 161.572 0.0 7.39 3.09 bway_up
+prop dome_cam 49.271 188.796 0.0 8.12 3.09 bway_up
+prop dome_cam 44.395 202.408 0.0 8.48 3.09 bway_up
+prop dome_cam 39.518 216.020 0.0 8.84 3.09 bway_up
+prop dome_cam 34.642 229.632 0.0 9.21 3.09 bway_up
+prop dome_cam 24.889 256.856 0.0 9.94 3.09 bway_up
+prop dome_cam 20.013 270.468 0.0 10.30 3.09 bway_up
+prop dome_cam 156.304 80.057 0.0 4.98 2.83 lex_down
+prop dome_cam 147.497 92.379 0.0 5.05 2.76 lex_down
+prop dome_cam 139.106 105.153 0.0 5.25 3.09 lex_down
+prop dome_cam 131.623 118.788 0.0 5.58 2.82 lex_down
+prop dome_cam 119.994 147.882 0.0 6.30 2.63 lex_down
+prop dome_cam 117.299 163.618 0.0 6.65 2.65 lex_down
+prop dome_cam 116.271 179.175 0.0 7.01 2.99 lex_down
+prop dome_cam 116.302 194.631 0.0 7.37 2.99 lex_down
+prop dome_cam 116.959 209.725 0.0 7.73 2.99 lex_down
+prop dome_cam 214.208 12.667 0.0 4.62 2.99 lex_up
+prop dome_cam 205.894 26.807 0.0 4.69 2.99 lex_up
+prop dome_cam 197.059 41.020 0.0 4.76 2.99 lex_up
+prop dome_cam 187.685 54.527 0.0 4.82 2.99 lex_up
+prop dome_cam 178.757 68.114 0.0 4.89 2.99 lex_up
+prop dome_cam 169.930 81.945 0.0 4.95 2.86 lex_up
+prop dome_cam 161.350 95.860 0.0 5.03 2.82 lex_up
+prop dome_cam 152.955 109.672 0.0 5.19 2.59 lex_up
+prop dome_cam 145.067 123.452 0.0 5.55 2.74 lex_up
+prop dome_cam 137.773 137.705 0.0 5.93 2.82 lex_up
 prop police_barrier 55.269 364.595 109.7 10.55 0.00 head
 prop police_barrier 56.832 364.191 19.7 10.53 0.00 head
-prop red_strip 35.034 419.794 288.9 12.04 0.00 strip
-prop red_strip 38.234 410.448 288.9 11.79 0.00 strip
-prop red_strip 41.693 400.345 288.9 11.52 0.00 strip
-prop red_strip 44.633 391.755 288.9 11.29 0.00 strip
-prop red_strip 48.339 380.929 288.9 11.00 0.00 strip
-sign 13.097 458.090 0.337 -0.941 down bway_down
-sign 17.030 447.388 0.337 -0.941 down bway_down
-sign 25.189 462.138 0.337 -0.941 down bway_up
-sign 28.967 452.147 0.337 -0.941 down bway_up
-sign 49.307 355.193 -0.337 0.941 down bway_down
-sign 62.352 359.867 -0.337 0.941 down bway_up
-sign 58.996 330.246 -0.337 0.941 down bway_down
-sign 71.728 333.616 -0.337 0.941 down bway_up
-sign 59.551 328.102 0.337 -0.941 down bway_down
-sign 72.186 332.061 0.337 -0.941 down bway_up
-sign 113.575 380.946 -0.027 1.000 down lex_down
-sign 119.146 353.246 -0.343 0.939 down lex_down
-sign 134.036 324.788 -0.486 0.874 down lex_down
-sign 143.137 309.323 -0.564 0.826 down lex_down
-sign 148.172 303.456 0.528 -0.849 down lex_down
-sign 136.202 346.007 0.484 -0.875 down lex_up
-sign 145.784 334.840 0.469 -0.883 down lex_up
-sign 153.988 318.563 0.482 -0.876 down lex_up
-sign 158.550 310.451 0.513 -0.858 down lex_up
-sign 169.398 291.741 0.550 -0.835 down lex_up
-sign 123.971 308.601 -0.009 -1.000 down l
+prop red_strip 34.924 420.179 288.9 12.05 0.00 strip
+prop red_strip 37.134 413.722 288.9 11.87 0.00 strip
+prop red_strip 39.604 406.508 288.9 11.68 0.00 strip
+prop red_strip 41.685 400.429 288.9 11.52 0.00 strip
+prop red_strip 44.284 392.836 288.9 11.32 0.00 strip
+prop red_strip 46.235 387.136 288.9 11.17 0.00 strip
+prop red_strip 48.446 380.679 288.9 10.99 0.00 strip
+prop stand_clear 137.680 112.034 28.1 5.39 0.00 lex_down
+prop stand_clear 137.539 112.299 208.1 5.39 0.00 lex_down
+prop stand_clear 135.583 116.233 26.7 5.50 0.00 lex_down
+prop stand_clear 135.448 116.501 206.7 5.50 0.00 lex_down
+prop stand_clear 131.705 124.729 24.4 5.71 0.00 lex_down
+prop stand_clear 131.581 125.002 204.4 5.71 0.00 lex_down
+prop stand_clear 129.819 128.981 23.4 5.82 0.00 lex_down
+prop stand_clear 129.700 129.256 203.4 5.82 0.00 lex_down
+prop stand_clear 121.068 135.654 20.9 6.04 0.00 lex_down
+prop stand_clear 120.961 135.934 200.9 6.04 0.00 lex_down
+prop stand_clear 126.237 137.625 20.9 6.04 0.00 lex_down
+prop stand_clear 126.130 137.905 200.9 6.04 0.00 lex_down
+prop stand_clear 119.351 140.280 18.9 6.15 0.00 lex_down
+prop stand_clear 119.254 140.563 198.9 6.15 0.00 lex_down
+prop stand_clear 124.610 142.078 18.9 6.15 0.00 lex_down
+prop stand_clear 124.513 142.362 198.9 6.15 0.00 lex_down
+prop stand_clear 117.903 145.082 16.4 6.25 0.00 lex_down
+prop stand_clear 117.818 145.369 196.4 6.25 0.00 lex_down
+prop tablet14 22.369 431.160 109.5 12.41 0.00 north
+prop tablet14 34.672 420.821 288.9 12.06 0.00 strip
+prop tablet14 27.011 418.032 109.5 12.06 0.00 strip
+prop tablet14 39.236 407.489 288.9 11.71 0.00 strip
+prop tablet14 31.708 404.746 109.5 11.71 0.00 strip
+prop tablet14 43.674 394.527 288.9 11.36 0.00 strip
+prop tablet14 36.409 391.452 109.5 11.35 0.00 strip
+prop tablet14 48.676 379.914 288.9 10.97 0.00 strip
+prop tablet14 55.082 367.900 19.7 10.62 0.00 head
+prop tablet14 46.543 364.841 19.7 10.62 0.00 head
+prop tablet14 62.718 351.357 199.7 9.69 0.00 hall
+prop tablet14 50.946 350.588 108.5 9.76 0.00 hall
+prop tablet14 66.553 341.608 17.5 9.40 0.00 hall
+prop tablet14 63.494 328.187 197.8 9.13 0.00 hall
+prop tablet14 86.444 341.057 202.7 9.46 0.00 link
+prop tablet14 111.852 338.795 118.9 9.40 0.00 cut
+prop tablet14 90.054 352.410 290.1 9.57 0.00 link
+prop plain_door 125.499 129.952 19.1 5.87 0.00 lex_down
+prop glass_case 126.703 130.327 19.1 5.87 0.00 lex_down
+prop glass_case 127.846 130.724 19.1 5.86 0.00 lex_down
+prop low_door 124.962 137.471 118.4 6.04 0.00 lex_down
+prop cabinet 162.229 302.285 210.3 8.03 0.00 main
+sign 13.097 458.090 0.337 -0.941 up bway_down
+sign 17.030 447.388 0.337 -0.941 up bway_down
+sign 49.307 355.193 -0.337 0.941 up bway_down
+sign 58.996 330.246 -0.337 0.941 up bway_down
+sign 25.189 462.138 0.337 -0.941 up bway_up
+sign 28.967 452.147 0.337 -0.941 up bway_up
+sign 62.352 359.867 -0.337 0.941 up bway_up
+sign 71.728 333.616 -0.337 0.941 up bway_up
+sign 59.551 328.102 0.337 -0.941 up bway_down,l
+sign 72.186 332.061 0.337 -0.941 up bway_up,l
+sign 23.259 440.469 0.326 -0.946 up lex_down,lex_up,l
+sign 29.662 441.571 0.326 -0.946 up lex_down,lex_up,l
+sign 33.532 417.028 0.326 -0.946 up lex_down,lex_up,l
+sign 39.507 398.370 0.326 -0.946 up lex_down,lex_up,l
+sign 48.737 370.384 0.326 -0.946 up lex_down,lex_up,l
+sign 59.853 339.205 0.326 -0.946 left lex_down,lex_up
+sign 59.853 339.205 0.326 -0.946 up l
+sign 64.250 340.831 0.326 -0.946 left lex_down,lex_up
+sign 64.250 340.831 0.326 -0.946 up l
+sign 102.523 346.693 1.000 0.000 up lex_down,lex_up
+sign 104.123 346.693 -1.000 0.000 up bway_down,bway_up
+sign 101.748 341.882 1.000 0.000 up lex_down,lex_up
+sign 103.348 341.882 -1.000 0.000 up bway_down,bway_up
+sign 79.297 345.757 -1.000 0.000 up bway_down,bway_up
+sign 77.697 345.757 1.000 0.000 up lex_down,lex_up
+sign 78.788 341.215 -1.000 0.000 up bway_down,bway_up
+sign 77.188 341.215 1.000 0.000 up lex_down,lex_up
+sign 124.670 344.161 0.572 -0.820 left lex_up
+sign 124.670 344.161 0.572 -0.820 right bway_down,bway_up
+sign 121.975 348.219 -0.463 0.886 up lex_down
+sign 119.146 353.246 -0.343 0.939 up lex_down
+sign 137.363 352.346 -0.866 -0.500 up bway_down,bway_up
+sign 136.202 346.007 0.484 -0.875 up lex_up
+sign 145.784 334.840 0.469 -0.883 up lex_up
+sign 153.988 318.563 0.482 -0.876 up lex_up
+sign 158.550 310.451 0.513 -0.858 up lex_up
+sign 169.398 291.741 0.550 -0.835 up lex_up
+sign 113.575 380.946 -0.027 1.000 up lex_down
+sign 134.036 324.788 -0.486 0.874 up lex_down
+sign 143.137 309.323 -0.564 0.826 up lex_down
+sign 148.172 303.456 0.528 -0.849 up lex_down
+sign 123.424 319.296 0.096 -0.995 up lex_down
+sign 125.819 309.713 -0.174 0.985 up bway_down,bway_up
+sign 161.767 302.682 -1.000 0.000 up bway_down,bway_up,l
+sign 161.767 302.682 -1.000 0.000 up_right lex_up
+sign 153.744 304.324 -0.994 -0.105 up lex_down
+sign 131.990 303.433 -0.501 0.866 up bway_down,bway_up
+sign 123.971 308.601 -0.009 -1.000 up l
+sign 52.043 322.962 -0.326 0.946 up bway_down,bway_up
+sign 38.992 294.007 -1.000 0.000 up l
+sign 37.392 294.007 1.000 0.000 up bway_down,bway_up
 sign 36.409 294.006 -1.000 0.011 down l
-sign 28.067 298.527 -1.000 0.011 down l
-sign 29.673 298.479 0.999 -0.035 down l
-sign 71.263 94.299 0.379 -0.925 down l
-sign 81.769 100.131 0.327 -0.945 down l
+sign 28.067 298.527 -1.000 0.011 up l
+sign 29.673 298.479 0.999 -0.035 up l
+sign 118.455 496.611 1.000 0.000 up lex_down,lex_up
+sign 120.055 496.611 -1.000 -0.000 up bway_down,bway_up
+sign 165.178 496.855 -1.000 0.000 up lex_down,lex_up
+sign 72.265 496.361 1.000 0.000 up bway_down,bway_up
+sign 71.263 94.299 0.379 -0.925 up l
+sign 81.769 100.131 0.327 -0.945 up l
+sign 91.119 496.495 0.999 0.040 up bway_down
+sign 103.697 496.054 1.000 -0.001 up bway_up
+sign 133.492 496.487 1.000 -0.005 up lex_down,lex_up
+sign 152.468 496.184 -1.000 0.010 up lex_down,lex_up
 sign 50.429 146.829 0.337 -0.941 up lex_down,lex_up
 sign 63.475 151.503 0.337 -0.941 up lex_down,lex_up
 sign 60.127 121.857 0.337 -0.941 up lex_down,lex_up
 sign 72.662 125.780 0.337 -0.941 up lex_down,lex_up
 sign 65.618 105.938 -0.337 0.941 up lex_down,lex_up
 sign 78.216 109.998 -0.337 0.941 up lex_down,lex_up
+sign 116.911 171.926 0.027 -1.000 up bway_down,bway_up
+sign 120.593 143.864 0.343 -0.939 up bway_down,bway_up
+sign 142.660 125.663 -0.484 0.875 up bway_down,bway_up
+sign 152.248 114.264 -0.469 0.883 up bway_down,bway_up
 sign 134.061 116.034 0.486 -0.874 up bway_down,bway_up,l
 sign 142.688 100.108 0.564 -0.826 up bway_down,bway_up,l
 sign 155.337 82.562 -0.528 0.849 up bway_down,bway_up,l
 sign 160.239 98.562 -0.482 0.876 up bway_down,bway_up,l
 sign 165.681 89.375 -0.513 0.858 up bway_down,bway_up,l
 sign 176.250 71.652 -0.550 0.835 up bway_down,bway_up,l
-sign 91.119 496.495 0.999 0.040 up bway_down
-sign 103.697 496.054 1.000 -0.001 up bway_up
-sign 133.492 496.487 1.000 -0.005 up lex_down,lex_up
-sign 152.468 496.184 -1.000 0.010 up lex_down,lex_up
-sign 122.193 496.734 1.000 0.005 up lex_down,lex_up
-sign 72.808 494.731 1.000 0.005 up bway_down,bway_up
-sign 98.422 498.074 1.000 0.005 up bway_up
-sign 112.323 494.945 1.000 0.005 up lex_down,lex_up
-sign 113.923 494.953 -1.000 -0.005 up bway_down,bway_up
-sign 165.178 496.833 -1.000 -0.005 up lex_down,lex_up
-sign 22.692 445.002 0.336 -0.942 up lex_down,lex_up
-sign 33.810 414.358 0.330 -0.944 up lex_down,lex_up
-sign 42.765 387.706 0.330 -0.944 up lex_down,lex_up
-sign 54.117 361.867 0.334 -0.943 up lex_down,lex_up
-sign 66.476 345.643 0.347 -0.938 left lex_down,lex_up
-sign 76.592 339.397 -0.912 -0.411 up bway_up
-sign 54.818 338.688 0.941 0.338 up lex_down,lex_up
-sign 76.697 342.003 0.938 0.347 up lex_down,lex_up
-sign 78.198 342.558 -0.938 -0.347 up bway_down,bway_up
-sign 89.168 347.684 1.000 0.005 up lex_down,lex_up
-sign 90.768 347.693 -1.000 -0.005 up bway_down,bway_up
-sign 100.689 345.554 0.966 -0.258 up lex_down,lex_up
-sign 102.234 345.141 -0.966 0.258 up bway_down,bway_up
-sign 110.045 342.274 0.972 0.234 up lex_up
-sign 111.600 342.649 -0.972 -0.234 up bway_down,bway_up
-sign 118.162 343.392 0.829 0.559 up_left lex_down
-sign 119.488 344.287 -0.829 -0.559 up bway_down,bway_up
-sign 129.318 349.632 0.859 0.512 up_right lex_up
-sign 130.693 350.450 -0.859 -0.512 up bway_down,bway_up
-sign 138.052 355.155 -0.744 -0.668 up bway_down,bway_up
-sign 115.691 336.405 -0.376 0.926 up bway_down,bway_up
-sign 123.424 319.296 0.096 -0.995 up lex_down
-sign 123.578 317.703 -0.096 0.995 up bway_down,bway_up
-sign 166.039 302.709 -1.000 -0.005 up lex_up
-sign 156.949 304.335 -0.995 -0.096 up lex_down
-sign 145.225 300.461 -1.000 -0.005 up l
-sign 129.668 301.738 -0.258 0.966 up bway_down,bway_up
-sign 124.404 300.287 0.997 0.082 up lex_down,lex_up
-sign 51.669 319.981 -0.005 1.000 up bway_down,bway_up
-sign 51.210 306.094 -0.005 1.000 up bway_down,bway_up
-sign 46.741 293.254 -0.005 1.000 right bway_down,bway_up
+sign 77.303 111.998 0.326 -0.946 up l
+sign 64.774 108.193 0.326 -0.946 up l
 prop clock 50.913 494.612 270.0 0.00 0.00 l
 prop clock 115.784 496.592 270.0 0.00 0.00 l
 prop clock 156.893 498.390 270.0 0.00 0.00 l
@@ -26632,9 +26828,15 @@ prop clock 24.746 258.738 19.7 9.98 0.00 bway_up
 prop clock 47.258 195.899 19.7 8.30 0.00 bway_up
 prop clock 61.666 155.681 19.7 7.22 0.00 bway_up
 prop clock 140.907 99.570 30.9 5.15 0.00 lex_down
-prop clock 126.320 130.730 22.8 5.89 0.00 lex_down
+prop clock 116.935 162.720 8.3 6.64 0.00 lex_down
 prop clock 137.496 137.733 22.2 5.94 0.00 lex_up
 prop clock 167.140 87.162 33.1 4.98 0.00 lex_up
+prop clock 61.821 333.705 199.0 9.26 0.00 hall
+prop clock 25.624 445.598 199.0 12.73 0.00 north
+prop clock 88.093 348.746 270.0 9.53 0.00 link
+prop clock 110.544 344.596 90.0 9.42 0.00 link_e
+prop clock 140.118 306.841 250.0 8.03 0.00 main
+prop clock 162.569 302.691 280.0 8.03 0.00 main
 path l/west 73.325 -49.400 501.455 0.000 -47.400 501.455 0.000 -45.400 501.455 0.000 -43.400 501.455 0.000 -41.400 501.455 0.000 -39.400 501.455 0.000 -37.400 501.455 0.000 -35.400 501.455 0.000 -33.400 501.455 0.000 -31.400 501.455 0.000 -29.400 501.455 0.000 -27.400 501.455 0.000 -25.400 501.455 0.000 -23.400 501.455 0.000 -21.400 501.455 0.000 -19.400 501.455 0.000 -17.400 501.455 0.000 -15.400 501.455 0.000 -13.400 501.455 0.000 -11.400 501.455 0.000 -9.400 501.455 0.000 -7.400 501.455 0.000 -5.400 501.455 0.000 -3.400 501.455 0.000 -1.400 501.455 0.000 0.600 501.455 0.000 2.600 501.455 0.000 4.600 501.455 0.000 6.600 501.455 0.000 8.600 501.455 0.000 10.600 501.455 0.000 12.600 501.455 0.000 14.600 501.455 0.000 16.600 501.455 0.000 18.600 501.455 0.000 20.600 501.455 0.000 22.600 501.455 0.000 24.600 501.455 0.000 26.600 501.455 0.000 28.600 501.455 0.000 30.600 501.455 0.000 32.600 501.455 0.000 34.600 501.455 0.000 36.600 501.455 0.000 38.600 501.455 0.000 40.600 501.455 0.000 42.600 501.455 0.000 44.600 501.455 0.000 46.600 501.455 0.000 48.600 501.455 0.000 50.600 501.455 0.000 52.600 501.455 0.000 54.600 501.455 0.000 56.600 501.455 0.000 58.600 501.455 0.000 60.600 501.455 0.000 62.600 501.455 0.000 64.600 501.455 0.000 66.600 501.455 0.000 68.600 501.455 0.000 70.600 501.455 0.000 72.600 501.455 0.000 74.600 501.455 0.000 76.600 501.455 0.000 78.600 501.455 0.000 80.600 501.455 0.000 82.600 501.455 0.000 84.600 501.455 0.000 86.600 501.455 0.000 88.600 501.455 0.000 90.600 501.455 0.000 92.600 501.455 0.000 94.600 501.455 0.000 96.600 501.455 0.000 98.600 501.455 0.000 100.600 501.455 0.000 102.600 501.455 0.000 104.600 501.455 0.000 106.600 501.455 0.000 108.600 501.455 0.000 110.600 501.455 0.000 112.600 501.455 0.000 114.600 501.455 0.000 116.600 501.455 0.000 118.600 501.455 0.000 120.600 501.455 0.000 122.600 501.455 0.000 124.600 501.455 0.000 126.600 501.455 0.000 128.600 501.455 0.000 130.600 501.455 0.000 132.600 501.455 0.000 134.600 501.455 0.000 136.600 501.455 0.000 138.600 501.455 0.000 140.600 501.455 0.000 142.600 501.455 0.000 144.600 501.455 0.000 146.600 501.455 0.000 148.600 501.455 0.000 150.600 501.455 0.000 152.600 501.455 0.000 154.600 501.455 0.000 156.600 501.455 0.000 158.600 501.455 0.000 160.600 501.455 0.000 162.600 501.455 0.000 164.600 501.455 0.000 166.600 501.455 0.000 168.600 501.455 0.000 170.600 501.455 0.000 172.600 501.455 0.000 174.600 501.455 0.000 176.600 501.455 0.000 178.600 501.455 0.000 180.600 501.455 0.000 182.600 501.455 0.000 184.600 501.455 0.000 186.600 501.455 0.000 188.600 501.455 0.000 190.600 501.455 0.000 192.600 501.455 0.000 194.600 501.455 0.000 196.600 501.455 0.000 198.600 501.455 0.000 200.600 501.455 0.000 202.600 501.455 0.000 204.600 501.455 0.000 206.600 501.455 0.000 208.600 501.455 0.000 210.600 501.455 0.000 212.600 501.455 0.000 214.600 501.455 0.000 216.600 501.455 0.000 218.600 501.455 0.000 220.600 501.455 0.000 222.600 501.455 0.000 224.600 501.455 0.000 226.600 501.455 0.000 228.600 501.455 0.000 230.600 501.455 0.000 232.600 501.455 0.000 234.600 501.455 0.000 236.600 501.455 0.000 238.600 501.455 0.000 240.600 501.455 0.000 242.600 501.455 0.000 244.600 501.455 0.000 246.600 501.455 0.000
 path l/east 73.325 -49.400 491.545 0.000 -47.400 491.545 0.000 -45.400 491.545 0.000 -43.400 491.545 0.000 -41.400 491.545 0.000 -39.400 491.545 0.000 -37.400 491.545 0.000 -35.400 491.545 0.000 -33.400 491.545 0.000 -31.400 491.545 0.000 -29.400 491.545 0.000 -27.400 491.545 0.000 -25.400 491.545 0.000 -23.400 491.545 0.000 -21.400 491.545 0.000 -19.400 491.545 0.000 -17.400 491.545 0.000 -15.400 491.545 0.000 -13.400 491.545 0.000 -11.400 491.545 0.000 -9.400 491.545 0.000 -7.400 491.545 0.000 -5.400 491.545 0.000 -3.400 491.545 0.000 -1.400 491.545 0.000 0.600 491.545 0.000 2.600 491.545 0.000 4.600 491.545 0.000 6.600 491.545 0.000 8.600 491.545 0.000 10.600 491.545 0.000 12.600 491.545 0.000 14.600 491.545 0.000 16.600 491.545 0.000 18.600 491.545 0.000 20.600 491.545 0.000 22.600 491.545 0.000 24.600 491.545 0.000 26.600 491.545 0.000 28.600 491.545 0.000 30.600 491.545 0.000 32.600 491.545 0.000 34.600 491.545 0.000 36.600 491.545 0.000 38.600 491.545 0.000 40.600 491.545 0.000 42.600 491.545 0.000 44.600 491.545 0.000 46.600 491.545 0.000 48.600 491.545 0.000 50.600 491.545 0.000 52.600 491.545 0.000 54.600 491.545 0.000 56.600 491.545 0.000 58.600 491.545 0.000 60.600 491.545 0.000 62.600 491.545 0.000 64.600 491.545 0.000 66.600 491.545 0.000 68.600 491.545 0.000 70.600 491.545 0.000 72.600 491.545 0.000 74.600 491.545 0.000 76.600 491.545 0.000 78.600 491.545 0.000 80.600 491.545 0.000 82.600 491.545 0.000 84.600 491.545 0.000 86.600 491.545 0.000 88.600 491.545 0.000 90.600 491.545 0.000 92.600 491.545 0.000 94.600 491.545 0.000 96.600 491.545 0.000 98.600 491.545 0.000 100.600 491.545 0.000 102.600 491.545 0.000 104.600 491.545 0.000 106.600 491.545 0.000 108.600 491.545 0.000 110.600 491.545 0.000 112.600 491.545 0.000 114.600 491.545 0.000 116.600 491.545 0.000 118.600 491.545 0.000 120.600 491.545 0.000 122.600 491.545 0.000 124.600 491.545 0.000 126.600 491.545 0.000 128.600 491.545 0.000 130.600 491.545 0.000 132.600 491.545 0.000 134.600 491.545 0.000 136.600 491.545 0.000 138.600 491.545 0.000 140.600 491.545 0.000 142.600 491.545 0.000 144.600 491.545 0.000 146.600 491.545 0.000 148.600 491.545 0.000 150.600 491.545 0.000 152.600 491.545 0.000 154.600 491.545 0.000 156.600 491.545 0.000 158.600 491.545 0.000 160.600 491.545 0.000 162.600 491.545 0.000 164.600 491.545 0.000 166.600 491.545 0.000 168.600 491.545 0.000 170.600 491.545 0.000 172.600 491.545 0.000 174.600 491.545 0.000 176.600 491.545 0.000 178.600 491.545 0.000 180.600 491.545 0.000 182.600 491.545 0.000 184.600 491.545 0.000 186.600 491.545 0.000 188.600 491.545 0.000 190.600 491.545 0.000 192.600 491.545 0.000 194.600 491.545 0.000 196.600 491.545 0.000 198.600 491.545 0.000 200.600 491.545 0.000 202.600 491.545 0.000 204.600 491.545 0.000 206.600 491.545 0.000 208.600 491.545 0.000 210.600 491.545 0.000 212.600 491.545 0.000 214.600 491.545 0.000 216.600 491.545 0.000 218.600 491.545 0.000 220.600 491.545 0.000 222.600 491.545 0.000 224.600 491.545 0.000 226.600 491.545 0.000 228.600 491.545 0.000 230.600 491.545 0.000 232.600 491.545 0.000 234.600 491.545 0.000 236.600 491.545 0.000 238.600 491.545 0.000 240.600 491.545 0.000 242.600 491.545 0.000 244.600 491.545 0.000 246.600 491.545 0.000
 path bway_down/local 69.461 115.882 28.350 3.978 115.207 30.232 4.028 114.533 32.115 4.079 113.858 33.998 4.129 113.184 35.881 4.179 112.509 37.764 4.230 111.835 39.646 4.280 111.160 41.529 4.331 110.485 43.412 4.381 109.811 45.295 4.432 109.136 47.178 4.482 108.462 49.061 4.533 107.787 50.943 4.583 107.113 52.826 4.633 106.438 54.709 4.684 105.764 56.592 4.734 105.089 58.475 4.785 104.415 60.358 4.835 103.740 62.240 4.886 103.066 64.123 4.936 102.391 66.006 4.986 101.717 67.889 5.037 101.042 69.772 5.087 100.368 71.654 5.138 99.693 73.537 5.188 99.019 75.420 5.239 98.344 77.303 5.289 97.670 79.186 5.339 96.995 81.069 5.390 96.321 82.951 5.440 95.646 84.834 5.491 94.972 86.717 5.541 94.297 88.600 5.592 93.623 90.483 5.642 92.948 92.366 5.693 92.273 94.248 5.743 91.599 96.131 5.793 90.924 98.014 5.844 90.250 99.897 5.894 89.575 101.780 5.945 88.901 103.662 5.995 88.226 105.545 6.046 87.552 107.428 6.096 86.877 109.311 6.146 86.203 111.194 6.197 85.528 113.077 6.247 84.854 114.959 6.298 84.179 116.842 6.348 83.505 118.725 6.399 82.830 120.608 6.449 82.156 122.491 6.499 81.481 124.374 6.550 80.807 126.256 6.600 80.132 128.139 6.651 79.458 130.022 6.701 78.783 131.905 6.752 78.109 133.788 6.802 77.434 135.670 6.853 76.760 137.553 6.903 76.085 139.436 6.953 75.411 141.319 7.004 74.736 143.202 7.054 74.061 145.085 7.105 73.387 146.967 7.155 72.712 148.850 7.206 72.038 150.733 7.256 71.363 152.616 7.306 70.689 154.499 7.357 70.014 156.382 7.407 69.340 158.264 7.458 68.665 160.147 7.508 67.991 162.030 7.559 67.316 163.913 7.609 66.642 165.796 7.659 65.967 167.678 7.710 65.293 169.561 7.760 64.618 171.444 7.811 63.944 173.327 7.861 63.269 175.210 7.912 62.595 177.093 7.962 61.920 178.975 8.013 61.246 180.858 8.063 60.571 182.741 8.113 59.897 184.624 8.164 59.222 186.507 8.214 58.548 188.390 8.265 57.873 190.272 8.315 57.198 192.155 8.366 56.524 194.038 8.416 55.849 195.921 8.466 55.175 197.804 8.517 54.500 199.686 8.567 53.826 201.569 8.618 53.151 203.452 8.668 52.477 205.335 8.719 51.802 207.218 8.769 51.128 209.101 8.819 50.453 210.983 8.870 49.779 212.866 8.920 49.104 214.749 8.971 48.430 216.632 9.021 47.755 218.515 9.072 47.081 220.398 9.122 46.406 222.280 9.173 45.732 224.163 9.223 45.057 226.046 9.273 44.383 227.929 9.324 43.708 229.812 9.374 43.034 231.694 9.425 42.359 233.577 9.475 41.685 235.460 9.526 41.010 237.343 9.576 40.336 239.226 9.626 39.661 241.109 9.677 38.986 242.991 9.727 38.312 244.874 9.778 37.637 246.757 9.828 36.963 248.640 9.879 36.288 250.523 9.929 35.614 252.406 9.979 34.939 254.288 10.030 34.265 256.171 10.080 33.590 258.054 10.131 32.916 259.937 10.181 32.241 261.820 10.232 31.567 263.702 10.282 30.892 265.585 10.332 30.218 267.468 10.383 29.543 269.351 10.433 28.869 271.234 10.484 28.194 273.117 10.534 27.520 274.999 10.585 26.845 276.882 10.635 26.171 278.765 10.686 25.496 280.648 10.736 24.822 282.531 10.786 24.147 284.414 10.837 23.473 286.296 10.887 22.798 288.179 10.938 22.123 290.062 10.988 21.449 291.945 11.039 20.774 293.828 11.089 20.100 295.710 11.139 19.425 297.593 11.190 18.751 299.476 11.240 18.076 301.359 11.291 17.402 303.242 11.341 16.727 305.125 11.392 16.053 307.007 11.442 15.378 308.890 11.492 14.704 310.773 11.543 14.029 312.656 11.593 13.355 314.539 11.644 12.680 316.422 11.694 12.006 318.304 11.745 11.331 320.187 11.795 10.657 322.070 11.846 9.982 323.953 11.896 9.308 325.836 11.946 8.633 327.718 11.997 7.959 329.601 12.047 7.284 331.484 12.098 6.610 333.367 12.148

@@ -232,7 +232,7 @@ def escalator(rise=4.20):
         if d > RUN + T: return RISE
         if d > RUN + T - BEND / 2: return RISE - BEND + math.sqrt(max(BEND ** 2 - (RUN + T - d) ** 2, 0))
         return d * math.tan(math.pi / 6)
-    ds = [-1.07, -1.02, -.95, -.86, -.75, -.60, -T] + [-T + BEND * math.sin(math.radians(a)) for a in (7.5, 15, 22.5, 30)]
+    ds = [-1.07, -1.062, -1.045, -1.02, -.98, -.92, -.84, -.74, -.60, -T] + [-T + BEND * math.sin(math.radians(a)) for a in (7.5, 15, 22.5, 30)]
     ds += [1.39, 2.6, RUN / 2]   # 1.39 is where the truss lifts off the lower floor
     ds = sorted(set([round(x, 5) for x in ds] + [round(RUN - x, 5) for x in ds]))
     us, at, last = [], 0., None
@@ -240,9 +240,9 @@ def escalator(rise=4.20):
         if last is not None: at += math.hypot(d - last[0], step(d) - last[1])
         us.append(at); last = (d, step(d))
     def section(d, s):
-        h = step(d); base = max(0., h - .80); end = min(d + 1.07, RUN + 1.07 - d)
-        top = h + .46 + .38 * smooth(end / .38); w = .62 + .38 * smooth(end / .22)
-        pts = [(.50, base), (.50, max(base + .002, h - .30)), (.50, h + .13), (.520, top - .055), (.575, top),
+        h = step(d); base = max(0., h - .80); end = min(d + 1.07, RUN + 1.07 - d) + .004; k = math.sqrt(1 - (1 - min(1., end / .42)) ** 2)   # the ends are round
+        top = h + .43 + .41 * k; base = max(base, h + .43 * (1 - k)) if end < .42 else base; w = .74 + .26 * k
+        pts = [(.50, base), (.50, max(base + .002, h - .30)), (.50, min(top - .06, max(base + .004, h + .13))), (.520, top - .055), (.575, top),
                (.690, top), (.765, top - .045), (.780, max(base + .004, h - .12)), (.780, base)]
         return [(s * (.64 + (x - .64) * w), d, z) for x, z in pts]
     edges = [('esc_steel', ESC['skirt'], 2.4), ('esc_steel', ESC['skirt'], 2.4), ('esc_steel', ESC['panel'], 2.4),
@@ -259,7 +259,7 @@ def escalator(rise=4.20):
             secs.append(pts)
         loft(m, secs, [('prop_rubber', (0, 0, 1, 1), .7)] * 8, us, caps=('prop_rubber', (0, 0, 1, 1)))
         for d, h, sign in ((-1.055, 0, -1), (RUN + 1.055, RISE, 1)):       # entry guard and the brush round it
-            m.box(min(s * .555, s * .705), max(s * .555, s * .705), d - .012, d + .012, h + .44, h + .635, 'prop_rubber', scale=.3)
+            m.box(min(s * .575, s * .685), max(s * .575, s * .685), d - .012, d + .012, h + .24, h + .36, 'prop_rubber', scale=.3)
     # the dark well under the steps and the soffit under the truss, so you never see through it
     for drop, mat, r, flip in ((-.37, 'car_dark', (0, 0, 1, 1), 1), (None, 'esc_steel', ESC['skirt'], -1)):
         secs = []
@@ -271,11 +271,11 @@ def escalator(rise=4.20):
         # comb plate at the steps, access cover in front of it. The picture has the comb at its top.
         m.box(-.50, .50, d0, d1, h - .035, h + .008, 'esc_steel', r=ESC['skirt'], faces={'h+': ESC['landing'] if j == 0 else (0, ESC['landing'][3], 1, ESC['landing'][1])})
         m.box(-.56, .56, (d0 - .035 if j == 0 else d1), (d0 if j == 0 else d1 + .035), h - .02, h + .004, 'esc_steel', r=ESC['deck'])
-    for d, s, h in ((-1.0, 1, 0.), (RUN + 1.0, -1, RISE)):
+    for d, s, h in ((-.55, 1, 0.), (RUN + .55, -1, RISE)):
         top = section(d, s)[4][2]
-        tube(m, (s * .645, d, top - .01), 'h', .042, .022, 'car_dark', 12)
-        tube(m, (s * .645, d, top + .008), 'h', .030, .020, 'esc_steel', 12, rr=reg(790, 878, 24, 6))
-        m.box(s * .645 - .055, s * .645 + .055, d - .075, d + .075, top - .018, top - .006, 'esc_steel', r=reg(776, 856, 240, 168))
+        tube(m, (s * .735, d, top - .01), 'h', .042, .022, 'car_dark', 12)
+        tube(m, (s * .735, d, top + .008), 'h', .030, .020, 'esc_steel', 12, rr=reg(790, 878, 24, 6))
+        m.box(s * .735 - .055, s * .735 + .055, d - .075, d + .075, top - .018, top - .006, 'esc_steel', r=reg(776, 856, 240, 168))
     floors = [(-3, 3, -3.5, 3.0, 0.), (-3, 3, 5.0, RUN + 3.5, 0.), (-3, 3, RUN + .4, RUN + 3.5, RISE)]
     return m, floors
 
@@ -949,12 +949,11 @@ def cover():
     return m
 
 def red_recess():
-    """The narrow red recessed panel that keeps turning up in white tile walls."""
-    m = Mesh(); m.box(-.19, .19, -.055, 0, .18, 2.18, 'car_dark', scale=.4)
-    m.box(-.13, .13, -.062, -.005, .28, 2.08, 'red_steel', scale=.5)
-    for h in (.62, 1.18, 1.74): m.box(-.13, .13, -.070, -.005, h, h + .035, 'car_dark', scale=.3)
+    """The tall red frame with a dark slot in it that keeps turning up in the white walls."""
+    m = Mesh(); m.box(-.08, .08, -.02, 0, .80, 2.12, 'dark', scale=.4)
+    for x in (-.19, .07): m.box(x, x + .12, -.07, 0, .70, 2.22, 'red_steel', scale=.5)
+    for h in (.70, 2.12): m.box(-.19, .19, -.07, 0, h, h + .10, 'red_steel', scale=.5)
     return m
-
 
 def eagle():
     """A 1904 eagle plaque, proud of the wall on its gold back plate. Back at d 0."""
@@ -1096,19 +1095,71 @@ def plain_door():
     m = Mesh(); m.box(-.55, .55, -.05, 0, 0, 2.24, 'steel', scale=.6); m.box(-.48, .48, -.065, -.04, .02, 2.16, 'cream', scale=.9)
     for h in np.arange(.20, .48, .035): m.box(-.26, .26, -.075, -.06, h, h + .014, 'car_dark', scale=.3)   # a small louver
     m.box(.36, .43, -.11, -.06, .96, 1.03, 'brushed', scale=.3); return m
-def red_strip():
-    m=Mesh(); m.box(-.09,.09,-.04,0,.9,2.3,'red_steel',scale=.5); return m
-
 def info_totem():
     m=Mesh(); m.box(-.10,.10,-.375,.375,0,2.2,'car_dark',scale=.5)
     for s in (-1,1): m.front(s*.38,-.10,.10,0,2.2,'info_totem',(0,0,1,1),s); m.side(s*.105,-.30,.30,.9,1.9,'prop_screens',SCR['map'],s)
     return m
 
+def sign_prop(m,w=.42,h=.62,z=1.25):
+    x=Mesh(); x.box(-w/2,w/2,-.025,0,z,z+h,'dark',scale=.3); x.front(-.03,-w/2+.02,w/2-.02,z+.02,z+h-.02,m,(0,0,1,1),-1); return x
+
+def bench_lex():
+    m=Mesh()
+    for x in (-.24,-.08,.08,.24): m.box(x-.06,x+.06,-1.3,1.3,.43,.50,'bench_wood',r=(0,0,1,1))
+    m.box(-.035,.035,-1.3,1.3,.50,.95,'bench_wood',r=(0,0,1,1))
+    for d in (-.65,0,.65): m.box(-.32,.32,d-.035,d+.035,.50,.78,'bench_wood',r=(0,0,1,1))
+    for d in (-.95,.95): m.box(-.28,.28,d-.14,d+.14,0,.43,'bench_wood',r=(0,0,1,1))
+    return m
+def bench_bway():
+    m=Mesh()
+    for x in (-.26,-.13,0,.13,.26): m.box(x-.045,x+.045,-1.2,1.2,.43,.50,'car_dark',scale=.6)
+    for d in (-.9,.9): m.box(-.28,.28,d-.16,d+.16,0,.43,'car_dark',scale=.6)
+    return m
+def low_door():
+    m=Mesh(); m.box(-.5,.5,-.06,0,0,1.15,'steel',scale=.6)
+    for h in (.2,.95): m.box(-.55,-.46,-.09,-.03,h,h+.12,'dark',scale=.3)
+    m.box(-.18,.18,-.09,-.06,.72,.92,'dark',scale=.3); m.box(.34,.43,-.10,-.06,.55,.63,'dark',scale=.3); return m
+
+def old_exit():
+    m=Mesh(); m.box(-.95,.95,-.05,0,1.0,1.95,'red_steel',scale=.6); m.front(-.06,-.86,.86,1.08,1.87,'wall_old',(0,0,1,1),-1); m.front(-.09,-.86,-.05,1.62,1.87,'old_exit',(0,0,1,1),-1); return m
+def folding_gate():
+    """The yellow gate that gets pulled across an elevator that is out of service: two posts on feet and a lattice between them."""
+    m = Mesh()
+    for x in (-.78, .78): m.box(x - .035, x + .035, -.035, .035, .04, 1.05, 'ochre', scale=.5); m.box(x - .05, x + .05, -.26, .26, 0, .05, 'ochre', scale=.5)
+    for k in range(6):
+        x = -.75 + k * .25
+        for a, b in ((.18, .96), (.96, .18)): rod(m, (x, -.012 if a < b else .012, a), (x + .25, -.012 if a < b else .012, b), .014, 'ochre', 6)
+    return m
+def glass_case():
+    """A shallow case with a dim notice behind dark glass."""
+    m = Mesh(); m.box(-.475, .475, -.07, 0, .75, 1.95, 'steel', scale=.5); m.box(-.43, .43, -.078, -.06, .80, 1.90, 'dark', scale=.5); m.front(-.081, -.25, .25, .98, 1.72, 'notice', (0, 0, .25, 1), -1); return m
+
+def sprinkler_case():
+    """A coil of red hose in a glass-fronted cabinet, and the two valves under it."""
+    m = Mesh(); m.box(-.55, .55, -.16, 0, 1.0, 1.8, 'steel', scale=.5); m.box(-.49, .49, -.168, -.14, 1.06, 1.74, 'dark', scale=.5)
+    for r in (.14, .21, .28):
+        pts = [(r * 1.5 * math.cos(a), -.185, 1.4 + r * math.sin(a)) for a in [i * math.pi / 8 for i in range(17)]]
+        for a, b in zip(pts, pts[1:]): rod(m, a, b, .030, 'red_steel', 6)
+    for x in (-.25, .25):
+        m.box(x - .045, x + .045, -.12, 0, .62, .84, 'red_steel', scale=.4); ring = [(x + .10 * math.cos(a), -.17, .73 + .10 * math.sin(a)) for a in [i * math.pi / 6 for i in range(13)]]
+        for a, b in zip(ring, ring[1:]): rod(m, a, b, .014, 'red_steel', 5)
+        rod(m, (x, -.17, .73), (x, -.10, .73), .018, 'steel', 6); [rod(m, (x, -.17, .73), (x + .10 * math.cos(a), -.17, .73 + .10 * math.sin(a)), .009, 'red_steel', 4) for a in (.5, 2.6, 4.7)]
+    return m
+
+def bar_gate():
+    m=Mesh()
+    for k in range(20): x=-1.15+k*.12; m.box(x-.025,x+.025,-.025,.025,0,2.1,'car_dark',scale=.5)
+    for h in (.08,1.05,2.02): m.box(-1.15,1.15,-.04,.04,h,h+.07,'car_dark',scale=.5)
+    return m
+
+def dome_cam():
+    m=Mesh(); tube(m,(0,0,-.08),'h',.025,.08,'cream',8); tube(m,(0,0,-.14),'h',.11,.07,'cream',16); ball(m,(0,0,-.14),(.10,.10,.09),'car_dark',(0,0,1,1),16,8); return m
+
 BUILD = {'entrance': entrance, 'fan': fan, 'escalator': escalator, 'escalator_step': escalator_step, 'clock': clock, 'zebra': zebra, 'bin': bin_, 'bags': bags, 'barrier': barrier, 'wet_floor': wet_floor, 'machine': machine, 'help': help_point, 'booth': booth, 'plywood': plywood, 'newsstand': newsstand, 'rat': rat, 'turnstile': turnstile, 'turnstile_end': turnstile_end, 'cage': cage, 'ad_0': lambda: ad_panel('ad_0'), 'ad_1': lambda: ad_panel('ad_1'), 'ad_2': lambda: ad_panel('ad_2'), 'kiosk': kiosk, 'pillar': pillar, 'bench': bench, 'elevator': elevator, 'elevator_bway': lambda: elevator(3.08), 'ad_wide_0': lambda: ad_wide(0), 'ad_wide_1': lambda: ad_wide(1),
          'column_wrap': column_wrap, 'high_turnstile': high_turnstile, 'shutter': shutter, 'storefront': storefront,
          'hoarding': hoarding, 'fence_circle': fence_circle, 'door_a': lambda: service_door('door_a'),
          'door_b': lambda: service_door('door_b'), 'cabinet': cabinet, 'cctv': cctv, 'emergency': emergency,
-         'boarding': boarding, 'do_not_enter': do_not_enter, 'drain': drain, 'cover': cover, 'red_recess': red_recess, 'eagle': eagle, 'tree': tree, 'canopy': canopy, 'bench_park': bench_park, 'building_front': building_front, 'street_lamp': street_lamp, 'planter': planter, 'hydrant': hydrant, 'bike_rack': bike_rack, 'car_dark2': lambda: car('steel'), 'car_red': lambda: car('red_steel'), 'car_taxi': lambda: car('ochre'), 'car_suv': lambda: car('cream', True), 'traffic_light': traffic_light, 'emergency_gate': emergency_gate, 'escalator_long': lambda: escalator(8.03), 'map_case': case_prop, 'notice_case': lambda: case_prop(1.6,1.9,'notice'), 'newspaper_rack': rack, 'plaque': plaque, 'mirror': lambda: case_prop(.7,1.6,'booth_glass'), 'police_window': police_window, 'police_barrier': police_barrier, 'newspaper_box': newspaper_box, 'plain_door': plain_door, 'red_strip': red_strip, 'info_totem': info_totem}
+         'boarding': boarding, 'do_not_enter': do_not_enter, 'drain': drain, 'cover': cover, 'red_recess': red_recess, 'eagle': eagle, 'tree': tree, 'canopy': canopy, 'bench_park': bench_park, 'building_front': building_front, 'street_lamp': street_lamp, 'planter': planter, 'hydrant': hydrant, 'bike_rack': bike_rack, 'car_dark2': lambda: car('steel'), 'car_red': lambda: car('red_steel'), 'car_taxi': lambda: car('ochre'), 'car_suv': lambda: car('cream', True), 'traffic_light': traffic_light, 'emergency_gate': emergency_gate, 'escalator_long': lambda: escalator(8.03), 'map_case': case_prop, 'notice_case': lambda: case_prop(1.6,1.9,'notice'), 'newspaper_rack': rack, 'plaque': plaque, 'mirror': lambda: case_prop(.7,1.6,'booth_glass'), 'police_window': police_window, 'police_barrier': police_barrier, 'newspaper_box': newspaper_box, 'plain_door': plain_door, 'red_strip': red_recess, 'info_totem': info_totem, 'stand_clear': lambda: sign_prop('stand_clear', .32, .56, 1.03), 'glass_case': glass_case, 'tablet14': lambda: sign_prop('tablet14',.5,.38,2.25), 'bench_lex': bench_lex, 'bench_bway': bench_bway, 'low_door': low_door, 'old_exit': old_exit, 'folding_gate': folding_gate, 'sprinkler_case': sprinkler_case, 'bar_gate': bar_gate, 'dome_cam': dome_cam}
 for name, fn in BUILD.items():
     if ONLY and name not in ONLY: continue
     got = fn(); mesh, floors = got if isinstance(got, tuple) else (got, None)

@@ -836,7 +836,7 @@ l_sign_rockaway	track_wall_sign	160	872	0	0.6	to=190,872
 l_sign_8ave	track_wall_sign	160	830	180	0.6	
 l_sign_exit_east	hanging_sign	552	851	90	0.6	
 l_sign_elevator	sign	595	845	0	0.4	
-l_totem_west	information_totem	155	851	0	2.2	
+l_totem_west	information_totem	155	847.6	0	2.2	
 l_map_case_west	map_case	138	851	90	1.9	
 l_help_west	help_point	168	859	0	1.4	
 l_help_center	help_point	422	843	180	1.4	

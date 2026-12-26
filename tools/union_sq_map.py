@@ -208,11 +208,20 @@ FARE = {
 CLOSED = {'hall_e': [B(83.8, 724), B(103.4, 724), B(106.8, 763.7), B(83.9, 762.8)]}
 ELEVATORS = {'bway_down': ([(288.2, 687.4), (296.8, 683.2), (300.8, 693.2), (291.6, 697.0)], 'bway_down', 'hall'), 'l': ([(591.6, 850.2), (602.4, 850.2), (602.4, 861.0), (591.6, 861.0)], 'l', 'main'), 'zk': ([(738.6, 800.6), (751.5, 791.5), (746.4, 784.2), (733.5, 793.3)], 'out_se', 'street')}
 RAMP_RAILS = [[(591.7, 849.8), (591.7, 844.4), (617.5, 845.3), (635.8, 867.0)], [(602.8, 851.5), (615.0, 851.5), (630.6, 871.0)]]     # railings along the way from the elevator to the L
-SIGNAL_ROOM = [(528.0, 645.8), (538.0, 642.4), (547.5, 668.5), (537.5, 671.9)]     # under the crossing, so not on the map.  Read off a video
+SIGNAL_ROOM = [(528.0, 645.8), (538.5, 642.2), (556.0, 675.0), (542.5, 679.6)]     # under the crossing, so not on the map.  Read off a video
 PLATES = [((564.7, 680.5), (573.6, 701.5), 1), ((588.0, 733.0), (597.4, 752.0), 1), ((543.3, 626.0), (550.4, 646.0), 1), ((518.6, 641.0), (527.8, 667.0), 0), ((511.0, 612.0), (514.2, 628.0), 0)]     # on the downtown platform: from, to, and which edge
 PARK_CURB = [(434, 650.8), (391.6, 668.8), (390.2, 667), (426, 651.6), (427, 651), (433.3, 648.7)]     # between the corridor and the way out by the park there is only a curb, with iron work on it you can see through
 LOW_FENCES = [*zip(PARK_CURB, PARK_CURB[1:])]
-BOOTHS = {'out_se': [(713.0, 821.0), (721.6, 814.8), (725.6, 821.0), (717.0, 826.6)]}
+# the columns of the mezzanines that are not on the scan, counted off in floor tiles from walls and rails in the videos
+MIDDLE_ROW = [B(70.7, s) for s in (*(283 + 17 * i for i in range(10)), 692, 709, 726, 743, 760, 777, 794)]     # between Broadway's two rows, in both halls but not in the long stretch between them
+CORRIDOR = [(361, 686), (378, 682), (395, 680), (412, 677), (429, 674), (445, 675), (461, 678), (478, 682), (495, 682), (512, 681)]
+CURB_ROW = [(376, 671), (394.5, 663.6), (409.5, 661.6)]
+CLOSE_ROWS = [[(612, 850), (609, 842), (605, 833), (602, 825), (599, 817), (597.5, 809.5)], [(590, 840), (586, 831), (582, 822), (579, 814.5)]]     # thin ones, close together, over the downtown 4 5 6
+STOUT = [(695, 840), (640, 862), (625, 818)]; ROUND = [(760, 845), (742, 842), (728, 853.5)]
+YELLOW = [(530, 843), (545, 843), (560, 843), (575, 843), (561.6, 820.5), (568, 815.5)]
+RED_POSTS = [(552, 768), (538, 742), (527, 720)]
+WRAPPED = [B(53.4, s) for s in (404.6, 421.6, 438.6, 760)] + [B(70.7, 760)] + [B(88, s) for s in (709, 760)]     # with an ad round them
+BOOTH_FRONT = ((715.0, 827.7), (722.8, 823.0))     # the windows of the token booth, in the wall beside the turnstiles at 14 St & 4 Av
 PLATFORM_ROOMS = {'bway_up_n': [B(92.4, 556), B(101.9, 556), B(101.9, 587.5), B(92.4, 587.5)], 'bway_up_s': [B(88.4, 727.5), B(100.4, 727.5), B(102.4, 759), B(90.2, 759)]}
 BENCHES = [((291.3, 540.2), (295.2, 551.0), 'bway_up'), ((323.4, 778.6), (328.0, 789.0), 'bway_down'), ((369.0, 766.2), (373.2, 777.0), 'bway_up'), ((551.4, 690.4), (555.4, 697.8), 'lex_down'), ((562.6, 716.0), (566.3, 724.0), 'lex_down'), ((567.2, 726.0), (570.9, 734.0), 'lex_down')]
 BINS = [(171.2, 351.2, 'bway_down'), (221.8, 495.8, 'bway_down'), (258.2, 593.4, 'bway_down'), (270.4, 480.2, 'bway_up'), (304.8, 576.6, 'bway_up'), (322.4, 774.2, 'bway_down'), (373.6, 778.8, 'bway_up'), (510.4, 483.2, 'lex_down'), (559.8, 709.6, 'lex_down'), (606.8, 812.6, 'main'), (766.8, 873.0, 'out_se'), (389.4, 848.2, 'l')]

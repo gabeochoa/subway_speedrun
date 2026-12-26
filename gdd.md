@@ -236,7 +236,7 @@ You can play 14 St-Union Sq, built from a [scan of the real one](CREDITS.md), wi
 - There are five ways up from the L platform. One staircase goes to each Broadway platform. The long escalator goes straight up to 14 St & 4 Av, and the stairs beside it get there in two steps. At the west end, stairs come up at 14 St & Broadway, and a quiet passage leads from there around everybody.
 - Broadway and the 4 5 6 are about a minute and a half apart at a normal walk. The shortest way across is the corridor past the park, then over the open cut, where you can look down through the fence and see your train come in.
 - Uptown and downtown are different platforms, and locals and expresses share them. The 4 and the 5 stop on the same track, so read the letter before you get on. Wrong train, no time.
-- The clocks over the platforms show which train is next. Before the doors open you see which train you are on, and it stays in the corner while you walk.
+- The clocks over the platforms show which train is next, and the ones in the halls show everything that leaves near them. Before the doors open you see which train you are on, and it stays in the corner while you walk.
 - Your train is standing there before the tool-assisted perfect run could reach it, so nobody loses time waiting. It leaves when it said it would.
 - Trains run to a timetable. Miss yours and you wait for the next one with that letter, with a worse time.
 - Between 900 and 1,500 people, depending on the seed, and more in the trains. Nobody just stands there: they are all on the way somewhere.

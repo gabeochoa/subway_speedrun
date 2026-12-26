@@ -129,7 +129,7 @@ for x0, head, lines, accent in ((8, 'HOLD\nTHE', ('HANDRAIL', ''), (240, 190, 30
     screws(e, [(12, 12), (156, 12), (12, 228), (156, 228)], 4)
     i.paste(q.rotate(-90, expand=True), (x0, 0))
 E[856:] = scuffs(ar(i), 120, 52, .2, pale=True)
-save('esc_steel', np.asarray(E, 'f4') * .62)
+save('esc_steel', np.asarray(E, 'f4') * .92)
 
 # ---- one step: tread, riser, and the dark metal under it. Cleats run front to back, yellow at the edges.
 S = np.zeros((512, 512, 3), 'f4')
@@ -154,7 +154,7 @@ for y0, y1, base, seed, yellow in ((0, 208, (.40, .41, .415), 61, True), (208, 3
         for x0 in (0, 486): d.rectangle((x0, 0, x0 + 26, h), fill=(150, 114, 22))
     S[y0:y1] = scuffs(ar(i), 80, seed + 5, .14, pale=yellow, ln=(4, 36))
 p = metal(512, 144, (.16, .16, .165), 71, rough=1.4); S[368:] = dirt(scuffs(p, 140, 72, .3, pale=True), 73, .4, .3)
-save('esc_step', np.asarray(S, 'f4') * .40)
+save('esc_step', np.asarray(S, 'f4') * .52)
 
 # black rubber: handrails, bumpers, grips. Shiny from hands, grey where it is scuffed.
 p = painted(256, 256, (.075, .075, .08), 81, 1.4)
@@ -826,9 +826,17 @@ if not ONLY or 'police' in ONLY:
     for y in range(262,512,14): d.line((0,y,1024,y+3),fill=(120,118,108),width=4); d.line((0,y+7,1024,y+10),fill=(225,220,205),width=3)
     d.rectangle((640,380,1024,512),fill=(52,54,50))
     save('police',ar(i))
-if not ONLY or 'info_totem' in ONLY:
-    i=Image.new('RGB',(512,1024),(12,12,14)); d=ImageDraw.Draw(i)
-    d.ellipse((186,30,326,170),outline='white',width=10); d.text((256,100),'i',font=F(100),fill='white',anchor='mm')
-    t=Image.new('RGBA',(700,90),(0,0,0,0)); ImageDraw.Draw(t).text((350,45),'Information',font=F(64),fill='white',anchor='mm'); i.paste(t.rotate(90,expand=True),(210,190),t.rotate(90,expand=True))
-    for k,c in enumerate([(230,80,150),(240,200,40),(50,170,90),(50,100,220),(230,120,30)]): d.polygon([(0,820+k*38),(512,780+k*38),(512,805+k*38),(0,845+k*38)],fill=c)
-    save('info_totem',ar(i))
+if not ONLY or 'info_totem' in ONLY:   # drawn at its real shape, .20 by 2.20 m, and then squeezed to fit
+    i = Image.new('RGB', (200, 2200), (12, 12, 14)); d = ImageDraw.Draw(i); d.ellipse((38, 60, 162, 184), outline='white', width=9); d.text((100, 122), 'i', font=F(88), fill='white', anchor='mm')
+    t = Image.new('L', (900, 150), 0); ImageDraw.Draw(t).text((0, 75), 'Information', font=F(112), fill=255, anchor='lm'); t = t.rotate(90, expand=True); i.paste((240, 240, 238), (24, 260), t)
+    for k, c in enumerate([(230, 80, 150), (240, 200, 40), (50, 170, 90), (50, 100, 220), (230, 120, 30)]): d.polygon([(0, 1760 + k * 74), (200, 1640 + k * 74), (200, 1682 + k * 74), (0, 1802 + k * 74)], fill=c)
+    save('info_totem', ar(i.resize((512, 1024), Image.LANCZOS)))
+if not ONLY or 'stand_clear' in ONLY:
+    i=Image.new('RGB',(256,384),(170,28,24)); d=ImageDraw.Draw(i); d.text((128,70),'Stand clear',font=F(38),fill='white',anchor='mm'); d.text((128,140),'of moving',font=F(34),fill='white',anchor='mm'); d.text((128,200),'platform',font=F(38),fill='white',anchor='mm'); d.line((92,262,164,334),fill='white',width=16); d.polygon([(186,356),(182,296),(126,352)],fill='white'); save('stand_clear',ar(i))
+if not ONLY or 'tablet14' in ONLY:
+    i=Image.new('RGB',(256,192),(24,74,54)); d=ImageDraw.Draw(i); d.rectangle((8,8,248,184),outline=(225,215,190),width=6); d.text((128,96),'14',font=F(110),fill=(240,235,215),anchor='mm'); save('tablet14',ar(i))
+if not ONLY or 'old_exit' in ONLY:
+    i=Image.new('RGB',(512,160),(48,58,72)); d=ImageDraw.Draw(i)
+    for x in range(0,512,16): d.line((x,0,x,160),fill=(150,150,145),width=1)
+    for y in range(0,160,16): d.line((0,y,512,y),fill=(150,150,145),width=1)
+    d.text((256,48),'EXIT TO STREET',font=F(42),fill='white',anchor='mm'); d.line((40,118,450,118),fill='white',width=5); d.polygon([(450,100),(490,118),(450,136)],fill='white'); save('old_exit',ar(i))

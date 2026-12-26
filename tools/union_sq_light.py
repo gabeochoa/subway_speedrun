@@ -1,7 +1,7 @@
 # Lights every piece of Union Sq, then measures the light people stand in, everywhere there is floor.  Run by union_sq.py.
-GLOW = {'lamp': ((1, .955, .92), 30), 'train': (None, 0), 'go': (None, 2.), 'sky': ((.56, .66, .84), 1.5), 'street_front': (None, .8)}
+GLOW = {'lamp': ((1, .955, .92), 36), 'train': (None, 0), 'go': (None, 2.), 'sky': ((.56, .66, .84), 1.5), 'street_front': (None, .8)}
 sc = start(SPP); cars.pack(1024); C, _ = add_room(sc, 'cars', cars, TEX, GLOW, {}, False); objs = {}
-for n, (r, _) in PIECES.items(): r.pack(4096); objs[n] = add_room(sc, n, r, TEX, GLOW, {'tactile': (.62, .74, 3.4), 'rivets': (.8, .9, 2.4), 'ochre': (.8, .9, 2.4)}, True)   # less color off the yellow, or the steel above it looks like brass
+for n, (r, _) in PIECES.items(): r.pack(4096); objs[n] = add_room(sc, n, r, TEX, GLOW, {'tactile': (.62, .74, 3.4), 'rivets': (.8, .9, 2.4), 'ochre': (.8, .9, 2.4), 'floor_mezz': (1.6, 1.9, 2.2), 'floor_edge': (1.5, 1.55, 1.7)}, True)   # less color off the yellow, or the steel above it looks like brass
 
 STEP = 1.0; PX, PY, PZ = (STEP / 2, STEP, int(PLAN.size[0] / STEP)), (STEP / 2, STEP, int(PLAN.size[1] / STEP)), (.25, .75, 3)
 # A spot counts when it and the four spots .28 away are all floor of the same sheet.  On something as narrow as an escalator the light is
