@@ -25,36 +25,37 @@ prop(P, 'elevator', 0, at(74.5), 'l', 0, (3.1, 2.5)); prop(P, 'boarding', 0, at(
 # the mezzanine
 zone_d = lambda d: 'hall' if d < 66 else 'gallery' if d < 134 else 'north'
 prop(Q, 'newsstand', x0 + 1.05, 44, 'hall', 90, (2.8, 1.8))
-prop(Q, 'hoarding', x1 - .95, 93, 'gallery', 270, (1.0, 3.7)); prop(Q, 'storefront', x1 - .02, 144, 'north', 270)
-prop(Q, 'help', x1 - .25, 58, 'hall', 270, HELP); prop(Q, 'help', x0 + .25, 138, 'north', 90, HELP); prop(Q, 'help', x1 - .25, 82, 'gallery', 270, HELP)
-for x, d, z in ((x1 - .5, 62, 'hall'), (x0 + .5, 60, 'hall'), (x0 + .5, 97, 'gallery'), (x1 - .5, 122, 'gallery'), (x0 + .5, 150, 'north'), (20.2, L1 - .5, 'link'), (c0 + .5, -4.6, 'corridor'), (c0 + .5, 41, 'corridor')): prop(Q, 'bin', x, d, z, 0, BIN)
+prop(Q, 'hoarding', wall_x(93) - .95, 93, 'gallery', 270, (1.0, 3.7)); prop(Q, 'storefront', wall_x(144) - .02, 144, 'north', 270)
+prop(Q, 'help', x1 - .25, 58, 'hall', 270, HELP); prop(Q, 'help', 2 * BX - wall_x(138) + .25, 138, 'north', 90, HELP); prop(Q, 'help', wall_x(82) - .25, 82, 'gallery', 270, HELP)
+for x, d, z in ((x1 - .5, 62, 'hall'), (x0 + .5, 60, 'hall'), (2 * BX - wall_x(97) + .5, 97, 'gallery'), (wall_x(122) - .5, 122, 'gallery'), (2 * BX - wall_x(150) + .5, 150, 'north')): prop(Q, 'bin', x, d, z, 0, BIN)
+prop(Q, 'bin', 20.2, L1 - .5, 'link', 0, BIN, LINK_Z(20.2)); prop(QX, 'bin', c0 + .5, -4.6, 'corridor', 0, BIN); prop(QX, 'bin', c0 + .5, 41, 'corridor', 0, BIN)
 prop(I, 'bin', X0 + .5, -5.4, 'im', 0, BIN); prop(I, 'help', X1 - .25, -4.5, 'im', 270, HELP)
 prop(I, 'red_recess', 24.5, D1 - .02, 'im', 0); prop(I, 'door_a', 15., D0 + .02, 'im', 180); prop(I, 'bench', 20.2, -4.6, 'im', 90, BENCH); prop(I, 'clock', 20.2, 0, 'l')
 for x, d in ((BX - 3.6, 61.5), (BX + 3.6, 75.), (BX - 3.6, 88.5), (BX + 3.6, 111.), (BX - 3.6, 133.5), (BX + 3.6, 147.)): prop(Q, 'column_wrap', x, d, zone_d(d))
 # shuttered shops by the Lexington stairs, and glass ones further north
-for d in (9.5, 13.2): prop(Q, 'shutter', c0 + .02, d, 'corridor', 90)
-prop(Q, 'storefront', c0 + .02, 40.5, 'corridor', 90)
+for d in (9.5, 13.2): prop(QX, 'shutter', c0 + .02, d, 'corridor', 90)
+prop(QX, 'storefront', c0 + .02, 40.5, 'corridor', 90)
 # Framing Union Square: six old wall pieces in red frames along the west corridor, eagles and all
 for a, b in ((-6.5, -1.5), (6.5, 11.5), (12.5, 17.), (25., 30.), (31., 36.), (37., 42.)):
-    old_wall(Q, (c0, a), (c0, b), z=1.66, tall=.78)
-for d in (9., 27.5, 39.5): prop(Q, 'eagle', c0 + .02, d, 'corridor', 90)
+    old_wall(QX, (c0, a), (c0, b), z=1.66, tall=.78)
+for d in (9., 27.5, 39.5): prop(QX, 'eagle', c0 + .02, d, 'corridor', 90)
 for a, b in ((58.2, 61.4), (15, 18.2)): old_wall(Q, (x0, a), (x0, b), z=1.66, tall=.78)
 for x in (-6, 10, 26): tablet(Q, (x, L0 + .01), (-1, 0), 3, 1.25)
-for d in (20, 60, 100, 140): tablet(Q, (x1 - .01, d), (0, -1), 3, 1.55)
-for d in (50, 82, 116, 152): tablet(Q, (x0 + .01, d), (0, 1), 3, 1.55)
-framed(Q, (x0, 53), (x0, 54.6), 'map', .75, 1.6); framed(Q, (x1, 140.6), (x1, 139), 'map', .75, 1.6)
-for i, d in enumerate((105, 112.5, 130)): framed(Q, (x1, d + .52), (x1, d - .53), f'poster_{i}')
-for p, s in ((OUT_SW, 5.), (OUT_N, 5.), (OUT_SE, 6.)):
-    for d in (7.3, 8.5): prop(p, 'machine', s - .33, d, {id(OUT_SW): 'out_sw', id(OUT_N): 'out_n', id(OUT_SE): 'out_se'}[id(p)], 270, (.96, .62))
+for d in (20, 60, 100, 140): tablet(Q, (wall_x(d) - .01, d), (0, -1), 3, 1.55)
+for d in (50, 82, 112, 152): tablet(Q, (2 * BX - wall_x(d) + .01, d), (0, 1), 3, 1.55)
+framed(Q, (x0, 53), (x0, 54.6), 'map', .75, 1.6); framed(Q, (wall_x(140), 140.6), (wall_x(140), 139), 'map', .75, 1.6)
+for i, d in enumerate((105, 112.5, 130)): framed(Q, (wall_x(d), d + .52), (wall_x(d), d - .53), f'poster_{i}')
+for p, s in ((OUT_SW, 5.), (OUT_N, 5.), (OUT_SE, 6.), (OUT_LW, 4.5), (OUT_15, 4.), (OUT_ZK, 4.5), (OUT_PK, 4.), (OUT_PW, 4.)):
+    for d in (7.3, 8.5): prop(p, 'machine', s - .33, d, {id(OUT_SW): 'out_sw', id(OUT_N): 'out_n', id(OUT_SE): 'out_se', id(OUT_LW): 'out_lw', id(OUT_15): 'out_15', id(OUT_ZK): 'out_zk', id(OUT_PK): 'out_pk', id(OUT_PW): 'out_pw'}[id(p)], 270, (.96, .62))
 # lit screens on the walls, and the ones that stand on the platforms. The corridor west is
 # a row of the wide ones, all the same campaign, the way it is in the footage.
 def ads(p, x, d, zone, turn, order=(0, 1, 2)):
     for i, k in enumerate(order): q = i * 1.18; prop(p, f'ad_{k}', x + (q if turn in (0, 180) else 0), d + (0 if turn in (0, 180) else q), zone, turn)
 ads(Q, x0 + .02, 46.8, 'hall', 90); ads(Q, x1 - .02, 34, 'hall', 270, (1, 2, 0)); ads(Q, x1 - .02, 50, 'hall', 270, (2, 0))
-ads(Q, x0 + .02, 68, 'gallery', 90); ads(Q, x0 + .02, 136, 'north', 90, (0, 2, 1)); ads(I, 22.4, D0 + .02, 'im', 180, (2, 0))
-for x in np.arange(-12, 35, 5.5): prop(Q, 'ad_wide_0', x, L1 - .02, 'link', 0)
-for d in (78, 104, 124, 150): prop(Q, 'ad_wide_0' if d % 3 else 'ad_wide_1', x1 - .02, d, zone_d(d), 270)
-for d in (86, 112, 144): prop(Q, 'ad_wide_1' if d == 112 else 'ad_wide_0', x0 + .02, d, zone_d(d), 90)
+ads(Q, 2 * BX - wall_x(68) + .02, 68, 'gallery', 90); ads(Q, 2 * BX - wall_x(136) + .02, 136, 'north', 90, (0, 2, 1)); ads(I, 22.4, D0 + .02, 'im', 180, (2, 0))
+for x in np.arange(-12, 35, 5.5): prop(Q, 'ad_wide_0', x, L1 - .02, 'link', 0, h=LINK_Z(x))
+for d in (78, 104, 124, 150): prop(Q, 'ad_wide_0' if d % 3 else 'ad_wide_1', wall_x(d) - .02, d, zone_d(d), 270)
+for d in (86, 112, 144): prop(Q, 'ad_wide_1' if d == 112 else 'ad_wide_0', 2 * BX - wall_x(d) + .02, d, zone_d(d), 90)
 prop(Q, 'ad_wide_1', -52, 31.98, 'west', 0); prop(Q, 'ad_wide_0', w0 + .02, 14, 'west', 90)
 for x, z in ((BX - BO, 'bway_down'), (BX + BO, 'bway_up')): [prop(Part(bway, x, 0, PL), 'kiosk', 0, d, z, 0, KIOSK) for d in (98, 140, 182)]
 for d in (-31.6, 53): prop(P, 'pillar', 0, at(d), 'l', 0, PILLAR)
@@ -72,15 +73,21 @@ for x, z in ((BX - BO, 'bway_down'), (BX + BO, 'bway_up')):
 for x, z, d0 in ((xd, 'lex_down', DN), (xu, 'lex_up', UP)):
     p = Part(lex, x, 0, PX)
     for i in range(5): prop(p, 'cctv', 2.2, d0 + 18 + i * 34, z, h=TOP_X - .56)
-    for i in range(4): prop(p, 'cabinet', 2.7, d0 + 30 + i * 36, z, 0); prop(p, 'cabinet', -2.7, d0 + 48 + i * 36, z, 180)
+    for i in range(4): prop(p, 'cabinet', 3.3, d0 + 30 + i * 36, z, 0); prop(p, 'cabinet', -3.3, d0 + 48 + i * 36, z, 180)
     for d in (d0 + 3, d0 + LEN_X - 3): prop(p, 'do_not_enter', -2.2, d, z, 0, (.3, .3))
     prop(p, 'door_a', -2.0, d0 + .02, z, 180); prop(p, 'emergency', 2.2, d0 + LEN_X - .02, z, 0)
 for d in (-66, -36, -6, 38, 68): prop(P, 'cctv', 2.6, at(d), 'l', h=TOP - .56)
 for d in (-76, 76): prop(P, 'do_not_enter', -2.4, at(d), 'l', 0, (.3, .3)); prop(P, 'emergency', 2.8, at(d + (2 if d < 0 else -2)), 'l', 90)
-for x, d, t, z in ((x0 + .02, 36, 90, 'hall'), (x1 - .02, 68, 270, 'gallery'), (x0 + .02, 124, 90, 'gallery'), (x1 - .02, 154, 270, 'north'), (c0 + .02, -4, 90, 'corridor')):
+for x, d, t, z in ((x0 + .02, 36, 90, 'hall'), (wall_x(68) - .02, 68, 270, 'gallery'), (2 * BX - wall_x(124) + .02, 124, 90, 'gallery'), (wall_x(154) - .02, 154, 270, 'north')):
     prop(Q, 'door_a' if d % 2 else 'door_b', x, d, z, t)
-for d in (4, 18, 27): prop(Q, 'red_recess', w0 + .02, d, 'west', 90)
+prop(QX, 'shutter', -73.98, 2, 'west', 90); prop(Q, 'door_a', -73.98, -4.5, 'west', 90); prop(Q, 'help', -64.45, -5, 'west', 270, HELP); prop(Q, 'bin', -65, 7.5, 'west', 0, BIN); prop(Q, 'red_recess', -66, 8.98, 'west', 0)
+ads(Q, w1 - .02, 3.5, 'west', 270, (1, 0))
+for d in (18, 27): prop(Q, 'red_recess', w0 + .02, d, 'west', 90)
 for x in (-58, -44): prop(Q, 'red_recess', x, 31.98, 'west', 0)
-prop(Q, 'door_b', w1 - .02, 8, 'west', 270); prop(Q, 'red_recess', c0 + .02, 33.5, 'corridor', 90)
-for x, d, z in ((BX, 24, 'hall'), (BX - 5, 58, 'hall'), (BX + 5, 96, 'gallery'), (BX, 130, 'gallery'), (BX - 5, 150, 'north'), (4, 21, 'link'), (41, 20, 'corridor')):
-    prop(Q, 'cctv', x, d, z, h=CEIL - .56); prop(Q, 'drain', x + 1.5, d + 3, z); prop(Q, 'cover', x - 1.5, d - 4, z)
+prop(QX, 'door_b', c0 + .02, -4, 'corridor', 90); prop(Q, 'door_b', w1 - .02, 8, 'west', 270); prop(QX, 'red_recess', c0 + .02, 33.5, 'corridor', 90)
+for x, d, z in ((BX, 24, 'hall'), (BX - 5, 58, 'hall'), (BX + 5, 96, 'gallery'), (BX, 130, 'gallery'), (BX - 5, 150, 'north'), (4, 21, 'link')):
+    prop(Q, 'cctv', x, d, z, h=CEIL - .56 + (LINK_Z(x) if z == 'link' else 0)); prop(Q, 'drain', x + 1.5, d + 3, z, h=LINK_Z(x + 1.5) if z == 'link' else 0); prop(Q, 'cover', x - 1.5, d - 4, z, h=LINK_Z(x - 1.5) if z == 'link' else 0)
+prop(QX, 'cctv', 40, 20, 'corridor', h=CEIL - .56); prop(QX, 'drain', 40.5, 16, 'corridor'); prop(QX, 'cover', 39.5, 30, 'corridor')
+prop(QX, 'elevator', 80.4, 3.5, 'bridge_s', 270, (3.1, 2.5)); prop(QX, 'boarding', 76, 3.5, 'bridge_s', 90)
+for d in (24.5, 27.8): prop(Q, 'storefront', x1 - .02, d, 'hall', 270)
+prop(Q, 'bench', x1 - 1.2, 30.5, 'hall', 0, BENCH)
