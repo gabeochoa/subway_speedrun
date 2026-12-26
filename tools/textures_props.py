@@ -818,3 +818,11 @@ save('carried', ar(i) * (.88 + .20 * noise(512, 512, [(120, 1), (30, .6), (7, .3
 i = Image.new('RGB', (128, 256), (8, 8, 9)); d = ImageDraw.Draw(i); d.rounded_rectangle((8, 8, 112, 240), 10, fill=(238, 240, 244)); d.rectangle((8, 26, 112, 44), fill=(250, 250, 252)); d.text((60, 35), 'Mom', font=F(12), fill=(30, 30, 34), anchor='mm')   # a phone, with a chat on it
 for y, w, mine in ((54, 62, 0), (74, 48, 1), (94, 70, 0), (114, 34, 0), (134, 66, 1), (154, 40, 1), (174, 56, 0)): x = 106 - w if mine else 14; d.rounded_rectangle((x, y, x + w, y + 14), 6, fill=(38, 128, 250) if mine else (212, 214, 220))
 d.rounded_rectangle((14, 214, 106, 230), 7, fill=(255, 255, 255), outline=(190, 192, 198)); save('phone', ar(i))
+if not ONLY or 'police' in ONLY:
+    i=Image.new('RGB',(1024,512),(20,28,52)); d=ImageDraw.Draw(i)
+    for x in range(0,1024,64): d.rectangle((x,0,x+28,256),fill=(26,36,66))
+    d.text((512,82),'POLICE',font=F(110),fill=(240,240,238),anchor='mm'); d.text((512,165),'TRANSIT DISTRICT',font=F(38),fill=(225,225,222),anchor='mm')
+    d.rectangle((0,256,1024,512),fill=(196,192,178))
+    for y in range(262,512,14): d.line((0,y,1024,y+3),fill=(120,118,108),width=4); d.line((0,y+7,1024,y+10),fill=(225,220,205),width=3)
+    d.rectangle((640,380,1024,512),fill=(52,54,50))
+    save('police',ar(i))

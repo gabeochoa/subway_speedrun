@@ -1078,11 +1078,25 @@ def rack():
 def plaque():
     m=Mesh(); m.box(-.18,.18,-.02,.02,1.2,1.55,'dark',scale=.3); m.front(-.03,-.14,.14,1.25,1.5,'prop_art',(0,0,.25,.25),-1); return m
 
+def police_window():
+    m=Mesh()
+    for c in (-1.05,1.05):
+        m.box(c-1,c+1,-.06,.04,.95,2.15,'grass',scale=.5); m.front(-.07,c-.92,c+.92,1.03,2.07,'police',(0,.5,1,1),-1)
+        m.box(c-.035,c+.035,-.09,-.05,.95,2.15,'grass',scale=.3); m.box(c-1,c+1,-.09,-.05,1.52,1.59,'grass',scale=.3)
+    return m
+def police_barrier():
+    m=Mesh()
+    for x in (-1.05,1.05): tube(m,(x,0,0),'h',.025,1.1,'steel',8); m.box(x-.3,x+.3,-.25,.25,0,.04,'steel',scale=.4)
+    rod(m,(-1.05,0,1.08),(1.05,0,1.08),.02,'steel',7); m.box(-1.0,1.0,-.035,.035,.30,1.02,'police',r=(0,0,1,.5))
+    return m
+def newspaper_box():
+    m=Mesh(); m.box(-.32,.32,-.25,.25,0,1.05,'navy',scale=.5); m.front(-.27,-.24,.24,.62,.98,'booth_glass',(0,0,1,1),-1); m.box(-.24,.24,-.28,-.24,.45,.52,'dark',scale=.3); return m
+
 BUILD = {'entrance': entrance, 'fan': fan, 'escalator': escalator, 'escalator_step': escalator_step, 'clock': clock, 'zebra': zebra, 'bin': bin_, 'bags': bags, 'barrier': barrier, 'wet_floor': wet_floor, 'machine': machine, 'help': help_point, 'booth': booth, 'plywood': plywood, 'newsstand': newsstand, 'rat': rat, 'turnstile': turnstile, 'turnstile_end': turnstile_end, 'cage': cage, 'ad_0': lambda: ad_panel('ad_0'), 'ad_1': lambda: ad_panel('ad_1'), 'ad_2': lambda: ad_panel('ad_2'), 'kiosk': kiosk, 'pillar': pillar, 'bench': bench, 'elevator': elevator, 'elevator_bway': lambda: elevator(3.08), 'ad_wide_0': lambda: ad_wide(0), 'ad_wide_1': lambda: ad_wide(1),
          'column_wrap': column_wrap, 'high_turnstile': high_turnstile, 'shutter': shutter, 'storefront': storefront,
          'hoarding': hoarding, 'fence_circle': fence_circle, 'door_a': lambda: service_door('door_a'),
          'door_b': lambda: service_door('door_b'), 'cabinet': cabinet, 'cctv': cctv, 'emergency': emergency,
-         'boarding': boarding, 'do_not_enter': do_not_enter, 'drain': drain, 'cover': cover, 'red_recess': red_recess, 'eagle': eagle, 'tree': tree, 'canopy': canopy, 'bench_park': bench_park, 'building_front': building_front, 'street_lamp': street_lamp, 'planter': planter, 'hydrant': hydrant, 'bike_rack': bike_rack, 'car_dark2': lambda: car('steel'), 'car_red': lambda: car('red_steel'), 'car_taxi': lambda: car('ochre'), 'car_suv': lambda: car('cream', True), 'traffic_light': traffic_light, 'emergency_gate': emergency_gate, 'escalator_long': lambda: escalator(8.03), 'map_case': case_prop, 'notice_case': lambda: case_prop(1.6,1.9,'notice'), 'newspaper_rack': rack, 'plaque': plaque, 'mirror': lambda: case_prop(.7,1.6,'booth_glass')}
+         'boarding': boarding, 'do_not_enter': do_not_enter, 'drain': drain, 'cover': cover, 'red_recess': red_recess, 'eagle': eagle, 'tree': tree, 'canopy': canopy, 'bench_park': bench_park, 'building_front': building_front, 'street_lamp': street_lamp, 'planter': planter, 'hydrant': hydrant, 'bike_rack': bike_rack, 'car_dark2': lambda: car('steel'), 'car_red': lambda: car('red_steel'), 'car_taxi': lambda: car('ochre'), 'car_suv': lambda: car('cream', True), 'traffic_light': traffic_light, 'emergency_gate': emergency_gate, 'escalator_long': lambda: escalator(8.03), 'map_case': case_prop, 'notice_case': lambda: case_prop(1.6,1.9,'notice'), 'newspaper_rack': rack, 'plaque': plaque, 'mirror': lambda: case_prop(.7,1.6,'booth_glass'), 'police_window': police_window, 'police_barrier': police_barrier, 'newspaper_box': newspaper_box}
 for name, fn in BUILD.items():
     if ONLY and name not in ONLY: continue
     got = fn(); mesh, floors = got if isinstance(got, tuple) else (got, None)

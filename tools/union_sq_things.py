@@ -10,7 +10,7 @@ def ends(r):
     u, v = float(r['u']), float(r['v']); t = [w[3:].split(',') for w in r['words'].split('; ') if w.startswith('to=')]; return (u, v), (float(t[0][0]), float(t[0][1])) if t else (u, v)
 
 # ---- on the walls: how wide each one is, and how far the spot it is placed at stands off the wall
-WIDE = {'machine': (.95, .28), 'map_case': (1.25, .07), 'notice_case': (1.65, .07), 'mirror': (.75, .07), 'newspaper_rack': (1.25, .26), 'plaque': (.4, .03), 'red_recess': (.42, 0), 'cabinet': (.9, 0), 'door_a': (1.15, .03), 'door_b': (1.15, .03), 'ad_0': (1.15, 0), 'ad_1': (1.15, 0), 'ad_2': (1.15, 0), 'ad_wide_0': (2.8, 0), 'ad_wide_1': (2.8, 0), 'shutter': (3.3, .02), 'hoarding': (3.7, .03), 'emergency': (.45, 0), 'tablet': (1.6, 0)}
+WIDE = {'machine': (.95, .28), 'map_case': (1.25, .07), 'notice_case': (1.65, .07), 'mirror': (.75, .07), 'newspaper_rack': (1.25, .26), 'plaque': (.4, .03), 'red_recess': (.42, 0), 'cabinet': (.9, 0), 'door_a': (1.15, .03), 'door_b': (1.15, .03), 'ad_0': (1.15, 0), 'ad_1': (1.15, 0), 'ad_2': (1.15, 0), 'ad_wide_0': (2.8, 0), 'ad_wide_1': (2.8, 0), 'shutter': (3.3, .02), 'hoarding': (3.7, .03), 'emergency': (.45, 0), 'tablet': (1.6, 0), 'police_window': (4.2,.05)}
 TAKEN = {}; LEFT_OUT = []
 def level(r): return PLATFORMS if r and ('platform' in r['words'] and 'mezz' not in r['id'] or r['id'].startswith('l_') or '_ut' in r['id'] or '_dt' in r['id']) else [n for n in ROOMS if n not in PLATFORMS]
 def on_wall(rooms, x, d, wide, far=3.6):
@@ -46,7 +46,7 @@ for a, b, room in S.MACHINES:   # drawn on the map
     k = max(1, round(math.dist(at(a), at(b)) / 1.1))
     for i in range(k): t = (i + .5) / k; mount('machine', a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, room=room)
 ROWS = [r for r in ROWS if 'girder' not in r['id'] and not (r['kind'] == 'ticket_machine' and any(math.dist((float(r['u']), float(r['v'])), mid(a, b)) < 22 for a, b, _ in S.MACHINES))]   # the girders have their pictures already
-for name, u, v, room in (('hoarding', 246, 536, 'strip'), ('hoarding', 252, 553, 'strip'), ('shutter', 232, 455, 'strip'), ('shutter', 250, 512, 'strip'), ('shutter', 517, 575, 'gallery_d'), ('notice_case', 610, 879, 'main'), ('shutter', 624, 879, 'main'), ('map_case', 285, 742, 'hall'), ('shutter', 240, 480, 'strip'), ('notice_case', 200, 380, 'north'), ('map_case', 320, 720, 'hall'), ('map_case', 650, 850, 'main'), ('notice_case', 740, 840, 'out_se'), ('shutter', 580, 875, 'out_sw'), ('notice_case', 240, 870, 'west'), ('map_case', 260, 860, 'west')): mount(name, u, v, room=room)   # shops that have closed, and what is new
+for name, u, v, room in (('hoarding', 246, 536, 'strip'), ('hoarding', 252, 553, 'strip'), ('shutter', 232, 455, 'strip'), ('shutter', 250, 512, 'strip'), ('shutter', 517, 575, 'gallery_d'), ('notice_case', 610, 879, 'main'), ('shutter', 624, 879, 'main'), ('map_case', 285, 742, 'hall'), ('shutter', 240, 480, 'strip'), ('notice_case', 200, 380, 'north'), ('map_case', 320, 720, 'hall'), ('map_case', 650, 850, 'main'), ('notice_case', 740, 840, 'out_se'), ('shutter', 580, 875, 'out_sw'), ('notice_case', 240, 870, 'west'), ('map_case', 260, 860, 'west'), ('police_window',278,570,'strip'), ('police_window',283,584,'strip'), ('notice_case',285,610,'strip')): mount(name, u, v, room=room)   # shops that have closed, and what is new
 for k in sorted(ON_WALLS, key=lambda k: -max(WIDE[n][0] for n in ON_WALLS[k])):   # the big ones choose first
     for i, r in enumerate(r for r in ROWS if r['kind'] == k): mount(ON_WALLS[k][i % len(ON_WALLS[k])], float(r['u']), float(r['v']), r)
 for r in ROWS:
@@ -54,7 +54,7 @@ for r in ROWS:
     elif r['kind'] == 'tile_tablet' and 'union' in r['id']: mount('tablet', float(r['u']), float(r['v']), r)
 
 # ---- on the floor
-FOOT = {'bench': (.65, 2.4), 'bin': (.6, .6), 'booth': (2.4, 1.6), 'newsstand': (3., 1.4), 'pillar': (.6, .6), 'kiosk': (.8, .3), 'help': (.4, .4), 'barrier': (.5, 2.)}
+FOOT = {'bench': (.65, 2.4), 'bin': (.6, .6), 'booth': (2.4, 1.6), 'newsstand': (3., 1.4), 'pillar': (.6, .6), 'kiosk': (.8, .3), 'help': (.4, .4), 'barrier': (.5, 2.), 'police_barrier':(2.2,.5), 'newspaper_box':(.65,.5)}
 def clear_of(x, d, room, need=2.5):
     if any(math.dist((x, d), m) < need for st in STAIR.values() if room in (st.lower, st.upper) for m in (st.f, st.t)): return False
     return not any(math.dist((x, d), at(mid(a, b))) < need for f in S.FARE.values() for a, b in f['banks'])
@@ -80,3 +80,6 @@ for r in ROWS:
         a, b = ends(r)
         for t in ((0,), (0, .5, 1))[a != b]: q = at((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)); n = room_at(a[0], a[1], r); n and n in PIECE and inside(q, RING[n]) and prop(Place(ROOM_PIECE[n], *q, HIGH[n](*q), math.radians(float(r['facing'] or 0))), 'cctv', 0, 0, n, h=LID[n](*q) - HIGH[n](*q) - .54)
 print('left out for want of a place:', {n: LEFT_OUT.count(n) for n in dict.fromkeys(LEFT_OUT)}, flush=True)
+
+for u,v in ((270,596),(275,608),(280,620),(285,632)): stand('police_barrier',u,v,0.,'strip',1.2)
+stand('newsstand',668,858,0.,'main',1.2)
