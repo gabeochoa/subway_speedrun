@@ -62,9 +62,9 @@ def bowery(d, w, h):
     d.ellipse((w * .74, h * .12, w * .84, h * .22), fill=(236, 210, 140))
 
 if want('wall_l'):
-    X, Z, c, g, t = tiles(.10, .10, 11, tone=.010); c *= 1.13; panel_edges(c, X, Z, 2.24); mosaic(c, g, X, Z, 2.24, .03125, FRIEZE_L); picture(c, g, X, Z, 2.25 - .20, 2.24, .40, .344, hexagon); warning(c, g, X, Z); normal('wall_l', blur(g, 1.1) + t * .012 * g, 1.6); save('wall_l', age(c, g, X, Z, 11, .75))
+    X, Z, c, g, t = tiles(.10, .10, 11, tone=.010); c *= 1.45; panel_edges(c, X, Z, 2.24); mosaic(c, g, X, Z, 2.24, .03125, FRIEZE_L); picture(c, g, X, Z, 2.25 - .20, 2.24, .40, .344, hexagon); warning(c, g, X, Z); normal('wall_l', blur(g, 1.1) + t * .012 * g, 1.6); save('wall_l', age(c, g, X, Z, 11, .12))
 if want('wall_bway'):
-    X, Z, c, g, t = tiles(.10, .10, 23, tone=.010); c *= 1.13; panel_edges(c, X, Z, 2.24); mosaic(c, g, X, Z, 2.24, .03125, FRIEZE_B); picture(c, g, X, Z, 2.25 - .24, 2.16, .48, .48, bowery); warning(c, g, X, Z); save('wall_bway', age(c, g, X, Z, 23, .75))
+    X, Z, c, g, t = tiles(.10, .10, 23, tone=.010); c *= 1.13; panel_edges(c, X, Z, 2.24); mosaic(c, g, X, Z, 2.24, .03125, FRIEZE_B); picture(c, g, X, Z, 2.25 - .24, 2.16, .48, .48, bowery); warning(c, g, X, Z); save('wall_bway', age(c, g, X, Z, 23, .12))
 if want('wall_lex'):   # narrow upright strips of white glass
     X, Z, c, g, t = tiles(.075, .76, 31, tone=.012); c *= rgb(1.12, 1.11, 1.07); warning(c, g, X, Z); normal('wall_lex', blur(g, 1.1) + t * .010 * g, 1.6); save('wall_lex', age(c, g, X, Z, 31, .5))
 BASE = .28
@@ -77,12 +77,12 @@ def raised(c, g, X, Z, lo=2.24, hi=2.56):
     """The molded border along the top of the mezzanine walls: the same cream, only the edges show."""
     u = X % .45; m = (Z > lo) & (Z < hi); z = (Z - lo) / (hi - lo); q = np.minimum.reduce([np.abs(u - v) for v in (0, .06, .195, .255, .39, .45)]); cross = ((np.abs(z - .5) < .035) | (np.abs(z - .16) < .02) | (np.abs(z - .84) < .02) | (q < .0045)); c[m & cross] *= rgb(.70, .69, .66); c[(np.abs(Z - lo) < .005) | (np.abs(Z - hi) < .005)] *= .6; g[m] = 1
 def fourteen(d, w, h): d.rectangle((0, 0, w, h), fill=I8(DEEP)); d.rectangle((w * .05, h * .06, w * .95, h * .94), fill=(34, 74, 54)); d.text((w / 2, h / 2), '14', font=ImageFont.truetype(TIMES, int(h * .80)), fill=I8(CREAM), anchor='mm')
-if want('wall_plain'): brick(43, .8, None, 'wall_plain', True)
-if want('wall_mezz'): brick(57, 1.05, lambda c, g, X, Z: (raised(c, g, X, Z), picture(c, g, X, Z, 2.1, 2.27, .30, .26, fourteen, .0065)), 'wall_mezz')
+if want('wall_plain'): brick(43, .15, None, 'wall_plain', True)
+if want('wall_mezz'): brick(57, .18, lambda c, g, X, Z: (raised(c, g, X, Z), picture(c, g, X, Z, 2.1, 2.27, .30, .26, fourteen, .0065)), 'wall_mezz')
 if want('wall_red'):   # and by the 4 5 6, with wine colored bands
     def bands(c, g, X, Z):
         for a, b, k in ((2.00, 2.05, WINE), (2.09, 2.23, WINE), (2.05, 2.09, TAN), (2.27, 2.32, WINE)): m = (Z > a) & (Z < b); c[m] = k * (1 + .8 * (c[m][:, :1] - .8))
-    brick(67, 1.0, bands, 'wall_red')
+    brick(67, .2, bands, 'wall_red')
 if want('wall_old'):
     X, Z, c, g, t = tiles(.15, .0755, 61, True, tone=.03); c *= rgb(.97, .95, .88); mosaic(c, g, X, Z, 2.10, .025, ['uuuuuuuuuu', 'ubbbbbbbbu', 'ububbbbubu', 'ubbuuuubbu', 'ubbuwwubbu', 'ubbuuuubbu', 'ububbbbubu', 'ubbbbbbbbu', 'uuuuuuuuuu'])
     m = Z > 2.62; k = Z[m] - 2.62; c[m] = rgb(.72, .52, .16)[None] * (.72 + .5 * np.abs(np.sin(k * 26)))[:, None] * (1 + .035 * np.sign(np.sin(X[m] * 2 * math.pi / .15)))[:, None]; f = Z < .22; c[f] = rgb(.30, .15, .10) * (1 + .8 * (c[f][:, :1] - .75)); normal('wall_old', blur(g, 1.1) + t * .014 * g, 1.6); save('wall_old', age(c, g, X, Z, 61, 1.5))
@@ -94,24 +94,24 @@ def floor(name, base, seed, vary, odd=None, gum=90):
     n1 = noise(S, S, [(760, 1), (260, .7), (90, .4)], seed + 1); n2 = noise(S, S, [(34, 1), (12, .8), (5, .5)], seed + 2); sp = r.random((S, S)).astype('f4'); c = c + ((sp > .965) * .035 - (sp < .035) * .04)[..., None]; c = c * (.76 + .30 * n1 + .10 * n2)[..., None]; c = c * g[..., None] + base * .42 * (.7 + .6 * n2)[..., None] * (1 - g[..., None])
     im = Image.fromarray((np.clip(c, 0, 1) * 255).astype('u1')); d = ImageDraw.Draw(im, 'RGBA')
     for _ in range(gum): a, b = r.random(2) * S; s = r.uniform(4, 10); d.ellipse((a - s, b - s * r.uniform(.6, 1), a + s, b + s * r.uniform(.6, 1)), fill=(24, 22, 20, int(r.uniform(60, 170))))
-    for _ in range(26): a, b = r.random(2) * S; d.rectangle((a, b, a + r.uniform(120, 420), b + r.uniform(80, 260)), fill=(70, 66, 60, int(r.uniform(25, 70))))
-    for _ in range(40): a, b = r.random(2) * S; pts = [(a + i * r.uniform(20, 70), b + r.normal(0, 30)) for i in range(6)]; d.line(pts, fill=(40, 38, 34, 120), width=3)
+    for _ in range(0): a, b = r.random(2) * S; d.rectangle((a, b, a + r.uniform(120, 420), b + r.uniform(80, 260)), fill=(70, 66, 60, int(r.uniform(25, 70))))
+    for _ in range(6): a, b = r.random(2) * S; pts = [(a + i * r.uniform(20, 70), b + r.normal(0, 30)) for i in range(6)]; d.line(pts, fill=(40, 38, 34, 120), width=3)
     normal(name, blur(g, 1.2) * .9 + n2 * .25 + t[tid] * .05, 1.1); save(name, np.asarray(im).astype('f4') / 255)
-if want('floor_tile'): floor('floor_tile', rgb(.445, .425, .380), 71, .04, rgb(.53, .505, .455), 180)
+if want('floor_tile'): floor('floor_tile', rgb(.445, .425, .380), 71, .008)
 if want('floor_lex'): floor('floor_lex', rgb(.350, .335, .300), 113, .016, rgb(.48, .46, .42), 80)
-if want('floor_mezz'): floor('floor_mezz', rgb(.565, .525, .440), 83, .045, rgb(.46, .43, .38), 220)
+if want('floor_mezz'): floor('floor_mezz', rgb(.565, .525, .440), 83, .008)
 if want('floor_edge'): floor('floor_edge', rgb(.335, .315, .285), 97, .05)
 
 # ---- ceilings, 3 m each way: painted over many times, with old leaks
 if want('ceiling_us', 'ceiling_flat', 'ceiling_mezz'):
     S = 2048; y, x = np.mgrid[0:S, 0:S].astype('f4'); n1 = noise(S, S, [(700, 1), (240, .6), (80, .3)], 91); n2 = noise(S, S, [(40, 1), (13, .8), (5, .5)], 92); c = rgb(.86, .835, .765)[None, None] * (.86 + .14 * n1 + .05 * n2)[..., None]; leak = np.clip(noise(S, S, [(520, 1), (130, .5), (36, .3)], 93) * 1.7 - 1.12, 0, 1); c = c * (1 - leak[..., None] * rgb(.10, .13, .19)); edge = np.exp(-((leak - .10) / .05) ** 2) * .08; c = c * (1 - edge[..., None] * rgb(.5, .8, 1.)); chip = np.clip(noise(S, S, [(60, 1), (16, .8)], 94) * 3 - 2.45, 0, 1); c = c * (1 - .45 * chip)[..., None]
     for q in (0, S // 2): d = np.minimum(np.abs(y - q), S - np.abs(y - q)); c *= (1 - .35 * np.exp(-(d / 2.2) ** 2))[..., None]
-    save('ceiling_us', c * rgb(.62, .585, .565)); save('ceiling_flat', c * rgb(1.0, .95, .88)); save('ceiling_mezz', c * rgb(.82, .77, .72))
+    save('ceiling_us', c * rgb(.36, .33, .31)); save('ceiling_flat', c * rgb(.55, .51, .47)); save('ceiling_mezz', c * rgb(.48, .44, .41))
 
 # ---- painted steel, from the green
 if want('steel'):
     a = np.asarray(Image.open(O + 'green.png').convert('RGB')).astype('f4') / 255; l = a.mean(-1, keepdims=True); l = l / l.mean()
-    for n, c, k in (('ochre', rgb(.70, .47, .12), .5), ('slate', rgb(.150, .205, .235), .5), ('grass', rgb(.150, .305, .185), .5), ('navy', rgb(.125, .165, .275), .55), ('cream', rgb(.74, .71, .63), .40), ('tie', rgb(.135, .108, .082), .8), ('red_steel', rgb(.34, .055, .07), .6), ('iron', rgb(.062, .060, .060), .5)): save(n, c * (1 - k + k * l))
+    for n, c, k in (('ochre', rgb(.72, .58, .14), .5), ('slate', rgb(.150, .205, .235), .5), ('grass', rgb(.150, .305, .185), .5), ('navy', rgb(.125, .165, .275), .55), ('cream', rgb(.74, .71, .63), .40), ('tie', rgb(.135, .108, .082), .8), ('red_steel', rgb(.34, .055, .07), .6), ('iron', rgb(.062, .060, .060), .5)): save(n, c * (1 - k + k * l))
 
 # ---- riveted steel, 0.36 m wide and 0.72 m tall: two rows of round heads under a lot of paint
 if want('rivets'):
