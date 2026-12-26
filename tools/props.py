@@ -1081,13 +1081,13 @@ def plaque():
 def police_window():
     m=Mesh()
     for c in (-1.05,1.05):
-        m.box(c-1,c+1,-.06,.04,.95,2.15,'grass',scale=.5); m.front(-.07,c-.92,c+.92,1.03,2.07,'cream',(0,0,1,1),-1)
+        m.box(c-1,c+1,-.06,.04,.95,2.15,'grass',scale=.5); m.front(-.07,c-.92,c+.92,1.03,2.07,'police',(0,.5,1,1),-1)
         m.box(c-.035,c+.035,-.09,-.05,.95,2.15,'grass',scale=.3); m.box(c-1,c+1,-.09,-.05,1.52,1.59,'grass',scale=.3)
     return m
 def police_barrier():
     m=Mesh()
     for x in (-1.05,1.05): tube(m,(x,0,0),'h',.025,1.1,'steel',8); m.box(x-.3,x+.3,-.25,.25,0,.04,'steel',scale=.4)
-    rod(m,(-1.05,0,1.08),(1.05,0,1.08),.02,'steel',7); m.box(-1.0,1.0,-.035,.035,.30,1.02,'navy',scale=.6)
+    rod(m,(-1.05,0,1.08),(1.05,0,1.08),.02,'steel',7); m.box(-1.0,1.0,-.035,.035,.30,1.02,'police',r=(0,0,1,.5))
     return m
 def newspaper_box():
     m=Mesh(); m.box(-.32,.32,-.25,.25,0,1.05,'navy',scale=.5); m.front(-.27,-.24,.24,.62,.98,'booth_glass',(0,0,1,1),-1); m.box(-.24,.24,-.28,-.24,.45,.52,'dark',scale=.3); return m
