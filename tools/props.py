@@ -598,7 +598,7 @@ SCR = {'ad_0': reg(0, 0, 256, 512), 'ad_1': reg(256, 0, 256, 512), 'ad_2': reg(5
 GATE = {'steel': reg(0, 0, 1024, 420), 'bar': reg(300, 200, 90, 3), 'entry': reg(0, 430, 256, 370), 'exit': reg(270, 430, 256, 520), 'beak': reg(540, 430, 180, 580), 'black': reg(744, 434, 52, 52)}
 def turnstile_cabinet(reader=True):
     """A New York turnstile, from the walk through this station.  You come from -d with the passage on your left, so the
-    reader, the arms and the green arrow are on your right.  The arch over the passage lands on the next cabinet, 1.0 away."""
+    reader, the arms and the green arrow are on your right.  The dull pipe over the passage lands on the next cabinet, 1.0 away."""
     m = Mesh(); S = GATE['steel']; a, b, wide = -.14, .14, .21; steel = ('gate', S, 1.7); tw = .135
     def strip(x0, x1, p, q, r, x2=None, x3=None): x2, x3 = (x0, x1) if x2 is None else (x2, x3); m.poly([(x0, *p), (x1, *p), (x3, *q), (x2, *q)], 'gate', corners_uv(r))
     def flat(x, pts):   # a piece of one side, corners as (d, h)
@@ -625,7 +625,7 @@ def turnstile_cabinet(reader=True):
     hub = V3((-.165, .03, .87)); tube(m, (-.05, .03, .87), 'x', .050, -.115, 'gate', 10, rr=GATE['black']); ball(m, hub, (.052, .052, .052), 'gate', GATE['black'], 10, 6)
     for q in ((-1, 0, .02), (-.25, .612, -.75), (-.25, -.612, -.75)): e = hub + V3(q) * .515; rod(m, hub, e, .0195, 'gate', 9, rr=GATE['bar']); ball(m, e, (.0205,) * 3, 'gate', GATE['bar'], 9, 4)
     arch = [(-.055, 1.55), (-.055, 1.80), (-.070, 1.875), (-.115, 1.935), (-.190, 1.96)]; arch += [(-1 - x, h) for x, h in arch[::-1]]
-    for p, q in zip(arch, arch[1:]): rod(m, (p[0], .64, p[1]), (q[0], .64, q[1]), .029, 'gate', 9, rr=GATE['bar'])
+    for p, q in zip(arch, arch[1:]): rod(m, (p[0], .64, p[1]), (q[0], .64, q[1]), .020, 'steel', 9)
     return m
 def turnstile(): return turnstile_cabinet()
 def turnstile_end():
@@ -733,8 +733,8 @@ def bench():
     return m
 
 def fan():
-    """The big platform fan: a cage a metre across, hung from h 3.49, blowing down the platform."""
-    m = Mesh(); c, R0 = 2.98, .50
+    """The big platform fan: a cage just under a metre across, low enough for the Lexington ceiling."""
+    m = Mesh(); c, R0 = 2.62, .46
     ring = lambda r, d, w, n=20: [rod(m, (r * math.cos(2 * math.pi * i / n), d, c + r * math.sin(2 * math.pi * i / n)), (r * math.cos(2 * math.pi * (i + 1) / n), d, c + r * math.sin(2 * math.pi * (i + 1) / n)), w, 'car_dark', 5) for i in range(n)]
     for d in (-.11, .11): ring(R0, d, .012); ring(R0 * .66, d * 1.25, .006, 16); ring(R0 * .33, d * 1.4, .006, 12)
     for i in range(20):
@@ -749,7 +749,222 @@ def fan():
     for x in (-.46, .46): rod(m, (x, 0, c + .16), (x * .5, 0, 3.49), .014, 'steel', 6)
     return m
 
-BUILD = {'entrance': entrance, 'fan': fan, 'escalator': escalator, 'escalator_step': escalator_step, 'clock': clock, 'zebra': zebra, 'bin': bin_, 'bags': bags, 'barrier': barrier, 'wet_floor': wet_floor, 'machine': machine, 'help': help_point, 'booth': booth, 'plywood': plywood, 'newsstand': newsstand, 'rat': rat, 'turnstile': turnstile, 'turnstile_end': turnstile_end, 'cage': cage, 'ad_0': lambda: ad_panel('ad_0'), 'ad_1': lambda: ad_panel('ad_1'), 'ad_2': lambda: ad_panel('ad_2'), 'kiosk': kiosk, 'pillar': pillar, 'bench': bench}
+HARD = {'glass': reg(0, 0, 256, 384), 'mesh': reg(256, 0, 256, 384), 'shutter': reg(512, 0, 512, 384),
+        'header': reg(0, 384, 512, 80), 'hoarding': reg(0, 464, 512, 280), 'door_a': reg(512, 384, 128, 320),
+        'door_b': reg(640, 384, 128, 320), 'shop': reg(768, 384, 256, 320), 'tracks': reg(0, 744, 180, 280),
+        'boarding': reg(180, 744, 332, 132), 'emergency': reg(180, 876, 150, 148), 'drain': reg(330, 876, 182, 148),
+        'cabinet': reg(512, 704, 256, 320), 'cover': reg(768, 704, 256, 320)}
+
+def elevator(top=3.49):
+    """A glass and perforated-metal elevator shaft, 3.0 m across and 2.4 m deep. The doors
+    face -d, with the big sidelight on the left and the call panel on the right, the way the
+    L and Broadway elevators are built. The shaft runs past the header past the header, so a low
+    mezzanine ceiling simply cuts it off where it should."""
+    m = Mesh(); X, D = 1.50, 1.20
+    m.box(-X - .03, X + .03, -D - .03, D + .03, 0, .07, 'car_dark', scale=.7)
+    # sides and back: framed perforated panels, split by a mid rail
+    for s in (-1, 1):
+        for d0, d1 in ((-D, -.03), (.03, D)):
+            for h0, h1 in ((.10, 1.04), (1.12, 2.28), (2.70, top)):
+                m.side(s * X, d0 + .04, d1 - .04, h0, h1, 'prop_hardware', HARD['mesh'], s)
+                m.side(s * (X - .035), d0 + .04, d1 - .04, h0, h1, 'car_dark', (0, 0, 1, 1), -s)
+        for d in (-D, 0, D): m.box(s * X - .045, s * X + .045, d - .045, d + .045, 0, top, 'brushed', scale=.5)
+        for h in (.07, 1.05, 2.28, 2.64): m.box(s * X - .035, s * X + .035, -D, D, h, h + .075, 'brushed', scale=.5)
+    for x0, x1 in ((-X, -.52), (-.48, .48), (.52, X)):
+        for h0, h1 in ((.10, 1.04), (1.12, 2.28), (2.70, top)): m.front(D, x0 + .04, x1 - .04, h0, h1, 'prop_hardware', HARD['mesh'], 1)
+    for x in (-.50, .50): m.box(x - .045, x + .045, D - .045, D + .045, 0, top, 'brushed', scale=.5)
+    for h in (.07, 1.05, 2.28, 2.64): m.box(-X, X, D - .035, D + .035, h, h + .075, 'brushed', scale=.5)
+    m.box(-X, X, -D, D, top - .05, top, 'car_dark', scale=1)
+    # the front
+    m.box(-X - .04, X + .04, -D - .06, -D + .04, 2.32, 2.68, 'car_dark', scale=.6)
+    m.front(-D - .066, -X, X, 2.34, 2.66, 'prop_hardware', HARD['header'], -1)
+    m.front(-D, -X + .05, X - .05, 2.70, top, 'prop_hardware', HARD['mesh'], -1)
+    for x in (-X + .02, -.52, .82, X - .02): m.box(x - .04, x + .04, -D - .04, -D + .05, 0, 2.34, 'brushed', scale=.5)
+    m.box(-X, X, -D - .04, -D + .05, 2.26, 2.34, 'brushed', scale=.5); m.box(-X, X, -D - .04, -D + .05, 0, .08, 'brushed', scale=.5)
+    for h0, h1 in ((.10, .66), (.76, 2.24)): m.front(-D + .01, -X + .08, -.58, h0, h1, 'prop_hardware', HARD['glass'], -1)
+    m.box(-X, -.52, -D - .035, -D + .04, .66, .76, 'brushed', scale=.4)       # sidelight rail
+    m.front(-D - .006, -.96, -.72, 1.38, 1.72, 'prop_hardware', reg(24, 524, 118, 132), -1)   # notice taped inside
+    # doors, recessed a little, each with its narrow window and a kicked foot
+    for x0, x1 in ((-.44, .135), (.165, .74)):
+        m.box(x0, x1, -D + .055, -D + .10, .04, 2.26, 'brushed', scale=.7)
+        c = (x0 + x1) / 2; m.front(-D + .048, c - .075, c + .075, .72, 1.86, 'prop_hardware', HARD['glass'], -1)
+        m.box(x0 + .015, x1 - .015, -D + .040, -D + .058, .04, .24, 'car_dark', scale=.4)
+    m.box(-.44, .74, -D + .02, -D + .10, 2.18, 2.28, 'car_dark', scale=.4)     # door track
+    m.box(.03, .27, -D - .015, -D + .03, 2.02, 2.16, 'car_dark', scale=.3)
+    m.front(-D - .020, .10, .20, 2.05, 2.13, 'prop_glow', GLOWS['blue'], -1)   # floor indicator
+    # call panel, with the small window low down that both real ones have
+    m.box(.88, 1.44, -D - .015, -D + .07, .08, 2.26, 'brushed', scale=.7)
+    m.front(-D - .008, .96, 1.36, .14, .62, 'prop_hardware', HARD['glass'], -1)
+    m.box(1.055, 1.265, -D - .055, -D - .01, .92, 1.42, 'brushed', scale=.3)
+    for h, mat in ((1.28, 'car_dark'), (1.08, 'car_dark')): tube(m, (1.16, -D - .055, h), 'd', .032, -.022, mat, 12, cap=(mat, (0, 0, 1, 1)))
+    m.front(-D - .058, 1.08, 1.24, 1.34, 1.40, 'prop_glow', GLOWS['blue'], -1)
+    m.front(-D - .020, .96, 1.36, 1.58, 1.92, 'prop_hardware', reg(286, 518, 104, 118), -1)
+    tube(m, (1.38, D - .12, 2.66), 'h', .018, top - 2.66, 'steel', 7)                 # conduit up the back corner
+    return m
+
+def ad_wide(which):
+    """The big landscape panel from the corridor, 2.76 m wide with its bottom at h .62.
+    Its back is at d 0, like the upright panels, so a row of them sits flat on a wall."""
+    m = Mesh(); r = reg(640, 512, 384, 208) if which == 0 else reg(640, 768, 384, 208)
+    m.box(-1.38, 1.38, -.085, 0, .62, 2.18, 'car_dark', scale=.8)
+    m.front(-.092, -1.30, 1.30, .70, 2.10, 'prop_screens', r, -1)
+    for x0, x1, h0, h1 in (( -1.38, 1.38, 2.10, 2.18), (-1.38, 1.38, .62, .70), (-1.38, -1.30, .70, 2.10), (1.30, 1.38, .70, 2.10)):
+        m.box(x0, x1, -.100, -.082, h0, h1, 'car_dark', scale=.4)
+    m.box(-.18, .18, -.06, -.02, .56, .63, 'car_dark', scale=.3)               # the little box under it
+    return m
+
+def column_wrap():
+    """A teal advertising sleeve over a mezzanine column, floor to the 3.0 m ceiling."""
+    m = Mesh(); m.box(-.215, .215, -.175, .175, 0, 3.0, 'prop_screens', r=reg(352, 768, 160, 256), skip='h+h-')
+    m.box(-.225, .225, -.185, .185, 0, .035, 'car_dark', scale=.4); return m
+
+def high_turnstile():
+    """A full-height turnstile: curved stainless cages either side of a three-wing rotor.
+    People go through along d, and the whole thing is 1.55 m across and 2.28 m tall."""
+    m = Mesh()
+    for s in (-1, 1):
+        # the cage curves round the rotor in plan, in horizontal bars
+        pts = [(s * (.34 + .43 * math.sin(a)), -.72 * math.cos(a)) for a in [math.radians(v) for v in range(-82, 83, 13)]]
+        for h in np.arange(.12, 2.26, .178):
+            for a, b in zip(pts, pts[1:]): rod(m, (*a, h), (*b, h), .011, 'brushed', 6)
+        for x, d in pts[::2]: tube(m, (x, d, .06), 'h', .014, 2.16, 'brushed', 7)
+        for d in (-.76, .76):
+            tube(m, (s * .38, d, 0), 'h', .035, 2.28, 'brushed', 10); m.box(s * .38 - .09, s * .38 + .09, d - .09, d + .09, 0, .025, 'car_dark', scale=.3)
+        rod(m, (s * .38, -.76, 2.28), (s * .38, .76, 2.28), .020, 'brushed', 7)
+    tube(m, (0, 0, 0), 'h', .045, 2.30, 'brushed', 12)
+    m.box(-.34, .34, -.16, .16, 2.24, 2.34, 'brushed', scale=.4)               # head over the rotor
+    m.box(-.20, .20, -.13, .13, 0, .06, 'car_dark', scale=.3)
+    for k in range(3):
+        a = math.radians(18 + k * 120); x, d = .58 * math.sin(a), -.58 * math.cos(a)
+        for h in np.arange(.16, 2.20, .19): rod(m, (0, 0, h), (x, d, h), .0105, 'brushed', 6)
+        tube(m, (x, d, .10), 'h', .013, 2.10, 'brushed', 7)
+    m.box(.30, .52, -.86, -.70, .86, 1.18, 'car_dark', scale=.3)               # reader on the entry side
+    m.front(-.866, .335, .485, .90, 1.14, 'prop_screens', SCR['reader'], -1)
+    return m
+
+def shutter():
+    """A shuttered shop, 3.2 m wide: grey roller shutter behind dark mullions and a blank
+    sign band over it. Its back is at d 0."""
+    m = Mesh()
+    m.box(-1.60, 1.60, -.07, 0, 2.24, 2.62, 'car_dark', scale=.8)
+    m.box(-1.60, 1.60, -.10, -.02, 2.16, 2.26, 'brushed', scale=.6)
+    m.front(-.035, -1.50, 1.50, .04, 2.18, 'prop_hardware', HARD['shutter'], -1)
+    for x in (-1.56, -.52, .52, 1.56): m.box(x - .045, x + .045, -.09, 0, 0, 2.24, 'car_dark', scale=.5)
+    m.box(-1.60, 1.60, -.12, .02, 0, .045, 'steel', scale=.6)
+    return m
+
+def storefront():
+    """The same shop with its glass showing: dark shelves, a door at one end, no lettering."""
+    m = Mesh()
+    m.box(-1.60, 1.60, -.07, 0, 2.24, 2.62, 'prop_paint', r=PAINT['galv'])
+    m.box(-1.60, 1.60, -.10, -.02, 2.16, 2.26, 'brushed', scale=.6)
+    for x0, x1 in ((-1.50, -.56), (-.48, .48), (.56, 1.02)): m.front(-.030, x0, x1, .10, 2.16, 'prop_hardware', HARD['shop'], -1)
+    m.front(-.045, 1.08, 1.50, .06, 2.16, 'prop_hardware', HARD['shop'], -1)   # glazed door
+    for x in (-1.56, -.52, .52, 1.05, 1.56): m.box(x - .04, x + .04, -.085, 0, 0, 2.24, 'car_dark', scale=.5)
+    m.box(-1.60, 1.05, -.085, 0, 0, .10, 'car_dark', scale=.6); tube(m, (1.14, -.10, .78), 'h', .013, .62, 'brushed', 8)
+    return m
+
+def hoarding():
+    """3.6 m of blue construction hoarding with the hazard strip and notices, braced behind.
+    The painted face looks toward -d."""
+    m = Mesh()
+    m.box(-1.80, 1.80, -.025, .025, .02, 2.26, 'car_dark', scale=.8)
+    m.front(-.030, -1.80, 1.80, .02, 2.26, 'prop_hardware', HARD['hoarding'], -1)
+    for x in (-1.72, -.90, 0, .90, 1.72): m.box(x - .035, x + .035, .025, .10, 0, 2.26, 'steel', scale=.5)
+    m.box(-1.80, 1.80, -.06, .16, 0, .05, 'wood', scale=.6)
+    for x in (-1.2, 1.2):
+        rod(m, (x, .09, 1.85), (x, .78, .03), .024, 'steel', 7)
+        ball(m, (x, .72, .06), (.24, .15, .075), 'prop_bags', reg(0, 0, 512, 256, (512, 512)), 12, 6, wobble=.08, seed=61 + int(x * 10), flat=.6)
+    return m
+
+def fence_circle():
+    """2.7 m of the old fare-control fence: black bars, big circles in the upper half."""
+    m = Mesh(); X = 1.35
+    for h, w in ((.08, .05), (1.02, .035), (2.16, .05)): m.box(-X, X, -.025, .025, h, h + w, 'car_dark', scale=.6)
+    for s in (-1, 1): m.box(s * X - .035, s * X + .035, -.045, .045, 0, 2.28, 'car_dark', scale=.5); ball(m, (s * X, 0, 2.31), (.05, .05, .05), 'car_dark', (0, 0, 1, 1), 10, 6)
+    for k in range(25):
+        x = -1.26 + k * .105; tube(m, (x, 0, .10), 'h', .010, 2.08, 'car_dark', 6)
+    for c in (-1.005, -.335, .335, 1.005):
+        pts = [(c + .295 * math.cos(2 * math.pi * j / 20), 0, 1.58 + .295 * math.sin(2 * math.pi * j / 20)) for j in range(21)]
+        for a, b in zip(pts, pts[1:]): rod(m, a, b, .014, 'car_dark', 6)
+        pts = [(c + .13 * math.cos(2 * math.pi * j / 14), 0, 1.58 + .13 * math.sin(2 * math.pi * j / 14)) for j in range(15)]
+        for a, b in zip(pts, pts[1:]): rod(m, a, b, .009, 'car_dark', 5)
+    for c in (-.67, 0, .67):       # half circles where the panels meet
+        pts = [(c + .17 * math.cos(math.pi * j / 12), 0, 1.08 + .17 * math.sin(math.pi * j / 12)) for j in range(13)]
+        for a, b in zip(pts, pts[1:]): rod(m, a, b, .011, 'car_dark', 5)
+    return m
+
+def service_door(which):
+    """A grey service door in its frame, vents and stencilled label and all. Back at d 0."""
+    m = Mesh()
+    m.box(-.55, .55, -.06, 0, 0, 2.24, 'car_dark', scale=.5)
+    m.front(-.066, -.47, .47, .02, 2.16, 'prop_hardware', HARD[which], -1)
+    tube(m, (.38, -.09, .96), 'h', .011, .24, 'brushed', 8); m.box(-.55, .55, -.10, .02, 0, .025, 'steel', scale=.5)
+    return m
+
+def cabinet():
+    """An electrical cabinet with conduit leaving the top, the way the 4 5 6 columns carry them."""
+    m = Mesh()
+    m.box(-.42, .42, -.18, 0, .38, 1.92, 'prop_paint', r=PAINT['galv'])
+    m.front(-.186, -.40, .40, .40, 1.90, 'prop_hardware', HARD['cabinet'], -1)
+    m.box(-.45, .45, -.20, .01, 1.92, 1.97, 'steel', scale=.5)
+    for x in (-.28, -.16, .22): tube(m, (x, -.07, 1.95), 'h', .020 if x < 0 else .013, 1.54, 'steel', 8)
+    rod(m, (.22, -.07, 2.55), (.55, -.07, 2.72), .013, 'steel', 7)
+    return m
+
+def cctv():
+    """A camera dome on a short drop rod. The origin is at the dome, so h says where it hangs."""
+    m = Mesh(); tube(m, (0, 0, .10), 'h', .014, .44, 'steel', 8); m.box(-.10, .10, -.10, .10, .52, .56, 'steel', scale=.3)
+    tube(m, (0, 0, .045), 'h', .115, .065, 'brushed', 16)
+    ball(m, (0, 0, .045), (.105, .105, .095), 'car_dark', (0, 0, 1, 1), 16, 8, squash_top=.25)
+    ball(m, (.035, -.075, -.005), (.035, .020, .035), 'prop_hardware', HARD['glass'], 10, 6)
+    return m, [(-1.5, 1.5, -1.5, 1.5, -2.6)]
+
+def emergency():
+    """The yellow emergency telephone box. Back at d 0."""
+    m = Mesh(); m.box(-.18, .18, -.11, 0, 1.18, 1.64, 'prop_paint', r=reg(30, 290, 40, 40))
+    m.front(-.116, -.17, .17, 1.19, 1.63, 'prop_hardware', HARD['emergency'], -1)
+    tube(m, (.12, -.04, 1.64), 'h', .011, 1.2, 'steel', 7); return m
+
+def boarding():
+    """The blue Boarding Area sign, both faces, rods to a platform ceiling at h 3.49."""
+    m = Mesh(); m.box(-.76, .76, -.035, .035, 2.20, 2.62, 'car_dark', scale=.5)
+    for s in (-1, 1): m.front(s * .041, -.73, .73, 2.23, 2.59, 'prop_hardware', HARD['boarding'], s)
+    hang(m, (-.52, .52), 2.62, 3.49); return m
+
+def do_not_enter():
+    """The red platform-end sign on its post, readable from either side."""
+    m = Mesh(); tube(m, (0, 0, 0), 'h', .026, 1.44, 'car_dark', 10); m.box(-.14, .14, -.14, .14, 0, .03, 'car_dark', scale=.3)
+    m.box(-.29, .29, -.018, .018, .66, 1.42, 'car_dark', scale=.4)
+    for s in (-1, 1): m.front(s * .024, -.27, .27, .68, 1.40, 'prop_hardware', HARD['tracks'], s)
+    return m
+
+def drain():
+    m = Mesh(); m.box(-.34, .34, -.17, .17, 0, .012, 'prop_hardware', r=reg(330, 876, 20, 20), faces={'h+': HARD['drain']})
+    return m
+
+def cover():
+    m = Mesh(); m.box(-.38, .38, -.38, .38, 0, .012, 'prop_hardware', r=reg(330, 876, 20, 20), faces={'h+': HARD['cover']})
+    return m
+
+def red_recess():
+    """The narrow red recessed panel that keeps turning up in white tile walls."""
+    m = Mesh(); m.box(-.19, .19, -.055, 0, .18, 2.18, 'car_dark', scale=.4)
+    m.box(-.13, .13, -.035, -.005, .28, 2.08, 'red_steel', scale=.5)
+    for h in (.62, 1.18, 1.74): m.box(-.13, .13, -.045, -.005, h, h + .035, 'car_dark', scale=.3)
+    return m
+
+
+def eagle():
+    """A 1904 eagle plaque, proud of the wall on its gold back plate. Back at d 0."""
+    m = Mesh(); m.box(-.40, .40, -.07, 0, 1.18, 2.26, 'car_dark', scale=.5)
+    m.front(-.076, -.38, .38, 1.20, 2.24, 'prop_art', (0, 0, 1, 1), -1); return m
+
+BUILD = {'entrance': entrance, 'fan': fan, 'escalator': escalator, 'escalator_step': escalator_step, 'clock': clock, 'zebra': zebra, 'bin': bin_, 'bags': bags, 'barrier': barrier, 'wet_floor': wet_floor, 'machine': machine, 'help': help_point, 'booth': booth, 'plywood': plywood, 'newsstand': newsstand, 'rat': rat, 'turnstile': turnstile, 'turnstile_end': turnstile_end, 'cage': cage, 'ad_0': lambda: ad_panel('ad_0'), 'ad_1': lambda: ad_panel('ad_1'), 'ad_2': lambda: ad_panel('ad_2'), 'kiosk': kiosk, 'pillar': pillar, 'bench': bench, 'elevator': elevator, 'elevator_bway': lambda: elevator(3.08), 'ad_wide_0': lambda: ad_wide(0), 'ad_wide_1': lambda: ad_wide(1),
+         'column_wrap': column_wrap, 'high_turnstile': high_turnstile, 'shutter': shutter, 'storefront': storefront,
+         'hoarding': hoarding, 'fence_circle': fence_circle, 'door_a': lambda: service_door('door_a'),
+         'door_b': lambda: service_door('door_b'), 'cabinet': cabinet, 'cctv': cctv, 'emergency': emergency,
+         'boarding': boarding, 'do_not_enter': do_not_enter, 'drain': drain, 'cover': cover, 'red_recess': red_recess, 'eagle': eagle}
 for name, fn in BUILD.items():
     if ONLY and name not in ONLY: continue
     got = fn(); mesh, floors = got if isinstance(got, tuple) else (got, None)

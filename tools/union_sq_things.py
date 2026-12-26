@@ -11,34 +11,76 @@ def furnish(p, zone, benches, clocks, bins, help_at, edges, bags=()):
     for d in help_at: prop(p, 'help', 0, d, zone, 0, HELP)
     for x, d in edges: prop(p, 'zebra', x, d, zone)
     for d in bags: prop(p, 'bags', 0, d, zone, 0, BAGS)
-furnish(P, 'l', [at(d) for d in (-74, -29, -11, 17, 42, 60)], [at(d) for d in (-69, -26, -3, 23, 50, 66)], [at(d) for d in (-71, -13.5, 20.8, 45.6)], [at(-1), at(56)], ((-3., at(2)), (3., at(2))), [at(76)])
-for x, z in ((BX - BO, 'bway_down'), (BX + BO, 'bway_up')): furnish(Part(bway, x, 0, PL), z, (60, 76, 108, 124), (29, 72, 79, 116), (64, 80.5, 112, 156), (70, 119), ((-2.5, BD + 78.75), (2.5, BD + 78.75)), (158,))
-furnish(Part(lex, xd, 0, PL), 'lex_down', (-16, 54, 70, 88, 104, 122), (-8, 57.5, 79, 100, 127), (-4, 74, 108, 134), (64,), ((-2.8, DN + 78.75), (2.8, DN + 78.75)), (-17.5 + 153,)); furnish(Part(lex, xu, 0, PL), 'lex_up', (-88, -72, -54, -36, -20, 44), (-80, -66, -47, -26, 41), (-84, -50, -32, 48), (-61,), ((-2.8, UP + 78.75), (2.8, UP + 78.75)), (58,))
+furnish(P, 'l', [at(d) for d in (-74, -29, -11, 42, 60)], [at(d) for d in (-69, -26, -3, 50, 66)], [at(d) for d in (-71, -13.5, 45.6)], [at(-1), at(56)], ((-3., at(2)), (3., at(2))))
+for x, z in ((BX - BO, 'bway_down'), (BX + BO, 'bway_up')): furnish(Part(bway, x, 0, PL), z, (60, 88, 108, 164, 178), (29, 84, 116, 142, 172), (64, 92.5, 112, 168, 184), (70, 119, 176), ((-2.2, BD + LEN_B / 2), (2.2, BD + LEN_B / 2)))
+furnish(Part(lex, xd, 0, PX), 'lex_down', (-16, 54, 70, 88, 104, 122), (-8, 57.5, 79, 100, 127), (-4, 74, 108, 134), (64,), ((-2.8, DN + LEN_X / 2), (2.8, DN + LEN_X / 2)))
+furnish(Part(lex, xu, 0, PX), 'lex_up', (-88, -72, -54, -36, -20, 50), (-80, -66, -47, -26, 54), (-84, -50, -32, 58), (-61,), ((-2.8, UP + LEN_X / 2), (2.8, UP + LEN_X / 2)))
+# elevators. Broadway gets one on each island and the same shaft up in the mezzanine, and
+# the L one stands by the escalator landing, where the little mezzanine is over it.
+ELEV_B = 74.25
+for x, z in ((BX - BO, 'bway_down'), (BX + BO, 'bway_up')):
+    prop(Part(bway, x, 0, PL), 'elevator_bway', 0, ELEV_B, z, 0, (3.1, 2.5)); prop(Q, 'elevator', x, ELEV_B, 'gallery', 0, (3.1, 2.5))
+    prop(Part(bway, x, 0, PL), 'boarding', 0, ELEV_B - 4.2, z)
+prop(P, 'elevator', 0, at(74.5), 'l', 0, (3.1, 2.5)); prop(P, 'boarding', 0, at(16.5), 'l'); prop(P, 'boarding', 0, at(69), 'l')
 # the mezzanine
-prop(Q, 'newsstand', x0 + 1.05, 44, 'hall', 90, (2.8, 1.8)); prop(Q, 'booth', x0 + 2.2, 13., 'hall', 180, (2.6, 1.7)); prop(Q, 'plywood', x1 - .85, 93, 'gallery', 270, (2.4, .9)); prop(Q, 'plywood', x1 - .85, 144, 'north', 270, (2.4, .9)); prop(Q, 'help', x1 - .25, 58, 'hall', 270, HELP); prop(Q, 'help', x0 + .25, 138, 'north', 90, HELP)
-for x, d, z in ((x1 - .5, 62, 'hall'), (x0 + .5, 60, 'hall'), (x0 + .5, 97, 'gallery'), (20.2, 24.5, 'link'), (c0 + .5, -4.6, 'corridor'), (c0 + .5, 41, 'corridor')): prop(Q, 'bin', x, d, z, 0, BIN)
-prop(Q, 'cage', x1 - .04, 13.1, 'hall', 270); prop(Q, 'cage', x0 + .04, 150.6, 'north', 90); prop(I, 'cage', 25.6, D1 - .04, 'im', 0)
-prop(Q, 'bags', c0 + 1.1, 43, 'corridor', 0, BAGS); prop(Q, 'wet_floor', -6, 22.6, 'link', 20, (.4, .4)); prop(Q, 'wet_floor', BX + 1.2, 108, 'gallery', 340, (.4, .4)); prop(Q, 'barrier', x0 + 2.0, 64.6, 'hall', 0, (2.4, .4))
-prop(I, 'bin', X0 + .5, -5.4, 'im', 0, BIN)
-for d in (118, 126): old_wall(Q, (n0, d - 1.4), (n0, d + 1.4)); old_wall(Q, (n1, d + 4.4), (n1, d + 1.6))
-for d in (72, 80): old_wall(Q, (n0, d - 1.4), (n0, d + 1.4))
-for a, b in ((58.2, 61.4), (15, 18.2)): old_wall(Q, (x0, a), (x0, b))
-old_wall(Q, (c0, 34.5), (c0, 38.2))
-for x in (-12, 4, 30): tablet(Q, (x, 24.99), (1, 0), 3, 1.25)
-for x in (-6, 10, 26): tablet(Q, (x, 17.01), (-1, 0), 3, 1.25)
-for d in (20, 60): tablet(Q, (x1 - .01, d), (0, -1), 3, 1.25)
-for d in (50, 64): tablet(Q, (x0 + .01, d), (0, 1), 3, 1.25)
-for i, d in enumerate((105, 112.5, 130)): framed(Q, (n1, d + .52), (n1, d - .53), f'poster_{i}')
-for i, d in enumerate((69, 76)): framed(Q, (n1, d + .52), (n1, d - .53), f'poster_{(i + 1) % 3}')
+zone_d = lambda d: 'hall' if d < 66 else 'gallery' if d < 134 else 'north'
+prop(Q, 'newsstand', x0 + 1.05, 44, 'hall', 90, (2.8, 1.8))
+prop(Q, 'hoarding', x1 - .95, 93, 'gallery', 270, (1.0, 3.7)); prop(Q, 'storefront', x1 - .02, 144, 'north', 270)
+prop(Q, 'help', x1 - .25, 58, 'hall', 270, HELP); prop(Q, 'help', x0 + .25, 138, 'north', 90, HELP); prop(Q, 'help', x1 - .25, 82, 'gallery', 270, HELP)
+for x, d, z in ((x1 - .5, 62, 'hall'), (x0 + .5, 60, 'hall'), (x0 + .5, 97, 'gallery'), (x1 - .5, 122, 'gallery'), (x0 + .5, 150, 'north'), (20.2, L1 - .5, 'link'), (c0 + .5, -4.6, 'corridor'), (c0 + .5, 41, 'corridor')): prop(Q, 'bin', x, d, z, 0, BIN)
+prop(I, 'bin', X0 + .5, -5.4, 'im', 0, BIN); prop(I, 'help', X1 - .25, -4.5, 'im', 270, HELP)
+prop(I, 'red_recess', 24.5, D1 - .02, 'im', 0); prop(I, 'door_a', 15., D0 + .02, 'im', 180); prop(I, 'bench', 20.2, -4.6, 'im', 90, BENCH); prop(I, 'clock', 20.2, 0, 'l')
+for x, d in ((BX - 3.6, 61.5), (BX + 3.6, 75.), (BX - 3.6, 88.5), (BX + 3.6, 111.), (BX - 3.6, 133.5), (BX + 3.6, 147.)): prop(Q, 'column_wrap', x, d, zone_d(d))
+# shuttered shops by the Lexington stairs, and glass ones further north
+for d in (9.5, 13.2): prop(Q, 'shutter', c0 + .02, d, 'corridor', 90)
+prop(Q, 'storefront', c0 + .02, 40.5, 'corridor', 90)
+# Framing Union Square: six old wall pieces in red frames along the west corridor, eagles and all
+for a, b in ((-6.5, -1.5), (6.5, 11.5), (12.5, 17.), (25., 30.), (31., 36.), (37., 42.)):
+    old_wall(Q, (c0, a), (c0, b), z=1.66, tall=.78)
+for d in (9., 27.5, 39.5): prop(Q, 'eagle', c0 + .02, d, 'corridor', 90)
+for a, b in ((58.2, 61.4), (15, 18.2)): old_wall(Q, (x0, a), (x0, b), z=1.66, tall=.78)
+for x in (-6, 10, 26): tablet(Q, (x, L0 + .01), (-1, 0), 3, 1.25)
+for d in (20, 60, 100, 140): tablet(Q, (x1 - .01, d), (0, -1), 3, 1.55)
+for d in (50, 82, 116, 152): tablet(Q, (x0 + .01, d), (0, 1), 3, 1.55)
 framed(Q, (x0, 53), (x0, 54.6), 'map', .75, 1.6); framed(Q, (x1, 140.6), (x1, 139), 'map', .75, 1.6)
-for p, s in ((OUT_SW, 3.5), (OUT_N, 3.5), (OUT_SE, (c1 - c0) / 2)):
-    for d in ((6.7, 7.9) if s == 3.5 else (8.6,)): prop(p, 'machine', s - .33, d, {id(OUT_SW): 'out_sw', id(OUT_N): 'out_n', id(OUT_SE): 'out_se'}[id(p)], 270, (.96, .62))
-# lit screens on the walls, and the ones that stand on the platforms
+for i, d in enumerate((105, 112.5, 130)): framed(Q, (x1, d + .52), (x1, d - .53), f'poster_{i}')
+for p, s in ((OUT_SW, 5.), (OUT_N, 5.), (OUT_SE, 6.)):
+    for d in (7.3, 8.5): prop(p, 'machine', s - .33, d, {id(OUT_SW): 'out_sw', id(OUT_N): 'out_n', id(OUT_SE): 'out_se'}[id(p)], 270, (.96, .62))
+# lit screens on the walls, and the ones that stand on the platforms. The corridor west is
+# a row of the wide ones, all the same campaign, the way it is in the footage.
 def ads(p, x, d, zone, turn, order=(0, 1, 2)):
     for i, k in enumerate(order): q = i * 1.18; prop(p, f'ad_{k}', x + (q if turn in (0, 180) else 0), d + (0 if turn in (0, 180) else q), zone, turn)
-ads(Q, x0 + .02, 46.8, 'hall', 90); ads(Q, x1 - .02, 34, 'hall', 270, (1, 2, 0)); ads(Q, x1 - .02, 50, 'hall', 270, (2, 0)); ads(Q, x0 + .02, 88, 'gallery', 90, (0, 2)); ads(Q, 20, 24.98, 'link', 0, (1, 0, 2)); ads(Q, 0, 17.02, 'link', 180, (2, 1)); ads(Q, c0 + .02, -3.6, 'corridor', 90, (1, 0)); ads(Q, c0 + .02, 38.9, 'corridor', 90, (0, 1)); ads(I, 22.4, D0 + .02, 'im', 180, (2, 0))
-for x, z in ((BX - BO, 'bway_down'), (BX + BO, 'bway_up')): [prop(Part(bway, x, 0, PL), 'kiosk', 0, d, z, 0, KIOSK) for d in (68, 103, 129.5)]
-for d in (-36.5, 53): prop(P, 'pillar', 0, at(d) if d > 0 else at(-31.6), 'l', 0, PILLAR)
-for x, z, d in ((xd, 'lex_down', 66), (xu, 'lex_up', -58)): prop(Part(lex, x, 0, PL), 'kiosk', 0, d, z, 0, KIOSK)
-for d in (-76, -43.4, -12.8, 2, 15.4, 54, 62, 72): prop(P, 'fan', 0, at(d), 'l')
-for x, z, ds in ((xd, 'lex_down', (70, 92.5, 113)), (xu, 'lex_up', (-74, -56, -34))): [prop(Part(lex, x, 0, PL), 'fan', 0, d, z) for d in ds]
+ads(Q, x0 + .02, 46.8, 'hall', 90); ads(Q, x1 - .02, 34, 'hall', 270, (1, 2, 0)); ads(Q, x1 - .02, 50, 'hall', 270, (2, 0))
+ads(Q, x0 + .02, 68, 'gallery', 90); ads(Q, x0 + .02, 136, 'north', 90, (0, 2, 1)); ads(I, 22.4, D0 + .02, 'im', 180, (2, 0))
+for x in np.arange(-12, 35, 5.5): prop(Q, 'ad_wide_0', x, L1 - .02, 'link', 0)
+for d in (78, 104, 124, 150): prop(Q, 'ad_wide_0' if d % 3 else 'ad_wide_1', x1 - .02, d, zone_d(d), 270)
+for d in (86, 112, 144): prop(Q, 'ad_wide_1' if d == 112 else 'ad_wide_0', x0 + .02, d, zone_d(d), 90)
+prop(Q, 'ad_wide_1', -52, 31.98, 'west', 0); prop(Q, 'ad_wide_0', w0 + .02, 14, 'west', 90)
+for x, z in ((BX - BO, 'bway_down'), (BX + BO, 'bway_up')): [prop(Part(bway, x, 0, PL), 'kiosk', 0, d, z, 0, KIOSK) for d in (98, 140, 182)]
+for d in (-31.6, 53): prop(P, 'pillar', 0, at(d), 'l', 0, PILLAR)
+for x, z, d in ((xd, 'lex_down', 66), (xu, 'lex_up', -58)): prop(Part(lex, x, 0, PX), 'kiosk', 0, d, z, 0, KIOSK)
+for d in (-76, -43.4, -12.8, 2, 54, 62, 72): prop(P, 'fan', 0, at(d), 'l')
+# thirty-two fans over the Lexington platforms, sixteen to an island
+for x, z, d0 in ((xd, 'lex_down', DN), (xu, 'lex_up', UP)): [prop(Part(lex, x, 0, PX), 'fan', 0, d0 + 6 + i * 9.8, z) for i in range(16)]
+# small hardware: cameras, doors, cabinets, drains and the signs at the ends
+for x, z in ((BX - BO, 'bway_down'), (BX + BO, 'bway_up')):
+    p = Part(bway, x, 0, PL)
+    for d in (24, 66, 104, 144, 184): prop(p, 'cctv', 1.7, d, z, h=TOP_B - .56)
+    for d, t in ((8.5, 0), (191., 0)): prop(p, 'do_not_enter', -1.8, d, z, t, (.3, .3))
+    prop(p, 'door_a', -1.6, BD + .02, z, 180); prop(p, 'door_b', 1.6, BD + LEN_B - .02, z, 0); prop(p, 'emergency', 1.9, BD + .02, z, 180)
+    for d in (36, 96, 160): prop(p, 'drain', 1.2, d, z); prop(p, 'cover', -1.2, d + 18, z)
+for x, z, d0 in ((xd, 'lex_down', DN), (xu, 'lex_up', UP)):
+    p = Part(lex, x, 0, PX)
+    for i in range(5): prop(p, 'cctv', 2.2, d0 + 18 + i * 34, z, h=TOP_X - .56)
+    for i in range(4): prop(p, 'cabinet', 2.7, d0 + 30 + i * 36, z, 0); prop(p, 'cabinet', -2.7, d0 + 48 + i * 36, z, 180)
+    for d in (d0 + 3, d0 + LEN_X - 3): prop(p, 'do_not_enter', -2.2, d, z, 0, (.3, .3))
+    prop(p, 'door_a', -2.0, d0 + .02, z, 180); prop(p, 'emergency', 2.2, d0 + LEN_X - .02, z, 0)
+for d in (-66, -36, -6, 38, 68): prop(P, 'cctv', 2.6, at(d), 'l', h=TOP - .56)
+for d in (-76, 76): prop(P, 'do_not_enter', -2.4, at(d), 'l', 0, (.3, .3)); prop(P, 'emergency', 2.8, at(d + (2 if d < 0 else -2)), 'l', 90)
+for x, d, t, z in ((x0 + .02, 36, 90, 'hall'), (x1 - .02, 68, 270, 'gallery'), (x0 + .02, 124, 90, 'gallery'), (x1 - .02, 154, 270, 'north'), (c0 + .02, -4, 90, 'corridor')):
+    prop(Q, 'door_a' if d % 2 else 'door_b', x, d, z, t)
+for d in (4, 18, 27): prop(Q, 'red_recess', w0 + .02, d, 'west', 90)
+for x in (-58, -44): prop(Q, 'red_recess', x, 31.98, 'west', 0)
+prop(Q, 'door_b', w1 - .02, 8, 'west', 270); prop(Q, 'red_recess', c0 + .02, 33.5, 'corridor', 90)
+for x, d, z in ((BX, 24, 'hall'), (BX - 5, 58, 'hall'), (BX + 5, 96, 'gallery'), (BX, 130, 'gallery'), (BX - 5, 150, 'north'), (4, 21, 'link'), (41, 20, 'corridor')):
+    prop(Q, 'cctv', x, d, z, h=CEIL - .56); prop(Q, 'drain', x + 1.5, d + 3, z); prop(Q, 'cover', x - 1.5, d - 4, z)
