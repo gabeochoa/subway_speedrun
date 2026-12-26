@@ -248,6 +248,10 @@ def open_stairs(p, x0, x1, up, lower, upper, me, m, ceil=TOP, cut=True):
     p.quad((x1, mouth, ceil), (x0 - x1, 0, 0), (0, 0, slab), 'ceiling_us', ((0, 0), ((x1 - x0) / 3, 0), (0, slab / 3)), 30)
     q = Part(p.room if isinstance(p, Part) else p); q.o, q.c, q.s = p.o + V(0, 0, up), p.c, p.s   # steel rails round the hole upstairs
     railing(q, (x0 - .06, ln), (x0 - .06, mouth - .06), None); railing(q, (x1 + .06, mouth - .06), (x1 + .06, ln), None); railing(q, (x0 - .06, mouth - .06), (x1 + .06, mouth - .06), None)
+    for x in (x0 - .10, x1 + .10):
+        for d in (mouth - .10, ln + .05): q.box(x - .045, x + .045, d - .045, d + .045, 0, 2.42, 'red_steel', 1, 'h+h-', 16)
+        q.box(x - .04, x + .04, mouth - .10, ln + .05, 2.36, 2.44, 'red_steel', 1, 'h+h-', 14)
+    q.box(x0 - .14, x1 + .14, ln, ln + .09, 2.36, 2.44, 'red_steel', 1, 'h+h-', 14); q.box(x0 - .14, x1 + .14, mouth - .15, mouth - .06, 2.36, 2.44, 'red_steel', 1, 'h+h-', 14)
     block(p, a, x0, mouth - .12, ln, upper); block(p, x1, b, mouth - .12, ln, upper); block(p, a, b, mouth - .12, ln - 1.12, upper)
     return hole
 
@@ -308,25 +312,35 @@ def island(p, wide, nb, zone, holes, columns, paint, skip=(), T=TOP, inset=1.0, 
     for x, h, r, m in ((X0 + 1.45, .30, .045, 'cream'), (X0 + 1.57, .28, .028, 'cream'), (X0 + 1.65, .28, .028, 'cream'), (X0 + .80, .30, .035, 'steel'), (X1 - 1.50, .30, .05, 'cream'), (X1 - 1.62, .28, .025, 'cream'), (X1 - .80, .30, .035, 'steel')) if not flat else ((X0 + .72, .05, .03, 'cream'), (X1 - .72, .05, .03, 'cream'), (0, .05, .035, 'cream')):
         for a, b in cuts(0, L): over(x - .1, x + .1, a, b, holes) or p.tube((x, a, T - h), 'd', r, b - a, m, 6)
 
-def street(p, x0, x1, up, me, out):
+def street(p, x0, x1, up, me, out, kind='sidewalk'):
     """Stairs up to the street, climbing toward +d.  me is the stairs and out is the sidewalk.  The last part is open to the
     sky.  Up there people go off both ways, under the sheds round somebody's building work, and out of the game."""
-    n = round(up / RISE); ln = n * RUN; k = up / ln; head = 2.5; mouth = (up - head) / k; W = 'wall_mezz'; far = 24.; wide = 24.; PLAN.zone(me); PLAN.zone(out)
+    n = round(up / RISE); ln = n * RUN; k = up / ln; head = 2.5; mouth = (up - head) / k; W = 'wall_mezz'; far = 20.; wide = 20.; PLAN.zone(me); PLAN.zone(out)
     treads(p, x0, x1, 0, n, up / n); rail(p, x0 + .09, 0, ln, 0, up, -1); rail(p, x1 - .09, 0, ln, 0, up, 1); walk(p, x0, x1, 0, ln, me, 0, up)
     for x, s in ((x0, 1), (x1, -1)):   # tiles as far as the roof goes, then paint
         a, b = (0, mouth) if s > 0 else (mouth, 0); p.quad((x, a, k * a - .3), (0, b - a, k * (b - a)), (0, 0, head + .3), W, ((a / BAY, 1 - (k * a - .3) / TILE), ((b - a) / BAY, -k * (b - a) / TILE), (0, -(head + .3) / TILE)), 32)
         a, b = (mouth, ln) if s > 0 else (ln, mouth); p.quad((x, a, k * a - .3), (0, b - a, k * (b - a)), (0, 0, .3 + .02), 'dark', ((0, 0), (1.4, 0), (0, .1)), 24); p.quad((x, a, k * mouth), (0, b - a, 0), (0, 0, up - k * mouth), 'dark', ((0, .1), (1.4, 0), (0, .6)), 24)
     p.quad((x0, mouth, up), (x1 - x0, 0, 0), (0, -mouth, head - up), 'ceiling_us', ((0, 0), ((x1 - x0) / 3, 0), (0, mouth / 3)), 28); lamp(p, (x0 + x1) / 2, mouth * .45, k * mouth * .45 + head - .13, k * mouth * .45 + head, True); p.box(x0, x1, mouth - .12, mouth, up - .36, up + .02, 'iron', 1, 'x+x-', 20)
     q = Part(p.room, *(p.o + p.spin((0, 0, 0)))[:2], p.o[2] + up); q.c, q.s = p.c, p.s
-    plate(q, -wide, wide, -5, ln + 5.4, 0, 'sidewalk', holes=[(x0, x1, mouth, ln)], den=9); plate(q, -wide, wide, ln + 5.4, far, -.16, 'road', den=5); q.quad((-wide, ln + 5.4, -.16), (2 * wide, 0, 0), (0, 0, .16), 'sidewalk', ((0, 0), (10, 0), (0, .04)), 6)
+    curb = ln + (9. if kind == 'park' else 3.6)
+    plate(q, -wide, wide, -5, curb, 0, 'sidewalk', holes=[(x0, x1, mouth, ln)], den=9); plate(q, -wide, wide, curb, far, -.16, 'road', den=5); q.quad((-wide, curb, -.16), (2 * wide, 0, 0), (0, 0, .16), 'sidewalk', ((0, 0), (10, 0), (0, .04)), 6)
+    if kind == 'park':
+        for a, b in ((-wide, -4.2), (4.2, wide)): plate(q, a, b, -5, curb, .025, 'grass', den=7)
+        for x in (-13, -8, -5.5, 5.5, 8.5, 14):
+            for d in (ln - 2, ln + 3.5, ln + 7.5): prop(q, 'tree', x + (d % 3), d, out, int(x * 37 + d * 11) % 360)
+        for x, t in ((-4.6, 90), (4.6, 270), (-7, 0), (7, 180)): prop(q, 'bench_park', x, ln + 2.2, out, t)
+        prop(q, 'canopy', 0, ln, out)
+    if kind == 'building':
+        for x in (-7, 7): q.box(x - 3, x + 3, ln + 1, ln + 3.4, 0, 3.2, 'dark', 1, '', 10)
+        q.box(-10, 10, ln + 3.4, ln + 3.7, 0, 6, 'entrance', 1, '', 8)
     for D, s in ((far, 1), (-5., -1)): q.quad((-wide * s, D, -.16), (2 * wide * s, 0, 0), (0, 0, 18), 'street_front', ((0 if s > 0 else .37, 1), (1, 0), (0, -1)), 2)
     for s in (-1, 1): a, b = (far, -5.) if s > 0 else (-5., far); q.quad((wide * s, a, -.16), (0, b - a, 0), (0, 0, 18), 'street_front', ((.2 if s > 0 else .6, 1), ((far + 5) / 48, 0), (0, -1)), 2)
     q.quad((-wide, far, 17.8), (2 * wide, 0, 0), (0, -5 - far, 0), 'sky', ((0, 1), (1, 0), (0, -1)), 2)
     for s in (-1, 1):   # a plywood tunnel round the building work, with one bulb at the near end
-        a, b = sorted((s * 9., s * 16.)); d0, d1 = ln - .6, ln + 5.; q.box(a, b, d0, d1, 2.55, 2.70, 'grass', 1.2, '', 10); q.box(a, b, d1 - .06, d1, 0, 3.7, 'grass', 1.2, 'h-', 10); q.box(a, b, d0, d0 + .06, 0, 3.7, 'grass', 1.2, 'h-', 10); q.box(*sorted((s * 9., s * 9.08)), d0, d1, 2.55, 3.7, 'grass', 1.2, 'h-', 10); q.quad((s * 16, d0 if s < 0 else d1, 0), (0, (d1 - d0) * (1 if s < 0 else -1), 0), (0, 0, 2.6), 'dark', ((0, 0), (1, 0), (0, 1)), 8)
-        for d in (d0 + .12, d1 - .12): q.tube((s * 9.1, d, 0), 'h', .03, 2.55, 'steel', 6, 10)
-        PLAN.spot(f'away {out} @', out, *(q.o + q.spin((s * 14.6, ln + 2.4, 0)))[:2])
-    walk(q, -15.5, 15.5, ln, ln + 4.8, out); top(p, x0, x1, ln, up, me, out); prop(q, 'entrance', 0, ln, out); return ln
+        a, b = sorted((s * 11., s * 17.)); d0, d1 = ln - .6, ln + 3.2; q.box(a, b, d0, d1, 2.55, 2.70, 'grass', 1.2, '', 10); q.box(a, b, d1 - .06, d1, 0, 3.7, 'grass', 1.2, 'h-', 10); q.box(a, b, d0, d0 + .06, 0, 3.7, 'grass', 1.2, 'h-', 10); q.box(*sorted((s * 11., s * 11.08)), d0, d1, 2.55, 3.7, 'grass', 1.2, 'h-', 10); q.quad((s * 17, d0 if s < 0 else d1, 0), (0, (d1 - d0) * (1 if s < 0 else -1), 0), (0, 0, 2.6), 'dark', ((0, 0), (1, 0), (0, 1)), 8)
+        for d in (d0 + .12, d1 - .12): q.tube((s * 11.1, d, 0), 'h', .03, 2.55, 'steel', 6, 10)
+        PLAN.spot(f'away {out} @', out, *(q.o + q.spin((s * 15.5, ln + 1.3, 0)))[:2])
+    walk(q, -16.5, 16.5, ln, ln + 3.0, out); top(p, x0, x1, ln, up, me, out); prop(q, 'entrance', 0, ln, out); return ln
 
 def turnstiles(p, d, x0, lanes, zone, out):
     """A row of cabinets one metre apart.  The street is at +d and out is which way that is.  Whoever comes in from there has the reader of their lane on the right."""
@@ -357,3 +371,38 @@ def lit_train(cars, p, x, d0, kind, side):
         for s in (-1, 1): X = x + s * half; q.quad((X, d if s > 0 else d + ln, 0), (0, ln * s, 0), (0, 0, 2.55), 'train', ((0, 1), (1, 0), (0, -1)), 20)
         q.quad((x - half, d, 2.6), (2 * half, 0, 0), (0, ln, 0), 'steel', ((0, 0), (1, 0), (0, 6)), 8); q.quad((x - half, d + ln, 2.3), (2 * half, 0, 0), (0, -ln, 0), 'steel', ((0, 0), (1, 0), (0, 6)), 8); q.quad((x - half, d, .0), (2 * half, 0, 0), (0, ln, 0), 'dark', ((0, 0), (1, 0), (0, 6)), 8)
         for o in (-.6, .6): q.quad((x + o - .1, d + ln - .4, 2.28), (.2, 0, 0), (0, .8 - ln, 0), 'lamp', ((0, 0), (1, 0), (0, 1)), 8)
+
+def bend(room, f, straight=()):
+    """Bends a room built straight around a curve. f maps a point to the curve, and long
+    rectangles are cut up first so they can follow it. Straight ranges stay where they are,
+    which is how the stairs still meet the mezzanine above them."""
+    out = []
+    for i, (P, U, W, m, uv, den) in enumerate(room.q):
+        if any(a <= i < b for a, b in straight): out.append((P, U, W, m, uv, den)); continue
+        n = max(1, math.ceil(abs(U[1]) / 2.2)); k = max(1, math.ceil(abs(W[1]) / 2.2))
+        for a in range(n):
+            for b in range(k):
+                q = P + U * a / n + W * b / k; u, w = U / n, W / k; c = f(q)
+                out.append((c, f(q + u) - c, f(q + w) - c, m, [uv[0] + uv[1] * a / n + uv[2] * b / k, uv[1] / n, uv[2] / k], den))
+    room.q = out
+
+def services(p, x0, x1, d0, d1, h, across=False):
+    """What a mezzanine ceiling actually carries: cable tray, conduit bundles, a fat pipe
+    with hangers, and crossings that do not line up with anything."""
+    lo, hi = (d0, d1) if across else (x0, x1); a0, a1 = (x0, x1) if across else (d0, d1)
+    for f, m, sizes in ((.16, 'cream', (.05, .032, .032, .022)), (.38, 'steel', (.028, .028, .02)), (.68, 'cream', (.042, .03, .03)), (.88, 'steel', (.035, .022))):
+        conduits(p, lo + (hi - lo) * f, a0, a1, h - .30, across, sizes, m)
+    for f in (.28, .78):   # cable tray: a dark channel on threaded hangers
+        at = lo + (hi - lo) * f
+        for a, b in cuts(a0, a1, 4.5):
+            q = (a, b, at - .17, at + .17) if across else (at - .17, at + .17, a, b)
+            p.box(q[0], q[1], q[2], q[3], h - .34, h - .30, 'dark', 1, 'h+', 10)
+            for s in (-1, 1):
+                q = (a, b, at + s * .17 - .012, at + s * .17 + .012) if across else (at + s * .17 - .012, at + s * .17 + .012, a, b)
+                p.box(q[0], q[1], q[2], q[3], h - .34, h - .24, 'steel', 1, 'h+h-', 10)
+            for s in (-.14, .14): p.tube((a + .2, at + s, h - .34) if across else (at + s, a + .2, h - .34), 'h', .008, .34, 'steel', 4, 8)
+    for a in np.arange(a0 + 7, a1 - 3, 13.5): conduits(p, a, lo, hi, h - .42, not across, (.038, .026), 'cream')
+    for a in np.arange(a0 + 3.5, a1 - 2, 9.):   # junction boxes
+        at = lo + (hi - lo) * (.2 + .6 * ((a * 37) % 10) / 10)
+        q = (at - .16, at + .16, a - .22, a + .22) if not across else (a - .22, a + .22, at - .16, at + .16)
+        p.box(q[0], q[1], q[2], q[3], h - .28, h - .06, 'steel', 1, 'h+', 12)

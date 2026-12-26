@@ -950,8 +950,8 @@ def cover():
 def red_recess():
     """The narrow red recessed panel that keeps turning up in white tile walls."""
     m = Mesh(); m.box(-.19, .19, -.055, 0, .18, 2.18, 'car_dark', scale=.4)
-    m.box(-.13, .13, -.035, -.005, .28, 2.08, 'red_steel', scale=.5)
-    for h in (.62, 1.18, 1.74): m.box(-.13, .13, -.045, -.005, h, h + .035, 'car_dark', scale=.3)
+    m.box(-.13, .13, -.062, -.005, .28, 2.08, 'red_steel', scale=.5)
+    for h in (.62, 1.18, 1.74): m.box(-.13, .13, -.070, -.005, h, h + .035, 'car_dark', scale=.3)
     return m
 
 
@@ -960,11 +960,39 @@ def eagle():
     m = Mesh(); m.box(-.40, .40, -.07, 0, 1.18, 2.26, 'car_dark', scale=.5)
     m.front(-.076, -.38, .38, 1.20, 2.24, 'prop_art', (0, 0, 1, 1), -1); return m
 
+def tree():
+    """A park tree in a square pit, trunk and a winter canopy of dark branches."""
+    m = Mesh(); m.box(-.75, .75, -.75, .75, 0, .08, 'dark', scale=.6)
+    tube(m, (0, 0, 0), 'h', .16, 2.6, 'wood', 10)
+    for k in range(9):
+        a = k * 2.4; rod(m, (0, 0, 2.2 + (k % 3) * .35), (1.5 * math.cos(a), 1.5 * math.sin(a), 3.6 + (k % 4) * .3), .045, 'wood', 6)
+        rod(m, (1.5 * math.cos(a), 1.5 * math.sin(a), 3.6 + (k % 4) * .3), (2.3 * math.cos(a + .4), 2.3 * math.sin(a + .4), 4.6), .02, 'wood', 5)
+    for k in range(14):
+        a = k * 2.7; ball(m, (1.3 * math.cos(a), 1.3 * math.sin(a), 3.9 + (k % 5) * .28), (.85, .85, .62), 'grass', (0, 0, 1, 1), 9, 6)
+    return m
+def canopy():
+    """The polygonal metal and glass canopy over a park stair."""
+    m = Mesh()
+    for x in (-2.2, 2.2):
+        for d in (-4.4, .4): tube(m, (x, d, 0), 'h', .055, 3.0, 'grass', 10)
+    for i in range(7):
+        a = -2.6 + i * .87; h = 3.55 - abs(a) * .22
+        m.box(a, a + .82, -4.8, .8, h, h + .07, 'booth_glass', scale=.8)
+        m.box(a + .80, a + .87, -4.8, .8, h - .04, h + .10, 'grass', scale=.5)
+    for d in (-4.8, -.2, .8): m.box(-2.65, 2.65, d - .05, d + .05, 3.02, 3.14, 'grass', scale=.5)
+    return m
+def bench_park():
+    m = Mesh()
+    for d in (-.28, -.08, .12, .32): m.box(-1.1, 1.1, d, d + .13, .45, .50, 'bench_wood', scale=.7)
+    for h in (.68, .88): m.box(-1.1, 1.1, .42, .48, h, h + .13, 'bench_wood', scale=.7)
+    for x in (-1.0, 1.0): m.box(x - .05, x + .05, -.35, .48, 0, .45, 'grass', scale=.5); m.box(x - .05, x + .05, .40, .48, .45, 1.02, 'grass', scale=.5)
+    return m
+
 BUILD = {'entrance': entrance, 'fan': fan, 'escalator': escalator, 'escalator_step': escalator_step, 'clock': clock, 'zebra': zebra, 'bin': bin_, 'bags': bags, 'barrier': barrier, 'wet_floor': wet_floor, 'machine': machine, 'help': help_point, 'booth': booth, 'plywood': plywood, 'newsstand': newsstand, 'rat': rat, 'turnstile': turnstile, 'turnstile_end': turnstile_end, 'cage': cage, 'ad_0': lambda: ad_panel('ad_0'), 'ad_1': lambda: ad_panel('ad_1'), 'ad_2': lambda: ad_panel('ad_2'), 'kiosk': kiosk, 'pillar': pillar, 'bench': bench, 'elevator': elevator, 'elevator_bway': lambda: elevator(3.08), 'ad_wide_0': lambda: ad_wide(0), 'ad_wide_1': lambda: ad_wide(1),
          'column_wrap': column_wrap, 'high_turnstile': high_turnstile, 'shutter': shutter, 'storefront': storefront,
          'hoarding': hoarding, 'fence_circle': fence_circle, 'door_a': lambda: service_door('door_a'),
          'door_b': lambda: service_door('door_b'), 'cabinet': cabinet, 'cctv': cctv, 'emergency': emergency,
-         'boarding': boarding, 'do_not_enter': do_not_enter, 'drain': drain, 'cover': cover, 'red_recess': red_recess, 'eagle': eagle}
+         'boarding': boarding, 'do_not_enter': do_not_enter, 'drain': drain, 'cover': cover, 'red_recess': red_recess, 'eagle': eagle, 'tree': tree, 'canopy': canopy, 'bench_park': bench_park}
 for name, fn in BUILD.items():
     if ONLY and name not in ONLY: continue
     got = fn(); mesh, floors = got if isinstance(got, tuple) else (got, None)

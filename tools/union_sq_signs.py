@@ -21,7 +21,7 @@ for x, n in ((BX - BO, 'bway_down'), (BX + BO, 'bway_up')):
 for x, b, z in ((BX - BO, (NQRW, 'Downtown & Brooklyn\nL two levels down', 'down', 'left', b_dn), 'd'), (BX + BO, (NQRW, 'Uptown & Queens\nL two levels down', 'down', 'left', b_up), 'u')):
     for i, (d, way) in enumerate(SPOTS): q = Part(mezz, x, d + 5.4 * way, MZ, 0 if way > 0 else 2); sign(q, 0, .25, None, b, CEIL, 2.20, UPS[i], w=3.4)
 for x, spots, b, ups in ((xd, LEX_SPOTS['lex_down'], (LEXI, 'Downtown &\nBrooklyn', 'down', 'left', x_dn), ('bridge_s', 'bridge_n', 'bridge_n')), (xu, LEX_SPOTS['lex_up'], (LEXI, 'Uptown &\nThe Bronx', 'down', 'left', x_up), ('bridge_s', 'bridge_n', 'bridge_s'))):
-    for (d, way), z in zip(spots, ups): q = Part(mezz, x, d + 6.0 * way, MZ, 0 if way > 0 else 2); sign(q, 0, .1, None, b, 0, 2.3, z)
+    for (d, way), z in zip(spots, ups): q = Part(mezz, x, d + 5.1 * way, MX, 0 if way > 0 else 2); sign(q, 0, .1, None, b, 0, 2.3, z)
 # Lexington platforms
 for x, n, d0, spots, w, s in ((xd, 'lex_down', DN, LEX_SPOTS['lex_down'], 'Downtown &\nBrooklyn', -1), (xu, 'lex_up', UP, LEX_SPOTS['lex_up'], 'Uptown &\nThe Bronx', 1)):
     for d, way in spots: q = Part(lex, x, d, PX, 0 if way > 0 else 2); sign(q, 0, -.5, (NQRW + ELL, 'Exit 14 St & 4 Av', 'up', 'left', b_dn + b_up + l_pl), None, 0, 2.3, n, w=3.4)
@@ -31,14 +31,15 @@ for x, n, d0, spots, w, s in ((xd, 'lex_down', DN, LEX_SPOTS['lex_down'], 'Downt
 # the mezzanine
 q = Part(mezz, 0, 21, MZ, 3)
 for x in (-14, 6, 26): sign(q, 0, x, LEXU, BWAY, 2.85, 2.18, 'link', w=3.8)
-sign(Q, 15.8, L0 + .15, None, LL, 0, 2.05, 'link'); q = Part(mezz, 38.3, 4., MZ, 3); sign(q, 0, 0, None, LL, 0, 2.05, 'corridor')
+sign(Q, 15.8, L0 + .15, None, LL, 0, 2.05, 'link'); q = Part(mezz, 38.3, 4., MX, 3); sign(q, 0, 0, None, LL, 0, 2.05, 'corridor')
 q = Part(mezz, x1 - .1, 21, MZ, 3); sign(q, 0, 0, (LEXI + ELL, 'Exit 14 St-16 St\nUnion Sq East @', 'up', 'left', x_dn + x_up), None, 0, 2.15, 'hall', w=3.6)
-for d in (3.5, 35.5): q = Part(mezz, c1 - .8, d, MZ, 3); sign(q, 0, 0, LEXU, None, CEIL, 2.15, 'corridor')
-q = Part(mezz, c0 + .1, 21, MZ, 3); sign(q, 0, 0, None, BWAY, 0, 2.15, 'corridor')
-sign(Q, (c0 + c1) / 2, 14, (NQRW, 'Broadway\nExit Union Sq West @', 'up left', 'left', b_dn + b_up), (ELL, 'Exit 14 St & 4 Av', 'up', 'left', l_pl), CEIL, 2.20, 'corridor', w=3.4)
+for d in (3.5, 35.5): q = Part(mezz, c1 - .8, d, MX, 3); sign(q, 0, 0, LEXU, None, CEIL, 2.15, 'corridor')
+q = Part(mezz, c0 + .1, 21, MX, 3); sign(q, 0, 0, None, BWAY, 0, 2.15, 'corridor')
+sign(QX, (c0 + c1) / 2, 14, (NQRW, 'Broadway\nExit Union Sq West @', 'up left', 'left', b_dn + b_up), (ELL, 'Exit 14 St & 4 Av', 'up', 'left', l_pl), CEIL, 2.20, 'corridor', w=3.4)
 q = Part(mezz, x0 + .1, 30.2, MZ, 3); sign(q, 0, 0, None, (ELL, 'West end', 'up', 'left', None), 0, 2.06, 'hall'); q = Part(mezz, w1 + .1, 30.2, MZ, 3); sign(q, 0, 0, BWAY, None, 0, 2.02, 'west')
 sign(Q, BX, 28, (NQRW, 'Downtown &\nBrooklyn', 'left', 'left', b_dn), (NQRW, 'Uptown &\nQueens', 'left', 'left', b_up), CEIL, 2.12, 'hall'); sign(Q, BX, 11.9, None, ((), 'Exit 14 St & Broadway', 'up', 'left', None), 0, 2.25); sign(Q, BX, MEZZ_N - .2, ((), 'Exit 16 St & Union Sq West @', 'up', 'left', None), None, 0, 2.25, w=3.4); sign(Q, BX, 96, ((), 'Exit 14 St-16 St\nUnion Sq West @', 'up', 'left', None), (NQRW, 'Next stairway', 'uturn', 'left', None), CEIL, 2.20, w=3.4)
 # the plates that slide out to meet the curve of the train
-for x, d0, side, ds in ((xd, DN, -1, (58, 77, 96, 115)), (xu, UP, 1, (-22, -41, -60, -79))):
+for x, d0, side, ds in ((xd, DN, 1, tuple(range(0, 140, 15))),):   # downtown express, where the curve opens the gap
     p = Part(lex, x, 0, PX)
     for d in ds: X = side * (WL / 2 - .02); p.quad(*(((X, d, .012), (0, 2.4, 0), (1.2, 0, 0)) if side < 0 else ((X, d + 2.4, .012), (0, -2.4, 0), (-1.2, 0, 0))), 'gap', ((1, 0), (0, 1), (-1, 0)), 40)
+sign(QX, 77.75, 37.8, ((), 'Exit 15 St &\nUnion Sq East', 'up', 'left', None), None, 0, 2.2, w=3.0); sign(Q, -69.5, -6.8, None, ((), 'Exit 14 St & Broadway', 'up', 'left', None), 0, 2.2, w=3.2)
