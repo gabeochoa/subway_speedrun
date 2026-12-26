@@ -1,5 +1,5 @@
 // Subway Speedrun. Walk with W A S D and the mouse, hold shift to hurry, space to tap in at a turnstile.
-//   R start again   N new trip   P let it walk by itself   [ ] fewer or more people   C camera effects   H one giant hall   Esc quit
+//   R start again   N new trip   V watch the tool-assisted run   B watch the best human run   P let it walk by itself   [ ] fewer or more people   C camera effects   H one giant hall   Esc quit
 //   --room union_sq|hall  --people N  --seed N  --size W H  --mute
 //   --bench                      how long a frame takes as the crowd grows
 //   --shot out.png --at 5        one picture
@@ -23,6 +23,7 @@
 #include "sitters.h"
 #include "sound.h"
 #include "station.h"
+#include "tape.h"
 
 #include <chrono>
 #include <future>
@@ -38,7 +39,7 @@ struct Options {
   unsigned seed = 1;
   float seconds = 12, at = 4, scale = 1.25f;
   std::string stand;               // stills from these places instead: zone x d yaw pitch, over and over
-  bool bench = false, clean = false, words = true, mute = false, perfect = false;
+  bool bench = false, clean = false, words = true, mute = false, perfect = false, best = false;
 };
 
 static Options read_options(int argc, char **argv) {
@@ -61,6 +62,7 @@ static Options read_options(int argc, char **argv) {
     else if (a == "--at") o.at = std::stof(next());
     else if (a == "--bench") o.bench = true;
     else if (a == "--perfect") o.perfect = true;
+    else if (a == "--best") o.best = true;
     else if (a == "--clean") o.clean = true;
     else if (a == "--no-words") o.words = false;
     else if (a == "--mute") o.mute = true;
@@ -74,16 +76,20 @@ struct Game : Run {
   std::unique_ptr<Station> station;
   std::unique_ptr<Clocks> clocks;
   Hud hud;
-  std::map<unsigned, float> best;  // your best time on each trip
+  Tape best, tape;                 // the best anybody at these keys has done on this trip, and what they are doing now
+  bool by_hand = true;             // no help from the computer so far
+  std::future<bool> proof;         // whether the best run still works
   CrowdView view;
   Run opening;                     // how this trip started, for starting it again
   Footage film;
   Options options;
-  raylib::Matrix before{};
+  raylib::Matrix before{};               // where the camera was in the last picture
+  std::array<float, 16> gone_before{};   // and the trains
   float before_best = 0;
   int heard_hits = 0;
   bool window = false;             // somebody is playing, so never keep them waiting
-  bool fresh = true, over = false, heard_end = false, watching = false;
+  bool fresh = true, over = false, heard_end = false;
+  const char *watching = nullptr;  // what is playing back, if anything is
   Perfect perfect;
   std::future<Perfect> soon;       // on its way
   std::stop_source enough;
@@ -99,14 +105,19 @@ struct Game : Run {
   void work_it_out() {
     if (!riding() || options.bench) return;
     enough = {};
+    if (counts()) best = Tape::load(Tape::shelf(options.seed));
+    if (best.time > 0) proof = std::async(std::launch::async, [start = opening, run = best, stop = enough.get_token()] { return run.holds_up(start, stop); });
     soon = std::async(std::launch::async, [start = opening, helpers = std::max(1, static_cast<int>(std::thread::hardware_concurrency()) / 3), stop = enough.get_token()] { return find_perfect(start, helpers, stop); });
   }
   void forget() {
     enough.request_stop();
     if (soon.valid()) soon.wait(), soon = {};
-    perfect = {};
+    if (proof.valid()) proof.wait(), proof = {};
+    perfect = {}, best = {};
   }
+  bool counts() const { return riding() && options.people == 0; }  // with as many people as there are for everybody else
   void learn(bool wait) {
+    if (proof.valid() && (wait || proof.wait_for(std::chrono::seconds(0)) == std::future_status::ready) && !proof.get()) best = {};
     if (!soon.valid() || (!wait && soon.wait_for(std::chrono::seconds(0)) != std::future_status::ready)) return;
     perfect = soon.get();
     trip.perfect = opening.trip.perfect = perfect.time;
@@ -114,7 +125,12 @@ struct Game : Run {
   void watch() {
     if (perfect.moves.empty()) return;
     again();
-    watching = you.alone = true, you.moves = perfect.moves;
+    watching = "Tool-assisted perfect run", you.alone = true, you.moves = perfect.moves;
+  }
+  void watch_best() {
+    if (best.steps.empty()) return;
+    again();
+    watching = "Best human run", you.alone = false;
   }
 
   void enter(const std::string &room) {
@@ -138,9 +154,10 @@ struct Game : Run {
     forget();
     options.people = std::clamp(n, 0, 100000);
     const int crowd_size = n > 0 ? options.people : 900 + static_cast<int>(options.seed * 2654435761u >> 22) % 601;  // how packed it is depends on the trip
+    if (watching) you.alone = false;
     begin(*station->plan, view.kinds, options.seed, crowd_size, station->start, cores);
     opening = *this;
-    fresh = true, over = watching = false;
+    fresh = true, over = false, watching = nullptr, tape = {}, by_hand = true;
     work_it_out();
   }
 
@@ -150,19 +167,28 @@ struct Game : Run {
     static_cast<Run &>(*this) = opening;
     you.alone = alone;
     doors();
-    fresh = true, over = watching = false;
+    fresh = true, over = false, watching = nullptr, tape = {}, by_hand = true;
   }
 
   void tick(float dt) {
     auto t = Clock::now();
-    Run::tick(dt, cores);
+    behind += dt;
+    while (behind >= Player::STEP) {
+      behind -= Player::STEP;
+      if (watching && !you.alone) best.press(you, beat);
+      else if (you.alone) by_hand &= trip.state != Trip::WALKING && beat == tape.steps.size();
+      else if (!over) tape.write(you);
+      step(cores);
+    }
     step_ms = since(t);
     if (riding()) learn(!window && trip.state >= Trip::MADE_IT);
     if (!riding() || over || trip.state < Trip::MADE_IT) return;
     over = true;
-    if (trip.state != Trip::MADE_IT || you.alone) return;
-    auto [it, first] = best.try_emplace(options.seed, trip.time);
-    before_best = first ? 0 : it->second, it->second = std::min(it->second, trip.time);
+    before_best = best.time;
+    if (trip.state != Trip::MADE_IT || !by_hand || watching || !counts() || tape.steps.size() != beat) return;
+    if (best.time > 0 && best.time <= trip.time) return;
+    if (proof.valid()) proof.wait(), proof = {};
+    best = std::move(tape), best.time = trip.time, best.save(Tape::shelf(options.seed));
   }
 
   // From the plan to where you really are, plus however far the train has taken you.
@@ -265,13 +291,15 @@ struct Game : Run {
     const Spot real = where();
     const Zones &seen = floor->sees[floor->zone[here()]];
     View v = you.eyes(static_cast<float>(film.out.w) / static_cast<float>(film.out.h), part, *floor, real, turned());
-    if (fresh) before = v.vp, fresh = false;
+    const bool cut = std::exchange(fresh, false);
+    if (cut) before = v.vp, gone_before = gone;
     auto t = Clock::now();
     float bx = you.last_x + (you.x - you.last_x) * part, bz = you.last_z + (you.z - you.last_z) * part;
     bx -= std::sin(you.yaw) * you.back, bz -= std::cos(you.yaw) * you.back;  // you are behind the camera
     view.longer = you.stride() / view.kinds[static_cast<size_t>(view.you_kind)].stride - 1;
     const CrowdView::Footing on = CrowdView::footing(*floor, bx, bz, you.yaw);
     view.you = {bx, on.y, bz, you.yaw - turned(), (steps * .5f - std::floor(steps * .5f)) * 24, std::fmod(you.time, 8.f) * 3, you.stopped, static_cast<float>(view.you_kind) + .45f, real.x, real.z, on.slope};
+    if (cut) film.you_before = view.you;
     if (riding()) take_seats(*this, options.seed, view.kinds.size(), v.cam.position, seen, view.sitters);
     else view.sitters.clear();
     view.prepare(crowd, v, (static_cast<float>((beat + 3) % 4) + part) / 4, 1080.f / static_cast<float>(std::max(720, film.out.h)), cores, rides(), seen);
@@ -283,9 +311,18 @@ struct Game : Run {
     station->rooms.draw(v, station->light, seen);
     view.draw(v, station->light);
     station->rooms.draw_glass(v, station->light);
+    film.rolling.clear();
+    for (size_t t = 0; t < floor->trains.size(); t++) {
+      const Berth &b = floor->trains[t];
+      const Car &car = floor->cars[static_cast<size_t>(b.car)];
+      const float went = gone[t] - gone_before[t];
+      if (seen[static_cast<size_t>(b.zone)] && std::fabs(went) > 1e-4f && std::fabs(went) < 2)
+        film.rolling.push_back({b.x + floor->shift[static_cast<size_t>(b.zone)].x, b.z + floor->shift[static_cast<size_t>(b.zone)].z, b.turn, b.bend, gone[t] - .3f, gone[t] + static_cast<float>(b.cars) * car.pitch, floor->rise[static_cast<size_t>(floor->cell(b.doors[0].x, b.doors[0].z))], went, car.half + .04f});
+    }
+    gone_before = gone;
     film.develop(v, before, view, you.time);
     before = v.vp;
-    if (riding() && options.words) hud.draw(film.out, trip, *floor, options.seed, before_best, you.gate >= 0 && !you.paid && !you.alone, watching);
+    if (riding() && options.words) hud.draw(film.out, trip, *floor, options.seed, before_best, best.time, you.gate >= 0 && !you.paid && !you.alone, watching);
   }
 
   std::vector<uint8_t> read() const {
@@ -395,13 +432,14 @@ static void keys(Game &g, float dt) {
   }
   if ((forward != 0 || right != 0) && !g.watching) g.you.alone = false;
   if (graphics::is_key_pressed(raylib::KEY_P) && !g.watching) g.you.alone = !g.you.alone;
-  if (!g.you.alone) {
+  if (!g.you.alone && !g.watching) {
     g.you.yaw -= look.x * .0024f, g.you.pitch = std::clamp(g.you.pitch - look.y * .0020f, -1.2f, .7f);
     g.you.keys = {std::clamp(forward, -1.f, 1.f), std::clamp(right, -1.f, 1.f), graphics::is_key_down(raylib::KEY_LEFT_SHIFT) || (raylib::IsGamepadAvailable(0) && raylib::IsGamepadButtonDown(0, raylib::GAMEPAD_BUTTON_RIGHT_TRIGGER_2)), g.you.keys.tap};
   }
   if (graphics::is_key_pressed(raylib::KEY_SPACE) || raylib::IsMouseButtonPressed(raylib::MOUSE_BUTTON_LEFT) || (raylib::IsGamepadAvailable(0) && raylib::IsGamepadButtonPressed(0, raylib::GAMEPAD_BUTTON_RIGHT_FACE_DOWN))) g.you.keys.tap = true;
   if (graphics::is_key_pressed(raylib::KEY_R)) g.again();
   if (graphics::is_key_pressed(raylib::KEY_V)) g.watch();
+  if (graphics::is_key_pressed(raylib::KEY_B)) g.watch_best();
   if (graphics::is_key_pressed(raylib::KEY_C)) g.film.on = !g.film.on;
   if (graphics::is_key_pressed(raylib::KEY_N)) g.options.seed = static_cast<unsigned>(raylib::GetRandomValue(2, 999999)), g.people(g.options.people);
   if (graphics::is_key_pressed(raylib::KEY_H)) g.options.people = g.riding() ? 6000 : 0, g.enter(g.riding() ? "hall" : "union_sq");
@@ -447,6 +485,7 @@ int main(int argc, char **argv) {
   {
     Game g(o);
     if (o.perfect) g.learn(true), g.watch();
+    if (o.best) g.learn(true), g.watch_best();
     if (o.bench) bench(g);
     if (!o.shot.empty()) {
       bool over = false;

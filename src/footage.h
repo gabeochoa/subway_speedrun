@@ -3,6 +3,9 @@
 #include "crowd_view.h"
 #include "gpu.h"
 
+// A train on the move: its track, how much of the track it covers, and how far it went since the last picture.
+struct Rolling { float x, z, turn, bend, from, to, floor, went, half; };
+
 class Footage {
   static constexpr int MAX_FACES = 1024;
   gpu::Program blur{"screen.vs", "blur.fs"}, film{"screen.vs", "footage.fs", "lens.glsl"}, face{"face.vs", "face.fs", "lens.glsl"}, plain{"screen.vs", "plain.fs", "lens.glsl"};
@@ -13,6 +16,8 @@ class Footage {
 public:
   gpu::Target scene, out;
   bool on = true;
+  std::vector<Rolling> rolling;
+  CrowdView::Seat you_before{};
   float bend1 = .30f, bend2 = .10f, zoom = .74f, shutter = .55f;
 
   Footage(int w, int h, float scale, int samples)
@@ -44,7 +49,9 @@ public:
     const gpu::Program &p = on ? film : plain;
     p.use(), common(p, v, time);
     p.set("back", afterhours::matrix_invert(v.vp)), p.set("before", before), p.set("shutter", shutter);
+    if (on) things_that_move(p, crowd.you);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    you_before = crowd.you;
     if (on) blur_faces(v, crowd, time);
     glBindVertexArray(0);
     glEnable(GL_DEPTH_TEST), glDepthMask(GL_TRUE);
@@ -52,6 +59,20 @@ public:
   }
 
 private:
+  // Whatever goes along with a train, or with you, was somewhere else in the last picture.
+  void things_that_move(const gpu::Program &p, const CrowdView::Seat &you) const {
+    std::vector<float> track, body, half;
+    const size_t n = std::min<size_t>(rolling.size(), 4);
+    for (size_t i = 0; i < n; i++) {
+      const Rolling &r = rolling[i];
+      track.insert(track.end(), {r.x, r.z, r.turn, r.bend}), body.insert(body.end(), {r.from, r.to, r.floor, r.went}), half.push_back(r.half);
+    }
+    p.set("trains", static_cast<int>(n));
+    if (n) glUniform4fv(p.at("track"), static_cast<GLsizei>(n), track.data()), glUniform4fv(p.at("body"), static_cast<GLsizei>(n), body.data()), glUniform1fv(p.at("wide"), static_cast<GLsizei>(n), half.data());
+    const float turned = you_before.yaw - you.yaw;
+    glUniform4f(p.at("me"), you.x + you.sx, you.z + you.sz, you.y, 0), glUniform4f(p.at("me_before"), you_before.x + you_before.sx, you_before.z + you_before.sz, std::sin(turned), std::cos(turned));
+  }
+
   void common(const gpu::Program &p, const View &v, float time) const {
     gpu::bind(0, GL_TEXTURE_2D, scene.color), gpu::bind(1, GL_TEXTURE_2D, soft[1].color), gpu::bind(2, GL_TEXTURE_2D, scene.depth);
     p.set("picture", 0), p.set("glare", 1), p.set("depth", 2), p.set("aspect", v.aspect), p.set("time", time), p.set("lens", bend1, bend2, zoom);

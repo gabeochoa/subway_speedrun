@@ -8,6 +8,7 @@
 #include "src/plugins/math3d.h"
 
 #include "perfect.h"
+#include "tape.h"
 #include <chrono>
 #include <map>
 
@@ -249,6 +250,22 @@ int main() {
   }
   std::printf("      people meet on the correct side %.0f%% of the time on stairs, %.0f%% on the flat, %.0f%% when both are locals\n", 100 * sides[0], 100 * sides[1], 100 * sides[2]);
   check(sides[0] > .88 && sides[1] > .68 && sides[2] > .82, "New Yorkers keep right");
+
+  // Somebody at the keys, not very good at it: written down, saved, read back and played again.
+  Run hand = start(9, seven), replay = hand;
+  Tape tape;
+  hand.you.alone = false;
+  while (hand.trip.clock < 25) {
+    const float t = hand.trip.clock, way = static_cast<float>(plan.way(hand.trip.to * plan.tastes, hand.here())) / 254.f * 2 * PI_F;
+    if (hand.trip.state == Trip::WALKING) hand.you.yaw = way + .4f * std::sin(t * 2), hand.you.keys = {.83f, .3f * std::sin(t), std::fmod(t, 7.f) < 3, hand.beat % 300 == 0};
+    tape.write(hand.you), hand.step(seven);
+  }
+  const std::filesystem::path shelf = std::filesystem::temp_directory_path() / "subway_speedrun_test.run";
+  tape.time = 12.5f, tape.save(shelf);
+  const Tape same_tape = Tape::load(shelf);
+  std::filesystem::remove(shelf);
+  while (replay.beat < same_tape.steps.size()) same_tape.press(replay.you, replay.beat), replay.step(none);
+  check(same_tape.time == 12.5f && hand.you.x == replay.you.x && hand.you.z == replay.you.z && hand.you.breath == replay.you.breath && hand.crowd.x == replay.crowd.x, std::format("a run played back from its keys is the same run, {:.0f} m from where it began", std::hypot(hand.you.x - start(9, none).you.x, hand.you.z - start(9, none).you.z)));
 
   Run one = start(5, seven), two = start(5, none);
   Run again = one;

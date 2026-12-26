@@ -23,6 +23,7 @@ On a Mac with Homebrew:
 | R | Start again, same people in the same places |
 | N | A new trip |
 | V | Watch the tool-assisted perfect run |
+| B | Watch the best human run on this trip, which is yours until somebody beats it |
 | H | One giant hall with thousands of people |
 | [ and ] | Fewer or more people |
 | P | Let it walk by itself |

@@ -49,7 +49,7 @@ public:
 
   Hud() : bold(read("LiberationSans-Bold.ttf")), plain(read("LiberationSans-Regular.ttf")) {}
 
-  void draw(const gpu::Target &t, const Trip &trip, const FloorPlan &plan, unsigned seed, float best_time, bool at_gate, bool watching) {
+  void draw(const gpu::Target &t, const Trip &trip, const FloorPlan &plan, unsigned seed, float before, float best, bool at_gate, const char *watching) {
     u = static_cast<float>(std::min(t.w, t.h)) / 1080.f;
     const float w = static_cast<float>(t.w) / u, h = static_cast<float>(t.h) / u;
     const bool out_to = trip.boards < 0;
@@ -89,9 +89,8 @@ public:
       float tw = wide(bold, "0:00.0", 64);
       box(w - 72 - tw, 36, tw + 36, 84, BOARD), box(w - 72 - tw, 42, tw + 36, 3, CHALK), write(bold, now, w - 54 - tw, 48, 64, CHALK);
       if (watching) {
-        const char *what = "Tool-assisted perfect run";
-        const float pw = wide(bold, what, 40);
-        box((w - pw) / 2 - 24, 36, pw + 48, 68, BOARD), box((w - pw) / 2 - 24, 42, pw + 48, 3, CHALK), write(bold, what, (w - pw) / 2, 52, 40, CHALK);
+        const float pw = wide(bold, watching, 40);
+        box((w - pw) / 2 - 24, 36, pw + 48, 68, BOARD), box((w - pw) / 2 - 24, 42, pw + 48, 3, CHALK), write(bold, watching, (w - pw) / 2, 52, 40, CHALK);
       }
       if (at_gate) {
         const char *tap = "Space to tap";
@@ -103,7 +102,7 @@ public:
       static constexpr raylib::Color COLOR[] = {{120, 112, 100, 255}, {176, 104, 52, 255}, {132, 142, 150, 255}, {206, 150, 26, 255}, {28, 142, 92, 255}};
       bool made = trip.state == Trip::MADE_IT;
       Trip::Medal m = trip.medal();
-      float bw = 760, bh = made ? 620 : 400, x = (w - bw) / 2, y = (h - bh) / 2;
+      float bw = 760, bh = made ? 664 : 444, x = (w - bw) / 2, y = (h - bh) / 2;
       box(x + 8, y + 10, bw, bh, {0, 0, 0, 90}), box(x, y, bw, bh, PAPER);
       for (int i = 0; i < 19; i++) raylib::DrawCircleV({(x + 20 + static_cast<float>(i) * 40) * u, (y + bh) * u}, 9 * u, {0, 0, 0, 120});
       bullet(to, x + 82, y + 84, 40);
@@ -113,15 +112,15 @@ public:
         std::string t_ = timer(trip.time);
         write(bold, t_, x + (bw - wide(bold, t_, 150)) / 2, y + 158, 150, INK);
         const bool known = trip.perfect > 0;
-        const std::string medal = watching ? "Tool-assisted perfect run" : known ? NAME[m] : "";
+        const std::string medal = watching ? watching : known ? NAME[m] : "";
         write(bold, medal, x + (bw - wide(bold, medal, 52)) / 2, y + 316, 52, watching ? COLOR[Trip::Top] : COLOR[m]);
         std::string next = m == Trip::Top ? "As good as the computer" : std::format("{} is {}", NAME[m + 1], timer(trip.needed(static_cast<Trip::Medal>(m + 1))));
         if (trip.missed) next = (out_to ? "You were late. " : "You missed the 7:05. ") + next;
         if (watching) next = "Your turn";
         else if (!known) next = "Still working out how fast this can be done";
         write(plain, next, x + (bw - wide(plain, next, 32)) / 2, y + 380, 32, FADED);
-        if (best_time > 0 && !watching) {
-          std::string b = trip.time <= best_time ? "Your best so far" : std::format("+{:.1f} on your best", trip.time - best_time);
+        if (before > 0 && !watching) {
+          std::string b = trip.time < before ? std::format("{:.1f} faster than the best human run", before - trip.time) : std::format("{:.1f} behind the best human run", trip.time - before);
           write(bold, b, x + (bw - wide(bold, b, 32)) / 2, y + 424, 32, INK);
         }
       } else {
@@ -135,10 +134,9 @@ public:
         }
         write(plain, went, x + (bw - wide(plain, went, 34)) / 2, y + 250, 34, FADED);
       }
-      if (trip.perfect > 0 && !watching) {
-        const std::string see = "V  watch the tool-assisted perfect run, " + timer(trip.perfect);
-        write(plain, see, x + (bw - wide(plain, see, 30)) / 2, y + bh - 116, 30, INK);
-      }
+      auto offer = [&](const std::string &see, float up) { write(plain, see, x + (bw - wide(plain, see, 30)) / 2, y + bh - up, 30, INK); };
+      if (trip.perfect > 0) offer("V  watch the tool-assisted perfect run, " + timer(trip.perfect), best > 0 ? 160 : 116);
+      if (best > 0) offer("B  watch the best human run, " + timer(best), 116);
       const std::string foot = std::format("Trip {}      R  again      N  new trip", seed);
       write(plain, foot, x + (bw - wide(plain, foot, 30)) / 2, y + bh - 70, 30, FADED);
     }

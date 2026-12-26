@@ -150,6 +150,7 @@ The longer notes are in [research/trackmania.md](research/trackmania.md).
 - **Restart in an instant.** One button, same trip, same people in the same places.
 - **Medals for every seed.** The computer plays every trip itself, as well as it can, and the medals are measured against that run.
 - **A plus or minus along the way**, against your best.
+- **The best human run.** The game keeps your fastest run on every trip and plays it back, next to the tool-assisted one. A saved run that no longer works, because the station or the crowd changed, is thrown away.
 - **A run is the seed plus your button presses.** That makes ghosts, clips and checked records small and exact.
 - **About 25 named trips**, so rivals have the same thing to chase.
 - **Don't fence off the shortcuts players invent.**
@@ -270,7 +271,7 @@ What is not like the real one yet: the 4 5 6 platforms are straight, and the rea
 
 The tool-assisted perfect run is played by the computer while you play yours. It has your walking speed, your breath and the same crowd. Every two seconds it goes back to its three best attempts and carries on from each of them in six ways, and the fastest one that gets there is the perfect run. A search three times as big was only about 1% faster.
 
-One ordinary good run by the computer, with no going back, got gold or better on 11 of 12 trips. One that never hurries gets bronze.
+One ordinary good run by the computer, with no going back, gets gold or better on about three trips in four. One that never hurries gets bronze.
 
 Next: suitcases and photo stops, things that go wrong (a closed stair, a dead escalator), ghosts, and a second station to ride to.
 
