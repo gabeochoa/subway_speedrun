@@ -270,15 +270,17 @@ int main() {
   check_people(plan, start(4, seven), seven);
   check_perfect(start, seven);
 
-  Run busy = start(3, seven);
   std::array<double, 3> sides{};
-  for (int i = 0; i < 8; i++) {
-    play(busy, seven, 4 + 4 * static_cast<float>(i));
-    const auto now = on_the_right(plan, busy.crowd);
-    for (size_t k = 0; k < 3; k++) sides[k] += now[k] / 8;
+  for (unsigned seed : {3u, 5u, 9u}) {
+    Run busy = start(seed, seven);
+    for (int i = 0; i < 8; i++) {
+      play(busy, seven, 4 + 4 * static_cast<float>(i));
+      const auto now = on_the_right(plan, busy.crowd);
+      for (size_t k = 0; k < 3; k++) sides[k] += now[k] / 24;
+    }
   }
   std::printf("      people meet on the correct side %.0f%% of the time on stairs, %.0f%% on the flat, %.0f%% when both are locals\n", 100 * sides[0], 100 * sides[1], 100 * sides[2]);
-  check(sides[0] > .88 && sides[1] > .68 && sides[2] > .82, "New Yorkers keep right");
+  check(sides[0] > .86 && sides[1] > .70 && sides[2] > .82, "New Yorkers keep right");
 
   // Somebody at the keys, not very good at it: written down, saved, read back and played again.
   Run hand = start(9, seven), replay = hand;

@@ -4,7 +4,7 @@
 
 Every frame here is drawn by the engine.
 
-A tool-assisted perfect run through 14 St-Union Sq: off the 6, up over the tracks, across the mezzanine, out the turnstile and up to the street. [Watch the whole thing](engine_test/trip.mp4).
+A tool-assisted perfect run through 14 St-Union Sq: off the 6, over the tracks, along the corridor to Broadway, through the turnstiles and up to the street in 30 seconds. [Watch the whole thing](engine_test/trip.mp4).
 
 ![](engine_test/trip.webp)
 

@@ -2,7 +2,7 @@
 
 You are dropped in the New York subway and told which train to catch. Read the signs, get through the crowd, and make it before the doors close.
 
-![Tool-assisted perfect run: off the 6 and up to the street](concept_art/engine_test/trip.webp)
+![Tool-assisted perfect run: off the 6 at one end and up to the street at the other](concept_art/engine_test/trip.webp)
 
 This is early. You can play one station, 14 St-Union Sq, laid out from a scan of the real one, with every platform, staircase and line of turnstiles in its place and all twelve ways up to the street. The L is at the bottom, the N Q R W and the 4 5 6 are above it, and the mezzanine is on top. The trains are modeled on the ones that really stop there. The seed picks which train you step off, or which street you come in from, and where you have to be.
 
