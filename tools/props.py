@@ -955,11 +955,16 @@ def red_recess():
     return m
 
 
+def eagle():
+    """A 1904 eagle plaque, proud of the wall on its gold back plate. Back at d 0."""
+    m = Mesh(); m.box(-.40, .40, -.07, 0, 1.18, 2.26, 'car_dark', scale=.5)
+    m.front(-.076, -.38, .38, 1.20, 2.24, 'prop_art', (0, 0, 1, 1), -1); return m
+
 BUILD = {'entrance': entrance, 'fan': fan, 'escalator': escalator, 'escalator_step': escalator_step, 'clock': clock, 'zebra': zebra, 'bin': bin_, 'bags': bags, 'barrier': barrier, 'wet_floor': wet_floor, 'machine': machine, 'help': help_point, 'booth': booth, 'plywood': plywood, 'newsstand': newsstand, 'rat': rat, 'turnstile': turnstile, 'turnstile_end': turnstile_end, 'cage': cage, 'ad_0': lambda: ad_panel('ad_0'), 'ad_1': lambda: ad_panel('ad_1'), 'ad_2': lambda: ad_panel('ad_2'), 'kiosk': kiosk, 'pillar': pillar, 'bench': bench, 'elevator': elevator, 'ad_wide_0': lambda: ad_wide(0), 'ad_wide_1': lambda: ad_wide(1),
          'column_wrap': column_wrap, 'high_turnstile': high_turnstile, 'shutter': shutter, 'storefront': storefront,
          'hoarding': hoarding, 'fence_circle': fence_circle, 'door_a': lambda: service_door('door_a'),
          'door_b': lambda: service_door('door_b'), 'cabinet': cabinet, 'cctv': cctv, 'emergency': emergency,
-         'boarding': boarding, 'do_not_enter': do_not_enter, 'drain': drain, 'cover': cover, 'red_recess': red_recess}
+         'boarding': boarding, 'do_not_enter': do_not_enter, 'drain': drain, 'cover': cover, 'red_recess': red_recess, 'eagle': eagle}
 for name, fn in BUILD.items():
     if ONLY and name not in ONLY: continue
     got = fn(); mesh, floors = got if isinstance(got, tuple) else (got, None)

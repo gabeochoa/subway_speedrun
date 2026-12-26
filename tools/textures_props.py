@@ -770,3 +770,33 @@ for k, c in enumerate(((60, 120, 220), (228, 96, 40), (236, 236, 236), (70, 170,
 for k in range(4): r = 22 + k * 20; d.arc((160 - r, 226 - r, 160 + r, 226 + r), -48, 48, fill=(240, 244, 250), width=9)
 d.text((192, 336), 'TAP HERE', font=F(46), fill=(244, 246, 250), anchor='mm')
 save('gate_screen', ar(i))
+
+# ---- a 1904 eagle plaque, drawn from the photographs: gold faience, a blue shield, mosaic behind
+A = Image.new('RGB', (512, 640), (226, 218, 196)); d = ImageDraw.Draw(A, 'RGBA'); r = np.random.default_rng(601)
+for y in range(0, 640, 16):
+    for x in range(0, 512, 16):
+        edge = x < 64 or x > 432 or y < 48 or y > 576
+        c = [(196, 164, 92), (88, 104, 84), (228, 220, 198), (54, 74, 104)][int(r.random() * 4)] if edge else (226, 218, 196)
+        d.rectangle((x + 1, y + 1, x + 15, y + 15), fill=tuple(int(v * r.uniform(.88, 1.08)) for v in c))
+d.rectangle((58, 42, 454, 598), outline=(116, 92, 48), width=10); d.rectangle((76, 60, 436, 580), outline=(70, 88, 72), width=5)
+gold, dark, lite = (164, 128, 62), (105, 82, 42), (205, 172, 96)
+for s in (-1, 1):
+    for k in range(9):          # layered wing feathers, longest at the outside
+        x = 256 + s * (58 + k * 15); top = 128 + abs(k - 3) * 13; bot = 360 + k * 9 - abs(k - 5) * 12
+        d.rounded_rectangle((min(x, x + s * 42), top, max(x, x + s * 42), bot), 20, fill=gold if k % 2 else lite, outline=dark, width=3)
+        d.line((x + s * 20, top + 18, x + s * 20, bot - 14), fill=dark, width=3)
+    d.ellipse((256 + s * 52 - 58, 96, 256 + s * 52 + 58, 238), fill=lite, outline=dark, width=4)
+for k in range(7):              # tail
+    x = 190 + k * 22; d.rounded_rectangle((x, 468, x + 30, 574 - abs(k - 3) * 9), 13, fill=gold if k % 2 else lite, outline=dark, width=3)
+d.ellipse((222, 62, 300, 150), fill=lite, outline=dark, width=4)      # head, turned to its left
+d.polygon([(292, 92), (338, 108), (294, 126)], fill=(224, 186, 92), outline=dark)
+d.ellipse((278, 92, 290, 104), fill=(32, 28, 22))
+for k in range(8): d.arc((228 + k * 4, 100 + k * 8, 292 + k * 2, 150 + k * 8), 20, 160, fill=dark, width=3)
+shield = [(158, 176), (354, 176), (354, 350), (326, 452), (256, 506), (186, 452), (158, 350)]
+d.polygon(shield, fill=(72, 104, 78), outline=(214, 184, 96), width=8)
+d.polygon([(182, 200), (330, 200), (330, 344), (308, 428), (256, 472), (204, 428), (182, 344)], fill=(30, 50, 96), outline=(214, 184, 96), width=4)
+d.text((264, 342), '14', font=ImageFont.truetype('/System/Library/Fonts/Supplemental/Times New Roman Bold.ttf', 176), fill=(70, 62, 38), anchor='mm')
+d.text((256, 334), '14', font=ImageFont.truetype('/System/Library/Fonts/Supplemental/Times New Roman Bold.ttf', 176), fill=(238, 224, 180), anchor='mm')
+for s in (-1, 1):
+    for k in range(4): d.line((256 + s * 96, 330 + k * 14, 256 + s * 132, 338 + k * 14), fill=dark, width=7)   # talons
+q = dirt(ar(A.convert('RGB')), 602, .20, .25); save('prop_art', q)
