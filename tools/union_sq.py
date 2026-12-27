@@ -207,8 +207,7 @@ for i in range(int(LEN / BAY)):
     b_ = LEN / int(LEN / BAY); d = (i + .5) * b_; plate(P, -XL, XL, i * b_, (i + 1) * b_, TL, 'ceiling_us', True, THROUGH, 20)
     i and shut(-XL, XL, i * b_ - .24, i * b_ + .24) and P.box(-XL, XL, i * b_ - .23, i * b_ + .23, TL - .13, TL, 'cream', 1.2, 'h+x+x-', 14)
     for x in (-XL + .95, XL - .95): shut(x - .2, x + .2, d - b_ / 2, d + b_ / 2) and P.box(x - .15, x + .15, d - b_ / 2, d + b_ / 2, TL - .20, TL, 'cream', 1.2, 'h+d+d-', 14)
-    [lamp(P, x, d + o, TL - .24, TL, False, 1.95, THROUGH, parts=1) for x in (-XL + .45, XL - .45) for o in (-1.12, 1.12)]; lamp(P, 0, d, TL - .30, TL, True, 2.7, THROUGH, house=3.9, parts=1)
-    for x, r_, z in ((-2.0, .035, .16), (-1.88, .02, .14), (-1.80, .03, .17), (2.0, .03, .15), (1.90, .02, .13), (1.82, .036, .18), (.52, .022, .10), (.60, .03, .12), (.69, .018, .10), (.76, .026, .12)): any(x - .1 < h_[1] and x + .1 > h_[0] and d - 2.3 < h_[3] and d + 2.3 > h_[2] for h_ in THROUGH) or P.tube((x, d - LEN / int(LEN / BAY) / 2, TL - z), 'd', r_, LEN / int(LEN / BAY), 'cream' if r_ < .035 else 'dark', 6)   # conduit over the columns and down the middle
+    [lamp(P, x, d + o, TL - .24, TL, False, 1.95, THROUGH, parts=1) for x in (-XL + .45, XL - .45) for o in (-1.12, 1.12)]; lamp(P, 0, d, TL - .42, TL, True, 2.5, THROUGH, house=3.6, parts=1)
 UP_THROUGH = [STAIR[n].p.area(STAIR[n].x0 - .12, STAIR[n].x1 + .12, (TL - 2.15) / STAIR[n].k if n in ('w1', 'w2', 'b1c', 'b2c') else -.3, STAIR[n].ln + .3) for n in ('w1', 'w2', 'w3', 'b1b', 'b1c', 'b2b', 'b2c', 'k2', 'k3', 'k4')] + [STAIR['belt'].p.area(-.90, .90, -.3, STAIR['belt'].ln + .3)] + [RING[n] for n in ('west_landing', 'b1_low', 'b2_low', 'little_landing')]
 for t in THROUGH:   # closed again, right up to the stairs
     for lo, hi, m in ((-99, -XL, 'iron'), (-XL, XL, 'ceiling_us'), (XL, 99, 'iron')):
@@ -375,21 +374,42 @@ for (a, *_), (b, *_) in zip(S.PIERS, S.PIERS[1:]):   # red posts between them, a
     for m in [at(c) for c in S.RED_POSTS if on_line(at(a), at(b), at((c[0] - 1, c[1] - 2)), at((c[0] + 1, c[1] + 2)), 1.2)]: r = Place(mezz, *m[:2], HIGH['cut'](*m[:2]), 0); r.box(-.045, .045, -.045, .045, 0, LID['cut'](*m[:2]) - r.o[2] - .30, 'red_steel', .6, 'h-', 20); PLAN.block('cut', r.area(-.05, .05, -.05, .05), .10)
     s, t = (q.put(0, v)[:2] for v in (.3, ln - .3)); mezz_rod = Place(mezz, 0, 0, 0, 0); mezz_rod.rod((*s, LID['cut'](*s) - .37), (*t, LID['cut'](*t) - .37), .07, 'red_steel', 4, 12)
 
-# ---- light and what hangs from the ceilings
-def lights(n, along, apart, ln=2.4, across=True, drop=.30, edge=1.3, off=0.):
-    """Rows of tubes, wherever they fit in a room."""
+# ---- what hangs from the ceilings, and then the lamps, wherever that leaves room for them
+def beams(n, at, deep, wide, m='ceiling_mezz'):
+    """Concrete beams across a room."""
+    p = Place(PIECE[n], 0, 0, 0, TILES.get(n, 0.))
+    for y in at:
+        for x0, x1 in lengths(n, y, False):
+            if x1 - x0 < .6: continue
+            h = min(LID[n](*p.put(x, y)[:2]) for x in (x0 + .1, x1 - .1)); p.box(x0 + .01, x1 - .01, y - wide / 2, y + wide / 2, h - deep, h + .06, m, 1.5, 'h+x-x+', 18)
+def pipes(n, x, sizes, m='cream', drop=.13, trim=.06):
+    """A bundle of pipes the length of a room, as many pieces as the room has there."""
+    p = Place(PIECE[n], 0, 0, 0, TILES.get(n, 0.)); lid_ = lambda u, v: LID[n](*p.put(u, v)[:2]); o = 0.
+    for r_ in sizes:
+        o += r_
+        for y0, y1 in lengths(n, x + o):
+            for s, t in cuts(y0 + trim, y1 - trim, 7.) if y1 - y0 > 1 else (): p.rod((x + o, s, lid_(x + o, s) - drop - r_), (x + o, t, lid_(x + o, t) - drop - r_), r_, m, 5 if r_ < .05 else 8, 8)
+        o += r_ + .014
+HUNG = {id(r): len(r.q) for r in (low, bway, lex, mezz)}; exec(open(HERE + '/union_sq_pipes.py').read())
+def lights(n, along, apart, ln=2.4):
+    """Rows of tubes across a room, each in the middle between two beams.  They hang under the pipes, and out of the way of any boxes."""
     a = TILES.get(n, 0.); c, s = math.cos(a), math.sin(a); R = [(p[0] * c + p[1] * s, p[1] * c - p[0] * s) for p in RING[n]]; x0, x1, d0, d1 = min(p[0] for p in R), max(p[0] for p in R), min(p[1] for p in R), max(p[1] for p in R); k = max(1, round((x1 - x0) / apart)); m = max(1, round((d1 - d0) / along)); room = PIECE[n]
+    low_ = LID[n](*RING[n][0]) - HIGH[n](*RING[n][0]) < 2.7
     for i in range(k):
         for j in range(m):
-            x, d = x0 + (i + .5) * (x1 - x0) / k + off, d0 + (j + .5) * (d1 - d0) / m; w = (ln / 2 + .1, .1) if across else (.1, ln / 2 + .1); pts = [((x + u) * c - (d + v) * s, (x + u) * s + (d + v) * c) for u, v in ((-w[0], -w[1]), (w[0], -w[1]), (w[0], w[1]), (-w[0], w[1]))]
-            if all(inside(p, RING[n]) for p in pts) and not any(inside(p, r) for r in WALLED for p in pts): q = (x * c - d * s, x * s + d * c); h = LID[n](*q); lamp(Place(room, *q, 0, a), 0, 0, h - drop, h, across, ln)
+            x, d = x0 + (i + .5) * (x1 - x0) / k, d0 + (j + .5) * (d1 - d0) / m
+            if n in BEAMED: d = d0 + 1.562 + BEAMED[n] * round((d - d0 - 1.562) / BEAMED[n])
+            for lg, over_, on in (*((ln, o, e) for o in (0, .45, -.45, .9, -.9) for e in (0, 1.524, -1.524)), *((1.24, o, 0) for o in (0, .6, -.6, 1.2, -1.2) if ln > 1.3)):
+                put = lambda u, v: ((x + over_ + u) * c - (d + on + v) * s, (x + over_ + u) * s + (d + on + v) * c); fits = lambda e: all(inside(put(u * (lg / 2 + e), v * .16), RING[n]) for u in (-1, 0, 1) for v in (-1, 1)); line = [put(q * (lg / 2 + .2) / 3, 0) for q in range(-3, 4)]
+                if not fits(.13) or any(inside(p, r) for r in WALLED for p in line) or crowded(room, line, .5, BOXES) or low_ and crowded(room, line): continue
+                q = put(0, 0); h = LID[n](*q); below = not low_ and crowded(room, line); lamp(Place(room, *q, 0, a), 0, 0, h - (.22 if low_ else .45 if below else .36), h, True, lg, house=lg + 2 * next(e for e in (.52, .34, .13) if fits(e)), stays=.3 if below else 0.); claim(room, line, BOXES); break
 for n, along, apart, ln in (('north_out', 3.2, 3.6, 1.6), ('north', 4.5, 4.2, 2.6), ('strip', 3.7, 3.4, 2.6), ('head', 3., 3.8, 2.6), ('ramp', 3., 3.4, 2.6), ('hall', 3.8, 3.8, 2.6), ('out_pw', 3.2, 3.2, 1.8), ('link', 3.2, 3.4, 2.6), ('out_pk', 2.6, 2.6, 1.8), ('link_e', 3.2, 3.4, 2.6), ('out_15', 3., 2.6, 1.8), ('main', 3.6, 3.6, 2.4), ('out_sw', 2.8, 2.6, 1.8), ('out_se', 3.6, 3.6, 2.2), ('west_n', 2.8, 2.6, 1.6), ('west', 3.2, 3., 2.2), ('out_lw', 2.8, 2.8, 1.8), ('west_landing', 2.6, 2.2, 1.4), ('little', 2.6, 2.4, 1.4), ('little_landing', 1.8, 2.4, 1.2), ('b1_mid', 2., 2., 1.), ('b1_low', 2., 2., 1.), ('b2_mid', 2.6, 2., 1.), ('b2_low', 2., 2., 1.)): lights(n, along, apart, ln)
 def row(n, line, every, ln, across=True, drop=.16, lid_=None):
     """Lamps every so far along a line on the map, for the places too narrow or too odd for lights()."""
     P = [at(p) for p in line]; long = [0.]; [long.append(long[-1] + math.dist(a, b)) for a, b in zip(P, P[1:])]; k = max(1, round(long[-1] / every))
     for i in range(k):
         s = (i + .5) * long[-1] / k; j = max(j for j in range(len(P) - 1) if long[j] <= s); t = (s - long[j]) / (long[j + 1] - long[j]); m = tuple(P[j][c] + (P[j + 1][c] - P[j][c]) * t for c in (0, 1)); f = HIGH[n](*m); h = (lid_ or LID[n](*m)) - f; lamp(Place({'l': low, 'bway_down': bway}.get(n) or PIECE[n], *m, f, math.atan2(P[j][0] - P[j + 1][0], P[j + 1][1] - P[j][1])), 0, 0, h - drop, h, across, ln)
-row('bway_down', [S.B(52.4, 872.5), S.B(52.4, 881)], 3., 1.8, True, .13, bwayh(*at(S.B(52.4, 876))) + 2.6); row('bridge_n', [(549, 682), (613, 638.5)], 2.7, 2.5, True, .16); row('bridge_n', [(514, 685), (546, 671)], 3., 2.4, True, .16); row('west_landing', [(191.5, 846), (191, 875)], 2.6, 1.24); row('west_s', [(276.4, 793.5), (275.7, 846)], 2.5, 2.35, False, .14); row('b1_mid', [(347, 826), (357, 834)], 2., 1.2); row('b1_low', [(355, 846), (356, 854)], 3, 1.2); row('b2_low', [(400, 850), (400, 858)], 3, 1.2); row('little_landing', [(521, 853), (540, 853.6)], 2.6, 1.24); row('little', [(545, 836), (558, 836.4)], 2.4, 1.1)
+row('bway_down', [S.B(52.4, 872.5), S.B(52.4, 881)], 3., 1.8, True, .13, bwayh(*at(S.B(52.4, 876))) + 2.6); row('bridge_n', [(549, 682), (613, 638.5)], 2.7, 2.5, True, .16); row('bridge_n', [(514, 685), (546, 671)], 3., 2.4, True, .16); row('west_landing', [(191.5, 846), (191, 875)], 2.6, 1.24); row('west_s', [(275.2, 793.5), (274.5, 846)], 2.5, 2.35, False, .14); row('b1_mid', [(347, 826), (357, 834)], 2., 1.2); row('b1_low', [(355, 846), (356, 854)], 3, 1.2); row('b2_low', [(400, 850), (400, 858)], 3, 1.2); row('little_landing', [(521, 853), (540, 853.6)], 2.6, 1.24); row('little', [(545, 836), (558, 836.4)], 2.4, 1.1)
 row('gallery_u', [tuple(uv(*SX.put(s, (E['lex_up'][0](s) + 2.75 + min(E['lex_up'][1](s), 9.2)) / 2)[:2])) for s in np.arange(S.ENDS['lex_up'][1] - 9, CUT_S + 20, -4.)], 2.9, 2.3, False, .30); row('gallery_d', [(514, 541), (515.6, 553), (519.4, 566), (526, 590), (532, 613), (541, 656)], 3., 1.15); row('main', [(588.6, 752), (596, 765), (604, 777), (614, 792)], 3., 1.3); row('main', [(521, 847), (521, 860)], 2.2, 1.2); row('main', [(528, 836), (541, 860)], 3.4, 2.); row('cut', [(577, 799), (586, 811)], 2.6, 1.6)
 for v in (846.4, 859.2): row('l', [(188.5, v), (201.5, v)], 1.8, 1.24, False, .13, 2.79)
 q, ln = toward(mezz, at((512, 693)), at((566, 800)), HIGH['cut'])   # two rows by the open cut, one on each side of the piers
@@ -408,61 +428,17 @@ def fill_dark(n, least=.45, most=9):
         if not len(near): return e
         p, q, r, s_ = spots[near][:, None], np.array(c[:2])[None, None], W_[None, :, :2], W_[None, :, 2:]; side = lambda p, q, r: (q[..., 0] - p[..., 0]) * (r[..., 1] - p[..., 1]) - (q[..., 1] - p[..., 1]) * (r[..., 0] - p[..., 0])
         behind = ((side(p, q, r) * side(p, q, s_) < 0) & (side(r, s_, p) * side(r, s_, q) < 0)).any(1); e[near] = np.where(behind, 0, (c[2] - F[near]) ** 2 / k[near] ** 2); return e
-    in_way = np.array([c[:2] for c in L] + [(q[0], q[1], ) for q in MEZZ_COLUMNS]); gap_ = np.array([1.6] * len(L) + [.95] * len(MEZZ_COLUMNS)); clear_ = np.array([bool((np.hypot(*(in_way - s).T) > gap_).all()) for s in spots])   # not into another lamp, or through a column
+    up_there = [q for q in BOXES.get(id(room), ()) if min(xs) - 2 < q[0] < max(xs) + 2 and min(ds) - 2 < q[1] < max(ds) + 2]; in_way = np.array([c[:2] for c in L] + [(q[0], q[1], ) for q in MEZZ_COLUMNS] + up_there); gap_ = np.array([1.6] * len(L) + [.95] * len(MEZZ_COLUMNS) + [.85] * len(up_there)); clear_ = np.array([bool((np.hypot(*(in_way - s).T) > gap_).all()) for s in spots])   # not into another lamp, or through a column
     E_ = sum((light(c) for c in L), np.zeros(len(spots))); usual = float(np.median(E_)); added = 0; skip = np.zeros(len(spots), bool); room_for = np.array([all(free(x + u, d + v) for u, v in ((.9, 0), (-.9, 0), (0, .9), (0, -.9))) for x, d in spots])
     while added < most and not skip.all():
         i = int(np.argmin(np.where(skip, 1e9, E_)))
         if E_[i] > least * usual: break
         near = np.flatnonzero(room_for & clear_ & (np.hypot(*(spots - spots[i]).T) < 1.9))
         if not len(near): skip[i] = True; continue
-        p = tuple(float(v) for v in spots[near[int(np.argmin(E_[near]))]]); h = LID[n](*p); lamp(Place(room, *p, 0, a), 0, 0, h - .30, h, True, 1.25, parts=1); E_ += 2.5 * light((*p, h - .29)); skip[i] = True; clear_ &= np.hypot(*(spots - np.array(p)).T) > 1.8; added += 1   # two tubes, longer than one of the pieces the others are counted in
+        p = tuple(float(v) for v in spots[near[int(np.argmin(E_[near]))]]); h = LID[n](*p); tall = h - HIGH[n](*p) > 2.7; below = tall and crowded(room, [p], .9); lamp(Place(room, *p, 0, a), 0, 0, h - (.45 if below else .36 if tall else .22), h, True, 1.25, parts=1, stays=.3 if below else 0.); E_ += 2.5 * light((*p, h - .29)); skip[i] = True; clear_ &= np.hypot(*(spots - np.array(p)).T) > 1.8; added += 1   # two tubes, longer than one of the pieces the others are counted in
     if added: print('lamps added in', n, added, flush=True)
 LAMPS = [tuple(q[0] + (q[1] + q[2]) / 2) for q in mezz.q if q[3] == 'lamp' and q[1][2] == 0 and q[2][2] == 0 and np.cross(q[1], q[2])[2] < 0]
 for n in ('north_out', 'north', 'strip', 'head', 'hall', 'out_pw', 'link', 'out_pk', 'link_e', 'bridge_n', 'out_15', 'cut', 'main', 'out_sw', 'out_se', 'gallery_d', 'gallery_u'): fill_dark(n, most=16 if n in ('main', 'north', 'hall', 'out_se') else 9)
-def pipes(n, x, sizes, m='cream', drop=.13, trim=.06):
-    """A bundle of pipes the length of a room, as many pieces as the room has there."""
-    p = Place(PIECE[n], 0, 0, 0, TILES.get(n, 0.)); lid_ = lambda u, v: LID[n](*p.put(u, v)[:2]); o = 0.
-    for r_ in sizes:
-        o += r_
-        for y0, y1 in lengths(n, x + o):
-            for s, t in cuts(y0 + trim, y1 - trim, 7.) if y1 - y0 > 1 else (): p.rod((x + o, s, lid_(x + o, s) - drop - r_), (x + o, t, lid_(x + o, t) - drop - r_), r_, m, 5 if r_ < .05 else 8, 8)
-        o += r_ + .014
-def crossing(n, y, sizes, m='cream', drop=.24):
-    p = Place(PIECE[n], 0, 0, 0, TILES.get(n, 0.)); lid_ = lambda u, v: LID[n](*p.put(u, v)[:2]); o = 0.
-    for r_ in sizes:
-        o += r_
-        for x0, x1 in lengths(n, y + o, False):
-            for s, t in cuts(x0 + .05, x1 - .05, 7.) if x1 - x0 > 1 else (): p.rod((s, y + o, lid_(s, y + o) - drop - r_), (t, y + o, lid_(t, y + o) - drop - r_), r_, m, 5, 8)
-        o += r_ + .014
-def beams(n, at, deep, wide, m='ceiling_mezz'):
-    """Concrete beams across a room."""
-    p = Place(PIECE[n], 0, 0, 0, TILES.get(n, 0.))
-    for y in at:
-        for x0, x1 in lengths(n, y, False):
-            if x1 - x0 < .6: continue
-            h = min(LID[n](*p.put(x, y)[:2]) for x in (x0 + .1, x1 - .1)); p.box(x0 + .01, x1 - .01, y - wide / 2, y + wide / 2, h - deep, h + .06, m, 1.5, 'h+x-x+', 18)
-def bays(n):
-    """Where the columns stand along a room, or every 4.5 m if it has none."""
-    a = TILES.get(n, 0.); c, s = math.cos(a), math.sin(a); lo, hi = spread(n, False); y = sorted(q[1] * c - q[0] * s for q in MEZZ_COLUMNS if inside(q, RING[n])); out = []
-    for v in y: out and v - out[-1] < 2.6 or out.append(v)
-    out = out or [lo + 2.2]; first, last = out[0], out[-1]; out += [first - 4.5 * i for i in range(1, int((first - lo) / 4.5) + 1)] + [last + 4.5 * i for i in range(1, int((hi - last) / 4.5) + 1)]; return sorted(out)
-BUNDLED = ('north', 'strip', 'head', 'hall', 'link', 'link_e'); SMALL, FAT, TRAY = (.018, .024, .018, .03, .018, .024), (.055, .03, .03), (.02, .02, .045, .02, .02)
-for n in ('north_out', 'north', 'strip', 'head', 'ramp', 'hall', 'out_pw', 'link', 'link_e', 'bridge_n', 'out_15', 'cut', 'main', 'out_se', 'out_lw', 'west', 'west_n', 'out_sw', 'out_pk'):
-    B = bays(n); n == 'bridge_n' or beams(n, B, .16, .46); beams(n, [v for a, b in zip(B, B[1:]) for v in ((2 * a + b) / 3, (a + 2 * b) / 3)] if n not in ('west_s', 'west_n', 'bridge_n') else [], .06, .13); lo, hi = spread(n)
-    for i, x in enumerate(() if n in BUNDLED else np.arange(lo + .45, hi - .7, 3.4)): pipes(n, x, (SMALL, FAT, TRAY, SMALL, (.07,), SMALL)[i % 6], 'cream' if i % 4 != 2 else 'steel', .13 + .05 * (i % 3))
-    for i, y in enumerate(np.arange(spread(n, False)[0] + 3.2, spread(n, False)[1] - 1, 8.6)): crossing(n, y, (FAT, SMALL)[i % 2])
-for n in BUNDLED:   # thick bundles beside each row of columns, with a wide tray in them
-    a = TILES.get(n, 0.); rows_ = []
-    for x in sorted(q[0] * math.cos(a) + q[1] * math.sin(a) for q in MEZZ_COLUMNS if inside(q, RING[n])):
-        if rows_ and x - rows_[-1][-1] < .5: rows_[-1].append(x)
-        else: rows_.append([x])
-    for r_ in rows_:
-        if len(r_) > 1:
-            pipes(n, r_[0] + .26, (.018, .024, .014, .030, .016, .046, .020, .026, .014, .030), 'cream', .03); pipes(n, r_[0] - .52, (.020, .014, .026), 'steel', .04); p = Place(PIECE[n], 0, 0, 0, TILES.get(n, 0.)); lid_ = lambda u, v: LID[n](*p.put(u, v)[:2]); x0, x1 = r_[0] - .98, r_[0] - .58
-            for y0, y1 in lengths(n, (x0 + x1) / 2):   # and the flat tray on the other side of them, with ribs down its length
-                for s, t in cuts(y0 + .06, y1 - .06, 4.5) if y1 - y0 > 1 else ():
-                    hung_ = lambda u, v, dz: (*p.put(u, v)[:2], lid_(u, v) - dz); mezz.face(hung_(x0, t, .16), hung_(x1, t, .16), hung_(x1, s, .16), hung_(x0, s, .16), 'steel', ((0, 1), (.4, 1), (.4, 0), (0, 0)), 16); mezz.face(hung_(x1, s, .16), hung_(x1, t, .16), hung_(x1, t, .10), hung_(x1, s, .10), 'steel', ((0, 0), (1, 0), (1, .06), (0, .06)), 10); mezz.face(hung_(x0, t, .16), hung_(x0, s, .16), hung_(x0, s, .10), hung_(x0, t, .10), 'steel', ((0, 0), (1, 0), (1, .06), (0, .06)), 10)
-                    for k in range(1, 5): u = x0 + .08 * k; mezz.face(hung_(u - .010, t, .172), hung_(u + .010, t, .172), hung_(u + .010, s, .172), hung_(u - .010, s, .172), 'cream', ((0, 1), (.02, 1), (.02, 0), (0, 0)), 8)
 P_ = Place(mezz, 0, 0, 0, 0)
 line = [SX.put(s, E['lex_up'][0](s) + 2.4)[:2] for s in np.arange(CUT_S + 1, S.ENDS['lex_up'][1] - 1, 1.6)]
 for a, b in zip(line, line[1:]):   # the plate girder along its columns
@@ -478,7 +454,7 @@ for x in x0 + 1.02 + np.arange(4) * .37:   # ribs down the length of the passage
         for s, t in cuts(y0 + .02, y1 - .02, 3.):
             for (a, da), (b, db) in (((x + .035, .055), (x - .035, .055)), ((x - .035, .055), (x - .05, -.01)), ((x + .05, -.01), (x + .035, .055))): mezz.face(*(tuple(q.put(*v[:2])[:2]) + (v[2],) for v in ((a, s, under_(a, s) - da), (b, s, under_(b, s) - db), (b, t, under_(b, t) - db), (a, t, under_(a, t) - da))), 'ceiling_mezz', ((0, 0), (.03, 0), (.03, 1), (0, 1)), 16)
 pipes('west_s', spread('west_s')[1] - .34, (.03, .02, .03, .02), 'cream', .09)
-lo, hi = spread('cut'); pipes('cut', lo + (hi - lo) * .52, (.085,), 'red_steel', .33)   # the sprinkler main
+OVERHEAD += [(r, HUNG[id(r)], len(r.q)) for r in (low, bway, lex, mezz)]
 def beside_hole(q, n):
     """The columns by the stairs stand right against the railings, not in them."""
     a = TILES.get(n, 0.); far_ = lambda p, a, b: (lambda k: math.dist(p, (a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k)))(min(1, max(0, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / max(math.dist(a, b) ** 2, 1e-9))))
@@ -515,6 +491,7 @@ def reserve(a, b):
         s = on_line(w[0], w[1], a, b, .15)
         if not s: continue
         FLAT_WALLS.remove(w); ln = math.dist(w[0], w[1]); go = lambda k: (w[0][0] + (w[1][0] - w[0][0]) * k / ln, w[0][1] + (w[1][1] - w[0][1]) * k / ln); FLAT_WALLS.extend((go(k), go(l), w[2] + (w[3] - w[2]) * k / ln, w[2] + (w[3] - w[2]) * l / ln, w[4]) for k, l in ((0., s[0]), (s[1], ln)) if l - k > .5)
+for a, b in THIN: reserve(*((a, b) if any(on_line(w[0], w[1], a, b, .15) for w in FLAT_WALLS) else (b, a)))
 for n in ('s3', 's4'):   # the doorways in the south wall have red steel round them, and a piece of the first station beside them
     for a, b in pairs(RING['hall']):
         s = on_line(a, b, *STAIR[n].mouth(True), .7)

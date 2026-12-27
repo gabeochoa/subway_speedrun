@@ -168,5 +168,5 @@ for n, spots in (('l', ((185, 858), (428, 851.9), (582, 846))), ('bway_down', (S
     for q in spots: (x, d) = at(q); a = 0. if n != 'l' else -math.pi / 2; a = UPTOWN if n in SPAN else math.atan2(-SX.smooth_way(SX.find(x, d)[0])[0], SX.smooth_way(SX.find(x, d)[0])[1]) if n in PX else a; prop(Place(ROOM_PIECE[n], x, d, HIGH[n](x, d), a), 'clock', 0, 0, n)
 
 for n, u, v, f in (('hall', 319.3, 719.8, 161), ('north', 186, 300, 161), ('link', 418, 664, 90), ('link_e', 502, 680, 270), ('main', 612, 822, 110), ('main', 696, 838, 80)): (x, d) = at((u, v)); prop(Place(ROOM_PIECE[n], x, d, HIGH[n](x, d), -math.radians(f)), 'clock', 0, 0, n)   # and before you get to the platforms
-clear_view()
+clear_view(); step_aside(lambda x, d: any(inside((x, d), RING[n]) for n in FLAT) and not any(inside((x, d), o) for o in WALLED) and not crowded(mezz, [(x, d)], .5, BOXES))
 print('signs moved to where they can be read:', len(SHIFTED), 'of', len(SIGHT.boards), flush=True)

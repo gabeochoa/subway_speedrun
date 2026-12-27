@@ -26823,7 +26823,7 @@ prop tablet14 46.543 364.841 19.7 10.62 0.00 head
 prop tablet14 62.718 351.357 199.7 9.69 0.00 hall
 prop tablet14 50.946 350.588 108.5 9.76 0.00 hall
 prop tablet14 66.553 341.608 17.5 9.40 0.00 hall
-prop tablet14 63.494 328.187 197.8 9.13 0.00 hall
+prop tablet14 64.732 328.584 197.8 9.13 0.00 hall
 prop tablet14 86.444 341.057 202.7 9.46 0.00 link
 prop tablet14 111.852 338.795 118.9 9.40 0.00 cut
 prop tablet14 90.337 352.580 116.4 9.58 0.00 out_pk
@@ -26833,7 +26833,6 @@ prop glass_case 126.703 130.327 19.1 5.87 0.00 lex_down
 prop glass_case 127.846 130.724 19.1 5.86 0.00 lex_down
 prop low_door 124.962 137.471 118.4 6.04 0.00 lex_down
 prop cabinet 162.229 302.285 210.3 8.03 0.00 main
-prop lintel 64.685 328.569 197.8 9.13 0.00 hall
 prop column_help 150.212 119.337 208.0 5.41 0.00 lex_up
 prop round_mirror 123.923 347.627 296.0 9.52 0.00 bridge_n
 prop pier_face 116.434 330.493 118.9 9.25 0.00 cut
@@ -26848,28 +26847,28 @@ sign 62.352 359.867 -0.337 0.941 up bway_up
 sign 71.728 333.616 -0.337 0.941 up bway_up
 sign 59.551 328.102 0.337 -0.941 up bway_down,l
 sign 72.186 332.061 0.337 -0.941 up bway_up,l
-sign 23.455 439.901 0.326 -0.946 up lex_down,lex_up,l
-sign 28.811 441.278 0.326 -0.946 up lex_down,lex_up,l
-sign 33.444 416.363 0.326 -0.946 up lex_down,lex_up,l
+sign 22.673 442.171 0.326 -0.946 up lex_down,lex_up,l
+sign 28.136 442.315 0.326 -0.946 up lex_down,lex_up,l
+sign 34.011 416.558 0.326 -0.946 up lex_down,lex_up,l
 sign 39.507 398.370 0.326 -0.946 up lex_down,lex_up,l
-sign 48.346 371.519 0.326 -0.946 up lex_down,lex_up,l
+sign 48.542 370.952 0.326 -0.946 up lex_down,lex_up,l
 sign 59.853 339.205 0.326 -0.946 left lex_down,lex_up
 sign 59.853 339.205 0.326 -0.946 up l
 sign 63.682 340.636 0.326 -0.946 left lex_down,lex_up
 sign 63.682 340.636 0.326 -0.946 up l
-sign 100.720 347.660 1.000 0.000 up lex_down,lex_up
-sign 102.320 347.660 -1.000 0.000 up bway_down,bway_up
+sign 103.120 347.360 1.000 0.000 up lex_down,lex_up
+sign 104.720 347.360 -1.000 0.000 up bway_down,bway_up
 sign 101.740 343.484 1.000 0.000 up lex_down,lex_up
 sign 103.340 343.484 -1.000 0.000 up bway_down,bway_up
 sign 79.297 345.757 -1.000 0.000 up bway_down,bway_up
 sign 77.697 345.757 1.000 0.000 up lex_down,lex_up
-sign 81.188 340.615 -1.000 0.000 up bway_down,bway_up
-sign 79.588 340.615 1.000 0.000 up lex_down,lex_up
+sign 78.788 341.215 -1.000 0.000 up bway_down,bway_up
+sign 77.188 341.215 1.000 0.000 up lex_down,lex_up
 sign 124.670 344.161 0.572 -0.820 left lex_up
 sign 124.670 344.161 0.572 -0.820 right bway_down,bway_up
 sign 121.975 348.219 -0.463 0.886 up lex_down
-sign 119.146 353.246 -0.343 0.939 up lex_down
-sign 136.104 350.927 -0.866 -0.500 up bway_down,bway_up
+sign 119.189 353.128 -0.343 0.939 up lex_down
+sign 135.654 351.706 -0.866 -0.500 up bway_down,bway_up
 sign 136.202 346.007 0.484 -0.875 up lex_up
 sign 145.784 334.840 0.469 -0.883 up lex_up
 sign 153.747 319.001 0.482 -0.876 up lex_up
@@ -26879,14 +26878,14 @@ sign 113.586 380.571 -0.027 1.000 up lex_down
 sign 134.036 324.788 -0.486 0.874 up lex_down
 sign 143.137 309.323 -0.564 0.826 up lex_down
 sign 148.172 303.456 0.528 -0.849 up lex_down
-sign 127.879 315.672 0.452 -0.892 up lex_down
+sign 128.481 315.977 0.452 -0.892 up lex_down
 sign 127.122 307.506 -0.174 0.985 up bway_down,bway_up
-sign 161.767 303.582 -1.000 0.000 up bway_down,bway_up,l
-sign 161.767 303.582 -1.000 0.000 up_right lex_up
+sign 159.367 303.882 -1.000 0.000 up bway_down,bway_up,l
+sign 159.367 303.882 -1.000 0.000 up_right lex_up
 sign 153.744 304.324 -0.994 -0.105 up lex_down
 sign 131.990 303.433 -0.501 0.866 up bway_down,bway_up
 sign 123.971 308.601 -0.009 -1.000 up l
-sign 52.304 325.004 -0.259 0.966 up_right bway_down,bway_up
+sign 52.170 324.347 -0.259 0.966 up_right bway_down,bway_up
 sign 38.992 294.007 -1.000 0.000 up l
 sign 37.392 294.007 1.000 0.000 up bway_down,bway_up
 sign 36.409 294.006 -1.000 0.011 down l
@@ -26895,7 +26894,7 @@ sign 120.055 496.011 -1.000 0.000 up bway_down,bway_up
 sign 165.178 496.855 -1.000 0.000 up lex_down,lex_up
 sign 72.265 496.361 1.000 0.000 up bway_down,bway_up
 sign 71.215 94.414 0.379 -0.925 up l
-sign 81.769 100.131 0.327 -0.945 up l
+sign 81.728 100.249 0.327 -0.945 up l
 sign 91.119 496.495 0.999 0.040 up bway_down
 sign 103.697 496.054 1.000 -0.001 up bway_up
 sign 133.492 496.487 1.000 -0.005 up lex_down,lex_up
@@ -26914,10 +26913,10 @@ sign 155.337 82.562 -0.528 0.849 up bway_down,bway_up,l
 sign 160.239 98.562 -0.482 0.876 up bway_down,bway_up,l
 sign 165.950 88.925 -0.513 0.858 up bway_down,bway_up,l
 sign 176.250 71.652 -0.550 0.835 up bway_down,bway_up,l
-sign 77.303 111.998 0.326 -0.946 up l
-sign 77.824 110.486 -0.326 0.946 up lex_down,lex_up
-sign 64.774 108.193 0.326 -0.946 up l
-sign 65.295 106.680 -0.326 0.946 up lex_down,lex_up
+sign 78.084 109.729 0.326 -0.946 up l
+sign 78.605 108.216 -0.326 0.946 up lex_down,lex_up
+sign 65.414 105.875 0.326 -0.946 up l
+sign 65.935 104.362 -0.326 0.946 up lex_down,lex_up
 prop clock 50.913 494.612 270.0 0.00 0.00 l
 prop clock 115.784 496.592 270.0 0.00 0.00 l
 prop clock 156.893 498.390 270.0 0.00 0.00 l

@@ -86,12 +86,12 @@ class Rooms {
     if (m == "iron") return {.45f, .04f, 0, .5f, 0};
     if (m == "gap") return {.45f, .05f, 0, 0, .3f};
     if (m == "screens") return {.3f, .03f, .35f, 0, 0};
-    if (m.starts_with("ceiling_")) return {.8f, .015f, 0, m == "ceiling_us" ? .35f : .15f, 0, 1};
+    if (m.starts_with("ceiling_")) return {.6f, .025f, 0, .06f, 0, .4f};
     if (m == "glass") return {.02f, .07f, 0, 0, 0};
     if (m.starts_with("sign")) return {.95f, .006f, m == "signs" ? .55f : .22f, 0, 0};
     if (m.starts_with("poster")) return {.12f, .04f, 0, 0, 0};
     if (m == "notice") return {.7f, .02f, 0, 0, 0};
-    static const std::set<std::string> FLAT{"taxi", "police", "old_exit", "info_totem", "tablet14", "lintel", "pier_face"};  // printed or painted
+    static const std::set<std::string> FLAT{"taxi", "police", "old_exit", "info_totem", "tablet14", "lintel", "pier_face", "step_paint", "housing", "white_paint", "pipe_paint"};  // printed or painted
     if (m.starts_with("stand_clear") || FLAT.contains(m)) return {.4f, .04f, 0, 0, 0};
     if (m == "strip" || m == "tactile") return {.5f, .03f, 0, .8f, 0, .9f};
     if (m == "car_steel" || m == "car_steel_r68") return {.28f, .06f, 0, .45f, .90f};
@@ -148,7 +148,7 @@ class Rooms {
   Piece::Part part(const std::string &name, GLsizei count, size_t first) {
     Surface s = look(name);
     GLuint bumps = 0;
-    static const std::map<std::string, std::string> SAME{{"wall_l", "wall_plain"}, {"wall_bway", "wall_plain"}, {"wall_mezz", "wall_plain"}, {"wall_red", "wall_plain"}, {"floor_mezz", "floor_tile"}, {"floor_edge", "floor_tile"}, {"floor_bway", "floor_tile"}, {"ochre", "green"}, {"tan", "green"}, {"slate", "green"}, {"grass", "green"}, {"navy", "green"}, {"red_steel", "green"}, {"iron", "green"}, {"cream", "green"}, {"tie", "green"}, {"floor_lex", "floor_tile"}, {"ceiling_us", "ceiling"}, {"ceiling_flat", "ceiling"}, {"ceiling_mezz", "ceiling"}};
+    static const std::map<std::string, std::string> SAME{{"wall_l", "wall_plain"}, {"wall_bway", "wall_plain"}, {"wall_mezz", "wall_plain"}, {"wall_red", "wall_plain"}, {"floor_mezz", "floor_tile"}, {"floor_edge", "floor_tile"}, {"floor_bway", "floor_tile"}, {"ochre", "green"}, {"tan", "green"}, {"slate", "green"}, {"grass", "green"}, {"navy", "green"}, {"red_steel", "green"}, {"iron", "green"}, {"cream", "green"}, {"tie", "green"}, {"floor_lex", "floor_tile"}, {"tread", "stair"}, {"ceiling_us", "ceiling"}, {"ceiling_flat", "ceiling"}, {"ceiling_mezz", "ceiling"}};
     if (s.bump > 0) bumps = picture((SAME.contains(name) ? SAME.at(name) : name) + "_n");
     if (!bumps) s.bump = 0, bumps = blank;
     return {count, first, s, name == "lamp" || name == "glass" ? blank : picture(name == "car_led" ? "car_sign" : name), bumps, name};

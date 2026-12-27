@@ -49,9 +49,14 @@ if bad and SPP >= 100 and '--anyway' not in A: raise SystemExit('some of the flo
 C.hide_render = True
 LIT = {}
 def lift(r, a, k):
-    """Platforms are dark tile here and get a long exposure, so their ceilings miss most of what a real floor throws back at them."""
+    """A floor of pale tile throws a third of its light back up.  Ours are darker and get a longer exposure, so the ceilings miss most of that, and so does whatever hangs from them.
+    White tile is never quite black either, however far it is from a lamp."""
+    hangs = {i for q, s, t in OVERHEAD if q is r for i in range(s, t)}; dark = {i for q, s, t in SHADE if q is r for i in range(s, t)}
+    if r is mezz:
+        for i, q in enumerate(r.q):
+            if q[3].startswith('wall_') and q[3] != 'wall_old': x, y, w, h = r.rect[i]; a[y:y + h, x:x + w] = np.sqrt(a[y:y + h, x:x + w] ** 2 + .07 ** 2)
     for i, q in enumerate(r.q):
-        if q[3] == 'ceiling_us': x, y, w, h = r.rect[i]; a[y:y + h, x:x + w] += np.array((1, .95, .89), 'f4') * k
+        if q[3].startswith('ceiling_') or i in hangs: x, y, w, h = r.rect[i]; a[y:y + h, x:x + w] += np.array((1, .95, .89), 'f4') * k * (.42 if i in dark else 1)
     return a
-for i, (n, (r, _)) in enumerate(PIECES.items()): bake(sc, objs[n][0], SPP); LIT[n] = lift(r, finish(r, objs[n][1]), .075 if n in ('us_l', 'us_lex', 'us_bway') else .035); write(f'{OUT}/{n}.room', r, LIT[n], grid if n == 'up_sw' else None)   # the grid rides a small piece, so no room file gets huge
+for i, (n, (r, _)) in enumerate(PIECES.items()): bake(sc, objs[n][0], SPP); LIT[n] = lift(r, finish(r, objs[n][1]), {'us_mezz': .19, 'us_l': .17, 'us_lex': .17, 'us_bway': .18}.get(n, .07)); write(f'{OUT}/{n}.room', r, LIT[n], grid if n == 'up_sw' else None)   # the grid rides a small piece, so no room file gets huge
 exec(open(HERE + '/union_sq_look.py').read()); look_about(LIT)

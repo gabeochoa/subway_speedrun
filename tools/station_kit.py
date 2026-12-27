@@ -8,6 +8,7 @@ BAY, TILE = 4.5, 3.05
 RISE = .178       # a step
 APRON = .5        # how far one sheet goes on past the edge where people cross to the next
 PLAN = Plan(); FLAT_WALLS = []; BOARDS = []; STREETS = {}; READABLE = []; HANGING = []; SERVICES = []; BLANK = Room()
+BUSY = {}; BOXES = {}; OVERHEAD = []; SHADE = []   # where pipes and boxes already are, for each room, which of its rectangles hang from the ceiling, and which are in the dark up there
 def noted(p, start): SERVICES.append((p.room, start, len(p.room.q)))
 def walk(p, x0, x1, d0, d1, zone): PLAN.floor(zone, p.area(x0, x1, d0, d1), p.level)
 def block(p, x0, x1, d0, d1, zone): PLAN.block(zone, p.area(x0, x1, d0, d1))
@@ -88,8 +89,17 @@ def on_line(a, b, p, q, slack=.12):
     return (lo, hi) if hi - lo > .05 and max(f(lo), f(hi)) < slack else None
 
 # ---- small steel
-def lamp(p, x, d, h, up, across=False, ln=1.24, holes=(), house=None, parts=0):
-    """Two bare tubes side by side in a gray trough.  The trough can be longer than they are, and hold more than one pair end to end."""
+def disc(p, x, d, h, r, m, n=8, den=14):
+    """A round plate, seen from below."""
+    c = [(x + r * math.cos(t), d + r * math.sin(t), h) for t in ((k + .5) * 2 * math.pi / n for k in range(n))]; uv = lambda q: ((q[0] - x) / .6 + .5, (q[1] - d) / .6 + .5)
+    for i in range(n // 2 - 1): q = [c[n - 1 - i], c[n - 2 - i], c[i + 1], c[i]]; p.face(*q, m, [uv(v) for v in q], den)
+def crowded(p, pts, gap=.42, what=BUSY):
+    """Is something already hanging at any of these places?"""
+    q = what.get(id(getattr(p, 'room', p))); return bool(q) and bool((np.linalg.norm(np.array(q)[None] - np.array(pts)[:, None], axis=2) < gap).any())
+def claim(p, pts, what=BUSY): what.setdefault(id(getattr(p, 'room', p)), []).extend((float(q[0]), float(q[1])) for q in pts)
+def lamp(p, x, d, h, up, across=False, ln=1.24, holes=(), house=None, parts=0, stays=0.):
+    """Two bare tubes side by side in a gray trough.  The trough can be longer than they are, and hold more than one pair end to end.
+    One in three has a speaker in the end of it."""
     H = (house or ln + .26) / 2; a, b = (H, .15) if across else (.15, H)
     if over(x - a, x + a, d - b, d + b, holes): return
     r_ = p.room.q if hasattr(p, 'room') else p.q; first = len(r_)
@@ -98,13 +108,15 @@ def lamp(p, x, d, h, up, across=False, ln=1.24, holes=(), house=None, parts=0):
     for i in range(k):
         s = -ln / 2 + i * one + .02
         for u in (-.058, .058): part(s, s + one - .04, u - .021, u + .021, h + .008, h + .048, 'lamp', 'h+x+x-', 10)
-    part(-H, H, -.15, .15, h + .060, h + .125, 'steel', '')
-    for u in (-.15, .137): part(-H, H, u, u + .013, h + .012, h + .060, 'steel', 'h+x+x-')
-    for s, t in ((-H, -ln / 2), (ln / 2, H)): part(s, t, -.137, .137, h + .012, h + .060, 'steel', 'h+d+d-')
+    part(-H, H, -.15, .15, h + .060, h + .125, 'steel', 'h+x+x-d+d-'); part(-H, H, -.15, .15, h + .060, h + .125, 'housing', 'h-')
+    for u in (-.15, .137): part(-H, H, u, u + .013, h + .012, h + .060, 'housing', 'h+x+x-')
+    for s, t in ((-H, -ln / 2), (ln / 2, H)): part(s, t, -.137, .137, h + .012, h + .060, 'housing', 'h+d+d-')
+    q = p.put(x, d) if hasattr(p, 'put') else (x, d); s = (H + ln / 2) / 2
+    if H - ln / 2 > .24 and int(abs(q[0] * 3.1 + q[1] * 1.7)) % 3 == 0: disc(p, x + (s if across else 0), d + (0 if across else s), h + .010, .10, 'dark')
     rods = len(r_)
     if up - h > .15:
         for q in (-H * .72, H * .72): p.tube((x + (q if across else 0), d + (0 if across else q), h + .125), 'h', .010, up - h - .125, 'steel', 4, 10)
-    HANGING.append((r_, first, rods, len(r_), up - h - .135))   # how much further up it could go
+    HANGING.append((r_, first, rods, len(r_), max(0., up - h - .135 - stays), stays > 0))   # how much further up it could go, and whether pipes keep it down
 def column(p, x, d, h, zone, plain=False, m='green', name=None, wide=.14, foot=None, notice=None, rivets=True, round_=False):
     """An I-beam with a foot.  name puts the station's name on it, facing both ways, and notice a taped-up sheet of paper."""
     if round_:   # or a round one, with a ring at the top and the bottom
@@ -182,7 +194,10 @@ def old_wall(p, a, b, z=.35, tall=1.75):
     for s, w in ((a2 - e + n * .10, -n * .10), (b2 + e, n * .10)): p.quad(s + V(0, 0, z - .07), w, (0, 0, tall + .14), 'red_steel', ((0, 0), (.1, 0), (0, .3)), 12)
 def stair_rails(p, x, d0, d1, h0, h1, bars=(.28, .53, .78)):
     """The same, up the side of a staircase."""
-    for z, r in (*((z, .014) for z in bars), (1.02, .022)): p.rod((x, d0, h0 + z), (x, d1, h1 + z), r, 'brushed', 6 if r < .02 else 7, 12)
+    for z, r in (*((z, .014) for z in bars), (1.02, .02)): p.rod((x, d0, h0 + z), (x, d1, h1 + z), r, 'brushed', 8, 12)
+    for d,h,w in ((d0,h0,-1),(d1,h1,1)):
+        pts=[(x,d+w*(.18-.18*math.cos(t)),h+1.02-.18*math.sin(t)) for t in (0,.5,1,1.57)]
+        for a,b in zip(pts,pts[1:]): p.rod(a,b,.02,'brushed',8,12)
     n = max(1, round((d1 - d0) / 1.35))
     for i in range(n + 1): t = i / n; p.tube((x, d0 + (d1 - d0) * t, h0 + (h1 - h0) * t), 'h', .022, 1.02, 'brushed', 7, 12)
 def conduits(p, at, d0, d1, h, across=False, sizes=(.045, .028, .028, .02), m='cream'):
@@ -316,10 +331,14 @@ def open_stairs(low, high, st, floor, ceil, above, m='wall_plain', beside=lambda
 def treads(p, x0, x1, d0, n, rise, h0=0., run=.30):
     w = x1 - x0
     for i in range(n):
-        d, z = d0 + i * run, h0 + i * rise; p.quad((x0, d, z), (w, 0, 0), (0, 0, rise), 'stair', ((0, 0), (w / 1.6, 0), (0, .12)), 30); p.quad((x0, d, z + rise), (w, 0, 0), (0, run, 0), 'stair', ((0, .3), (w / 1.6, 0), (0, .2)), 30); p.box(x0, x1, d - .012, d + .035, z + rise - .012, z + rise + .004, 'tactile' if i in (0, n - 1) else 'steel', 1, 'h-x+x-d+', 12)
+        d, z = d0 + i * run, h0 + i * rise; p.quad((x0, d, z), (w, 0, 0), (0, 0, rise), 'tread', ((0, 0), (w / 1.6, 0), (0, .12)), 30); p.quad((x0, d, z + rise), (w, 0, 0), (0, run, 0), 'tread', ((0, .3), (w / 1.6, 0), (0, .2)), 30); p.box(x0, x1, d - .012, d + (.14 if i in (0,n-1) else .035), z + rise - .012, z + rise + .004, 'step_paint' if i in (0, n - 1) else 'dark', 1, 'h-x+x-d+', 12)
 def rail(p, x, d0, d1, h0, h1, out=0, z=.92):
     """A handrail along a slope.  out is which side its brackets go, 0 stands it on posts."""
-    p.rod((x, d0 - .15, h0 + z), (x, d0, h0 + z), .021, 'brushed', 6); p.rod((x, d0, h0 + z), (x, d1, h1 + z), .021, 'brushed', 6); p.rod((x, d1, h1 + z), (x, d1 + .15, h1 + z), .021, 'brushed', 6)
+    p.rod((x, d0, h0 + z), (x, d1, h1 + z), .02, 'brushed', 8)
+    for d,h,w in ((d0,h0,-1),(d1,h1,1)):
+        pts=[(x,d+w*(.18-.18*math.cos(t)),h+z-.18*math.sin(t)) for t in (0,.4,.8,1.2,1.57)]
+        for a,b in zip(pts,pts[1:]): p.rod(a,b,.02,'brushed',8,12)
+        p.tube((x,d+w*.18,h),'h',.02,z-.18,'brushed',8,12)
     for i in range(max(2, round((d1 - d0) / 1.5))):
         t = (i + .5) / max(2, round((d1 - d0) / 1.5)); d, h = d0 + (d1 - d0) * t, h0 + (h1 - h0) * t
         if out: p.rod((x, d, h + z - .02), (x + out * .09, d, h + z - .06), .012, 'steel', 4, 10)
@@ -379,9 +398,9 @@ def roof(p, wide, a, b, T, m='ceiling_flat', holes=(), lamps=(('edge', 3.9), ('m
         d = (s + t) / 2
         for what, ln in lamps:
             if what == 'edge': [lamp(p, x, d + o, T - .22, T, ln=min(ln / 2, (t - s) / 2 - .3), holes=holes, parts=1) for x in (-X + .45, X - .45) for o in (-(t - s) / 4, (t - s) / 4)]
-            else: lamp(p, 0, d, T - .24, T, True, ln, holes)
+            else: full = 2 * X - 2.6; lamp(p, 0, d, T - .24, T, True, ln, holes, house=None if over(-full / 2, full / 2, d - .2, d + .2, holes) else full)
         if pipes:
-            for x, r in ((-X + .75, .03), (-X + .83, .02), (X - .75, .03), (X - .84, .022), (.35, .035)): over(x - .1, x + .1, s, t, holes) or p.tube((x, s, T - r - .02), 'd', r, t - s, 'cream', 6)
+            for x, r in ((-X + 1.42, .024), (-X + 1.49, .018), (X - 1.42, .024), (X - 1.50, .018), (X - 1.57, .022)): over(x - .1, x + .1, s, t, holes) or p.tube((x, s, T - .10 - r), 'd', r, t - s, 'cream', 6)
 
 # ---- fare control
 def gates(room, high, zones, middle, out, lanes, wide=.95):
@@ -491,7 +510,7 @@ class Sight:
     """What can be seen from where, in the station as it stands so far.  Signs get hung where the most of them can be read."""
     def __init__(self, rooms):
         from mathutils import Vector; from mathutils.bvhtree import BVHTree
-        up = [(id(r), a, b) for r, a, b, _, spare in HANGING if spare > .06]; skip = {(i, k) for i, a, b in up for k in range(a, b)}; pts, faces = [], []   # lamps that can go up out of the way do not count
+        up = [(id(r), a, b) for r, a, b, _, spare, held in HANGING if spare > .06 or held]; skip = {(i, k) for i, a, b in up for k in range(a, b)}; pts, faces = [], []   # lamps that can go up out of the way do not count
         for r in rooms:
             for k, (P, U, W, m, *_) in enumerate(r.q):
                 if (id(r), k) in skip: continue
@@ -532,8 +551,8 @@ class Sight:
 def clear_view(far=8.):
     """Lamps go up against the ceiling where they would be in front of a sign."""
     lifted = 0; boxes = []
-    for r, a, b, c, spare in HANGING: pts = np.array([v for q in r[a:b] for v in (q[0], q[0] + q[1], q[0] + q[2], q[0] + q[1] + q[2])]); boxes.append((pts.min(0), pts.max(0)))
-    for n, (r, a, b, c, spare) in enumerate(HANGING):
+    for r, a, b, c, spare, _ in HANGING: pts = np.array([v for q in r[a:b] for v in (q[0], q[0] + q[1], q[0] + q[2], q[0] + q[1] + q[2])]); boxes.append((pts.min(0), pts.max(0)))
+    for n, (r, a, b, c, spare, _) in enumerate(HANGING):
         lo, hi = boxes[n]; m = (lo + hi) / 2; half = float(np.hypot(*(hi - lo)[:2])) / 2
         for room, at_, along, face, w, z0, z1, zone in READABLE:
             if spare <= .01 or room.q is not r and getattr(room, 'room', room).q is not r: continue
@@ -543,3 +562,19 @@ def clear_view(far=8.):
             for q in r[b:c]: q[0][2] += spare; q[2][2] = max(.002, q[2][2] - spare)
             lifted += 1; break
     print('lamps lifted out of the way of signs:', lifted, 'of', len(HANGING), flush=True)
+def step_aside(free, bay=1.524, near=2.4):
+    """Lamps that pipes keep down move over to between the next two beams instead."""
+    moved = stuck = 0; unit = lambda v: V(v[0], v[1], 0) / np.hypot(v[0], v[1])
+    boards = [(getattr(room, 'room', room).q if not hasattr(room, 'q') else room.q, V(*at_), unit(along), unit(face), w, z1) for room, at_, along, face, w, _, z1, _ in READABLE]
+    for r, a, b, c, _, held in HANGING:
+        if not held: continue
+        pts = np.array([v for q in r[a:b] for v in (q[0], q[0] + q[1], q[0] + q[2], q[0] + q[1] + q[2])]); lo, hi = pts.min(0), pts.max(0); m = (lo + hi) / 2; half = float(np.hypot(*(hi - lo)[:2])) / 2
+        mine = [t for t in boards if t[0] is r and np.hypot(*(t[1] - m)[:2]) < 9 and lo[2] < t[5] + .05]
+        hides = lambda at_: next((t for t in mine if abs((at_ - t[1]) @ t[3]) < near and abs((at_ - t[1]) @ t[2]) < t[4] + half), None); first = hides(m)
+        if first is None: continue
+        long = pts[np.argmax(((pts - m) ** 2)[:, :2].sum(1))] - m
+        by = next((k * bay * first[3] for k in (1, -1, 2, -2) if hides(m + k * bay * first[3]) is None and all(free(*(m + long * e + k * bay * first[3])[:2]) for e in (-1, -.5, 0, .5, 1))), None)
+        if by is None: stuck += 1; continue
+        for q in r[a:c]: q[0][:2] += by[:2]
+        moved += 1
+    print('lamps moved over from in front of signs:', moved, 'and still there:', stuck, flush=True)
