@@ -1,0 +1,1 @@
+thing room_for_rent north_out -64.82 179.06 252
