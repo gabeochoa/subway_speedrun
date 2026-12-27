@@ -1,0 +1,7 @@
+# Parking regulation poles along the curb.
+thing parking_signs_pole up_sw -7.86 -4.63 239 0.00
+thing parking_signs_pole up_4w 48.12 -5.18 60 0.00
+thing parking_signs_pole up_se 108.03 -3.15 59 0.00
+thing parking_signs_pole up_16 -59.40 187.09 157 0.00
+thing parking_signs_pole up_zk 120.83 26.60 240 0.00
+thing parking_signs_pole up_lw -44.56 -18.63 59 0.00
