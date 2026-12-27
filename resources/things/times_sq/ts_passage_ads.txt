@@ -1,0 +1,9 @@
+# Big lit cases along the passage walls, clear of doors.
+thing ad_wide_0 pa_passage -125.26 52.48 212
+thing ad_wide_1 pa_passage -142.62 57.65 31
+thing ad_wide_0 pa_passage -131.44 51.00 31
+thing ad_wide_1 pa_passage -120.27 44.36 31
+thing ad_wide_0 pa_passage -106.12 36.32 29
+thing ad_wide_1 pa_passage -94.73 30.06 29
+thing ad_wide_0 pa_passage -83.34 23.79 29
+thing ad_wide_1 pa_passage -80.26 29.63 209
