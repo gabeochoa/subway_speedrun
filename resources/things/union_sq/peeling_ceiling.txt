@@ -1,0 +1,11 @@
+# The flat ceilings over the halls, where the paint is oldest.
+thing peeling_ceiling_a out_se 106.5 -2.25 160 2.99
+thing peeling_ceiling_b main 94.75 0.25 330 2.99
+thing peeling_ceiling_c hall -18.75 32.5 330 2.99
+thing peeling_ceiling_d main 43.75 -0.75 295 2.99
+thing peeling_ceiling_a out_se 99.0 9.75 205 2.99
+thing peeling_ceiling_b hall 1.25 36.5 115 2.99
+thing peeling_ceiling_c main 58.75 9.75 0 2.99
+thing peeling_ceiling_d out_se 108.5 8.75 0 2.99
+thing peeling_ceiling_a hall -16.25 48.5 70 2.99
+thing peeling_ceiling_b main 68.75 7.75 330 2.99
