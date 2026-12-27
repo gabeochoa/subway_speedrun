@@ -1,4 +1,4 @@
-in vec3 P; in vec3 G; in vec3 N; in vec2 uv; in vec2 lm; in vec2 hm; flat in vec3 tint; flat in vec4 frame; flat in vec4 lifted; flat in vec2 climb; uniform float inner, dirt; uniform int is_glass, holes, yellow;
+in vec3 P; in vec3 G; in vec3 N; in vec2 uv; in vec2 lm; in vec2 hm; flat in vec3 tint; flat in vec4 frame; flat in vec4 lifted; flat in vec2 climb; uniform float inner, dirt; uniform int is_glass, holes, yellow, water;
 uniform sampler2D color, bumps, baked, hue; uniform float brightest; uniform vec3 cam; uniform vec4 look; uniform float metal, tinted; uniform int use_grid, is_lamp;
 uniform vec2 bay; uniform float ceiling, level; uniform vec4 walls, lie; uniform vec3 floor_c, wall_c, roof_c, lamp_c; uniform vec4 lamps[8]; uniform int lamp_count;
 out vec4 result;
@@ -76,8 +76,30 @@ void main() {
     vec3 dp1 = dFdx(P), dp2 = dFdy(P); vec2 d1 = dFdx(uv), d2 = dFdy(uv); vec3 p2 = cross(dp2, n), p1 = cross(n, dp1), T = p2 * d1.x + p1 * d2.x, B = p2 * d1.y + p1 * d2.y; float k = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12));
     vec2 m = (texture(bumps, uv).rg * 2.0 - 1.0) * vec2(look.w, -look.w); n = normalize(T * k * m.x + B * k * m.y + n * sqrt(max(0.0, 1.0 - dot(m, m))));
   }
+  if (water == 1 && abs(g.y) > .7) {  // a film of water is never quite flat, so a lamp in it breaks up instead of sitting there whole
+    vec2 w = G.xz;
+    n = normalize(n + vec3(sin(w.x * 19.0 + sin(w.y * 7.0) * 2.0) + .5 * sin(w.x * 47.0 - w.y * 29.0), 0.0,
+                           sin(w.y * 23.0 + sin(w.x * 6.0) * 2.0) + .5 * sin(w.y * 53.0 + w.x * 27.0)) * .0025);
+  }
   vec3 L = light_here(), v = normalize(cam - P), r = reflect(-v, n);
   float nv = max(dot(n, v), 0.0), F = look.y + (1.0 - look.y) * pow(1.0 - nv, 5.0) * (1.0 - look.x * .8), lum = dot(L, vec3(.33));
   vec3 c = a * L * (1.0 + .35 * (n.y - g.y)) * (1.0 - metal * .92) + shine_at(g, r, look.x, false) * (.25 + 1.2 * min(lum, 1.0)) * mix(vec3(F), a * 2.7 * (.7 + .3 * F), metal);
+  if (water == 1) {  // looking down it only darkens the tile. Along it, it is a mirror
+    float here = .02 + .98 * pow(1.0 - nv, 5.0);  // Schlick: a few percent from above, nearly everything along it
+    // The tubes over it, found from the reflected ray itself: a prop does not know which hall's lamps it is under.
+    vec3 hit = P + r * (2.85 / max(r.y, .05));
+    vec2 q = mat2(.94, -.34, .34, .94) * hit.xz;
+    vec2 cell = abs(mod(q, 3.6) - 1.8);
+    float tube = smoothstep(1.35, 1.05, cell.x) * smoothstep(.11, .055, cell.y);
+    float column = 0.0;
+    for (int i = 1; i <= 10; i++) {  // a painted column standing in the reflected ray, before the ceiling
+      vec3 q = P + r * (float(i) * .45);
+      vec2 g2 = abs(mod(q.xz + vec2(14.7, 36.3), 4.57) - 2.285);
+      column = max(column, smoothstep(.34, .18, length(g2)) * smoothstep(2.9, 2.2, q.y - P.y));
+    }
+    vec3 seen = a * L + vec3(.02, .10, .05) * column * here * 3.0 + vec3(1.15, 1.18, 1.22) * tube * here * 2.2 * (.4 + min(lum, 1.0));
+    result = vec4(seen, clamp(t.a * (1.0 + 1.7 * here), 0.0, 1.0));
+    return;
+  }
   result = holes == 2 ? vec4(c, t.a) : holes == 1 ? vec4(c, clamp((t.a - .5) / max(fwidth(t.a), 1e-3) + .5, 0.0, 1.0)) : vec4(c + look.z * a * t.a, 1);
 }
