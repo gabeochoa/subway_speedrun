@@ -1,0 +1,3 @@
+# By a column in the hall.
+thing photo_booth hall42 44.00 60.00 180
+block hall42 44.00 60.00 0.70
