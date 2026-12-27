@@ -105,12 +105,13 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
         c.rounded(x + w + 14, top + 15, 7, track, 3, {255, 255, 255, 54});
         c.rounded(x + w + 14, top + 15 + (track - thumb) * first / std::max(1.f, static_cast<float>(m.choices.size() - showing)), 7, thumb, 3, {255, 255, 255, 190});
       }
-      // What the one you are on is, on a sign of its own.
-      const float y = top + tall + 18;
-      sign_box(c, x, y, w, 72);
-      c.rect(x, y, 10, 72, yellow);
-      const std::string detail = m.here().detail.empty() ? " " : m.here().detail;
-      c.text(detail, x + 36, y + 20, c.fits(detail, 33, w - 70, false), soft, false);
+      // What the one you are on is, on a sign of its own, when there is anything to say.
+      if (!m.here().detail.empty()) {
+        const float y = top + tall + 18;
+        sign_box(c, x, y, w, 72);
+        c.rect(x, y, 10, 72, yellow);
+        c.text(m.here().detail, x + 36, y + 20, c.fits(m.here().detail, 33, w - 70, false), soft, false);
+      }
     }
     c.text(m.page == Menu::SeedPage ? "Enter starts it      Esc goes back" : "Up and down choose      Enter picks      Esc goes back", 92, c.h - 62, 28, {214, 216, 214, 210}, false);
     c.vignette(66, 220);
