@@ -651,13 +651,18 @@ def cage():
     m.box(.46, .54, -.02, .02, .07, .16, 'car_dark', scale=.2)
     return m
 
+
 def ad_panel(name):
-    """A lit wall ad, 1.1 wide, 1.95 tall and .1 deep, its bottom at h .35 and its back at d 0."""
-    m = Mesh()
-    m.box(-.55, .55, -.10, 0, .35, 2.30, 'brushed', scale=.7)
-    m.front(-.104, -.50, .50, .41, 2.24, 'prop_screens', SCR[name], -1)
-    for x0, x1, h0, h1 in ((-.55, .55, 2.24, 2.30), (-.55, .55, .35, .41), (-.55, -.50, .41, 2.24), (.50, .55, .41, 2.24)):
-        m.box(x0, x1, -.112, -.098, h0, h1, 'car_dark', scale=.4)
+    m = Mesh(); m.box(-.55, .55, -.085, 0, .35, 2.30, 'car_dark', scale=.7)
+    m.front(-.092, -.49, .49, .42, 2.23, 'prop_screens', SCR[name], -1)
+    m.front(-.100, -.49, .49, .42, 2.23, 'glass', (0,0,1,1), -1)
+    for inset,d0,w in ((0,-.118,.028),(.028,-.106,.020),(.048,-.114,.010)):
+        a,b,h0,h1=-.55+inset,.55-inset,.35+inset,2.30-inset
+        m.box(a,a+w,d0,-.085,h0,h1,'brushed',scale=.2);m.box(b-w,b,d0,-.085,h0,h1,'brushed',scale=.2);m.box(a,b,d0,-.085,h0,h0+w,'brushed',scale=.2);m.box(a,b,d0,-.085,h1-w,h1,'brushed',scale=.2)
+    for x in (-.52,.52):
+        for h in (.40,2.25): rod(m,(x,-.122,h),(x,-.108,h),.008,'steel',8)
+    for k in range(12): m.box(-.36+k*.065,-.33+k*.065,-.09,-.06,2.30,2.325,'car_dark',scale=.1)
+    m.box(.48,.54,-.12,-.09,1.25,1.38,'steel',scale=.1)
     return m
 
 def kiosk():
@@ -778,15 +783,16 @@ def elevator(top=3.49):
     tube(m, (1.38, D - .12, 2.66), 'h', .018, top - 2.66, 'steel', 7)                 # conduit up the back corner
     return m
 
+
 def ad_wide(which):
-    """The big landscape panel from the corridor, 2.76 m wide with its bottom at h .62.
-    Its back is at d 0, like the upright panels, so a row of them sits flat on a wall."""
     m = Mesh(); r = reg(640, 512, 384, 208) if which == 0 else reg(640, 768, 384, 208)
-    m.box(-1.38, 1.38, -.085, 0, .62, 2.18, 'car_dark', scale=.8)
-    m.front(-.092, -1.30, 1.30, .70, 2.10, 'prop_screens', r, -1)
-    for x0, x1, h0, h1 in (( -1.38, 1.38, 2.10, 2.18), (-1.38, 1.38, .62, .70), (-1.38, -1.30, .70, 2.10), (1.30, 1.38, .70, 2.10)):
-        m.box(x0, x1, -.100, -.082, h0, h1, 'car_dark', scale=.4)
-    m.box(-.18, .18, -.06, -.02, .56, .63, 'car_dark', scale=.3)               # the little box under it
+    m.box(-1.38, 1.38, -.075, 0, .62, 2.18, 'car_dark', scale=.8)
+    m.front(-.082, -1.29, 1.29, .71, 2.09, 'prop_screens', r, -1); m.front(-.090, -1.29, 1.29, .71, 2.09, 'glass', (0,0,1,1), -1)
+    for inset,d0,w in ((0,-.108,.035),(.035,-.096,.024),(.059,-.104,.012)):
+        a,b,h0,h1=-1.38+inset,1.38-inset,.62+inset,2.18-inset
+        m.box(a,a+w,d0,-.075,h0,h1,'brushed',scale=.2);m.box(b-w,b,d0,-.075,h0,h1,'brushed',scale=.2);m.box(a,b,d0,-.075,h0,h0+w,'brushed',scale=.2);m.box(a,b,d0,-.075,h1-w,h1,'brushed',scale=.2)
+    m.box(-.18, .18, -.06, -.02, .56, .63, 'car_dark', scale=.3)
+    rod(m,(.12,-.04,.58),(.12,-.02,.30),.009,'car_dark',6)
     return m
 
 def column_wrap():
