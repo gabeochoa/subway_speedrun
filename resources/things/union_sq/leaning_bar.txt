@@ -1,0 +1,5 @@
+# Against the east wall of the hall.
+thing leaning_bar hall 4.94 38.69 275
+block hall 4.84 37.49 0.45
+block hall 4.94 38.69 0.45
+block hall 5.04 39.89 0.45
