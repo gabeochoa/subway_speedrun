@@ -9,10 +9,6 @@ expect_text "Your trips"
 expect_text "Settings"
 expect_text "Quit"
 
-# New trips at Union Sq for this script, whatever the last one chose.
-key DOWN
-key RIGHT
-
 # A seed, typed and then left.
 key DOWN
 key DOWN
@@ -68,12 +64,16 @@ key ESC
 expect_text "Camera effects"
 key ESC
 
-# Play starts a trip at once.
+# Play is the map, Either is the one you land on, and down the line is Union Sq.
 key UP
 key UP
 key UP
 key UP
-key UP
+key ENTER
+expect_text "Either"
+expect_text "Fulton St"
+key DOWN
+expect_text "Union Sq"
 key ENTER
 until 3
 keep the_trip
@@ -87,7 +87,6 @@ expect_same the_trip
 
 # And a seed from the menu is the same trip the seed always is.
 key ESC
-key DOWN
 key DOWN
 key DOWN
 key DOWN

@@ -140,13 +140,16 @@ struct Canvas;
 struct Menu;
 
 struct Choice {
-  enum Kind { None, Continue, Play, Today, GoSeed, GoTrips, GoSettings, Quit, Back, StartSeed, StationRow, LookRow, CameraRow, SettingRow, TripRow, DailyRow, GoAccessibility, GoEverything, GroupRow };
+  enum Kind { None, Continue, Play, Today, GoSeed, GoTrips, GoSettings, Quit, Back, StartSeed, LookRow, CameraRow, SettingRow, TripRow, DailyRow, GoAccessibility, GoEverything, GroupRow, Place, City };
   Kind kind = None;
   std::string id, label, detail, value;
   int index = -1;              // which setting, for a setting
   std::string seed, medal, station;  // station: which one this seed is in, small     // and what was done on it, for a best time
   float seconds = 0;
-  bool turns() const { return kind == StationRow || kind == LookRow || kind == CameraRow || kind == SettingRow; }
+  int trips = 0;               // on the map: trips finished there, and the medals, top time first
+  std::array<int, 4> medals{};
+  bool soon = false;           // on the map, and not open yet
+  bool turns() const { return kind == LookRow || kind == CameraRow || kind == SettingRow; }
 };
 
 struct Noise {
@@ -167,7 +170,7 @@ struct Look {
 };
 
 struct Menu {
-  enum Page { Main, Daily, SeedPage, YourTrips, Settings, Accessibility, Everything, Group };
+  enum Page { Main, Daily, SeedPage, YourTrips, Settings, Accessibility, Everything, Group, Where, Cities };
   bool open = false;
   Page page = Main, was_page = Main;
   std::vector<Choice> choices;
@@ -209,10 +212,11 @@ struct Menu {
   bool paused() const { return held.has_value(); }
   // The first row of a list this many rows tall, moving smoothly rather than a page at a time.
   float scroll(int showing) const { return std::clamp(pos - static_cast<float>(showing - 1) / 2, 0.f, std::max(0.f, static_cast<float>(choices.size()) - static_cast<float>(showing))); }
-  static const char *page_name(Page p) { return p == Main ? "Main menu" : p == Daily ? "Daily trip" : p == SeedPage ? "Seed" : p == YourTrips ? "Your trips" : p == Settings ? "Settings" : p == Accessibility ? "Accessibility" : "Everything in the station"; }
+  static const char *page_name(Page p) { return p == Main ? "Main menu" : p == Daily ? "Daily trip" : p == Where ? "New York" : p == Cities ? "Cities" : p == SeedPage ? "Seed" : p == YourTrips ? "Your trips" : p == Settings ? "Settings" : p == Accessibility ? "Accessibility" : "Everything in the station"; }
   // What this page is called, which on a group page is the group's own name. A look that only knows the
   // pages still gets a sensible name from page_name.
   std::string title() const { return page == Group ? setting_groups()[static_cast<size_t>(group)].name : page_name(page); }
+  bool mapping() const { return page == Where || page == Cities; }  // the map in src/menus/line_map.h, not a look
 
   struct Hit { int at; float x, y, w, h; };
   std::vector<Hit> hits;       // where the last picture put the choices, for the mouse
@@ -241,7 +245,6 @@ struct Menu {
     if (page == Main) {
       if (held) choices.push_back({Choice::Continue, "continue", "Continue", std::format("Seed {}, where you left it", g.options.seed.name), Hud::timer(std::max(0.f, held->trip.lasted()))});
       choices.push_back({Choice::Play, "play", "Play", "", ""});
-      choices.push_back({Choice::StationRow, "station", "Station", "Which station new trips are in", station_setting == 0 ? "Either" : station_short(Seed::STATIONS[static_cast<size_t>(station_setting) - 1])});
       const daily::Date date = daily::today();
       Choice day{Choice::Today, "today", std::format("Today #{}", date.number()), "", ""};
       day.station = station_short(Seed(date.seed()).station());
@@ -258,6 +261,28 @@ struct Menu {
         choices.push_back(c);
       }
       choices.push_back({Choice::Back, "back", "Back", "", ""});
+    } else if (page == Where) {
+      // North to south, with Either on the line between the two open stations, so up and down go the way the
+      // map does. Either is the one you land on: Play, then Enter, is the quickest way into a trip.
+      choices.push_back({Choice::Place, "times_sq", "Times Sq-42 St", "", "1 2 3 7 N Q R W S"});
+      choices.push_back({Choice::Place, "either", "Either", "", ""});
+      choices.push_back({Choice::Place, "union_sq", "14 St-Union Sq", "", "4 5 6 L N Q R W"});
+      choices.push_back({Choice::Place, "fulton_st", "Fulton St", "", "2 3 4 5 A C J Z"});
+      choices.back().soon = true;
+      trips_station.clear(), load_trips(g);  // the same shelf Your trips reads, histories and all
+      for (const TripPage::One &done : trips_page.trips)
+        for (Choice &c : choices)
+          if (c.id == "either" || c.id == done.station) {
+            c.trips++;
+            const int medal = done.medal == "Top time" ? 0 : done.medal == "Gold" ? 1 : done.medal == "Silver" ? 2 : done.medal == "Bronze" ? 3 : -1;
+            if (medal >= 0) c.medals[static_cast<size_t>(medal)]++;
+          }
+    } else if (page == Cities) {
+      // The cities in map/, west to east along one line. Only New York is open.
+      for (auto [id, label, detail] : {std::tuple{"san_francisco", "San Francisco", ""}, {"mexico_city", "Mexico City", ""}, {"new_york", "New York", "Two stations open"}, {"montreal", "Montreal", ""}, {"london", "London", ""}, {"paris", "Paris", ""}, {"rome", "Rome", ""}, {"stockholm", "Stockholm", ""}, {"hong_kong", "Hong Kong", ""}, {"seoul", "Seoul", ""}, {"osaka", "Osaka", ""}, {"tokyo", "Tokyo", ""}}) {
+        choices.push_back({Choice::City, id, label, detail, ""});
+        choices.back().soon = choices.back().id != "new_york";
+      }
     } else if (page == SeedPage) {
       choices.push_back({Choice::StartSeed, "start", "Start the trip", "Letters and numbers, up to eight", typed});
       choices.push_back({Choice::Back, "back", "Back", "", ""});
@@ -302,7 +327,7 @@ struct Menu {
       for (const Setting *s : mine) setting_row(*s, named(s->name), told(s->about));
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     }
-    at = 0;
+    at = page == Where ? 1 : page == Cities ? 2 : 0;  // Either, and New York: the open one, every time
     pos = ring = ring_to = static_cast<float>(at), vel = ring_vel = 0;
   }
 
@@ -314,7 +339,7 @@ struct Menu {
     for (float left = dt; left > 0;) {  // in small pieces, so the spring is the same at any frame rate
       const float h = std::min(left, 1 / 240.f);
       left -= h;
-      vel += (l.stiff * (static_cast<float>(at) - pos) - l.damp * vel) * h, pos += vel * h;
+      vel += ((mapping() ? 40.f : l.stiff) * (static_cast<float>(at) - pos) - (mapping() ? 13.f : l.damp) * vel) * h, pos += vel * h;
       ring_vel += (l.stiff * (ring_to - ring) - l.damp * ring_vel) * h, ring += ring_vel * h;
     }
     if (!open) return;
@@ -390,8 +415,8 @@ struct Canvas {
   bool lens = true;
 
   Canvas(Menu &menu_, const gpu::Target *target)
-      : m(menu_), out(target), u(std::min(static_cast<float>(target->h) / 1080.f, static_cast<float>(target->w) / (menu_.look().station ? 1600.f : 1920.f))),
-        w(static_cast<float>(target->w) / u), h(menu_.look().station ? static_cast<float>(target->h) / u : 1080.f), oy((static_cast<float>(target->h) - h * u) / 2) {}
+      : m(menu_), out(target), u(std::min(static_cast<float>(target->h) / 1080.f, static_cast<float>(target->w) / (menu_.look().station && !menu_.mapping() ? 1600.f : 1920.f))),
+        w(static_cast<float>(target->w) / u), h(menu_.look().station && !menu_.mapping() ? static_cast<float>(target->h) / u : 1080.f), oy((static_cast<float>(target->h) - h * u) / 2) {}
   float Y(float y) const { return oy + y * u; }
 
   // Letters are read at about the size they are drawn, so big type stays crisp and small type stays even.
@@ -616,6 +641,8 @@ template <class G> void stand(G &g, View &v, Zones &seen, std::string_view zone,
   v.aim();
 }
 
+void draw_map(Game &g, Menu &m, Canvas &c);  // src/menus/line_map.h
+
 template <class G> void Menu::draw(G &g) {
   Canvas c(*this, &g.film.out);
   c.lens = g.film.on;
@@ -646,6 +673,7 @@ template <class G> void Menu::draw(G &g) {
     c.circle({x + w * ease_in_out(p), 930}, 17, {245, 246, 244, 255});
     c.text("One stop", c.w / 2, 972, 32, {150, 154, 160, 255}, false, 4, 1);
   } else if (page == YourTrips) draw_your_trips(g, *this, c);
+  else if (mapping()) draw_map(g, *this, c);
   else if (look().draw) look().draw(g, *this, c);
   raylib::EndScissorMode();
   raylib::EndTextureMode();
@@ -653,7 +681,14 @@ template <class G> void Menu::draw(G &g) {
 }
 
 template <class G> void Menu::sound(G &g, Sounds &s, float dt) {
-  if (look().sound) look().sound(g, *this, s, dt);
+  if (mapping())
+    for (const Noise &n : noises)
+      if (n.kind == Noise::Move) s.once("line_map_station", .8f, .94f + .04f * static_cast<float>(n.at % 5));
+      else if (n.kind == Noise::Pick) s.once("line_map_pick", .9f);
+      else if (n.kind == Noise::Start) s.once("menu_start", .85f);
+      else if (n.kind == Noise::Denied) s.once("menu_denied", .5f);
+      else s.once("menu_back", .65f);
+  else if (look().sound) look().sound(g, *this, s, dt);
   else
     for (const Noise &n : noises)
       if (n.kind == Noise::Move) s.once("menu_move", .5f);
@@ -679,7 +714,7 @@ template <class G> void Menu::keys(G &g, float dt) {
   auto go = [&](Page to) {
     was_page = page, page = to, turned = time, moved = time, hits.clear();
     // Coming back lands on the row you went in by, however many levels down you were.
-    const std::string keep = to == Main ? (was_page == Daily ? "today" : was_page == SeedPage ? "seed" : was_page == YourTrips ? "trips" : was_page == Settings ? "settings" : "")
+    const std::string keep = to == Main ? (was_page == Daily ? "today" : was_page == SeedPage ? "seed" : was_page == YourTrips ? "trips" : was_page == Settings ? "settings" : was_page == Cities || was_page == Where ? "play" : "")
                              : to == Settings && was_page == Everything ? "everything"
                              : to == Settings && was_page == Accessibility ? "accessibility"
                              : to == Everything && was_page == Group ? "group:" + std::string(setting_groups()[static_cast<size_t>(group)].id) : "";
@@ -713,8 +748,7 @@ template <class G> void Menu::keys(G &g, float dt) {
   // amount up and round again, so the mouse on its own can set everything on the page.
   auto turn = [&](int by, bool picking = false) {
     const Choice c = here();
-    if (c.kind == Choice::StationRow) station_setting.set(static_cast<float>((static_cast<int>(station_setting) + by + 3) % 3));
-    else if (c.kind == Choice::LookRow) {
+    if (c.kind == Choice::LookRow) {
       std::vector<const Look *> all = looks();
       std::ranges::sort(all, {}, &Look::number);
       int now = 0;
@@ -757,12 +791,16 @@ template <class G> void Menu::keys(G &g, float dt) {
       static_cast<Run &>(g) = *held, held.reset(), g.behind = 0;
       return hide(g);
     }
-    if (c.kind == Choice::Play) {
+    if (c.kind == Choice::Play) return noises.push_back({Noise::Pick, at}), go(Where);
+    if (c.kind == Choice::Place) {
+      if (c.soon) return noises.push_back({Noise::Denied, at});
+      station_setting.set(c.id == "either" ? 0.f : c.id == Seed::STATIONS[0] ? 1.f : 2.f);
       Seed seed = Seed::any();
       while (station_setting > 0 && seed.station() != Seed::STATIONS[static_cast<size_t>(station_setting) - 1]) seed = Seed::any();
       return start(seed.name);
     }
     if (c.kind == Choice::DailyRow) return start(c.seed);
+    if (c.kind == Choice::City) return c.soon ? noises.push_back({Noise::Denied, at}) : (noises.push_back({Noise::Pick, at}), go(Where));
     if (c.kind == Choice::StartSeed) return typed.empty() ? noises.push_back({Noise::Denied, at}) : start(typed);
     if (c.kind == Choice::TripRow) return start(c.seed);
     if (c.kind == Choice::Quit) return noises.push_back({Noise::Back, at}), void(g.quit = true);
@@ -773,6 +811,12 @@ template <class G> void Menu::keys(G &g, float dt) {
     go(c.kind == Choice::Today ? Daily : c.kind == Choice::GoSeed ? SeedPage : c.kind == Choice::GoTrips ? YourTrips : c.kind == Choice::GoSettings ? Settings : c.kind == Choice::GoAccessibility ? Accessibility : c.kind == Choice::GoEverything ? Everything : c.kind == Choice::GroupRow ? Group : up());
   };
 
+  // Esc, the pad's right button and the word in the corner all go the same way: up one level.
+  auto back = [&] {
+    if (page == Where) noises.push_back({Noise::Back, at}), go(Cities);
+    else if (page != Main) noises.push_back({Noise::Back, at}), go(up());
+    else if (held) at = 0, pick();
+  };
   if (typing) {
     const bool command = input::is_key_down(KEY_LEFT_SUPER) || input::is_key_down(KEY_RIGHT_SUPER) || input::is_key_down(KEY_LEFT_CONTROL) || input::is_key_down(KEY_RIGHT_CONTROL);
     for (int ch; (ch = afterhours::testing::platform_input::get_char_pressed()) > 0;)
@@ -800,8 +844,8 @@ template <class G> void Menu::keys(G &g, float dt) {
   const auto raw = afterhours::testing::platform_input::get_mouse_position();
   const float scale_x = g.options.scripted ? 1 : static_cast<float>(g.film.out.w) / static_cast<float>(std::max(1, input::get_render_width()));
   const float scale_y = g.options.scripted ? 1 : static_cast<float>(g.film.out.h) / static_cast<float>(std::max(1, input::get_render_height()));
-  const float u = std::min(static_cast<float>(g.film.out.h) / 1080.f, static_cast<float>(g.film.out.w) / (look().station ? 1600.f : 1920.f));
-  const float oy = look().station ? 0 : (static_cast<float>(g.film.out.h) - 1080.f * u) / 2;
+  const float u = std::min(static_cast<float>(g.film.out.h) / 1080.f, static_cast<float>(g.film.out.w) / (look().station && !mapping() ? 1600.f : 1920.f));
+  const float oy = look().station && !mapping() ? 0 : (static_cast<float>(g.film.out.h) - 1080.f * u) / 2;
   mouse = {raw.x * scale_x / u, (raw.y * scale_y - oy) / u};
   mouse_moved = std::hypot(mouse.x - mouse_was.x, mouse.y - mouse_was.y) > 2;
   mouse_was = mouse;
@@ -810,15 +854,12 @@ template <class G> void Menu::keys(G &g, float dt) {
     for (const Hit &hit : hits)
       if (mouse.x >= hit.x && mouse.x <= hit.x + hit.w && mouse.y >= hit.y && mouse.y <= hit.y + hit.h) {
         if (hit.at != at && hit.at >= 0 && hit.at < static_cast<int>(choices.size())) was_at = at, at = hit.at, ring_to = static_cast<float>(at), moved = time, noises.push_back({Noise::Move, at});
-        if (clicked) pick();
+        if (clicked) hit.at < 0 ? back() : pick();
         break;
       }
   if (!open) return;
   if (once({KEY_ENTER, KEY_KP_ENTER, KEY_SPACE}) || pad(GAMEPAD_BUTTON_RIGHT_FACE_DOWN)) pick();
-  else if (once({KEY_ESCAPE}) || pad(GAMEPAD_BUTTON_RIGHT_FACE_RIGHT)) {
-    if (page != Main) noises.push_back({Noise::Back, at}), go(up());
-    else if (held) { at = 0; pick(); }
-  }
+  else if (once({KEY_ESCAPE}) || pad(GAMEPAD_BUTTON_RIGHT_FACE_RIGHT)) back();
 }
 
 }  // namespace menu
