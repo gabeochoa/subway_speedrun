@@ -29,7 +29,9 @@ const frameworks = [_][]const u8{ "OpenGL", "CoreFoundation", "Cocoa", "IOKit", 
 
 pub fn build(b: *std.Build) void {
     const cxx = compiler(b);
+    if (!exists(b, "vendor/afterhours/ah.h")) say("The engine is not here yet. Get it with: git submodule update --init");
     const raylib = findRaylib(b);
+    if (raylib == null and builtin.os.tag == .macos) say("raylib is not installed. Get it with: brew install raylib   (or say where it is: zig build -Draylib=FOLDER)");
 
     // Every idea in src/more and every look for the menu in src/menus goes into the game, so adding one is only adding a file.
     const ideas = b.addSystemCommand(&.{ "sh", "-c", "{ echo '#pragma once'; ls src/more | grep '[.]h$' | sed 's|.*|#include \"more/&\"|'; ls src/menus | grep '[.]h$' | sed 's|.*|#include \"menus/&\"|'; } > \"$0\"" });
@@ -66,6 +68,17 @@ pub fn build(b: *std.Build) void {
     const station = launch(b, game, &.{"--bench"});
     station.step.dependOn(&hall.step);
     b.step("bench", "How fast it is as the crowd grows").dependOn(&station.step);
+}
+
+fn exists(b: *std.Build, path: []const u8) bool {
+    std.Io.Dir.accessAbsolute(b.graph.io, b.pathFromRoot(path), .{}) catch return false;
+    return true;
+}
+
+/// One plain line instead of a page of errors from the compiler.
+fn say(what: []const u8) noreturn {
+    std.debug.print("{s}\n", .{what});
+    std.process.exit(1);
 }
 
 fn compiler(b: *std.Build) []const []const u8 {
