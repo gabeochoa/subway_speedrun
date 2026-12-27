@@ -1,0 +1,4 @@
+block out_lw -22.55 -9.82 0.30
+block out_lw -23.72 -9.63 0.30
+block out_lw -24.82 -9.96 0.30
+block out_lw -22.52 -11.24 0.30
