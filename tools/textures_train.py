@@ -39,6 +39,10 @@ def steel(name, seed, ribs):
 if want('car_steel'): steel('car_steel', 1, (.36,))
 if want('car_steel_r68'): steel('car_steel_r68', 21, (.30, .39, .48, .57, .80))
 if want('car_steel_r62'): steel('car_steel_r62', 31, ())  # plain stainless, no ribs and no stripe
+if want('car_steel_r211'):
+    steel('car_steel_r211', 71, ())
+    im = Image.open(O + 'car_steel_r211.png'); d = ImageDraw.Draw(im); Y = lambda h: (1 - (h + .12) / 2.20) * S
+    d.rectangle((0, Y(2.08), S, Y(1.90)), fill=(8, 38, 96)); d.rectangle((0, Y(1.90), S, Y(1.865)), fill=(196, 154, 62)); im.save(O + 'car_steel_r211.png', compress_level=1)  # the blue stripe with its gold edge
 
 # ---- inside walls, 2.3 m wide, h 0 to 2.12: white in the newer cars, cream in the R68
 def lining(name, base, seed, kick):
@@ -72,6 +76,18 @@ def seats(name, cols, dish, ribs, seam, seed):
     save(name, scuffs(px, 320, 0, 1.0, .15, seed))
 if want('car_seat'): seats('car_seat', ((.76, .27, .045), (.86, .56, .13)), .09, 1, .26, 10)
 if want('car_bench'): seats('car_bench', ((.285, .30, .395), (.285, .30, .395)), .05, 0, .16, 60)
+if want('car_seat_r62'): seats('car_seat_r62', ((.84, .17, .05), (.96, .56, .17)), .10, 0, .20, 62)  # glossy red and orange buckets, in blocks
+if want('car_bench_r211'): seats('car_bench_r211', ((.05, .10, .34), (.96, .78, .08)), .04, 0, .12, 72)  # navy, and yellow where the seats fold up
+if want('car_floor_r211'):
+    H = W = 1024; n = noise(H, W, [(500, 1), (120, .6)], 73); c = np.stack([.035, .05, .13], -1)[None, None] * (.75 + .5 * n)[..., None]; im = Image.fromarray((np.clip(c, 0, 1) * 255).astype('u1')); d = ImageDraw.Draw(im); r = np.random.default_rng(74)
+    for _ in range(7000): a, b = r.random(2); d.ellipse((a * W, b * H, a * W + 2, b * H + 2), fill=(150, 165, 200) if r.random() < .6 else (210, 180, 90))
+    save('car_floor_r211', np.asarray(im).astype('f4') / 255)
+if want('car_screen_r211'):  # a digital ad screen, our own words
+    A = Image.new('RGB', (1024, 384), (10, 18, 46)); d = ImageDraw.Draw(A)
+    for i, (big, small, bg, fg) in enumerate((('GO', 'the next train is yours', (8, 38, 96), (250, 205, 70)), ('SOUP', 'all night, corner of Fulton', (150, 42, 20), (255, 230, 190)))):
+        x = i * 512; d.rectangle((x + 8, 8, x + 504, 376), fill=bg); d.ellipse((x + 330, 40, x + 500, 300), fill=fg); d.text((x + 36, 70), big, font=F(120), fill=fg); d.text((x + 40, 240), small, font=F(34, 0), fill=(240, 240, 240))
+    save('car_screen_r211', np.asarray(A).astype('f4') / 255)
+if want('car_doorlight'): Image.new('RGB', (64, 64), (40, 230, 130)).save(O + 'car_doorlight.png')
 
 # ---- ceiling, ribbed lengthways
 if want('car_ceiling'):
@@ -151,11 +167,19 @@ def front(kind):
             d.ellipse((X(s * 1.30 - .055), Y(.94), X(s * 1.30 + .055), Y(.83)), fill=(90, 14, 14), outline=(40, 38, 36), width=3)
             box(min(s * 1.28, s * 1.36), max(s * 1.28, s * 1.36), .35, 1.45, (58, 56, 52), .02)  # grab iron
         for q in (.10, .16, .22): d.line((X(-1.5), Y(q), X(1.5), Y(q)), fill=(28, 27, 26), width=5)
+    elif kind == 'r211':
+        box(-1.5, 1.5, -.02, 2.75, (7, 30, 82))  # the whole face is blue
+        for s in (-1, 1):
+            glass(min(s * .50, s * 1.34), max(s * .50, s * 1.34), .92, 2.02, (5, 12, 34), .14)  # picture windows
+            d.polygon([(X(s * 1.5), Y(.62)), (X(s * .72), Y(-.02)), (X(s * 1.5), Y(-.02))], fill=(176, 178, 180))  # silver below
+            for i in range(6): x, h = s * (1.24 - i * .085), .34 + i * .075; d.ellipse((X(x - .035), Y(h + .035), X(x + .035), Y(h - .035)), fill=(235, 244, 255))
+            d.line((X(s * .62), Y(2.0), X(s * 1.05), Y(1.15)), fill=(12, 12, 14), width=5)  # wiper
+        box(-.34, .34, 2.18, 2.42, (4, 6, 16), .03)
     else:
         for s in (-1, 1): glass(min(s * .50, s * 1.28), max(s * .50, s * 1.28), 1.04, 1.92, (120, 118, 112)); box(min(s * .72, s * 1.16), max(s * .72, s * 1.16), .62, .86, (60, 58, 56), .06)
         for q in (.34, .42, .50): d.line((X(-1.5), Y(q), X(1.5), Y(q)), fill=(122, 117, 108), width=3)
-    box(-.40, .40, -.02, 2.0, (150, 144, 134), .03); d.rounded_rectangle((X(-.40), Y(2.0), X(.40), Y(-.02)), 6, outline=(62, 60, 57), width=4); glass(-.24, .24, 1.05, 1.74, (118, 114, 106)); d.line((X(.31), Y(.95), X(.31), Y(1.25)), fill=(40, 40, 40), width=6)
+    box(-.40, .40, -.02, 2.0, (10, 36, 92) if kind == 'r211' else (150, 144, 134), .03); d.rounded_rectangle((X(-.40), Y(2.0), X(.40), Y(-.02)), 6, outline=(62, 60, 57), width=4); glass(-.24, .24, 1.05, 1.74, (118, 114, 106)); d.line((X(.31), Y(.95), X(.31), Y(1.25)), fill=(40, 40, 40), width=6)
     for a in range(3): d.arc((X(-.44), Y(1.0 - .2 * a), X(.44), Y(.60 - .2 * a)), 10, 170, fill=(38, 38, 38), width=4)   # the chains across the door
     d.rectangle((0, Y(-.06), W, H), fill=(20, 20, 20)); d.rectangle((0, Y(-.02), W, Y(-.10)), fill=(96, 92, 86)); save('front_' + kind, np.asarray(im).astype('f4') / 255 * (.9 + .12 * n[..., None]))
-for k in ('r160', 'r68', 'r142', 'r62'):
+for k in ('r160', 'r68', 'r142', 'r62', 'r211'):
     if want('front_' + k): front(k)

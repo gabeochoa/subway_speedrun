@@ -60,7 +60,7 @@ Pieces &pieces(Game &g) {
   }
   return p;
 }
-int kind_of(const CarAt &c) { return c.kind->name == "r160" ? 0 : c.kind->name == "r68" ? 1 : 2; }
+int kind_of(const CarAt &c) { return c.kind->half > 1.4f && c.kind->name != "r68" ? 0 : c.kind->name == "r68" ? 1 : 2; }
 void clear(Pieces &p) {
   for (auto &k : p.car)
     for (Piece *q : k) q->placed.clear();
@@ -74,6 +74,7 @@ static Idea car_cards({.name = "car_cards",
                          carcards::Pieces &p = carcards::pieces(g);
                          carcards::clear(p);
                          carcards::each_car(g, v, seen, [&](const carcards::CarAt &c) {
+                           if (c.kind->name == "r211") return;  // its ads are screens
                            const int first = static_cast<int>(Crowd::share(c.visit_dice, 41) * 4);
                            carcards::put(*p.car[carcards::kind_of(c)][(first + c.car) % 4], c, 0, 0);
                          });
