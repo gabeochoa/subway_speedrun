@@ -7,6 +7,7 @@
 #include "run.h"
 #include "seed.h"
 #include "tape.h"
+#include "daily.h"
 
 #include <ctime>
 #include <map>
@@ -56,7 +57,7 @@ struct Canvas;
 struct Menu;
 
 struct Choice {
-  enum Kind { None, Continue, Play, Today, GoSeed, GoBest, GoSettings, Quit, Back, StartSeed, StationRow, LookRow, CameraRow, SettingRow, BestRow };
+  enum Kind { None, Continue, Play, Today, GoSeed, GoBest, GoSettings, Quit, Back, StartSeed, StationRow, LookRow, CameraRow, SettingRow, BestRow, DailyRow };
   Kind kind = None;
   std::string id, label, detail, value;
   int index = -1;              // which setting, for a setting
@@ -83,7 +84,7 @@ struct Look {
 };
 
 struct Menu {
-  enum Page { Main, SeedPage, Best, Settings };
+  enum Page { Main, Daily, SeedPage, Best, Settings };
   bool open = false;
   Page page = Main, was_page = Main;
   std::vector<Choice> choices;
@@ -93,7 +94,7 @@ struct Menu {
   // main page, for a look that goes round instead of coming back.
   float pos = 0, vel = 0, ring = 0, ring_vel = 0, ring_to = 0;
   float time = 0, moved = -9, turned = 0, picked = -9, opened = 0;
-  std::string typed, wanted;   // the seed so far, and the look --menu asked for
+  std::string typed, wanted, shown_day;  // shown_day: so midnight rebuilds the page under you   // the seed so far, and the look --menu asked for
   struct Ride { std::string seed, from, to; float since = 0; };
   std::optional<Ride> riding;  // on the train to the other station, while it is found
   std::optional<Run> held;     // the trip waiting behind the menu, exactly as it was
@@ -109,7 +110,7 @@ struct Menu {
   bool paused() const { return held.has_value(); }
   // The first row of a list this many rows tall, moving smoothly rather than a page at a time.
   float scroll(int showing) const { return std::clamp(pos - static_cast<float>(showing - 1) / 2, 0.f, std::max(0.f, static_cast<float>(choices.size()) - static_cast<float>(showing))); }
-  static const char *page_name(Page p) { return p == Main ? "Main menu" : p == SeedPage ? "Seed" : p == Best ? "Best times" : "Settings"; }
+  static const char *page_name(Page p) { return p == Main ? "Main menu" : p == Daily ? "Daily trip" : p == SeedPage ? "Seed" : p == Best ? "Best times" : "Settings"; }
 
   struct Hit { int at; float x, y, w, h; };
   std::vector<Hit> hits;       // where the last picture put the choices, for the mouse
@@ -139,13 +140,22 @@ struct Menu {
       if (held) choices.push_back({Choice::Continue, "continue", "Continue", std::format("Seed {}, where you left it", g.options.seed.name), Hud::timer(std::max(0.f, held->trip.lasted()))});
       choices.push_back({Choice::Play, "play", "Play", "", ""});
       choices.push_back({Choice::StationRow, "station", "Station", "Which station new trips are in", station_setting == 0 ? "Either" : station_short(Seed::STATIONS[static_cast<size_t>(station_setting) - 1])});
-      Choice day{Choice::Today, "today", "Today", "The trip everybody gets today", today().second};
-      day.station = station_short(Seed(today().first).station());
+      const daily::Date date = daily::today();
+      Choice day{Choice::Today, "today", std::format("Today #{}", date.number()), "", ""};
+      day.station = station_short(Seed(date.seed()).station());
       choices.push_back(day);
       choices.push_back({Choice::GoSeed, "seed", "Seed", "Type one somebody gave you", ""});
       choices.push_back({Choice::GoBest, "best", "Best times", "Every seed you have finished", ""});
       choices.push_back({Choice::GoSettings, "settings", "Settings", "The camera, the sound and the menu itself", ""});
       choices.push_back({Choice::Quit, "quit", "Quit", "Back up to the street", ""});
+    } else if (page == Daily) {
+      for (daily::Date date = daily::today(); date >= daily::Date::first(); date = date - 1) {
+        const daily::Result *r = daily::kept(date);
+        Choice c{Choice::DailyRow, "daily:" + date.seed(), std::format("{}{}  {}", date == daily::today() ? "Today " : "", std::format("#{}", date.number()), date.said()), "", r && r->counted() && r->over() ? daily::short_result(*r) : r && r->practice ? Hud::timer(r->practice) : ""};
+        c.seed = date.seed(), c.station = station_short(Seed(date.seed()).station());
+        choices.push_back(c);
+      }
+      choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == SeedPage) {
       choices.push_back({Choice::StartSeed, "start", "Start the trip", "Letters and numbers, up to eight", typed});
       choices.push_back({Choice::Back, "back", "Back", "", ""});
@@ -179,6 +189,10 @@ struct Menu {
       ring_vel += (l.stiff * (ring_to - ring) - l.damp * ring_vel) * h, ring += ring_vel * h;
     }
     if (!open) return;
+    if (shown_day != daily::today().seed()) {  // the new day, whether anybody pressed anything or not
+      shown_day = daily::today().seed();
+      if (page == Main || page == Daily) rebuild(g);
+    }
     if (riding && time - riding->since > 1.15f) {
       const std::string seed = riding->seed;
       riding.reset(), g.options.seed = Seed(seed), g.options.room.clear(), held.reset();
@@ -198,14 +212,6 @@ struct Menu {
   template <class G> void draw(G &g);
   template <class G> void sound(G &g, Sounds &s, float dt);
 
-  static std::pair<std::string, std::string> today() {
-    const std::time_t now = std::time(nullptr);
-    std::tm t{};
-    localtime_r(&now, &t);
-    static constexpr const char *DAYS[] = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
-    static constexpr const char *MONTHS[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
-    return {std::format("{}{:02}{:02}", t.tm_year + 1900, t.tm_mon + 1, t.tm_mday), std::format("{}, {} {}", DAYS[t.tm_wday], MONTHS[t.tm_mon], t.tm_mday)};
-  }
   static std::string told(std::string s) {
     for (char &c : s)
       if (c == '_') c = ' ';
@@ -539,7 +545,7 @@ template <class G> void Menu::keys(G &g, float dt) {
 
   auto go = [&](Page to) {
     was_page = page, page = to, turned = time, moved = time, hits.clear();
-    const std::string keep = to == Main ? (was_page == SeedPage ? "seed" : was_page == Best ? "best" : was_page == Settings ? "settings" : "") : "";
+    const std::string keep = to == Main ? (was_page == Daily ? "today" : was_page == SeedPage ? "seed" : was_page == Best ? "best" : was_page == Settings ? "settings" : "") : "";
     rebuild(g);
     for (size_t i = 0; i < choices.size(); i++)
       if (choices[i].id == keep) at = static_cast<int>(i);
@@ -601,12 +607,12 @@ template <class G> void Menu::keys(G &g, float dt) {
       while (station_setting > 0 && seed.station() != Seed::STATIONS[static_cast<size_t>(station_setting) - 1]) seed = Seed::any();
       return start(seed.name);
     }
-    if (c.kind == Choice::Today) return start(today().first);
+    if (c.kind == Choice::DailyRow) return start(c.seed);
     if (c.kind == Choice::StartSeed) return typed.empty() ? noises.push_back({Noise::Denied, at}) : start(typed);
     if (c.kind == Choice::BestRow) return start(c.seed);
     if (c.kind == Choice::Quit) return noises.push_back({Noise::Back, at}), void(g.quit = true);
     noises.push_back({c.kind == Choice::Back ? Noise::Back : Noise::Pick, at});
-    go(c.kind == Choice::GoSeed ? SeedPage : c.kind == Choice::GoBest ? Best : c.kind == Choice::GoSettings ? Settings : Main);
+    go(c.kind == Choice::Today ? Daily : c.kind == Choice::GoSeed ? SeedPage : c.kind == Choice::GoBest ? Best : c.kind == Choice::GoSettings ? Settings : Main);
   };
 
   if (typing) {

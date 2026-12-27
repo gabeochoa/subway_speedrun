@@ -15,7 +15,7 @@ On a Mac with Homebrew:
     cd subway_speedrun
     zig build run
 
-Every trip has a seed, up to eight letters and numbers, shown beside the clock. The same seed is the same trip with the same people on any computer, so you can race somebody on it. Press T and type it in, or start with it: `zig build run -- --seed UNIONSQ`. The game opens on a main menu with a new trip, the trip everybody gets today, a seed, your best times and the settings. The menu can wear different looks, one file each in `src/menus`, and `--menu NAME` picks one.
+Every trip has a seed, up to eight letters and numbers, shown beside the clock. The same seed is the same trip with the same people on any computer, so you can race somebody on it. Press T and type it in, or start with it: `zig build run -- --seed UNIONSQ`. The game opens on a main menu with a new trip, the trip everybody gets today, a seed, your best times and the settings. Today's trip is numbered, with its date: the same station, crowd and trains for everybody, a new one at midnight in New York, one try that counts and practice after it, your days in a row, every old day to play for practice, and U at the end to copy three lines that say how it went without giving the way away. The menu can wear different looks, one file each in `src/menus`, and `--menu NAME` picks one.
 
 Play a seed again and you race your best run on it. Every time you come into another part of the station you see how far ahead or behind you are, and it works whichever way you go.
 
@@ -43,7 +43,7 @@ Play a seed again and you race your best run on it. Every time you come into ano
 - [gdd.md](gdd.md): what the game is, and what is still open
 - [concept_art](concept_art/README.md): how it should look
 - [map/nyc](map/nyc/README.md): the real subway, all 445 stations of it, built from public data. [Here is the picture](map/nyc/map.png)
-- [research](research/research.md): real subways, what makes them hard to walk, what to take from [Trackmania](research/trackmania.md), and [how competitive walkers walk](research/competitive_walking.md)
+- [research](research/research.md): real subways, what makes them hard to walk, what to take from [Trackmania](research/trackmania.md), [how competitive walkers walk](research/competitive_walking.md), and [how dailies work](research/dailies.md)
 - `src`: the game. `run.h` is one run, `trip.h` is the goal and the clock, `splits.h` is how you are doing against your best run, `perfect.h` is how the computer finds the best run, `persona.h` is who is in the crowd, `crowd.h` is how they move, `player.h` is you, `rooms.h` draws the station, `footage.h` is the camera
 - `resources/rooms/union_sq.plan` and `times_sq.plan`: where people can walk, written by `tools/union_sq.py` and `tools/times_sq.py`
 - `src/menu.h` is the main menu and `src/menus` has one file for each look it can wear

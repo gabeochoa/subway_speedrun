@@ -1,0 +1,18 @@
+# The daily trip: its number, the countdown, yesterday's time, and a run started ten seconds
+# before midnight in New York and finished after it.
+daily_result 1 78.42
+daily_clock 10
+main_menu
+key DOWN
+key DOWN
+expect_text "Today #"
+expect_text "0:00:10"
+key ENTER
+expect_text "Daily trip"
+expect_text "1:18.42"
+key ENTER
+wait 2
+daily_clock -90
+key P
+until_done
+expect_text "U  copy"
