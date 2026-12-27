@@ -1,0 +1,4 @@
+# Three of them is already a lot.
+thing sawdust_a l 67.25 0.75 330
+thing sawdust_b strip -45.75 118.75 70
+thing sawdust_a hall -19.25 34.0 35
