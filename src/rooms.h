@@ -116,10 +116,11 @@ class Rooms {
     if (m == "car_door") return {.24f, .06f, 0, 0, .90f};
     if (m.starts_with("car_wall")) return {.34f, .042f, 0, .35f, 0};
     if (m == "car_floor") return {.24f, .05f, 0, 0, 0};
-    if (m == "car_seat") return {.18f, .055f, 0, 0, 0};
+    if (m.starts_with("car_seat")) return {.14f, .06f, 0, 0, 0};
+    if (m == "car_bay_r62") return {.30f, .04f, 0, 0, 0};
     if (m == "car_ads") return {.30f, .04f, .12f, 0, 0};
     if (m == "car_sign") return {.25f, .04f, 0, 0, 0};
-    if (m == "car_ceiling") return {.42f, .05f, 0, 0, .55f};
+    if (m.starts_with("car_ceiling")) return {.42f, .05f, 0, 0, .55f};
     if (m == "car_roof") return {.55f, .04f, 0, 0, 0};
     if (m == "car_dark") return {.55f, .03f, 0, 0, .25f};
     if (m == "tablets" || m == "map" || m == "plates") return {.3f, .04f, 0, 0, 0};

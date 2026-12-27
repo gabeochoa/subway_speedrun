@@ -58,9 +58,9 @@ def decal(r, x, d0, d1, h0, h1, n, name, den=14, flip=False): a, b, va, vb = uv_
 def decal_end(r, d, x0, x1, h0, h1, n, name, den=14): a, b, va, vb = uv_of(name); end(r, d, x0, x1, h0, h1, n, on(name), b if n > 0 else a, a if n > 0 else b, va, vb, den)
 
 def build(kind):
-    pitch, half, doors, _ = CARS[kind]; L = pitch - BETWEEN; R = Room(1.0); out, inn = half, half - WALL; new = kind not in ('r68', 'r62', 'r62s'); body = 'car_steel' if new else 'car_steel_r62' if kind.startswith('r62') else 'car_steel_' + kind; wall = 'car_white' if new else 'car_wall_r62' if kind.startswith('r62') else 'car_wall'; H0, H1, RAD = .84, 1.70, .15; gaps = bays(kind)
-    wide = 1.74 if kind != 'r68' else 1.62; wins = [(q - .40, q + .40) for a, b in gaps for q in ((a + b) / 2 - .62, (a + b) / 2 + .62)] if kind.startswith('r62') else [((a + b) / 2 - wide / 2, (a + b) / 2 + wide / 2) for a, b in gaps] if new else [w for a, b in gaps for w in ((a + 1.40, a + 1.40 + wide),)]
-    ends = {'r160': (), 'r68': ((.42, 1.00), (L - 1.00, L - .42)), 'r142': ((.30, .86), (L - .86, L - .30)), 'r62': ((.30, .86), (L - .86, L - .30)), 'r62s': ((.30, .86), (L - .86, L - .30))}[kind]; signs = {'r160': (0, 2), 'r68': (0, 2), 'r142': (0, 1), 'r62': (1, 2), 'r62s': (1, 2)}[kind]
+    pitch, half, doors, _ = CARS[kind]; L = pitch - BETWEEN; R = Room(1.0); out, inn = half, half - WALL; new = kind not in ('r68', 'r62', 'r62s'); body = 'car_steel' if new else 'car_steel_r62' if kind.startswith('r62') else 'car_steel_' + kind; wall = 'car_white' if new else 'car_wall_r62' if kind.startswith('r62') else 'car_wall'; H0, H1, RAD = (.92, 1.72, .09) if kind.startswith('r62') else (.84, 1.70, .15); gaps = bays(kind)
+    wide = 1.74 if kind != 'r68' else 1.62; wins = [((a + b) / 2 - .75, (a + b) / 2 + .75) for a, b in gaps] if kind.startswith('r62') else [((a + b) / 2 - wide / 2, (a + b) / 2 + wide / 2) for a, b in gaps] if new else [w for a, b in gaps for w in ((a + 1.40, a + 1.40 + wide),)]
+    ends = {'r160': (), 'r68': ((.42, 1.00), (L - 1.00, L - .42)), 'r142': ((.30, .86), (L - .86, L - .30)), 'r62': ((.30, .86), (L - .86, L - .30)), 'r62s': ((.30, .86), (L - .86, L - .30))}[kind]; signs = {'r160': (0, 2), 'r68': (0, 2), 'r142': (0, 1), 'r62': (0, 1), 'r62s': (0, 1)}[kind]
     for s in (1, -1):
         holes = sorted([(c - .65, c + .65, 0., 1.98, 'door') for c in doors] + [(a, b, H0, H1, 'win') for a, b in wins] + [(a, b, H0 - .02, H1 - .02, 'end') for a, b in ends]); at = 0.
         for x, n, m, uv, lo, hi in ((s * out, s, body, OUTSIDE, -.12, FLOOR_TO_ROOF), (s * inn, -s, wall, INSIDE, 0., 1.74)):
@@ -75,10 +75,15 @@ def build(kind):
                 for a, b in ((d0 + .14, (d0 + d1) / 2 - .06), ((d0 + d1) / 2 + .06, d1 - .14)): decal(R, s * (inn - .004), a, b, 2.0, 2.07, -s, 'hold')
                 continue
             p = outline(d0, d1, h0, h1, RAD); reveal(R, s * inn, s * out, 'steel', p, mid, 18); f = 'frame_end' if k == 'end' or d1 - d0 < 1 else 'frame_wide'; pane(R, s * out, s, d0, d1, h0, h1, f, .052, .010); pane(R, s * inn, -s, d0, d1, h0, h1, f, .052); glass(R, s * (out - .008), d0, d1, h0, h1)
+            if kind.startswith('r62'):   # a cream molding let into the stainless, round the one wide window
+                w_ = .30 if k == 'win' else .14
+                for a_, b_, c_, e_ in ((d0 - w_, d1 + w_, .70, h0 + .01), (d0 - w_, d1 + w_, h1 - .01, 1.745), (d0 - w_, d0 + .01, h0, h1), (d1 - .01, d1 + w_, h0, h1)): bx(R, s, inn - .016, inn, a_, b_, c_, e_, 'car_bay_r62', .8, 'x+' if s > 0 else 'x-', 16)
             if k == 'end': continue
-            i = wins.index((d0, d1)); bar = h1 - .29; kind != 'r62' and bx(R, s, out - .035, out - .005, d0 + .02, d1 - .02, bar - .022, bar + .022, 'brushed', .5, '', 16)
-            if i in signs:   # where it is going, behind the glass at the top of the window
-                a, b, lo, hi = d0 + .05, d1 - .05, bar + .02, h1 - .012; decal(R, s * (out - .015), a, b, lo, hi, s, 'side', 40); bx(R, s, inn + .005, out - .02, a, b, lo, hi, 'car_dark', .5, '', 14)
+            i = wins.index((d0, d1)); bar = h1 - .29; not kind.startswith('r62') and bx(R, s, out - .035, out - .005, d0 + .02, d1 - .02, bar - .022, bar + .022, 'brushed', .5, '', 16)
+            if i in signs and not (kind.startswith('r62') and i != (0 if s > 0 else 1)):   # where it is going. One roll sign a side on the older cars, in its cream box
+                a, b, lo, hi = ((d0 + d1) / 2 - .54, (d0 + d1) / 2 + .54, 1.42, 1.695) if kind.startswith('r62') else (d0 + .05, d1 - .05, bar + .02, h1 - .012); decal(R, s * (out - .015), a, b, lo, hi, s, 'side', 40)
+                if kind.startswith('r62'): bx(R, s, inn - .11, out - .02, a - .05, b + .05, lo - .035, hi + .025, 'car_bay_r62', .8, '', 14); side(R, s * (inn - .113), a + .12, b - .12, lo + .035, hi - .035, -s, 'car_dark', 0, 1, 0, .3, 14)
+                else: bx(R, s, inn + .005, out - .02, a, b, lo, hi, 'car_dark', .5, '', 14)
                 if shown == 0 and new: decal(R, s * (out + .003), d1 + .11, d1 + .11 + .36, h1 - .30, h1 - .04, s, 'flag') if s > 0 else decal(R, s * (out + .003), d0 - .47, d0 - .11, h1 - .30, h1 - .04, s, 'flag')
                 shown += 1
         e = doors[0] - .65; plate = (.20, .78) if kind == 'r160' else (1.24, 1.72) if kind == 'r68' else (1.02, 1.50); disc = (.28, .72) if kind == 'r160' else (1.24, 1.70) if kind == 'r68' else (1.04, 1.46)
@@ -107,9 +112,9 @@ def build(kind):
         def pole(x, d, h0=0., h1=2.09, r=.016, m='brushed'): R.tube((s * x, d, h0), 'h', r, h1 - h0, m, 8, 12)
         front = inn - .47
         def bench(a, b, m, first=0):
-            k = max(1, round((b - a) / .46)); bx(R, s, inn - .30, inn, a + .06, b - .06, .05, .36, 'brushed', .8, 'x+' if s > 0 else 'x-', 14)
+            k = max(1, round((b - a) / .46)); bx(R, s, inn - .36, inn, a + .03, b - .03, .13, .38, 'car_bay_r62', .8, 'x+' if s > 0 else 'x-', 14) if m == 'car_seat_r62' else bx(R, s, inn - .30, inn, a + .06, b - .06, .05, .36, 'brushed', .8, 'x+' if s > 0 else 'x-', 14)
             for i in range(k):
-                g = 0. if m == 'car_bench' else .008; p, q = a + (b - a) * i / k + g, a + (b - a) * (i + 1) / k - g; u = (.5 if (first + i) % 2 else 0.) if m == 'car_seat' else (i % 2) * .5
+                g = 0. if m == 'car_bench' else .008; p, q = a + (b - a) * i / k + g, a + (b - a) * (i + 1) / k - g; u = (0. if i in (k // 2 - 1, k // 2) else .5) if m == 'car_seat_r62' else (.5 if (first + i) % 2 else 0.) if m == 'car_seat' else (i % 2) * .5  # orange, two red in the middle, orange
                 seat(R, (s * inn, p, 0), (0, 1, 0), (-s, 0, 0), q - p, m, u)
         def slats(d):   # the slanted bars at the end of a bench
             pts = [(front - .01, d, .40), (front - .01, d, 1.16), (front + .03, d, 1.27), (front + .13, d, 1.35), (inn, d, 1.38)]
@@ -123,12 +128,19 @@ def build(kind):
         if new:
             for a, b, _ in benches(kind): bench(a, b, 'car_bench'); (a > .2) and slats(a - .05); (b < L - .2) and slats(b + .05); pole(front - .01, (a + b) / 2, .44) if b - a > 2 else None
         else:
-            for a, b, c in benches(kind): bench(a, b, 'car_seat', c)
+            for a, b, c in benches(kind): bench(a, b, 'car_seat_r62' if kind.startswith('r62') else 'car_seat', c)
             for d, way in pairs(kind): across(d, way)
             for c in doors:
-                for q in (-.74, .74): bx(R, s, inn - .44, inn, c + q - .012, c + q + .012, .02, 1.12, 'glass' if kind.startswith('r62') else 'brushed', .6, '', 14); pole(inn - .45, c + q)
-            for a, b in gaps if kind.startswith('r62') else []:   # a framed system map beside one door, rules beside the next
-                d = a + .10; bx(R, s, inn - .018, inn, d, d + .62, .98, 1.62, 'car_dark', .5, 'x+' if s > 0 else 'x-', 14); decal(R, s * (inn - .021), d + .035, d + .585, 1.02, 1.58, -s, 'map', 30)
+                for q in (-.74, .74):
+                    if kind.startswith('r62'):   # a glass windscreen and the rail that slopes down to the bench end
+                        bx(R, s, inn - .50, inn, c + q - .008, c + q + .008, .94, 1.84, 'glass', .6, '', 14); pole(inn - .50, c + q, 0, 1.94)
+                        pts = [(inn - .50, .74), (inn - .42, .86), (inn - .18, 1.03), (inn, 1.06)]; [R.rod((s * x0, c + q, h0), (s * x1, c + q, h1), .016, 'brushed', 8, 14) for (x0, h0), (x1, h1) in zip(pts, pts[1:])]
+                    else: bx(R, s, inn - .44, inn, c + q - .012, c + q + .012, .02, 1.12, 'brushed', .6, '', 14); pole(inn - .45, c + q)
+            for j, (a, b) in enumerate(gaps if kind.startswith('r62') else []):   # a tall framed map or poster in each door pocket
+                for d, what in ((a + .13, 'map' if j == 0 else 'poster_1'), (b - .79, 'poster_0' if j == 0 else 'map')):
+                    bx(R, s, inn - .022, inn, d, d + .66, .80, 1.72, 'brushed', .5, 'x+' if s > 0 else 'x-', 14)
+                    if what == 'map': decal(R, s * (inn - .026), d + .045, d + .615, .86, 1.66, -s, 'map', 30)
+                    else: Q(R, (s * (inn - .026), d + .045 if s < 0 else d + .615, .86), (0, .57 if s < 0 else -.57, 0), (0, 0, .80), (-s, 0, 0), what, ((0, 1), (1, 0), (0, -1)), 26)
             for a, b in gaps if kind == 'r68' else []:   # ads in brown frames beside the doors
                 for d in (a + .72,): bx(R, s, inn - .022, inn, d, d + .60, .96, 1.62, 'wood', 1, 'x+' if s > 0 else 'x-', 14); Q(R, (s * (inn - .024), d + .07 if s < 0 else d + .53, 1.03), (0, .46 if s < 0 else -.46, 0), (0, 0, .52), (-s, 0, 0), 'poster_0', ((0, 1), (1, 0), (0, -1)), 26)
         rail = inn - .60; R.tube((s * rail, .30, 1.93), 'd', .016, L - .6, 'brushed', 7, 10)
@@ -142,7 +154,6 @@ def build(kind):
         m = (a + b) / 2
         if kind == 'r142' or kind.startswith('r62'):
             R.tube((0, m, 0), 'h', .019, 2.15, 'brushed', 8, 12)
-            if kind.startswith('r62'): [R.tube((0, m + q, 0), 'h', .017, 2.15, 'brushed', 8, 12) for q in (-1.35, 1.35)]
         else:
             for h0, h1 in ((0, .92), (1.74, 2.15)): R.tube((0, m, h0), 'h', .019, h1 - h0, 'brushed', 8, 12)
             p = [(0, .92)] + [(.085 * math.sin(math.radians(t)), 1.00 + .085 * (1 - math.cos(math.radians(t))) - .06) for t in (30, 60, 90)] + [(.085, 1.60)] + [(.085 * math.cos(math.radians(t)), 1.60 + .10 * math.sin(math.radians(t))) for t in (30, 60, 90)] + [(0, 1.74)]
@@ -154,7 +165,7 @@ def build(kind):
         for n_ in (1, -1): decal_end(R, d + n_ * .052, -.42, .42, 2.03, 2.118, n_, 'hang', 60)
     n = round(L / 2.3); step = L / n
     for i in range(n):
-        a = i * step; Q(R, (-inn, a, 0), (2 * inn, 0, 0), (0, step, 0), (0, 0, 1), 'car_floor', ((0, 0), (1, 0), (0, 1)), 34); Q(R, (-(inn - .42), a, 2.15), (2 * (inn - .42), 0, 0), (0, step, 0), (0, 0, -1), 'car_ceiling', ((0, 0), (1, 0), (0, 1)), 24)
+        a = i * step; Q(R, (-inn, a, 0), (2 * inn, 0, 0), (0, step, 0), (0, 0, 1), 'car_floor', ((0, 0), (1, 0), (0, 1)), 34); Q(R, (-(inn - .42), a, 2.15), (2 * (inn - .42), 0, 0), (0, step, 0), (0, 0, -1), 'car_ceiling_r62' if kind.startswith('r62') else 'car_ceiling', ((0, 0), (1, 0), (0, 1)), 24)
         for s in (1, -1): Q(R, (s * (inn - .42), a, 2.10), (0, step, 0), (0, 0, .05), (-s, 0, 0), 'brushed', ((0, 0), (1, 0), (0, .1)), 10)
 
     # ends: a wall each way, a door with a window, and the dark between the cars
@@ -175,6 +186,7 @@ def build(kind):
         for x0, x1, h0, h1 in ((-.66, -.52, -.05, 2.14), (.52, .66, -.05, 2.14), (-.66, .66, 2.02, 2.14)): (R.box(x0, x1, xo - .16 if not e else xo, xo if not e else xo + .16, h0, h1, 'car_dark', .5, '', 14) if h0 > 1 else None)
         R.tube((.30, xi - n_ * .06, .82), 'h', .013, .42, 'brushed', 8, 10); decal_end(R, xi - n_ * .006, -.50, -.40, 1.40, 1.46, -n_, 'call')
         if new: decal_end(R, xi - n_ * .006, .46, .98, 1.76, 2.0, -n_, 'rules')
+        if kind.startswith('r62'): decal_end(R, xi - n_ * .006, -.17, .17, 2.0, 2.13, -n_, 'num', 30)  # its number over the end door
     # roof and underneath
     k = half / 1.5; PROF = [(1.50 * k, 2.08), (1.485 * k, 2.25), (1.425 * k, 2.41), (1.31 * k, 2.54), (1.10 * k, 2.64), (.78 * k, 2.71), (.38 * k, 2.74), (0., 2.75)]
     for i in range(n):
@@ -199,7 +211,7 @@ def build(kind):
 
 def leaf(kind=''):
     """One door leaf.  Both faces are steel, so turning it round still looks right."""
-    r = Room(1.0); a, b, lo, hi = (.155, .495, .94, 1.70) if kind.startswith('r62') else (.115, .535, .90, 1.70); p = outline(a, b, lo, hi, .13); mid = ((a + b) / 2, (lo + hi) / 2)
+    r = Room(1.0); a, b, lo, hi = (.175, .475, .86, 1.76) if kind.startswith('r62') else (.115, .535, .90, 1.70); p = outline(a, b, lo, hi, .13); mid = ((a + b) / 2, (lo + hi) / 2)
     for s in (1, -1):
         for d0, d1, h0, h1 in ((0, a, 0, 1.98), (b, .65, 0, 1.98), (a, b, 0, lo), (a, b, hi, 1.98)): skin(r, s * .0175, s, 'car_door', LEAF, d0, d1, h0, h1, 44)
         fill_corners(r, s * .0175, s, 'car_door', LEAF, a, b, lo, hi, .13); pane(r, s * .0175, s, a, b, lo, hi, 'frame_door', .045, .004); decal(r, s * .0215, a - .01, b + .01, .795, .845, s, 'lean', 40)
