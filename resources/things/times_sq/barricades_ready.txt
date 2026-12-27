@@ -1,0 +1,3 @@
+# Barricades.
+thing barricades_ready up_42_north 59.54 106.23 16 18.15
+thing barricades_ready up_40_bway_e 46.55 -134.50 135 18.15
