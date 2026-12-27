@@ -1,0 +1,7 @@
+# Stains in the old ceilings, just under the slab.
+thing ts_ceiling_stains pa_passage -102.0 38.0 30 2.70
+thing ts_ceiling_stains pa_passage -126.0 52.0 210 2.70
+thing ts_ceiling_stains upper_41 -38.0 6.0 30 2.74
+thing ts_ceiling_stains upper_7ave -8.0 32.0 120 2.66
+thing ts_ceiling_stains irt_40 -86.0 -68.0 30 2.94
+thing ts_ceiling_stains bmt_40 15.0 -104.0 100 2.82
