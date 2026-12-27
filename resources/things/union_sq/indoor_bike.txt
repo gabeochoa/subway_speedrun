@@ -1,0 +1,3 @@
+# Chained by a column in the hall.
+thing indoor_bike main 72.32 3.05 180
+block main 72.32 3.05 0.65
