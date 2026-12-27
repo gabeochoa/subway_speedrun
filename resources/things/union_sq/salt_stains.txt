@@ -1,0 +1,13 @@
+# Walked in off the sidewalk at every way in.
+thing salt_stains_a out_se 102.5 14.25 330
+thing salt_stains_b out_15 63.75 66.0 250
+thing salt_stains_c out_pw -32.0 37.5 0
+thing salt_stains_d out_lw -23.75 -10.25 0
+thing salt_stains_a north_out -60.25 164.75 160
+thing salt_stains_b out_sw 59.75 -5.25 70
+thing salt_stains_c out_pk 12.5 57.75 205
+thing salt_stains_d north_out -67.25 175.75 295
+thing salt_stains_a out_pw -26.0 45.0 115
+thing salt_stains_b out_se 101.5 6.25 115
+thing salt_stains_c out_15 69.25 60.5 295
+thing salt_stains_d out_lw -30.75 -11.25 295
