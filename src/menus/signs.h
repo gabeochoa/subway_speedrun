@@ -45,7 +45,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
     c.text("7:05", tx + 292, 92, 72, white, true, -1, 2);
 
     const bool list = m.page != Menu::SeedPage;
-    const float w = m.page == Menu::Settings ? 900 : m.page == Menu::Best ? 850 : 700;
+    const float w = m.page == Menu::Settings ? 900 : m.page == Menu::Best || m.page == Menu::Daily ? 850 : 700;
     if (!list) {
       sign_box(c, x, 310, 806, 356);
       c.rect(x + 34, 338, 738, 6, white);
@@ -68,7 +68,8 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
       if (m.page != Menu::Main) {
         sign_box(c, x, top - 82, w, 70);
         c.text(Menu::page_name(m.page), x + 34, top - 70, 42, white);
-        c.text(m.page == Menu::Best ? "Enter plays that seed again" : "Left and right change a setting", x + w - 34, top - 62, 28, far, false, 0, 2);
+        if (m.page == Menu::Daily) c.text(daily::countdown(), x + w - 34, top - 78, 54, daily::seconds_left() <= 600 ? Ink{226, 62, 48, 255} : white, true, 0, 2);
+        else c.text(m.page == Menu::Best ? "Enter plays that seed again" : "Left and right change a setting", x + w - 34, top - 62, 28, far, false, 0, 2);
       }
       sign_box(c, x, top, w, tall);
       c.clip(x, top, w, tall);
@@ -95,7 +96,8 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
           c.shape({{vx - c.wide(ch.value, 38) - 34, y + row / 2}, {vx - c.wide(ch.value, 38) - 18, y + row / 2 - 11}, {vx - c.wide(ch.value, 38) - 18, y + row / 2 + 11}}, dim);
           c.shape({{vx + 22, y + row / 2}, {vx + 6, y + row / 2 - 11}, {vx + 6, y + row / 2 + 11}}, dim);
           c.text(ch.value, vx, y + row / 2 - 22, 38, ink, true, 0, 2);
-        } else if (!ch.value.empty()) c.text(ch.value, x + w - 38, y + row / 2 - 19, ch.kind == Choice::BestRow ? 42 : 32, ch.kind == Choice::BestRow ? ink : dim, ch.kind == Choice::BestRow, 0, 2);
+        } else if (ch.kind == Choice::Today) c.text(daily::countdown(), x + w - 38, y + row / 2 - 26, 44, daily::seconds_left() <= 600 ? Ink{226, 62, 48, 255} : ink, true, 0, 2);
+        else if (!ch.value.empty()) c.text(ch.value, x + w - 38, y + row / 2 - 19, ch.kind == Choice::BestRow ? 42 : 32, ch.kind == Choice::BestRow ? ink : dim, ch.kind == Choice::BestRow, 0, 2);
         if (ch.kind == Choice::BestRow) c.text(ch.medal, x + w - 190, y + row / 2 - 16, 28, dim, false, 0, 2);
         c.hit(static_cast<int>(i), x, y, w, row);
       }

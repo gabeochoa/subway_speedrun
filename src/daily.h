@@ -1,0 +1,167 @@
+#pragma once
+// The daily trip, with no server behind it. A day is a day in New York, so the trip changes for
+// everybody at the same moment, at midnight there. The date is the seed, which the menu already
+// used, so a given date is still the trip it always was. What you did is kept in one plain file
+// beside your best times: the try that counted, and the best practice since.
+#include "hud.h"
+#include "tape.h"
+
+#include <chrono>
+#include <map>
+
+namespace daily {
+
+using namespace std::chrono;
+
+// Bumped if the trip a date makes, or what a result means, ever changes. It goes in the shared
+// words, so two results can be compared without asking which game made them.
+inline constexpr int RULES = 1;
+
+struct Date {
+  sys_days day;
+  bool operator==(const Date &) const = default;
+  auto operator<=>(const Date &) const = default;
+  Date operator+(int n) const { return {day + days(n)}; }
+  Date operator-(int n) const { return {day - days(n)}; }
+
+  static Date first() { return {sys_days{2026y / December / 25}}; }  // the day the game was first played
+  int number() const { return static_cast<int>((day - first().day).count()) + 1; }
+  std::string seed() const {
+    const year_month_day at{day};
+    return std::format("{}{:02}{:02}", int(at.year()), unsigned(at.month()), unsigned(at.day()));
+  }
+  std::string said(bool year = false) const {
+    static constexpr const char *DAYS[] = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
+    static constexpr const char *MONTHS[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+    const year_month_day at{day};
+    return std::format("{}, {} {}{}", DAYS[weekday{day}.c_encoding()], MONTHS[unsigned(at.month()) - 1], unsigned(at.day()), year ? std::format(", {}", int(at.year())) : "");
+  }
+  std::string short_said() const {
+    static constexpr const char *MONTHS[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+    const year_month_day at{day};
+    return std::format("{} {}, {}", MONTHS[unsigned(at.month()) - 1], unsigned(at.day()), int(at.year()));
+  }
+};
+
+// Midnight in New York, daylight saving and all, without carrying a list of time zones. The
+// clocks there go forward on the second Sunday in March and back on the first one in November.
+inline Date in_new_york(std::time_t when) {
+  const sys_seconds utc{seconds(when)};
+  const auto year = year_month_day{floor<days>(utc)}.year();
+  const sys_seconds forward = sys_days{year / March / Sunday[2]} + hours(7), back = sys_days{year / November / Sunday[1]} + hours(6);
+  return {floor<days>(utc + hours(utc >= forward && utc < back ? -4 : -5))};
+}
+// A script can put the clock where it wants it, to film midnight or test it. Nobody else can.
+inline std::time_t &forced_clock() { static std::time_t at = 0; return at; }
+inline std::time_t now() { return forced_clock() ? forced_clock() : std::time(nullptr); }
+inline Date today() { return in_new_york(now()); }
+
+// Midnight in New York at the start of a day, in UTC. The short day starts on standard time and
+// the long one on daylight time, which is the whole of the trick.
+inline std::time_t midnight(Date date) {
+  const auto year = year_month_day{date.day}.year();
+  const Date forward{sys_days{year / March / Sunday[2]}}, back{sys_days{year / November / Sunday[1]}};
+  return static_cast<std::time_t>(duration_cast<seconds>((date.day + hours(date > forward && date <= back ? 4 : 5)).time_since_epoch()).count());
+}
+inline int seconds_left(std::time_t when = now()) { return static_cast<int>(midnight(in_new_york(when) + 1) - when); }
+inline std::string countdown(std::time_t when = now()) {
+  const int left = std::max(0, seconds_left(when));
+  return std::format("{}:{:02}:{:02}", left / 3600, left / 60 % 60, left % 60);
+}
+// The day a run belongs to. It is put into the run when the doors open and never asked again, so
+// starting before zero and finishing after it lands on the old day, and the new day is still open.
+inline bool started_in_time(Date day, std::time_t started) { return started >= midnight(day) && started < midnight(day + 1); }
+
+// The day a seed is, if it is one. A year ahead as well, so looking at a day that has not
+// happened yet is seen for what it is and spends that day's one try.
+inline std::optional<Date> of_seed(const std::string &seed) {
+  if (seed.size() != 8 || seed.find_first_not_of("0123456789") != std::string::npos) return {};
+  const year_month_day at{year(std::stoi(seed.substr(0, 4))) / month(static_cast<unsigned>(std::stoi(seed.substr(4, 2)))) / day(static_cast<unsigned>(std::stoi(seed.substr(6, 2))))};
+  if (!at.ok()) return {};
+  const Date date{sys_days{at}};
+  return date >= Date::first() && date <= today() + 366 ? std::optional<Date>(date) : std::nullopt;
+}
+
+// One day of it. The try that counted is kept apart from practice, and an old day played later
+// only ever fills in the practice half.
+struct Result {
+  enum { NONE, STARTED, MADE, WRONG_TRAIN, OUTSIDE, UNFINISHED };
+  int ended = NONE;      // how the try that counted went, or NONE if that day was never played on the day
+  float time = 0;        // and how long it took
+  int medal = -1;        // -1 while the perfect run is still being worked out
+  int bumps = 0;
+  bool missed = false;   // the 7:05 went without you
+  bool out = false;      // you were going up to the street, not for a train
+  std::string squares = "-----";  // a fifth of the way each: G fast, Y ordinary, R slow, - never got there
+  float practice = 0;            // the best since, on the day or later
+  int tries = 0;                 // trips finished, the one that counted among them
+  bool counted() const { return ended != NONE; }
+  bool over() const { return ended > STARTED; }
+};
+
+inline std::map<Date, Result> &book() {
+  static std::map<Date, Result> days = [] {
+    std::map<Date, Result> read;
+    std::ifstream f(Tape::shelf("any").parent_path().parent_path() / "daily.txt");
+    std::string word;
+    int rules = 0;
+    if (!(f >> word >> rules) || word != "daily") return read;
+    for (std::string seed; f >> seed;) {
+      Result r;
+      int missed = 0, out = 0;
+      if (!(f >> r.ended >> r.time >> r.medal >> r.bumps >> missed >> out >> r.squares >> r.practice >> r.tries)) break;
+      r.missed = missed, r.out = out;
+      if (seed.size() == 8 && r.squares.size() == 5) read[Date{sys_days{year(std::stoi(seed.substr(0, 4))) / month(static_cast<unsigned>(std::stoi(seed.substr(4, 2)))) / day(static_cast<unsigned>(std::stoi(seed.substr(6, 2))))}}] = r;
+    }
+    return read;
+  }();
+  return days;
+}
+inline const Result *kept(Date date) {
+  const auto it = book().find(date);
+  return it == book().end() ? nullptr : &it->second;
+}
+inline void save() {
+  const std::filesystem::path file = Tape::shelf("any").parent_path().parent_path() / "daily.txt", part = file.string() + ".part";
+  std::error_code failed;
+  std::filesystem::create_directories(file.parent_path(), failed);
+  std::ofstream f(part);
+  f << "daily " << RULES << '\n';
+  for (const auto &[date, r] : book()) f << date.seed() << ' ' << r.ended << ' ' << std::format("{:.3f}", r.time) << ' ' << r.medal << ' ' << r.bumps << ' ' << r.missed << ' ' << r.out << ' ' << r.squares << ' ' << std::format("{:.3f}", r.practice) << ' ' << r.tries << '\n';
+  f.close();
+  std::filesystem::rename(part, file, failed);
+}
+
+// Days in a row up to this one. Showing up is what counts, not making the train, and playing a
+// day later never mends a gap.
+inline int in_a_row(Date date) {
+  int n = 0;
+  for (; kept(date) && kept(date)->counted(); date = date - 1) n++;
+  return n;
+}
+inline int streak() { return kept(today()) && kept(today())->counted() ? in_a_row(today()) : in_a_row(today() - 1); }
+
+inline std::string how(const Result &r) {
+  if (r.ended == Result::MADE) return r.out ? (r.missed ? "out late" : "out by the 7:05") : r.missed ? "missed the 7:05, made the next one" : "made the 7:05";
+  return r.ended == Result::WRONG_TRAIN ? "wrong train" : r.ended == Result::OUTSIDE ? "wrong way out" : r.ended == Result::UNFINISHED ? "did not finish" : "";
+}
+inline std::string short_result(const Result &r) {
+  if (r.ended == Result::MADE) return Hud::timer(r.time);
+  if (r.ended == Result::WRONG_TRAIN) return "Wrong train";
+  if (r.ended == Result::OUTSIDE) return "Wrong exit";
+  return r.ended == Result::UNFINISHED ? "Did not finish" : r.ended == Result::STARTED ? "Started" : "";
+}
+
+// The whole result in three lines, to paste anywhere. The squares are fifths of the way there,
+// so they say where it went well and where it did not, and nothing about which way you went.
+// The number, the rules, how it ended and the time are all two people need to be put in order:
+// made it before wrong train before did not finish, then the clock, then fewer bumps.
+inline std::string words(Date date, const Result &r) {
+  static constexpr const char *MEDAL[] = {"", "bronze, ", "silver, ", "gold, ", "top time, "};
+  std::string squares;
+  for (char c : r.squares) squares += c == 'G' ? "\U0001F7E9" : c == 'Y' ? "\U0001F7E8" : c == 'R' ? "\U0001F7E5" : "\u2B1B";
+  const int row = in_a_row(date);
+  return std::format("Subway Speedrun #{} (v{}), {}\n{}{}{}\n{}  {} {}{}", date.number(), RULES, date.short_said(), r.time > 0 ? Hud::timer(r.time) + ", " : "", r.ended == Result::MADE && r.medal > 0 ? MEDAL[std::min(r.medal, 4)] : "", how(r), squares, r.bumps, r.bumps == 1 ? "bump" : "bumps", row > 1 ? std::format(", {} days in a row", row) : "");
+}
+
+}  // namespace daily
