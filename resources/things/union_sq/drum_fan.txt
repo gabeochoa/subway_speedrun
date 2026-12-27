@@ -1,0 +1,4 @@
+# By the wall in the long corridor.
+thing drum_fan strip -35.49 88.86 71
+block strip -35.49 88.86 0.60
+sound drum_fan strip -35.49 88.86 7 0.42
