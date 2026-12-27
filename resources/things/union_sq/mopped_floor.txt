@@ -1,0 +1,9 @@
+# The corridor east, mopped along one wall so everybody still has the dry half. Down the
+# corridor from the drummer, and its blocks reserve the wet half on the days it is there.
+some .25 mopped
+thing mopped_floor link_e 29.34 50.31 194
+thing wet_floor link_e 28.19 49.82 104
+block link_e 28.19 49.82 0.28
+block link_e 28.10 50.55 0.60
+block link_e 29.34 50.31 0.65
+block link_e 30.60 50.05 0.60
