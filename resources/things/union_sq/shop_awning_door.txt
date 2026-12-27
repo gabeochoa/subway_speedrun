@@ -1,0 +1,5 @@
+# One real storefront in the flat row across the street.
+thing shop_awning_door up_sw 4.95 -6.92 269 11.14
+thing shop_awning_door up_4w 37.18 -14.63 90 11.24
+thing shop_awning_door up_zk 135.88 25.09 270 11.94
+thing shop_awning_door up_16w -65.88 140.49 9 15.94
