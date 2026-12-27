@@ -1,1 +1,1 @@
-thing june_bug_ballet upper_7ave -5.99 30.75 299
+thing june_bug_ballet upper_7ave -5.97 30.74 298.6

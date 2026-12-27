@@ -1,1 +1,1 @@
-thing conductors_daughter upper_41 -42.29 28.73 212
+thing conductors_daughter hall42 41.61 46.66 307.5

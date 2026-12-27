@@ -1,1 +1,1 @@
-thing glass_escalator upper_7ave -8.46 26.18 299
+thing glass_escalator upper_7ave -8.46 26.18 298.6

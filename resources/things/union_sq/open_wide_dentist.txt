@@ -1,1 +1,1 @@
-thing open_wide_dentist main 55.12 -2.86 1
+thing open_wide_dentist main 54.65 -2.86 0.8
