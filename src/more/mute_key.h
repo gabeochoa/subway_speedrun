@@ -12,8 +12,8 @@ inline Idea idea{{.name = "mute_key", .about = "M mutes everything",
     if (since > 1.6f) return;
     const std::string words = muted ? "Muted" : "Sound on";
     const float wide = h.wide(h.bold, words, 34), fade = std::min(1.f, (1.6f - since) / .4f);
-    h.box((w - wide) / 2 - 24, tall - 150, wide + 48, 64, {13, 13, 14, static_cast<unsigned char>(236 * fade)});
-    h.write(h.bold, words, (w - wide) / 2, tall - 136, 34, {255, 255, 255, static_cast<unsigned char>(255 * fade)});
+    h.box((w - wide) / 2 - 24, tall - 240, wide + 48, 64, {13, 13, 14, static_cast<unsigned char>(236 * fade)});
+    h.write(h.bold, words, (w - wide) / 2, tall - 226, 34, {255, 255, 255, static_cast<unsigned char>(255 * fade)});
   },
   .heard = [](Game &, Sounds &s, Sounds::Moment &) { s.all = muted ? 0.f : 1.f; }}};
 }

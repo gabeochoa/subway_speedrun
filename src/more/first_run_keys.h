@@ -24,6 +24,7 @@ inline Idea idea{{
         },
     .step =
         [](Game &g) {
+          if (stage < 3 && g.trip.state >= Trip::MADE_IT) learned(3);  // one trip only, however it went
           if (stage == 2 && shown >= 0 && g.trip.lasted() - shown > 9) learned(3);
           if (stage < 0 || stage > 3) stage = 3;
         },
@@ -36,7 +37,7 @@ inline Idea idea{{
         },
     .hud =
         [](Game &g, Hud &h, float w, float high) {
-          if (stage >= 3 || g.trip.state != Trip::WALKING || g.watching) return;
+          if (stage >= 3 || g.trip.state != Trip::WALKING || g.watching || g.terminal.open || (g.you.gate >= 0 && !g.you.paid && !g.you.alone)) return;  // the tap prompt has that spot while it matters
           if (shown < 0) shown = g.trip.lasted();
           const std::vector<std::string> caps = stage == 0 ? std::vector<std::string>{"W", "A", "S", "D"} : std::vector<std::string>{stage == 1 ? "Shift" : "R"};
           const std::string words = stage == 0 ? "walk, and look with the mouse" : stage == 1 ? "hurry, until you run out of breath" : "start the same trip again, any time";

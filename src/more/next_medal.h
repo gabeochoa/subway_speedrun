@@ -34,7 +34,6 @@ inline Idea idea{{
         [](Game &g, Hud &h, float, float) {
           if (soon.valid() && soon.wait_for(std::chrono::seconds(0)) == std::future_status::ready) perfect = soon.get();
           if (g.trip.state != Trip::MADE_IT || !perfect.over || g.trip.perfect == 0 || g.trip.medal() == Trip::Top) return;
-          static constexpr const char *NAME[] = {"Bronze", "Bronze", "Silver", "Gold", "Top time"};
           const Trip::Medal want = static_cast<Trip::Medal>(g.trip.medal() + 1);
           const float need = g.trip.time - g.trip.needed(want);
           std::string where;
@@ -54,13 +53,12 @@ inline Idea idea{{
             (void)found;
             mine_was = gate.time;
           }
-          const auto at = h.board(190);
+          if (where.empty()) return;  // the card already says what the next medal is
+          const auto at = h.board(132);
           if (!at) return;
-          h.write(h.bold, std::format("{} needs {:.1f} s", NAME[want], std::max(0.f, need)), at->x + 22, at->y + 22, 38, Hud::CHALK);
-          if (where.empty()) return h.write(h.plain, "Another way through than the computer took.", at->x + 22, at->y + 92, 27, Hud::SOFT);
-          h.write(h.plain, "Most of it went", at->x + 22, at->y + 84, 28, Hud::SOFT);
-          h.label(*g.floor, where, at->x + 22, at->y + 118, 31, Hud::CHALK);
-          h.write(h.bold, std::format("{:.1f} s there{}", most, most >= need ? ", enough on its own" : ""), at->x + 22, at->y + 156, 27, {246, 190, 40, 255});
+          h.write(h.plain, "Most of it went", at->x + 22, at->y + 24, 28, Hud::SOFT);
+          h.label(*g.floor, where, at->x + 22, at->y + 56, 31, Hud::CHALK);
+          h.write(h.bold, std::format("{:.1f} s there{}", most, most >= need ? ", enough on its own" : ""), at->x + 22, at->y + 94, 27, {246, 190, 40, 255});
         },
 }};
 

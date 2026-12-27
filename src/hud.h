@@ -7,6 +7,7 @@ struct Hud {
   raylib::Font bold, plain;
   float u = 1;  // one dot at 1080 high
   bool quiet = false;  // while you run, the clock keeps only your last split
+  std::vector<std::string> end_keys;  // everything offered at the end, drawn as one line
   float screen_w = 1920, screen_h = 1080;
   static constexpr raylib::Color CHALK{255, 255, 255, 255}, SOFT{206, 206, 202, 255}, FAR{158, 158, 154, 255}, BOARD{13, 13, 14, 236}, INK{34, 32, 30, 255}, FADED{120, 112, 100, 255}, PAPER{243, 236, 218, 250}, ALERT{226, 62, 48, 255};
 
@@ -79,18 +80,21 @@ struct Hud {
   static std::string behind(float off) { return std::format("{:+.1f}", off); }
 
   // The clock with your splits under it. The ones still to come are the best run's, until you go some other way.
-  void race(const Trip &trip, const FloorPlan &plan, const std::string &seed, const Splits &mine, const Splits &best, float w) const {
+  void race(const Trip &trip, const FloorPlan &plan, const std::string &seed, const Splits &mine, const Splits &best, float w, bool watching = false) const {
     static constexpr float WIDE = 460, ROW = 42, SIZE = 28;
     const float x = w - 36 - WIDE, edge = w - 54, top = w < 1500 ? 214 : 36;  // under the sign when the picture is narrow
     const std::vector<Splits::Gate> ahead = best.ahead_of(mine);
     const std::string end = trip.boards < 0 ? "Out" : "On the (" + plan.trains[static_cast<size_t>(trip.boards)].services[static_cast<size_t>(trip.want)].letter + ")", now = timer(std::max(0.f, trip.state >= Trip::MADE_IT ? trip.time : trip.lasted()));
     const bool raced = best.over && mine.looked >= 0;
-    box(x, top, WIDE, 84, BOARD), box(x, top + 6, WIDE, 3, CHALK);
-    float fits = SIZE;
-    const std::string which = std::format("Seed {}", seed);
-    while (wide(plain, which, fits) > WIDE - 52 - wide(bold, now, 64)) fits -= .5f;
-    write(plain, which, x + 18, top + 44 - fits * .5f, fits, SOFT);
-    write(bold, now, edge - wide(bold, now, 64), top + 12, 64, raced ? pace(mine.off, mine.off) : CHALK);
+    const bool over = trip.state >= Trip::MADE_IT && !watching;
+    if (!over) {  // at the end the card has the time and the seed, big
+      box(x, top, WIDE, 84, BOARD), box(x, top + 6, WIDE, 3, CHALK);
+      float fits = SIZE;
+      const std::string which = std::format("Seed {}", seed);
+      while (wide(plain, which, fits) > WIDE - 52 - wide(bold, now, 64)) fits -= .5f;
+      write(plain, which, x + 18, top + 44 - fits * .5f, fits, SOFT);
+      write(bold, now, edge - wide(bold, now, 64), top + 12, 64, raced ? pace(mine.off, mine.off) : CHALK);
+    }
     if (quiet && trip.state == Trip::WALKING) {
       // The whole list is for the end. Running, only the last place you passed matters.
       if (mine.gates.empty()) return;
@@ -103,7 +107,7 @@ struct Hud {
       return;
     }
     size_t skip = mine.gates.size() + ahead.size() > 9 ? std::min(mine.gates.size(), mine.gates.size() + ahead.size() - 9) : 0;
-    float y = top + 84, was = skip ? mine.gates[skip - 1].off : 0;
+    float y = top + (over ? 0 : 84), was = skip ? mine.gates[skip - 1].off : 0;
     auto row = [&](const Splits::Gate &g, raylib::Color ink, raylib::Color back) {
       box(x, y, WIDE, ROW, back);
       const std::string name = g.place == Splits::END ? end : plan.places[static_cast<size_t>(g.place)], at = timer(g.time);
@@ -238,6 +242,7 @@ struct Hud {
   std::function<void(float, float)> instead;  // something that needs the whole screen to write on, for as long as it does
   void draw(const gpu::Target &t, const Trip &trip, const FloorPlan &plan, const std::string &seed, float before, float best, bool at_gate, const char *watching, const Splits &mine, const Splits &to_beat, const std::function<void(float, float)> &more = {}) {
     if (instead) return over(t, instead);
+    end_keys.clear();
     u = static_cast<float>(std::min(t.w, t.h)) / 1080.f, screen_w = static_cast<float>(t.w) / u, screen_h = static_cast<float>(t.h) / u;
     const float w = static_cast<float>(t.w) / u, h = static_cast<float>(t.h) / u;
     const bool out_to = trip.boards < 0;
@@ -248,7 +253,7 @@ struct Hud {
     raylib::RenderTexture2D paper{t.draw, {t.color, t.w, t.h, 1, raylib::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8}, {0, t.w, t.h, 1, 19}};
     raylib::BeginTextureMode(paper);
     glDisable(GL_DEPTH_TEST), glDisable(GL_CULL_FACE), glEnable(GL_BLEND), glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    if (trip.state != Trip::RIDING && (trip.state == Trip::WALKING || w >= 1460)) race(trip, plan, seed, mine, to_beat, w);
+    if (trip.state != Trip::RIDING && (trip.state == Trip::WALKING || w >= 1460)) race(trip, plan, seed, mine, to_beat, w, watching);
     if (trip.state == Trip::RIDING) {
       const std::string which = std::format("Seed {}", seed);
       const float sw = wide(plain, which, 28);
@@ -274,10 +279,10 @@ struct Hud {
       write(plain, out_to ? "Be out by 7:05" : "Make it to the 7:05", x, y, 50, SOFT);
       bullet(to, x + 74, y + 152, 66);
       write(bold, to.toward, x + 172, y + 152 - size * .54f, size, CHALK);
-      write(plain, to.bound, x + 174, y + 152 + size * .46f, 38, SOFT);
+      if (to.toward.find(to.bound) == std::string::npos) write(plain, to.bound, x + 174, y + 152 + size * .46f, 38, SOFT);
     } else if (trip.state == Trip::WALKING) {
       float until = trip.next_leaves() - trip.clock;
-      const std::string late = out_to ? "You are late" : "You missed it. Next one in " + left(until), soon = (out_to ? "Be out in " : "7:05, leaves in ") + left(until), status = trip.missed ? late : soon;
+      const std::string late = out_to ? "Late   R again" : std::format("Next one in {}   R again", left(until)), soon = (out_to ? "Out in " : "7:05 in ") + left(until), status = trip.missed ? late : soon;
       float size = 46;
       while (size > 30 && wide(bold, to.toward, size) + 166 > w - 72) size -= 2;
       const float bw = std::max(wide(bold, to.toward, size) + 118, 119 + wide(plain, status, 30));
@@ -285,13 +290,10 @@ struct Hud {
       bullet(to, 86, 96, 33);
       write(bold, to.toward, 136, 92 - size * .78f, size, CHALK);
       write(plain, status, 137, 104, 30, trip.missed || until < 15 ? ALERT : SOFT);
-      box(36, 154, trip.came < 0 ? wide(plain, "In from " + plan.goals[trip.from].label, 28) + 36 : 184, 48, BOARD);  // and where you came from
-      if (trip.came < 0) write(plain, "In from " + plan.goals[trip.from].label, 54, 164, 28, SOFT);
-      else write(plain, "Off the", 54, 164, 28, SOFT), bullet(from, 180, 178, 18);
       if (watching) {
         // Under your train, never across it or across the clock.
         const float pw = wide(bold, watching, 40);
-        box(36, 212, pw + 48, 68, BOARD), box(36, 218, pw + 48, 3, CHALK), write(bold, watching, 60, 228, 40, CHALK);
+        box(36, 162, pw + 48, 68, BOARD), box(36, 168, pw + 48, 3, CHALK), write(bold, watching, 60, 178, 40, CHALK);
       }
       if (at_gate) {
         const char *tap = "Space to tap";
@@ -300,28 +302,41 @@ struct Hud {
       }
     } else {
       // It comes in from the right, like a swipe, and lies a little crooked.
-      const float since = std::clamp((trip.lasted() - trip.time) / .4f, 0.f, 1.f), away = std::pow(1 - since, 3.f), below = (trip.perfect > 0 ? 52.f : 0.f) + (best > 0 ? 52.f : 0.f);
+      const float since = std::clamp((trip.lasted() - trip.time) / .4f, 0.f, 1.f), away = std::pow(1 - since, 3.f), below = watching ? (trip.perfect > 0 ? 52.f : 0.f) + (best > 0 ? 52.f : 0.f) : 52.f;
       const float x = w < 1460 ? w / 2 : std::min(w / 2, w - 545 - Card::W / 2), y = (h - below) / 2;
       const raylib::Rectangle all{0, 0, static_cast<float>(card.width), -static_cast<float>(card.height)};
       for (const auto &[by, c] : {std::pair{12.f, raylib::Color{0, 0, 0, 96}}, {0.f, raylib::Color{255, 255, 255, 255}}})
         raylib::DrawTexturePro(card, all, {(x + by + away * w * .8f) * u, (y + by * 1.3f) * u, Card::W * u, Card::H * u}, {Card::W / 2 * u, Card::H / 2 * u}, -2.4f - 9 * away, c);
-      float at = y + Card::H / 2 + 38;
-      auto offer = [&](const std::string &see) {
-        const float ow = wide(plain, see, 30);
-        box(x - ow / 2 - 20, at, ow + 40, 46, BOARD), write(plain, see, x - ow / 2, at + 8, 30, CHALK), at += 52;
-      };
-      if (trip.perfect > 0) offer("V  watch the tool-assisted perfect run, " + timer(trip.perfect));
-      if (best > 0) offer("B  watch the best human run, " + timer(best));
+      if (watching) {  // a replay is as it was
+        float at = y + Card::H / 2 + 38;
+        auto offer = [&](const std::string &see) {
+          const float ow = wide(plain, see, 30);
+          box(x - ow / 2 - 20, at, ow + 40, 46, BOARD), write(plain, see, x - ow / 2, at + 8, 30, CHALK), at += 52;
+        };
+        if (trip.perfect > 0) offer("V  watch the tool-assisted perfect run, " + timer(trip.perfect));
+        if (best > 0) offer("B  watch the best human run, " + timer(best));
+      } else {
+        if (trip.perfect > 0) end_keys.push_back("V  perfect run");
+        if (best > 0) end_keys.push_back("B  best run");
+      }
     }
     if (more) {
       const bool narrow = w < 1460;
       pages = {pages.now, 0, 36, 222, h - 96, 222, false};
       if (trip.state == Trip::RIDING) pages.top = narrow ? h * .33f + 282 : 36;
-      else if (trip.state == Trip::WALKING) pages.top = watching ? 294 : 222;
+      else if (trip.state == Trip::WALKING) pages.top = watching ? 244 : 162;
       else if (narrow) pages.x = (w - BOARD_WIDE) / 2, pages.top = 36, pages.last = 1;  // the card is the first page, the boards follow it
       pages.down = pages.top;
       if (narrow && trip.state >= Trip::MADE_IT && pages.now > 0) box(0, 0, w, h, {0, 0, 0, 190});
       more(w, h);
+      if (!end_keys.empty()) {
+        std::string line;
+        for (const std::string &key : end_keys) line += (line.empty() ? "" : "      ") + key;
+        float size = 30;
+        while (size > 20 && wide(plain, line, size) > w - 120) size -= 1;
+        const float cx = w < 1460 ? w / 2 : std::min(w / 2, w - 545 - Card::W / 2), y = (h - 52) / 2 + Card::H / 2 + 38, ow = wide(plain, line, size);
+        box(cx - ow / 2 - 20, y, ow + 40, 46, BOARD), write(plain, line, cx - ow / 2, y + 8, size, CHALK);
+      }
       if (!pages.any) pages.last = 0;
       if (pages.last > 0) {
         const std::string turn = std::format("Tab  {} of {}", pages.now + 1, pages.last + 1);

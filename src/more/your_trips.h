@@ -10,7 +10,7 @@ trips::History history;
 Splits perfect, house;
 std::future<Splits> soon;
 bool asked = false, put_away = false;
-float until = -1;
+float until = -99;
 
 void race(Game &g, const Splits &target) {
   g.to_beat = target;
@@ -33,7 +33,7 @@ inline Idea idea{{
     .about = "your tries and ways, kept for the menu",
     .start =
         [](Game &g) {
-          history = trips::read(g.options.seed.name), perfect = house = {}, soon = {}, asked = put_away = false, until = -1;
+          history = trips::read(g.options.seed.name), perfect = house = {}, soon = {}, asked = put_away = false, until = -99;  // the clock starts below zero, and no choice was made
           if (history.race == 1 && history.last.over) race(g, history.last);
         },
     .step =

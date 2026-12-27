@@ -99,7 +99,7 @@ inline Idea idea{{
           if (!day || g.trip.state < Trip::MADE_IT) return;
           daily::Result &r = daily::book()[*day];
           settle(g, r);
-          const auto at = h.board(r.over() ? 292 : 150);
+          const auto at = h.board(r.over() ? 190 : 150);
           if (!at) return;
           const std::string title = std::format("#{}", day->number());
           h.write(h.bold, title, at->x + 22, at->y + 18, 40, Hud::CHALK);
@@ -108,14 +108,13 @@ inline Idea idea{{
             if (r.practice) h.write(h.bold, Hud::timer(r.practice), at->x + 22, at->y + 70, 56, Hud::CHALK);
             return;
           }
-          const std::string big = r.time > 0 ? Hud::timer(r.time) : "--:--.--";
-          h.write(h.bold, big, at->x + 22, at->y + 68, 64, Hud::CHALK);
           for (size_t i = 0; i < r.squares.size(); i++) {
             const char c = r.squares[i];
-            h.box(at->x + 22 + static_cast<float>(i) * 44, at->y + 164, 36, 36, c == 'G' ? raylib::Color{28, 160, 98, 255} : c == 'Y' ? raylib::Color{232, 197, 40, 255} : c == 'R' ? raylib::Color{210, 62, 48, 255} : raylib::Color{58, 58, 60, 255});
+            h.box(at->x + 22 + static_cast<float>(i) * 44, at->y + 84, 36, 36, c == 'G' ? raylib::Color{28, 160, 98, 255} : c == 'Y' ? raylib::Color{232, 197, 40, 255} : c == 'R' ? raylib::Color{210, 62, 48, 255} : raylib::Color{58, 58, 60, 255});
           }
-          h.write(h.plain, std::format("{} {}", r.bumps, r.bumps == 1 ? "bump" : "bumps"), at->x + 252, at->y + 170, 27, Hud::SOFT);
-          h.write(h.bold, copied ? "Copied" : "U  copy", at->x + 22, at->y + 236, 29, copied ? raylib::Color{28, 200, 120, 255} : Hud::CHALK);
+          h.write(h.plain, std::format("{} {}", r.bumps, r.bumps == 1 ? "bump" : "bumps"), at->x + 252, at->y + 90, 27, Hud::SOFT);
+          if (g.watching) h.write(h.bold, copied ? "Copied" : "U  copy", at->x + 22, at->y + 140, 29, copied ? raylib::Color{28, 200, 120, 255} : Hud::CHALK);
+          else h.end_keys.push_back(copied ? "Copied" : "U  copy");
         },
 }};
 

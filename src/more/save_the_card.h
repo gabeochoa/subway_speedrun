@@ -13,7 +13,8 @@ inline Idea idea{{
     .start = [](Game &) { saved.clear(); },
     .keys =
         [](Game &g) {
-          if (!graphics::is_key_pressed(raylib::KEY_K) || g.trip.state < Trip::MADE_IT) return;
+          const Setting *practice = Setting::find("practice_mode");
+          if (!graphics::is_key_pressed(raylib::KEY_K) || g.trip.state < Trip::MADE_IT || (practice && *practice > 0)) return;  // K goes back to your spot in Practice
           const FloorPlan &plan = *g.floor;
           const bool out_to = g.trip.boards < 0;
           const Service street{"", "#FFFFFF", "", "#000000", plan.goals[g.trip.to].label, "Up to the street"}, &to = out_to ? street : plan.trains[static_cast<size_t>(g.trip.boards)].services[static_cast<size_t>(g.trip.want)];
@@ -33,10 +34,11 @@ inline Idea idea{{
           saved = "Saved in Pictures, as " + file.filename().string(), from = g.trip.clock;
         },
     .hud =
-        [](Game &g, Hud &h, float, float high) {
-          if (g.trip.state < Trip::MADE_IT) return;
+        [](Game &g, Hud &h, float, float) {
+          const Setting *practice = Setting::find("practice_mode");
+          if (g.trip.state < Trip::MADE_IT || (practice && *practice > 0 && !g.watching)) return;
+          if (!g.watching) return void(h.end_keys.push_back(saved.empty() || g.trip.clock < from ? "K  picture" : "Saved in Pictures"));
           const std::string words = saved.empty() || g.trip.clock < from ? "K  save the card as a picture" : saved;
-          (void)high;
           const auto at = h.board(72);
           if (!at) return;
           float size = 30;

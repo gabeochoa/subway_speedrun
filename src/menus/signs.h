@@ -57,14 +57,13 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
         c.hit(i, x, y, 430, 76);
       }
     } else {
-      const int showing = m.page == Menu::Main ? 7 : 10;  // the settings fit whole, Back and all
-      const float row = m.page == Menu::Main ? 86 : 54, top = m.page == Menu::Main ? 306.f : 368.f, first = m.scroll(showing);
+      const int showing = m.page == Menu::Main ? 8 : 10;  // Quit and the settings fit whole, Back and all
+      const float row = m.page == Menu::Main ? 78 : 54, top = m.page == Menu::Main ? 306.f : 368.f, first = m.scroll(showing);
       const float tall = std::min(static_cast<float>(showing), static_cast<float>(m.choices.size())) * row;
       if (m.page != Menu::Main) {
         sign_box(c, x, top - 82, w, 70);
         c.text(m.title(), x + 34, top - 70, 42, white);
         if (m.page == Menu::Daily) c.text(daily::countdown(), x + w - 34, top - 78, 54, daily::seconds_left() <= 600 ? Ink{226, 62, 48, 255} : white, true, 0, 2);
-        else c.text(m.page == Menu::Everything ? "Enter opens a group" : "Left and right change a setting", x + w - 34, top - 62, 28, far, false, 0, 2);
       }
       sign_box(c, x, top, w, tall);
       c.clip(x, top, w, tall);
@@ -104,14 +103,14 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
         c.rounded(x + w + 14, top + 15 + (track - thumb) * first / std::max(1.f, static_cast<float>(m.choices.size() - showing)), 7, thumb, 3, {255, 255, 255, 190});
       }
       // What the one you are on is, on a sign of its own, when there is anything to say.
-      if (!m.here().detail.empty()) {
+      if (m.page != Menu::Main && !m.here().detail.empty()) {  // the main rows say what they are
         const float y = top + tall + 18;
         sign_box(c, x, y, w, 72);
         c.rect(x, y, 10, 72, yellow);
         c.text(m.here().detail, x + 36, y + 20, c.fits(m.here().detail, 33, w - 70, false), soft, false);
       }
     }
-    c.text(m.page == Menu::SeedPage ? "Enter starts it      Esc goes back" : "Up and down choose      Enter picks      Esc goes back", 92, c.h - 62, 28, {214, 216, 214, 210}, false);
+    c.text(m.page == Menu::SeedPage ? "Enter starts it      Esc goes back" : m.page == Menu::Main && !m.held ? "Up and down choose      Enter picks" : "Up and down choose      Enter picks      Esc goes back", 92, c.h - 62, 28, {214, 216, 214, 210}, false);  // no Esc where Esc does nothing
     c.vignette(66, 220);
   }}};
 

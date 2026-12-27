@@ -5,12 +5,12 @@ key ENTER
 key P
 until_done
 wait 2
-expect_text "Enter  stay on for the next trip"
+expect_text "Enter  stay on"
 keep caught
 key P
 key ENTER
 wait 10
-expect_text "1 train caught"
+expect_no_text "1 train caught"
 expect_text "Times Sq-42 St"
 expect_no_text "HurryCard"
 key ENTER
@@ -18,4 +18,4 @@ wait 4
 expect_other caught
 expect_no_text "1 train caught"
 key N
-expect_no_text "1 train in a row so far"
+expect_no_text "trains in a row"
