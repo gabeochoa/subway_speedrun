@@ -1,0 +1,44 @@
+# + stops everything and takes a line, wherever you are. Enter keeps it with the picture, the place and the keys, and nothing has changed.
+key T
+type 48
+key ENTER
+key P
+key P
+hold_key W
+until 6
+release_key W
+keep before
+key EQUAL
+expect_text "What do you think?"
+type "The stairs feel too steep"
+key ENTER
+expect_same before
+expect_feedback "note: The stairs feel too steep"
+expect_feedback "seed: 48"
+expect_feedback "trip: off the L to Canarsie-Rockaway Pkwy, then onto the W to Whitehall St"
+expect_feedback "again: --seed 48 --keys"
+expect_feedback_run
+
+# Esc keeps nothing.
+key EQUAL
+type "never mind"
+key ESC
+expect_no_text "What do you think?"
+expect_feedback "too steep"
+
+# In the menu, and while you type a seed.
+main_menu
+key EQUAL
+type "smaller please"
+key ENTER
+expect_feedback "note: smaller please"
+expect_feedback "doing: in the menu"
+key ESC
+key T
+type AB
+key EQUAL
+type "a longer one"
+key ENTER
+expect_feedback "doing: typing a seed"
+expect_text "AB"
+key ESC

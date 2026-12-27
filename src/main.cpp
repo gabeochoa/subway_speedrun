@@ -26,6 +26,7 @@
 #include "crowd.h"
 #include "crowd_view.h"
 #include "clocks.h"
+#include "feedback.h"
 #include "footage.h"
 #include "hud.h"
 #include "carried.h"
@@ -123,6 +124,7 @@ struct Game : Run {
   Sprites sprites;
   Options options;
   Terminal terminal;                     // for trying things out. Nothing moves while it is open
+  Feedback feedback;                     // or while you say what you think
   float speed = 1;                       // of time
   std::optional<std::string> typing;     // a seed, as far as it has been typed. Nothing moves until it is done
   std::function<bool()> stop;            // a test says how far to go
@@ -166,7 +168,7 @@ struct Game : Run {
     if (proof.valid()) proof.wait(), proof = {};
     perfect = {}, best = {}, to_beat = {}, legs = {};
   }
-  bool halted() const { return typing || terminal.open; }
+  bool halted() const { return typing || terminal.open || feedback.open; }
   bool counts() const { return riding() && options.people == 0 && station->name == options.seed.station(); }  // the way it is for everybody else
   void learn(bool wait) {
     if (proof.valid() && (wait || !window || proof.wait_for(std::chrono::seconds(0)) == std::future_status::ready)) {
@@ -233,7 +235,7 @@ struct Game : Run {
 
   void tick(float dt) {
     auto t = Clock::now();
-    if (terminal.open) return void(step_ms = since(t));  // nothing moves while you type, the menu included
+    if (terminal.open || feedback.open) return void(step_ms = since(t));  // nothing moves while you type, the menu included
     menu.tick(*this, dt);            // behind it the station carries on, and a held trip does not move
     if (menu.open) return void(step_ms = since(t));
     dt *= typing ? 0.f : speed;
@@ -408,7 +410,7 @@ struct Game : Run {
   void draw() {
     if (menu.open && (menu.riding || !menu.look().station)) {
       menu.draw(*this);
-      if (terminal.open) hud.over(film.out, [&](float, float tall) { terminal.draw(hud, tall); });
+      write_over();
       return;
     }
     float part = behind / Player::STEP, steps = you.last_steps + (you.steps - you.last_steps) * part;
@@ -463,7 +465,36 @@ struct Game : Run {
     if (menu.open) menu.draw(*this);
     else if (typing) hud.ask(film.out, *typing);
     else if (riding() && options.words) hud.draw(film.out, trip, *floor, options.seed.name, before_best, best.time, you.gate >= 0 && !you.paid && !you.alone, watching, splits, to_beat, [&](float w, float h) { Idea::each(&More::hud, *this, hud, w, h); });
-    if (terminal.open) hud.over(film.out, [&](float, float tall) { terminal.draw(hud, tall); });
+    write_over();
+  }
+  void write_over() {
+    if (terminal.open || feedback.showing()) hud.over(film.out, [&](float wide, float tall) {
+        if (terminal.open) terminal.draw(hud, tall);
+        feedback.draw(hud, wide, tall);
+      });
+  }
+
+  // What was going on when somebody said something about it.
+  void keep_feedback() {
+    std::vector<std::pair<std::string, std::string>> facts;
+    const auto fact = [&](const char *what, std::string is) { facts.push_back({what, std::move(is)}); };
+    fact("doing", menu.open ? std::format("in the menu, {}, on {}", menu::Menu::page_name(menu.page), menu.here().label) : typing ? "typing a seed" : watching ? std::format("watching the {}", watching) : trip.state == Trip::RIDING ? "before the doors open" : over ? "at the end" : "playing");
+    fact("seed", options.seed.name), fact("station", station->name);
+    if (riding()) {
+      const auto train = [&](int t, int s) { const Service &v = floor->trains[static_cast<size_t>(t)].services[static_cast<size_t>(s)]; return std::format("{} to {}", v.letter, v.toward); };
+      fact("trip", std::format("{}, then {}", trip.came < 0 ? "in from " + floor->goals[trip.from].label : "off the " + train(trip.came, trip.rode), trip.boards < 0 ? "out to " + floor->goals[trip.to].label : "onto the " + train(trip.boards, trip.want)));
+      fact("clock", std::format("{:.2f}", trip.lasted()));
+      const Spot to = floor->shift[floor->zone[here()]];
+      fact("stand", std::format("{} {:.2f} {:.2f} {:.1f} {:.2f}", floor->zones[floor->zone[here()]], you.x + to.x, -(you.z + to.z), std::fmod((PI_F - you.yaw) * RAD2DEG + 720.f, 360.f), you.pitch));
+      if (inside() >= 0) fact("on", floor->trains[static_cast<size_t>(inside())].name);
+    }
+    fact("people", std::to_string(crowd.count())), fact("bumps", std::to_string(you.hits)), fact("window", std::format("{} x {}", film.out.w, film.out.h));
+    for (const Setting *s : Setting::all())
+      if (*s != s->usual) fact("setting", std::format("{}={}", s->name, static_cast<float>(*s)));
+    const bool yours = !watching && !menu.open && (over ? !best.steps.empty() && best.time == trip.time : by_hand && tape.steps.size() == beat);
+    const Tape &run = over ? best : tape;
+    if (yours && !run.steps.empty()) fact("again", std::format("--seed {} --keys THE_RUN --at {:.2f}", options.seed.name, static_cast<float>(beat) * Player::STEP));
+    feedback.keep(facts, film.out.w, film.out.h, yours ? run : Tape{});
   }
 
   std::vector<uint8_t> read() const {
@@ -597,6 +628,8 @@ static void type_seed(Game &g) {
 }
 
 static void use_keys(Game &g, float dt) {
+  if (g.feedback.open) return g.feedback.type() ? g.keep_feedback() : void();
+  if (Feedback::plus() && (!g.terminal.open || g.terminal.console.input.empty())) return g.feedback.show(g.read());  // wherever you are
   if (g.terminal.open) return g.terminal.type();  // Esc closes the terminal first, wherever it is open
   if (graphics::is_key_pressed(raylib::KEY_SLASH) && !g.typing) return g.terminal.show();
   if (g.menu.open) return g.menu.keys(g, dt);
