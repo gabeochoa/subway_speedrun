@@ -1,0 +1,5 @@
+thing birds_mosaic_panels strip -26.27 84.28 251
+thing birds_panel_1 strip -26.46 84.83 251
+thing birds_panel_2 strip -26.65 85.38 251
+thing birds_panel_3 strip -26.84 85.93 251
+thing birds_panel_4 strip -27.03 86.48 251
