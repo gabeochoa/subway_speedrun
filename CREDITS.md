@@ -18,6 +18,13 @@
 
 **The pigeon:** from Gabe's own Cartographer. It was built procedurally by a Python script for that game, poses and palette together, and is copied here in `tools/models/cartographer`.
 
+**The musicians' instruments:** in `tools/models/musicians`, with what was done to each one in the README there.
+
+- The saxophone and the cowbell are scans from [Smithsonian Open Access](https://3d.si.edu), Smithsonian Institution, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The saxophone was brought up from an alto to a tenor's length and repainted as one worn lacquered horn, with no engraved lettering left in its picture. The cowbell lost its handle and was clamped to a stand.
+- The cello is [Cello and Bow](https://opengameart.org/content/cello-and-bow), copyright 2017 eric c buisson, offered there under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) among other licences. We took the CC0 one. It was pulled to a real cello's measurements, varnished by us and strung again.
+- The guitar is [Acoustic Guitar](https://www.thingiverse.com/thing:4735301) by FirstTakeJoe, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was decimated, its parts named, its back pulled out to a dreadnought's depth, and all its colours painted here.
+- The amp, the microphone and the harmonica are from Poly by Google, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), found on [Poly Pizza](https://poly.pizza). They were taken down to game size, their pictures resized and scuffed.
+
 **Some surfaces:** concrete, metal and paint photos from [Poly Haven](https://polyhaven.com) (CC0).
 
 **Code:** [Afterhours](https://github.com/gabeochoa/afterhours), [raylib](https://www.raylib.com) (zlib licence). The art tools use [meshoptimizer](https://github.com/zeux/meshoptimizer) (MIT) and [stb](https://github.com/nothings/stb) (public domain).

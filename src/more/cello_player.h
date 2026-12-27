@@ -3,15 +3,18 @@
 namespace cello_player {
 inline Idea idea{{.name = "cello_player", .about = "a cellist in the gallery",
   .people = [](Game &g, std::vector<CrowdView::Seat> &out) {
-    if (g.riding()) { auto s = g.somebody(g.place("gallery_d", 42.5f, 69.0f), 180, 9.62f, CrowdView::BOWING_SITTING); s.idle = std::fmod(g.crowd.time() * 0.867f, 2.f); out.push_back(s); }
+    if (g.riding()) { auto s = g.somebody(g.place("gallery_d", 42.5f, 69.0f), 180, 9.52f, CrowdView::BOWING_SITTING); s.idle = std::fmod(g.crowd.time() / 2.308f, 2.f); out.push_back(s); }
   },
   .things = [](Game &g, const View &, const Zones &) {
+    // The bow slides along the strings with her right hand, two beats a stroke, from the same
+    // clock her pose runs on. The hair stays on the strings and the frog stays under her fingers.
     auto &placed = g.station->rooms.piece("cello_bow").placed;
     placed.clear();
     if (!g.riding()) return;
-    const float idle = std::fmod(g.crowd.time() * 0.867f, 2.f), stroke = .09f * (1 - 2 * std::fabs(idle - 1));
+    const float idle = std::fmod(g.crowd.time() / 2.308f, 2.f), t = 1 - 2 * std::fabs(idle - 1);
     Placed p = Game::stands(g.place("gallery_d", 42.5f, 69.0f), 180);
-    p.x += std::cos(p.turn) * stroke, p.z -= std::sin(p.turn) * stroke;  // along the bow, with the hand
+    const float x = -.986f * .095f * t, z = .109f * .095f * t;
+    p.x += std::cos(p.turn) * x + std::sin(p.turn) * z, p.z += -std::sin(p.turn) * x + std::cos(p.turn) * z, p.y += .125f * .095f * t;
     placed.push_back(p);
   },
   .sound = [](Game &g, Sounds &s, float) {

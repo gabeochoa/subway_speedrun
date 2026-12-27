@@ -1,94 +1,180 @@
-# A tenor saxophone in worn brass, hanging from its strap, with the open case that goes with it.
-def lathe(m, cx, cd, profile, mat, r, n=24, flip=False, rot=0.):
-    secs = [[(cx + math.cos(2 * math.pi * j / n + rot) * rad, cd + math.sin(2 * math.pi * j / n + rot) * rad, h) for rad, h in profile] for j in range(n + 1)]
-    lo, hi = profile[0][1], profile[-1][1]
-    def v(h): t = (h - lo) / max(hi - lo, 1e-6); return r[1] + (t if flip else 1 - t) * (r[3] - r[1])
-    loft(m, secs, [(mat, (r[0], v(profile[k + 1][1]), r[2], v(profile[k][1])), None) for k in range(len(profile) - 1)], [j / n for j in range(n + 1)], closed=False, smooth=True, away=False)
-def ribbon(m, pts, wide, mat, r, across=(1, 0, 0)):
-    w = V3(across) * wide / 2
-    for p, q in zip(pts, pts[1:]):
-        p, q = V3(p), V3(q); a = [p - w, p + w, q + w, q - w]; u = [(r[0], r[3]), (r[2], r[3]), (r[2], r[1]), (r[0], r[1])]; m.poly(a, mat, u); m.poly(a[::-1], mat, u[::-1])
-def soft(m, x0, x1, d0, d1, h0, h1, mat, front, back=None, side=None, r=.035, bulge=.014):
-    back = back or front; side = side or front; n = 5; secs = []
-    for i in range(n + 1):
-        t = i / n; h = h0 + (h1 - h0) * t; q = min(1, math.sin(math.pi * min(max(t, .04), .96)) * 1.9); c = r * (1.25 - .25 * q); b = bulge * q - .010 * (1 - q)
-        secs.append([(x0 - b + c, d0 - b, h), (x1 + b - c, d0 - b, h), (x1 + b, d0 - b + c, h), (x1 + b, d1 + b - c, h), (x1 + b - c, d1 + b, h), (x0 - b + c, d1 + b, h), (x0 - b, d1 + b - c, h), (x0 - b, d0 - b + c, h)])
-    P = [[s[j] for s in secs] for j in range(8)]; faces = (front, side, side, side, back, side, side, side)
-    for j in range(8):
-        a, b = P[j], P[(j + 1) % 8]; R = faces[j]
-        for i in range(n):
-            v0, v1 = R[3] + (R[1] - R[3]) * i / n, R[3] + (R[1] - R[3]) * (i + 1) / n
-            m.poly([a[i], b[i], b[i + 1], a[i + 1]], mat, [(R[0], v0), (R[2], v0), (R[2], v1), (R[0], v1)])
-    for sec, rev in ((secs[-1], False), (secs[0][::-1], True)):
-        m.poly(sec[:4], mat, corners_uv(side)); m.poly([sec[3], sec[4], sec[7], sec[0]], mat, corners_uv(side)); m.poly(sec[4:], mat, corners_uv(side))
-def tilt(m, first, cd, ch, a):
-    # rotate everything added since first around the x axis through (cd, ch); positive tips the top toward -d
-    for i in range(first, len(m.p)):
-        pts, mat, uv, ns = m.p[i]
-        def q(p): d, h = p[1] - cd, p[2] - ch; return V3((p[0], cd + d * math.cos(a) - h * math.sin(a), ch + d * math.sin(a) + h * math.cos(a)))
-        m.p[i] = ([q(p) for p in pts], mat, uv, None)
-def sway(m, first, cx, cd, a):
-    for i in range(first, len(m.p)):
-        pts, mat, uv, ns = m.p[i]
-        def q(p): x, d = p[0] - cx, p[1] - cd; return V3((cx + x * math.cos(a) - d * math.sin(a), cd + x * math.sin(a) + d * math.cos(a), p[2]))
-        m.p[i] = ([q(p) for p in pts], mat, uv, None)
-def dome(m, cx, cd, profile, mat, r, n=22):
-    # profile: (radius x, radius d, height), bottom to top
-    secs = [[(cx + math.cos(2 * math.pi * j / n) * a, cd + math.sin(2 * math.pi * j / n) * b, h) for a, b, h in profile] for j in range(n + 1)]
-    lo, hi = profile[0][2], profile[-1][2]
-    def v(h): return r[1] + (1 - (h - lo) / max(hi - lo, 1e-6)) * (r[3] - r[1])
-    loft(m, secs, [(mat, (r[0], v(profile[k + 1][2]), r[2], v(profile[k][2])), None) for k in range(len(profile) - 1)], [j / n for j in range(n + 1)], closed=False, smooth=True, away=False)
-
-FLOOR = False
+# A tenor saxophone player in the hall, and the worn horn he is actually holding.
+# The horn is its own piece because he leans into a phrase and comes back, and the header moves it
+# exactly as far as tools/people_playing.py moves his mouth and his hands. Everything here is in the
+# player's axes first (x to his left, y up, z in front of him), because a mouthpiece, two hands and
+# six pearls have to be solved together; the case and what he wears stay still on the floor.
+import math, os, sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from imported_model import imported
+FULL = (0, 0, 1, 1)
+def u3(a):
+    a = np.array(a, 'f8'); return a / max(np.linalg.norm(a), 1e-9)
+def pp(a): return (float(a[0]), float(-a[2]), float(a[1]))   # a person (x their left, y up, z in front) into a thing (x, d, h)
+def cat(pts, per=6):
+    P = [np.array(p, 'f8') for p in pts]; P = [P[0]] + P + [P[-1]]; out = []
+    for a, b, c, d in zip(P, P[1:], P[2:], P[3:]):
+        for i in range(per):
+            t = i / per; out.append(.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t ** 3))
+    return out + [P[-2]]
+def sweep(m, pts, radii, mat, n=12, per=6, caps=True, r=FULL, tile=2.0):
+    # One tapered tube through the points, in the player's axes, with no joints showing anywhere.
+    q = cat([(*p, rad) for p, rad in zip(pts, radii)], per) if per > 1 else [np.array((*p, rad), 'f8') for p, rad in zip(pts, radii)]
+    C = [x[:3] for x in q]; rings = []; e = None; us = [0.]
+    for i, c in enumerate(C):
+        if i: us.append(us[-1] + np.linalg.norm(c - C[i - 1]) * tile)
+        way = u3(C[min(i + 1, len(C) - 1)] - C[max(i - 1, 0)])
+        if e is None: e = u3(np.cross(way, (0, 1, 0)) if abs(way[1]) < .9 else np.cross(way, (1, 0, 0)))
+        e = u3(e - way * np.dot(e, way)); f = np.cross(way, e)
+        rings.append([pp(c + (e * math.cos(2 * math.pi * j / n) + f * math.sin(2 * math.pi * j / n)) * max(q[i][3], .0005)) for j in range(n)])
+    loft(m, rings, [(mat, (r[0], r[1] + j / n * (r[3] - r[1]), r[2], r[1] + (j + 1) / n * (r[3] - r[1])), None) for j in range(n)], us,
+         caps=(mat, r) if caps else None, smooth=True)
+    return C
+def bar(m, a, b, r, mat, n=8, r2=None): rod(m, pp(np.array(a, 'f8')), pp(np.array(b, 'f8')), r, mat, n, r2=r2)
+def bases(way):
+    way = u3(way); e = u3(np.cross(way, (0, 1, 0)) if abs(way[1]) < .9 else np.cross(way, (1, 0, 0))); return way, e, np.cross(way, e)
+def face_disc(m, c, way, rad, mat, n=16, dome=0., r=FULL, both=True):
+    c = np.array(c, 'f8'); way, e, f = bases(way)
+    ring = [c + (e * math.cos(2 * math.pi * j / n) + f * math.sin(2 * math.pi * j / n)) * rad for j in range(n)]
+    mid = c + way * dome; uv = lambda a, b: (r[0] + (a * .5 + .5) * (r[2] - r[0]), r[1] + (.5 - b * .5) * (r[3] - r[1]))
+    for j in range(n):
+        a, b = ring[j], ring[(j + 1) % n]
+        pts = [pp(mid), pp(a), pp(b)]; uvs = [uv(0, 0), uv(math.cos(2 * math.pi * j / n), math.sin(2 * math.pi * j / n)), uv(math.cos(2 * math.pi * (j + 1) / n), math.sin(2 * math.pi * (j + 1) / n))]
+        m.poly(pts, mat, uvs)
+        if both: m.poly(pts[::-1], mat, uvs[::-1])
+    return ring
+def cup(m, c, way, rad, deep, mat, n=14, dome=.005):
+    # A shallow metal cup facing the crowd, with a rolled edge and a little dish to it.
+    c = np.array(c, 'f8'); way, e, f = bases(way); rings = []
+    for back, k in ((deep, .78), (deep * .45, .97), (0, 1.0)):
+        rings.append([c - way * back + (e * math.cos(2 * math.pi * j / n) + f * math.sin(2 * math.pi * j / n)) * rad * k for j in range(n)])
+    for A, B in zip(rings, rings[1:]):
+        for j in range(n):
+            pts = [pp(A[j]), pp(A[(j + 1) % n]), pp(B[(j + 1) % n]), pp(B[j])]; m.poly(pts, mat, [(0, 1), (1, 1), (1, 0), (0, 0)]); m.poly(pts[::-1], mat, [(0, 0), (1, 0), (1, 1), (0, 1)])
+    face_disc(m, c, way, rad, mat, n, dome)
+def obox(m, c, axes, sizes, mat, r=FULL, faces=None, skip=''):
+    c = np.array(c, 'f8'); A = [u3(a) * s for a, s in zip(axes, sizes)]
+    slab(m, pp(c - sum(A) / 2), pp(A[0]), pp(A[1]), pp(A[2]), mat, r=r, faces=faces, skip=skip)
+def grid(m, rows, mat, r=FULL, both=True):
+    for i in range(len(rows) - 1):
+        for j in range(len(rows[0]) - 1):
+            a = [rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j]]
+            u = lambda k, q: (r[0] + (r[2] - r[0]) * k / (len(rows[0]) - 1), r[1] + (r[3] - r[1]) * q / (len(rows) - 1))
+            uv = [u(j, i), u(j + 1, i), u(j + 1, i + 1), u(j, i + 1)]; m.poly(a, mat, uv)
+            if both: m.poly(a[::-1], mat, uv[::-1])
+def shell(m, levels, a0, a1, mat, r=FULL, n=18, fold=0.):
+    # Clothing round a scanned body. Levels are (height, half width, depth, middle), angle 0 in front.
+    rows = []
+    for h, rx, rz, cz in levels:
+        row = []
+        for j in range(n + 1):
+            a = a0 + (a1 - a0) * j / n; w = 1 + fold * math.sin(a * 7 + h * 3)
+            row.append((rx * w * math.sin(a), -(cz + rz * w * math.cos(a)), h))
+        rows.append(row)
+    grid(m, rows, mat, r)
+def bills(m, cx, cz, h, mat, n=4, seed=4, spread=(.20, .08)):
+    r = np.random.default_rng(seed)
+    for i in range(n):
+        x, z = cx + r.uniform(-spread[0], spread[0]), cz + r.uniform(-spread[1], spread[1]); a = r.uniform(-.7, .7)
+        obox(m, (x, h + i * .0015, z), ((math.cos(a), 0, -math.sin(a)), (math.sin(a), 0, math.cos(a)), (0, 1, 0)), (.156, .067, .002), mat)
+    for i in range(14): face_disc(m, (cx + r.uniform(-spread[0], spread[0]), h + .002, cz + r.uniform(-spread[1], spread[1])), (0, 1, 0), .012, 'brushed', 10, .001)
+def bill_picture():
+    pic = Image.new('RGB', (128, 128), (196, 204, 186)); d = ImageDraw.Draw(pic)
+    d.rectangle((4, 20, 124, 108), outline=(90, 112, 92), width=3); d.ellipse((46, 38, 82, 90), outline=(90, 112, 92), width=3)
+    d.text((10, 26), '5', font=font(22), fill=(70, 92, 74)); d.text((104, 78), '5', font=font(22), fill=(70, 92, 74))
+    return pic
+def band(m, pts, wide, mat, across=(1, 0, 0), r=FULL):
+    # A strap or a ribbon along points on the player, wide across the way it is told.
+    a = u3(across); rows = [[pp(np.array(p, 'f8') - a * wide / 2), pp(p), pp(np.array(p, 'f8') + a * wide / 2)] for p in pts]
+    grid(m, rows, mat, r)
+def bottle(m, x, z, mat='brushed'):
+    sweep(m, [(x, 0, z), (x, .16, z), (x, .20, z), (x, .225, z)], [.033, .033, .014, .013], mat, 12, 3)
+    sweep(m, [(x, .22, z), (x, .245, z)], [.014, .014], 'navy', 12, 1)
+BRASS = 'steel_sax_brass'
 def build(m):
-    brass = 'steel_sax_brass'; r = (0, 0, 1, 1)
-    # main tube running down across the body, then the bow at the bottom and the bell coming back up
-    top, bot = (.10, -.26, .18), (-.02, -.30, -.42)
-    rod(m, top, bot, .026, brass, 14, rr=r, r2=.030)
-    pts = [(-.02 - .10 * math.sin(a), -.30, -.42 - .055 * math.sin(a * .9) + .10 * (1 - math.cos(a)) * .4) for a in np.linspace(0, 1.6, 7)]
-    bow = [bot, (-.07, -.31, -.50), (-.15, -.31, -.52), (-.21, -.30, -.47), (-.23, -.29, -.38)]
-    for p, q in zip(bow, bow[1:]): rod(m, p, q, .030, brass, 14, rr=r)
-    rod(m, (-.23, -.29, -.38), (-.25, -.30, -.24), .032, brass, 14, rr=r, r2=.045)
-    # bell, flared and facing forward
-    k = len(m.p); lathe(m, -.25, -.30, [(.045, -.26), (.060, -.20), (.085, -.15), (.115, -.115), (.122, -.105)], brass, r, 22)
-    disc(m, (-.25, -.30, -.125), .105, 'car_dark', r, 22)
-    tilt(m, k, -.30, -.24, -.55)
-    # neck curving up to the mouth, and the mouthpiece
-    neck = [top, (.13, -.28, .26), (.11, -.30, .33), (.06, -.295, .375), (.015, -.27, .385)]
-    for p, q in zip(neck, neck[1:]): rod(m, p, q, .013, brass, 10, rr=r, r2=.010)
-    rod(m, (.015, -.27, .385), (-.01, -.235, .375), .009, 'car_dark', 8, r2=.006)
-    # keys down the tube, pearl touches and guards
-    for i in range(9):
-        t = i / 8; x = .085 - .10 * t; h = .10 - .44 * t
-        disc(m, (x, -.335, h), .020, brass, r, 12)
-        m.box(x - .006, x + .006, -.345, -.335, h - .006, h + .006, 'flat_sax_pearl', r=(0, 0, 1, 1))
-        rod(m, (x + .035, -.285, h + .03), (x + .005, -.325, h), .0035, brass, 6, rr=r)
-    rod(m, (.135, -.275, .14), (.025, -.285, -.38), .004, brass, 6, rr=r)                # hinge rod
-    # neck strap
-    ribbon(m, [(-.07, -.16, .34), (.0, -.24, .12), (.05, -.27, -.02)], .030, 'car_dark', (0, 0, 1, 1), (1, 0, 0))
-    ribbon(m, [(.09, -.15, .34), (.07, -.23, .12), (.05, -.27, -.02)], .030, 'car_dark', (0, 0, 1, 1), (1, 0, 0))
+    # A real saxophone, scanned in a museum and given away (CREDITS.md), brought up from the alto it
+    # is to a tenor's 82 cm and repainted as one worn lacquered horn. No drawn keywork comes close:
+    # the cups, the pearls, the rods on their posts, the wire guards and the mouthpiece are all the
+    # thing itself. It is placed by its mouthpiece, which stays at his lips at (-.010, 1.585, .150),
+    # tipped a little toward him and turned to his right the way a player holds one. That puts the
+    # upper pearls at (-.054, 1.313, .297) and the lower ones at (-.040, 1.182, .280), which is where
+    # tools/playing/better_musicians.py puts his hands, the bell at (-.08, 1.05, .37) and the bow
+    # down at his thigh. The neck is an alto's, straighter than a tenor's crook, and that is the one
+    # thing about it that is not a tenor.
+    def place(points):
+        q = (points - np.array((.132, .330, -.021))) * 1.21       # from the tip of the mouthpiece
+        a = np.stack([q[:, 2], q[:, 1], -q[:, 0]], 1)             # the scan looks along the horn, we look at the man
+        for angle, axis in ((8, 0), (-24, 1)):
+            c, n = math.cos(math.radians(angle)), math.sin(math.radians(angle)); b = a.copy()
+            if axis == 0: b[:, 1], b[:, 2] = a[:, 1] * c - a[:, 2] * n, a[:, 1] * n + a[:, 2] * c
+            else: b[:, 0], b[:, 2] = a[:, 0] * c + a[:, 2] * n, -a[:, 0] * n + a[:, 2] * c
+            a = b
+        return a + np.array((-.010, 1.585, .150))
+    imported(m, 'musicians/saxophone.obj', place, lambda *a: BRASS)
+    # The strap carries the horn, so it runs straight from the ring on its back to his neck and pulls tight.
+    for s in (1, -1):
+        band(m, [(-.021, 1.235, .205), (s * .035, 1.38, .145), (s * .075, 1.50, .060), (s * .070, 1.545, -.010)], .026, 'car_dark', across=(1, 0, 0))
+    band(m, [(-.070, 1.545, -.010), (0, 1.560, -.055), (.070, 1.545, -.010)], .045, 'car_dark', across=(0, 1, 0))
+    # His flat cap, tipped down the way his head is, so it goes where his head goes.
+    ball(m, pp((-.024, 1.725, .035)), (.105, .115, .075), 'soft_sax_clothes', (.55, .55, .98, .98), 18, 10)
+    obox(m, (-.024, 1.678, .165), ((1, 0, 0), (0, .30, 1), (0, 1, -.30)), (.150, .085, .012), 'soft_sax_clothes', r=(.55, .55, .98, .98))
+    ball(m, pp((-.024, 1.798, .020)), (.014, .014, .008), 'car_dark', FULL, 8, 6)
+    return []
 def case(m):
-    # open case on the floor in front, with coins and a few bills in the velvet
-    m.box(-.42, .42, -.95, -.58, 0, .07, 'soft_sax_case', r=(0, 0, .5, 1))
-    m.box(-.39, .39, -.92, -.61, .07, .085, 'soft_sax_velvet', r=(0, 0, 1, 1))
-    k = len(m.p); m.box(-.42, .42, -.60, -.56, 0, .38, 'soft_sax_case', r=(0, 0, .5, 1)); tilt(m, k, -.58, .05, .28)
-    m.box(-.08, .08, -.97, -.94, .03, .07, 'car_dark', scale=.1)
-    r2 = np.random.default_rng(4)
-    for _ in range(18): disc(m, (float(r2.uniform(-.32, .32)), float(r2.uniform(-.88, -.66)), .090), .013, 'brushed', (0, 0, 1, 1), 10)
-    for x, d, a in ((-.18, -.76, .4), (.14, -.82, -.3), (.02, -.70, .9)):
-        k = len(m.p); m.box(x - .078, x + .078, d - .033, d + .033, .088, .093, 'flat_sax_bill', r=(0, 0, 1, 1)); sway(m, k, x, d, a)
+    # The open case in front of him, moulded inside for a horn that is not in it, with the day's
+    # bills and coins down in the hollow and a spare reed case in the compartment.
+    m.box(-.42, .42, -1.04, -.72, 0, .022, 'soft_sax_case', r=(0, .5, 1, 1))          # a tray, not a slab
+    for x0, x1, d0, d1 in ((-.42, .42, -1.04, -1.018), (-.42, .42, -.742, -.72), (-.42, -.398, -1.04, -.72), (.398, .42, -1.04, -.72)):
+        m.box(x0, x1, d0, d1, .018, .095, 'soft_sax_case', r=(0, .5, 1, 1))
+        m.box(x0 + .004, x1 - .004, d0 + .004, d1 - .004, .030, .092, 'soft_sax_velvet', r=(0, 0, .5, 1))
+    m.box(-.398, .398, -1.018, -.742, .020, .030, 'soft_sax_velvet', faces={'h+': (0, 0, .5, 1)}, r=(0, 0, .5, 1))
+    for x in (-.42, .42):
+        for z in (.72, 1.04): m.box(x - .018, x + .018, -z - .018, -z + .018, 0, .085, 'brushed', scale=.2)
+    c = np.array((0, .075, .720)); up = u3((0, .94, -.34)); out = u3((0, .34, .94))
+    slab(m, pp(c - np.array((.42, 0, 0))), (.84, 0, 0), pp(up * .32), pp(-out * .065), 'soft_sax_case',
+         faces={'f': ('soft_sax_velvet', (.5, 0, 1, 1))}, r=(0, .5, 1, 1))
+    for x in (-.28, 0, .28):
+        m.box(x - .035, x + .035, -1.055, -1.030, .025, .075, 'brushed', scale=.15)  # latches on the crowd side
+        bar(m, (x, .080, .720), (x, .105, .735), .006, 'brushed', 6)                  # and hinges behind
+    bar(m, (-.09, .035, 1.045), (-.09, .035, 1.085), .008, 'car_dark', 7); bar(m, (.09, .035, 1.045), (.09, .035, 1.085), .008, 'car_dark', 7)
+    bar(m, (-.09, .035, 1.085), (.09, .035, 1.085), .010, 'car_dark', 7)
+    bills(m, -.05, .88, .034, 'flat_sax_bill', 5, 4, (.24, .075))
+    obox(m, (.315, .040, .880), ((1, 0, 0), (0, 0, 1), (0, 1, 0)), (.105, .150, .016), 'car_dark')   # reeds and a cloth
+    ball(m, pp((.315, .054, .880)), (.045, .065, .014), 'soft_sax_clothes', (0, .56, .5, .74), 10, 7, wobble=.1, seed=2)
+    bottle(m, .58, .30)
 PIECES = {'sax_case': case}
 def paint():
-    a = np.full((256, 256, 3), (.72, .52, .18), 'f4')
-    a *= (.82 + .28 * noise(256, 256, [(30, 1), (7, .6), (3, .3)], 6))[..., None]        # lacquer worn through in places
+    a = Image.open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'models', 'musicians', 'saxophone.jpg')).convert('RGB')
     r = np.random.default_rng(6)
-    for _ in range(60): i, j = r.integers(0, 240), r.integers(0, 250); a[j:j+4, i:i+14] *= (.72, .68, .8)
-    case = np.full((256, 256, 3), (.07, .07, .08), 'f4') * (.85 + .25 * noise(256, 256, [(12, 1), (3, .6)], 3))[..., None]
-    velvet = np.full((128, 128, 3), (.30, .07, .12), 'f4') * (.8 + .35 * noise(128, 128, [(9, 1)], 7))[..., None]
-    bill = Image.new('RGB', (128, 128), (196, 204, 186)); d = ImageDraw.Draw(bill)
-    d.rectangle((4, 4, 124, 124), outline=(90, 112, 92), width=3); d.ellipse((44, 34, 84, 94), outline=(90, 112, 92), width=3)
-    d.text((10, 10), '5', font=font(22), fill=(70, 92, 74)); d.text((104, 96), '5', font=font(22), fill=(70, 92, 74))
-    return {'steel_sax_brass': a, 'soft_sax_case': case, 'soft_sax_velvet': velvet, 'flat_sax_bill': bill, 'flat_sax_pearl': np.full((128, 128, 3), (.88, .86, .82), 'f4')}
+    case = Image.new('RGB', (512, 256), (24, 24, 27)); d = ImageDraw.Draw(case)
+    for i in range(700):
+        x, y = r.integers(0, 512), r.integers(128, 256); d.line((x, y, x + r.integers(-18, 18), y + r.integers(-3, 3)), fill=(52, 52, 56) if i % 3 else (16, 16, 18), width=2)
+    d.rectangle((0, 128, 512, 140), fill=(44, 42, 44))
+    velvet = Image.new('RGB', (512, 256), (66, 16, 26)); d = ImageDraw.Draw(velvet)
+    v = np.asarray(velvet).astype('f4') * (.78 + .38 * noise(256, 512, [(11, 1), (3, .5)], 7))[..., None]
+    velvet = Image.fromarray(np.clip(v, 0, 255).astype('u1')); d = ImageDraw.Draw(velvet)
+    # the horn-shaped hollow in the bottom, flattened shiny where the brass sits
+    d.rounded_rectangle((18, 96, 205, 132), 18, fill=(58, 10, 22))
+    d.ellipse((168, 62, 242, 158), fill=(58, 10, 22)); d.ellipse((182, 78, 228, 142), fill=(74, 16, 30))
+    d.rounded_rectangle((24, 28, 150, 58), 12, fill=(62, 12, 24)); d.rounded_rectangle((24, 178, 150, 226), 8, fill=(66, 14, 27), outline=(120, 42, 54), width=3)
+    d.rounded_rectangle((268, 24, 488, 232), 10, outline=(122, 44, 56), width=5)      # the lid and its pocket
+    d.rounded_rectangle((300, 70, 456, 190), 8, fill=(76, 16, 29), outline=(128, 50, 62), width=3)
+    d.line((300, 98, 456, 98), fill=(140, 66, 74), width=4)
+    clothes = Image.new('RGB', (512, 512), (46, 47, 54)); d = ImageDraw.Draw(clothes)
+    for x in range(0, 512, 7): d.line((x, 0, x + 20, 266), fill=(52, 53, 61), width=2)
+    d.polygon([(256, 26), (196, 0), (316, 0)], fill=(222, 210, 188))                 # his shirt in the opening
+    d.polygon([(256, 128), (196, 0), (316, 0), (286, 8), (256, 96), (226, 8)], fill=(210, 197, 174))
+    for s in (1, -1):
+        d.line((256 + s * 58, 0, 256, 126, 256 + s * 8, 266), fill=(30, 31, 37), width=7)
+        d.rectangle((256 + s * 92 - 34, 196, 256 + s * 92 + 34, 210), fill=(34, 35, 42), outline=(82, 82, 92), width=2)
+        d.rectangle((256 + s * 78 - 22, 74, 256 + s * 78 + 22, 84), fill=(34, 35, 42))
+    d.rectangle((322, 58, 348, 78), fill=(150, 34, 42))                              # a pocket square
+    for y in (142, 178, 214, 248): d.ellipse((248, y, 262, y + 14), fill=(24, 24, 28), outline=(96, 94, 100), width=2)
+    d.rectangle((0, 286, 256, 380), fill=(118, 28, 38))                              # the scarf
+    for x in range(0, 256, 24): d.line((x, 286, x + 30, 380), fill=(150, 54, 58), width=5); d.line((x + 12, 286, x + 42, 380), fill=(196, 150, 96), width=2)
+    d.rectangle((282, 282, 502, 502), fill=(62, 58, 56))                             # cap cloth
+    for x in range(282, 502, 6): d.line((x, 282, x, 502), fill=(72, 68, 64), width=2)
+    return {'steel_sax_brass': a, 'soft_sax_case': case, 'soft_sax_velvet': velvet, 'soft_sax_clothes': clothes,
+            'flat_sax_bill': bill_picture()}
 def hear():
     # A slow tune of his own in D minor, played with breath and a little vibrato, and the hall answering back.
     sr = 48000; beat = 60 / 72; total = int(sr * beat * 48); x = np.zeros(total, 'f8'); r = np.random.default_rng(31)
