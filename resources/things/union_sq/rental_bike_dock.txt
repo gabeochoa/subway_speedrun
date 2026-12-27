@@ -1,0 +1,3 @@
+# Bike docks in the parking lane.
+thing rental_bike_dock up_4e 70.79 -7.59 270 11.24
+thing rental_bike_dock up_zk 122.97 20.01 270 11.94
