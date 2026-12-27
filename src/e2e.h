@@ -158,7 +158,7 @@ static int play_scripts(Game &g, int argc, char **argv) {
       std::string wrong;
       for (size_t i = 0; i < Setting::all().size(); i++) {
         const std::string &name = Setting::all()[i]->name;
-        const int want = name == "menu" || name == "station" || name == "mode" ? 0 : 1;  // picked where a player picks them
+        const int want = not_listed(name) ? 0 : 1;
         if (seen[i] != want) wrong += std::format(" {} x{}", name, seen[i]);
       }
       int tomorrow = setting_group("an_idea_from_tomorrow");

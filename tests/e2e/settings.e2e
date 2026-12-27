@@ -125,11 +125,16 @@ expect_text "How fast you look"
 key ENTER
 expect_text "Harder trips"
 
-# Back does the same thing. Trains is thirteen switches and then Back, and the groups are eight and Back.
+# Back does the same thing. Trains is eighteen switches and then Back, and the groups are eight and Back.
 key DOWN
 key ENTER
 expect_text "Between cars"
 expect_text "Car numbers"
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
 key DOWN
 key DOWN
 key DOWN
@@ -154,5 +159,31 @@ key DOWN
 key DOWN
 key ENTER
 expect_text "How fast you look"
+key ESC
+expect_text "Quit"
+
+# What you hear has its amounts first, in percent, and then the switches.
+key ENTER
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key ENTER
+key DOWN
+key DOWN
+key ENTER
+expect_text "Crowd volume"
+expect_text "100%"
+expect_text "Brake air"
+key LEFT
+expect_text "90%"
+key RIGHT
+expect_text "100%"
+key ESC
+key ESC
 key ESC
 expect_text "Quit"
