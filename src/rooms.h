@@ -39,6 +39,7 @@ struct Piece {
   float reach = 6;  // rough radius, for skipping pieces behind us
   Zones zones = Zones{}.set();  // the parts of the station this piece belongs to
   int shine = 0;
+  bool spins = false;  // a wheel, turned round its axle by lean.x
 };
 
 struct Lamp { float x, d, half_w, half_l; };
@@ -183,6 +184,7 @@ public:
     std::ifstream f("resources/rooms/" + name + ".room", std::ios::binary);
     if (!f) log_error("missing room {}", name);
     Piece p;
+    p.spins = name.ends_with("_wheel");
     auto h = gpu::take<uint32_t>(f, 4);
     auto g = gpu::take<float>(f, 6);
     auto n = gpu::take<uint32_t>(f, 3);
@@ -360,7 +362,7 @@ private:
     glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(p.shown.size() * sizeof(Placed)), p.shown.data(), GL_STREAM_DRAW);
     for (GLuint a : {4u, 5u, 6u, 7u}) glEnableVertexAttribArray(a), glVertexAttribPointer(a, a == 7 ? 2 : 4, GL_FLOAT, GL_FALSE, sizeof(Placed), reinterpret_cast<void *>(static_cast<size_t>(a - 4) * 16)), glVertexAttribDivisor(a, 1);
     gpu::bind(2, GL_TEXTURE_2D, p.light ? p.light : blank), gpu::bind(6, GL_TEXTURE_2D, p.hue ? p.hue : blank);
-    program.set("use_grid", p.light ? 0 : 1), program.set("brightest", p.brightest);
+    program.set("use_grid", p.light ? 0 : 1), program.set("brightest", p.brightest), program.set("spins", p.spins ? 1 : 0);
     for (const auto &q : p.parts) {
       if (layer(q.name) != which) continue;
       gpu::bind(0, GL_TEXTURE_2D, q.color), gpu::bind(1, GL_TEXTURE_2D, q.bumps);

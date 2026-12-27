@@ -1005,24 +1005,76 @@ def bike_rack():
     return m
 
 def car(color='steel', tall=False, cab=False):
-    m=Mesh(); L=2.2 if cab else 2.35 if tall else 2.3; H=1.62 if cab else 1.72 if tall else 1.45
-    m.box(-.92,.92,-L,L,.18,.62,color,scale=1.2); m.box(-.88,.88,-L+.12,L-.12,.62,.80,color,scale=1.2)
-    # cabin as lofted sections
-    secs=[(-L+.55,.78,.86),(-.95,.92,.84),(-.45,H,.72),(.75,H,.72),(1.25,.95,.84),(L-.35,.84,.87)]
-    for (d0,h0,w0),(d1,h1,w1) in zip(secs,secs[1:]):
-        m.poly([(-w0,d0,h0),(w0,d0,h0),(w1,d1,h1),(-w1,d1,h1)],color,[(0,0),(1,0),(1,1),(0,1)])
-        for s in (-1,1): m.poly([(s*w0,d0,.78),(s*w1,d1,.78),(s*w1,d1,h1),(s*w0,d0,h0)] if s>0 else [(s*w0,d0,.78),(s*w0,d0,h0),(s*w1,d1,h1),(s*w1,d1,.78)],'booth_glass',[(0,0),(1,0),(1,1),(0,1)])
-    for s in (-1,1):
-        for d in (-.45,.15,.75): m.box(s*.76-.035,s*.76+.035,d-.035,d+.035,.78,H,color,scale=.4)
-        for d in (-1.5,1.5):
-            ring=[(s*.93,d+.40*math.cos(a),.33+.40*math.sin(a)) for a in [i*math.pi/10 for i in range(21)]]; m.capped(ring,'dark',(0,0,1,1),up=s>0)
-            ring=[(s*.95,d+.33*math.cos(a),.33+.33*math.sin(a)) for a in [i*math.pi/10 for i in range(21)]]; m.capped(ring,'car_dark',(0,0,1,1),up=s>0)
-            ring=[(s*.97,d+.18*math.cos(a),.33+.18*math.sin(a)) for a in [i*math.pi/10 for i in range(21)]]; m.capped(ring,'steel',(0,0,1,1),up=s>0)
-        m.box(s*.92-.02,s*.92+.12,-.85,-.65,.92,1.02,color,scale=.3)
-    m.box(-.88,.88,L-.02,L+.08,.25,.48,'dark',scale=.5); m.box(-.88,.88,-L-.08,-L+.02,.25,.48,'dark',scale=.5)
-    for x in (-.62,.62): m.box(x-.22,x+.22,L+.06,L+.10,.55,.72,'prop_glow',r=GLOWS['tube']); m.box(x-.22,x+.22,-L-.10,-L-.06,.58,.74,'red_steel',scale=.4)
-    m.quad((-.98,-L-.1,.012),(1.96,0,0),(0,2*L+.2,0),'dark',((0,0),(1,0),(0,1)))
-    if cab: m.box(-.32,.32,-.12,.28,H,H+.18,'taxi',r=(0,0,1,1))
+    # A New York sedan, SUV or cab at real size: 4.8 m long, 1.88 wide, wheels 2.84 apart.
+    # The front is toward +d. Wheels are their own piece, so the moving ones can turn.
+    m = Mesh(); L = 2.40; H = 1.74 if tall else 1.46
+    # Lower body swept through rounded sections, narrower and lower at the nose.
+    shape = [(-.80, .15), (-.94, .27), (-.97, .52), (-.94, .74), (-.82, .87), (-.45, .92), (0, .93),
+             (.45, .92), (.82, .87), (.94, .74), (.97, .52), (.94, .27), (.80, .15), (0, .12)]
+    secs = []
+    for d, wide, top in ((-L, .84, .78), (-2.24, .93, .86), (-1.75, .97, .90), (-.9, .98, .92), (0, .98, .92),
+                         (.9, .97, .90), (1.65, .95, .86), (2.12, .91, .78), (L, .82, .66)):
+        secs.append([(x * wide, d, .12 + (h - .12) * (top - .12) / .81) for x, h in shape])
+    loft(m, secs, [(color, (0, 0, 1, 1), 1.4)] * len(shape), [s[0][1] for s in secs], caps=(color, (0, 0, 1, 1)), smooth=True)
+    for s in (-1, 1):
+        m.box(s * .94 - .015, s * .94 + .015, -2.05, 2.05, .17, .30, 'dark', scale=.5)       # road dirt low down
+        for d in (-1.02, -.08, .92): m.box(s * .962 - .006, s * .962 + .006, d, d + .018, .30, .86, 'dark', scale=.2)  # door seams
+        for d in (-.72, .22): m.box(s * .97 - .012, s * .97 + .012, d, d + .17, .76, .80, 'dark', scale=.2)        # handles
+        for d in (-1.42, 1.42):  # wheel wells, with a lip
+            ring = [(s * .955, d + .43 * math.cos(a), .34 + .43 * math.sin(a)) for a in [i * math.pi / 12 for i in range(25)]]
+            m.capped(ring, 'dark', (0, 0, 1, 1), up=s > 0)
+            pts = [(s * .975, d + .44 * math.cos(a), .34 + .44 * math.sin(a)) for a in [i * math.pi / 12 for i in range(13)]]
+            for a, b in zip(pts, pts[1:]): rod(m, a, b, .018, color, 6)
+        rod(m, (s * .84, .98, .94), (s * 1.02, 1.04, 1.00), .018, 'dark', 6)                  # mirrors
+        m.box(s * 1.04 - .035, s * 1.04 + .035, .94, 1.10, .94, 1.10, color, scale=.2)
+        m.box(s * 1.04 - .038, s * 1.04 + .038, .925, .945, .96, 1.08, 'booth_glass', scale=.2)
+        if cab:
+            for k in range(12): m.box(s * .976 - .005, s * .976 + .005, -1.2 + k * .20, -1.02 + k * .20, .58, .68, 'dark' if k % 2 else 'cream', scale=.15)
+    # Inside, because the glass is glass: floor, dash, wheel, seats and a rear shelf.
+    m.box(-.80, .80, -1.25, 1.20, .40, .50, 'dark', scale=.6)
+    m.box(-.78, .78, .88, 1.18, .72, .94, 'car_dark', scale=.5)
+    m.box(-.30, .30, 1.00, 1.10, .86, 1.00, 'prop_glow', r=GLOWS['blue'])
+    pts = [(-.38 + .19 * math.cos(a), .82, .92 + .19 * math.sin(a)) for a in [i * math.pi / 8 for i in range(17)]]
+    for a, b in zip(pts, pts[1:]): rod(m, a, b, .018, 'dark', 6)
+    rod(m, (-.38, .82, .92), (-.38, .98, .86), .025, 'dark', 6)
+    for x in (-.40, .40):
+        m.box(x - .27, x + .27, -.02, .48, .52, .66, 'car_dark', scale=.4)
+        m.box(x - .27, x + .27, -.14, -.02, .62, 1.18, 'car_dark', scale=.4)
+        m.box(x - .15, x + .15, -.16, -.06, 1.20, 1.34, 'car_dark', scale=.3)
+    m.box(-.74, .74, -1.18, -.72, .52, .68, 'car_dark', scale=.4); m.box(-.74, .74, -1.30, -1.16, .64, 1.16, 'car_dark', scale=.4)
+    if cab: m.box(-.76, .76, -.34, -.30, .55, 1.36, 'booth_glass', scale=.6)                  # the partition
+    # Glasshouse. An SUV keeps its roof to the back; a sedan falls away.
+    roof_back, roof_front = (-1.95, .55) if tall else (-.95, .45)
+    base_back, base_front = (-2.08, 1.22) if tall else (-1.55, 1.22)
+    for s in (-1, 1):
+        w = .82
+        m.poly([(s * w, base_back, .88), (s * w, base_front, .88), (s * .74, roof_front, H - .04), (s * .74, roof_back, H - .04)] if s > 0 else
+               [(s * w, base_front, .88), (s * w, base_back, .88), (s * .74, roof_back, H - .04), (s * .74, roof_front, H - .04)], 'glass', [(0, 0), (1, 0), (1, 1), (0, 1)]); m.poly(m.p[-1][0], 'decal_car_glass', [(0, 0), (1, 0), (1, 1), (0, 1)])
+        for d0, d1 in ((base_front, roof_front), (.05, .05), (base_back, roof_back)): rod(m, (s * .83, d0, .87), (s * .75, d1, H - .02), .035, color, 7)
+        m.box(s * .83 - .02, s * .83 + .02, base_back, base_front, .86, .90, 'dark', scale=.3)
+    m.poly([(-.80, base_front, .88), (.80, base_front, .88), (.72, roof_front, H - .04), (-.72, roof_front, H - .04)], 'glass', [(0, 0), (1, 0), (1, 1), (0, 1)]); m.poly(m.p[-1][0], 'decal_car_glass', [(0, 0), (1, 0), (1, 1), (0, 1)])
+    m.poly([(.80, base_back, .88), (-.80, base_back, .88), (-.72, roof_back, H - .04), (.72, roof_back, H - .04)], 'glass', [(0, 0), (1, 0), (1, 1), (0, 1)]); m.poly(m.p[-1][0], 'decal_car_glass', [(0, 0), (1, 0), (1, 1), (0, 1)])
+    m.box(-.74, .74, roof_back - .04, roof_front + .04, H - .055, H, color, scale=.8)
+    if tall:
+        for s in (-1, 1): rod(m, (s * .62, -1.85, H + .035), (s * .62, .45, H + .035), .018, 'dark', 6)
+    # Faces: grille, lamps with lenses in them, plates, bumpers and an exhaust.
+    m.box(-.84, .84, L - .03, L + .05, .20, .46, 'dark', scale=.4); m.box(-.84, .84, -L - .05, -L + .03, .22, .50, 'dark', scale=.4)
+    m.box(-.46, .46, L + .015, L + .065, .46, .64, 'car_dark', scale=.3)
+    for k in range(7): m.box(-.42 + k * .14, -.38 + k * .14, L + .06, L + .075, .48, .62, 'steel', scale=.15)
+    for s in (-1, 1):
+        m.box(s * .66 - .20, s * .66 + .20, L + .01, L + .07, .56, .72, 'booth_glass', scale=.25)
+        for dx in (-.09, .08): tube(m, (s * .66 + dx, L + .075, .64), 'd', .055, .025, 'prop_glow', 12, rr=GLOWS['tube'], cap=('prop_glow', GLOWS['tube']))
+        m.box(s * .66 - .21, s * .66 + .21, L + .065, L + .085, .70, .735, 'prop_glow', r=GLOWS['tube'])
+        m.box(s * .64 - .22, s * .64 + .22, -L - .075, -L - .015, .66, .80, 'red_steel', scale=.25)
+    for d, face in ((L + .06, 1), (-L - .06, -1)):
+        m.front(d, -.17, .17, .30, .47, 'cream', (0, 0, 1, 1), face)
+        m.front(d + face * .008, -.15, .15, .43, .465, 'navy', (0, 0, 1, 1), face)
+        for k in range(5): m.front(d + face * .008, -.12 + k * .055, -.09 + k * .055, .34, .41, 'navy', (0, 0, 1, 1), face)
+    tube(m, (.58, -L - .08, .18), 'd', .035, .12, 'steel', 10)
+    m.quad((-.98, -L - .08, .012), (1.96, 0, 0), (0, 2 * L + .16, 0), 'dark', ((0, 0), (1, 0), (0, 1)))
+    if cab:
+        m.box(-.34, .34, -.10, .30, H, H + .17, 'taxi', r=(0, 0, 1, 1))
+        m.box(-.10, .10, .02, .18, H + .17, H + .21, 'prop_glow', r=GLOWS['tube'])
     return m
 def traffic_light():
     m = Mesh(); tube(m, (0, 0, 0), 'h', .055, 4.6, 'grass', 10); rod(m, (0, 0, 4.6), (2.6, 0, 4.9), .04, 'grass', 7)

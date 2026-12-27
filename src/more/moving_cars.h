@@ -10,6 +10,21 @@ static float moving_car_at(float time, int i, int lane) {
   float x = std::fmod(time * fast + OFF[i] + (lane ? 31.0f : 0.0f), 96.0f) - 48.0f;
   return lane ? -x : x;
 }
+// A piece in a car's own frame: x across it, d along it toward its headlights, h up from the road.
+static Placed on_car(const Placed &q, float x, float d, float h) {
+  Placed out = q;
+  const float c = std::cos(q.turn), s = std::sin(q.turn);
+  out.x += c * x - s * d, out.z += -s * x - c * d, out.y += h, out.lean_x = out.lean_z = 0;
+  return out;
+}
+static void car_wheels(Game &g, const Placed &q, float gone) {
+  for (float x : {-.84f, .84f})
+    for (float d : {-1.42f, 1.42f}) {
+      Placed w = on_car(q, x, d, .34f);
+      w.lean_x = gone / .34f;  // the shader turns a wheel round its axle by this
+      g.station->rooms.piece("car_wheel").placed.push_back(w);
+    }
+}
 static Idea moving_cars({.name = "moving_cars",
                          .about = "Cars and taxis drive past on the street",
                          .things =
@@ -18,6 +33,9 @@ static Idea moving_cars({.name = "moving_cars",
                                if (moving_car_parked.empty())
                                  for (const char *n : MOVING_CAR_PIECES) moving_car_parked.push_back(g.station->rooms.piece(n).placed);
                                for (size_t i = 0; i < std::size(MOVING_CAR_PIECES); i++) g.station->rooms.piece(MOVING_CAR_PIECES[i]).placed = moving_car_parked[i];
+                               g.station->rooms.piece("car_wheel").placed.clear(), g.station->rooms.piece("car_driver").placed.clear();
+                               for (const auto &parked : moving_car_parked)
+                                 for (const Placed &q : parked) car_wheels(g, q, q.x);
                                for (const CarStreet &s : CARSTREETS) {
                                  const Game::Place base = g.place(s.zone, s.x, s.d);
                                  if (!seen[base.zone]) continue;
@@ -32,7 +50,9 @@ static Idea moving_cars({.name = "moving_cars",
                                      // the mesh has its headlights at the back of its own frame, so face it the way it is not going
                                      const float way = lane ? 1.0f : -1.0f;
                                      const float faces = std::atan2(way * s.ux, way * s.ud) * 180 / PI_F;
-                                     g.station->rooms.piece(MOVING_CAR_PIECES[(i + lane * 3) % 6]).placed.push_back(Game::stands(at, faces));
+                                     const Placed q = Game::stands(at, faces);
+                                     g.station->rooms.piece(MOVING_CAR_PIECES[(i + lane * 3) % 6]).placed.push_back(q);
+                                     car_wheels(g, q, -x), g.station->rooms.piece("car_driver").placed.push_back(q);
                                      const float go = -way, hx = go * s.ux, hd = go * s.ud;
                                      for (float side : {-.62f, .62f}) {
                                        const float px = x + go * 2.42f, pl = l - go * side;
