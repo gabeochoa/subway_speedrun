@@ -1,0 +1,7 @@
+# Against columns and walls, out of the main walk.
+thing weather_screens l -48.00 -2.00 90
+block l -48.00 -2.00 0.48
+thing weather_screens bway_down -36.00 86.00 340
+block bway_down -36.00 86.00 0.48
+thing weather_screens lex_down 40.50 96.00 0
+block lex_down 40.50 96.00 0.48
