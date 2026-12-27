@@ -1,0 +1,10 @@
+# Holes filled with cement by somebody who meant to come back with tiles.
+thing cement_patch_a out_se 117.68 -11.24 359.7
+thing cement_patch_b west -37.05 -6.21 0.7
+thing cement_patch_c hall -22.88 34.12 73.0
+thing cement_patch_d main 45.77 -2.37 358.7
+thing cement_patch_a north -38.44 141.24 249.4
+thing cement_patch_c strip -33.53 105.48 251.1
+thing cement_patch_b link 5.48 53.81 156.9
+thing cement_patch_d head -15.86 70.53 160.3
+thing cement_patch_a main 70.81 19.83 238.4
