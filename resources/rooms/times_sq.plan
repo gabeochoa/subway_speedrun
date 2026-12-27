@@ -21,6 +21,19 @@ piece ts_up_42_7w ex_42_7w up_42_7w
 piece ts_up_42_bway ex_42_bway up_42_bway
 piece ts_up_42_north ex_42_north up_42_north
 piece ts_upper hall42_w hall42 north_ent upper_bway upper_41 upper_7ave shuttle_w1 shuttle_w2
+car r62s 15.6 1.33 2.55 7.625 12.7
+chair r62s 0.910 0.407 -1 0
+chair r62s 0.910 0.940 -1 0
+chair r62s 0.910 1.473 -1 0
+chair r62s 0.910 13.777 -1 0
+chair r62s 0.910 14.310 -1 0
+chair r62s 0.910 14.843 -1 0
+chair r62s -0.910 0.407 1 0
+chair r62s -0.910 0.940 1 0
+chair r62s -0.910 1.473 1 0
+chair r62s -0.910 13.777 1 0
+chair r62s -0.910 14.310 1 0
+chair r62s -0.910 14.843 1 0
 car r62 15.6 1.33 2.55 7.625 12.7
 chair r62 0.910 3.576 -1 0
 chair r62 0.910 4.008 -1 0
@@ -27063,8 +27076,8 @@ prop bin 281.432 420.968 0.0 7.00 0.00 bmt_40
 prop help 282.801 406.582 0.0 7.00 0.00 bmt_40
 prop dome_cam 285.615 419.940 0.0 7.00 2.78 bmt_40
 prop bin 291.707 404.526 0.0 7.00 0.00 bmt_40
-train shuttle/north 1 6 1 tr_shuttle_north Times_Sq-42_St r62
-service shuttle/north S #808183 circle #FFFFFF Grand_Central Grand_Central 0 r62
+train shuttle/north 1 6 1 tr_shuttle_north Times_Sq-42_St r62s
+service shuttle/north S #808183 circle #FFFFFF Grand_Central Grand_Central 0 r62s
 seat shuttle/north 10.339 548.960
 seat shuttle/north 13.735 546.730
 seat shuttle/north 17.977 543.944
@@ -27108,8 +27121,8 @@ door shuttle/north 74.980 503.537
 door shuttle/north 79.468 501.168
 door shuttle/north 83.955 498.798
 goal shuttle_north 12 train shuttle/north
-train shuttle/south -1 6 1 tr_shuttle_south Times_Sq-42_St r62
-service shuttle/south S #808183 circle #FFFFFF Grand_Central Grand_Central 0 r62
+train shuttle/south -1 6 1 tr_shuttle_south Times_Sq-42_St r62s
+service shuttle/south S #808183 circle #FFFFFF Grand_Central Grand_Central 0 r62s
 seat shuttle/south 5.839 539.024
 seat shuttle/south 9.051 536.537
 seat shuttle/south 13.064 533.430

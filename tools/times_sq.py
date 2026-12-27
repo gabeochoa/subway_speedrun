@@ -848,8 +848,8 @@ for i, (n, x, d) in enumerate(COLUMNS):
 RED, PURPLE, YELLOW, GRAY, WHITE, BLACK = 'EE352E', 'B933AD', 'F6BC26', '808183', '#FFFFFF', '#000000'
 T = lambda l, c, ink, to, way, row, cars: (l, '#' + c, 'circle', ink, to.replace(' ', '_'), way.replace(' ', '_'), row, cars)
 SERV = {
-    'shuttle/north': [T('S', GRAY, WHITE, 'Grand Central', 'Grand Central', 0, 'r62')],
-    'shuttle/south': [T('S', GRAY, WHITE, 'Grand Central', 'Grand Central', 0, 'r62')],
+    'shuttle/north': [T('S', GRAY, WHITE, 'Grand Central', 'Grand Central', 0, 'r62s')],
+    'shuttle/south': [T('S', GRAY, WHITE, 'Grand Central', 'Grand Central', 0, 'r62s')],
     'irt_down/local': [T('1', RED, WHITE, 'South Ferry', 'Downtown', 1, 'r62')],
     'irt_down/express': [T('2', RED, WHITE, 'Flatbush Av', 'Downtown', 2, 'r142'), T('3', RED, WHITE, 'New Lots Av', 'Downtown', 3, 'r62')],
     'irt_up/express': [T('2', RED, WHITE, 'Wakefield-241 St', 'Uptown', 4, 'r142'), T('3', RED, WHITE, 'Harlem-148 St', 'Uptown', 5, 'r62')],
