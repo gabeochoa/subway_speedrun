@@ -1,0 +1,2 @@
+# The old clock over the L, clear of the stairs and the new countdown boards.
+thing stopped_clock l -62.00 0.00 90
