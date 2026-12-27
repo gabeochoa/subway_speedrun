@@ -695,22 +695,25 @@ if want('ts_car_sign'):
     for s in SERVICE:
         if int(s['row']) and any(q['row'] == s['row'] and q is not s for q in SERVICE[:SERVICE.index(s)]): continue
         A = Image.new('RGB', (SIGN_W, SIGN_H), (150, 146, 138)); d = ImageDraw.Draw(A); to = s['toward'].replace('_', ' '); kind = s['cars']; rnd = np.random.default_rng(int(s['row']) + 50); L = s['letter']
-        number = str(rnd.integers(7211, 7937)) if L == '7' else str({'r160': rnd.integers(8400, 9900), 'r68': rnd.integers(5001, 5200), 'r142': rnd.integers(6301, 7180), 'r62': rnd.integers(1301, 2466)}[kind]); x, y, w, h = SIGNS['side']
-        if kind in ('r68', 'r62'):
+        number = str(rnd.integers(7211, 7937)) if L == '7' else str({'r160': rnd.integers(8400, 9900), 'r68': rnd.integers(5001, 5200), 'r142': rnd.integers(6301, 7180), 'r62': rnd.integers(1301, 2466), 'r62s': rnd.integers(1301, 2466)}[kind]); x, y, w, h = SIGNS['side']
+        if kind in ('r68', 'r62', 'r62s'):
             d.rectangle((x, y, x + w, y + h), fill=(16, 16, 17)); f = 74
             while font(f).getlength(to) > w - 190: f -= 2
             d.text((x + (w - 160) / 2, y + h / 2), to, font=font(f), fill=(236, 235, 228), anchor='mm'); d.line((x + w - 164, y + 8, x + w - 164, y + h - 8), fill=(120, 118, 112), width=8); bullet(d, x + w - 80, y + h / 2, 60, L)
         else: led(d, SIGNS['side'], to.upper(), (255, 178, 30) if kind == 'r160' else (214, 236, 40), L)
+        if s['ring'] == 'diamond':  # a purple diamond where the circle would be
+            x, y, w, h = SIGNS['side']; d.polygon([(x + 62, y + 8), (x + 124, y + h / 2), (x + 62, y + h - 8), (x + 4, y + h / 2)], fill=(150, 40, 145)); d.text((x + 64, y + h / 2), '7', font=font(92), fill='white', anchor='mm')
+            x, y, w, h = SIGNS['ring']; d.rectangle((x, y, x + w, y + h), fill=(12, 12, 13)); d.polygon([(x + w / 2, y + 6), (x + w - 6, y + h / 2), (x + w / 2, y + h - 6), (x + 6, y + h / 2)], fill=(150, 40, 145)); d.text((x + w / 2, y + h / 2), '7', font=font(96), fill='white', anchor='mm')
         x, y, w, h = SIGNS['num']; d.rectangle((x, y, x + w, y + h), fill=(14, 14, 15)); d.text((x + w / 2, y + h / 2 + 4), number, font=font(148), fill=(240, 240, 234), anchor='mm')
         for n, t in (('hold', 'Do not hold doors'), ('lean', 'Do not lean on door')): x, y, w, h = SIGNS[n]; d.rectangle((x, y, x + w, y + h), fill=(16, 16, 17)); d.rectangle((x + 6, y + 8, x + 38, y + h - 8), fill=(176, 26, 22)); d.text((x + 48, y + h / 2), t, font=font(27 if n == 'hold' else 26), fill=(238, 238, 232), anchor='lm')
         x, y, w, h = SIGNS['flag']; [d.rectangle((x, y + h * i / 13, x + w, y + h * (i + 1) / 13), fill=(178, 28, 44) if i % 2 == 0 else (240, 240, 236)) for i in range(13)]; d.rectangle((x, y, x + w * .42, y + h * 7 / 13), fill=(38, 48, 104))
         x, y, w, h = SIGNS['ring']; d.rectangle((x, y, x + w, y + h), fill=(12, 12, 13))
-        if kind in ('r68', 'r62'):
+        if kind in ('r68', 'r62', 'r62s'):
             bullet(d, x + w / 2, y + h / 2, w * .46, L)
             if kind == 'r62': A.paste(Image.blend(A.crop((x, y, x + w, y + h)), Image.new('RGB', (w, h), (120, 10, 8)), .18) if L in '13' else A.crop((x, y, x + w, y + h)), (x, y))  # the real bullet is a deep red, not pink in the light
         else:
             c, r = (x + w / 2, y + h / 2), w * .43; m = Image.new('1', (26, 26), 0); q = ImageDraw.Draw(m); q.fontmode = '1'; q.text((13, 13), L, font=ImageFont.truetype(HV, 22, index=1), fill=1, anchor='mm')
-            for a, b in [(c[0] + r * math.cos(a), c[1] + r * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 40)[:-1]] + [(c[0] + (xx - 12.5) * 4.6, c[1] + (yy - 12.5) * 4.6) for yy, xx in np.argwhere(np.asarray(m))]: d.ellipse((a - 3.4, b - 3.4, a + 3.4, b + 3.4), fill=(196, 60, 190) if L == '7' else (255, 40, 60))
+            for a, b in ([(c[0] + r * math.cos(a) / max(abs(math.cos(a)) + abs(math.sin(a)), .001), c[1] + r * math.sin(a) / max(abs(math.cos(a)) + abs(math.sin(a)), .001)) for a in np.linspace(0, 2 * math.pi, 40)[:-1]] if s['ring'] == 'diamond' else [(c[0] + r * math.cos(a), c[1] + r * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 40)[:-1]]) + [(c[0] + (xx - 12.5) * 4.6, c[1] + (yy - 12.5) * 4.6) for yy, xx in np.argwhere(np.asarray(m))]: d.ellipse((a - 3.4, b - 3.4, a + 3.4, b + 3.4), fill=(196, 60, 190) if L == '7' else (255, 40, 60))
         x, y, w, h = SIGNS['disc']; d.ellipse((x + 2, y + 2, x + w - 2, y + h - 2), fill=(214, 212, 204)); d.ellipse((x + 62, y + 24, x + 138, y + 100), fill=(34, 62, 128)); d.text((x + 100, y + 62), 'NYC', font=font(34), fill=(240, 240, 236), anchor='mm'); [d.text((x + 100, y + 122 + 30 * i), t, font=font(27), fill=(34, 62, 128), anchor='mm') for i, t in enumerate(('New York City', 'Subway'))]
         x, y, w, h = SIGNS['map']; d.rectangle((x, y, x + w, y + h), fill=(238, 236, 228)); A.paste(wall_map.crop((200, 500, 1700, 500 + int(1500 * (h - 14) / (w - 14)))).resize((w - 14, h - 14), Image.LANCZOS), (x + 7, y + 7))
         x, y, w, h = SIGNS['rules']; d.rectangle((x, y, x + w, y + h), fill=(240, 238, 230)); d.rectangle((x, y, x + w, y + 40), fill=(28, 28, 32)); d.text((x + 16, y + 6), 'Riding with us', font=font(27), fill='white'); [d.text((x + 18, y + 48 + i * 29), t, font=font(23, 0), fill=(34, 34, 38)) for i, t in enumerate(('Offer your seat', 'Keep bags off seats', 'No smoking', 'Hold the rail'))]

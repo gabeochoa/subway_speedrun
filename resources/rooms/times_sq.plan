@@ -27462,6 +27462,7 @@ door irt_up/local 96.173 362.769
 goal irt_up_local 10 train irt_up/local
 train seven/queens -1 10 1 tr_seven_queens Times_Sq-42_St r142
 service seven/queens 7 #B933AD circle #FFFFFF Flushing-Main_St Queens 7 r142
+service seven/queens 7 #B933AD diamond #FFFFFF Flushing-Main_St Queens 17 r142
 seat seven/queens 107.567 302.922
 seat seven/queens 111.078 300.878
 seat seven/queens 115.463 298.324
