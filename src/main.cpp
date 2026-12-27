@@ -391,7 +391,9 @@ struct Game : Run {
   void sound(Sounds &s, float dt) {
     Sounds::Moment m = halted() ? Sounds::Moment{.dt = dt} : listen(dt);
     if (menu.open && !terminal.open) m.crowds = m.trains = menu.look().station_sound, m.mine = 0, m.count = m.go = m.made_it = m.hit = m.beep = m.refused = m.clunk = false, m.steps = 0, m.speed = 0;
+    s.all = menu::volume_setting;  // the player's sound, before an idea has its say. 1 is the game as it was, film and all
     Idea::each(&More::heard, *this, s, m);
+    if (options.mute || options.frames) s.all = 0;  // --mute wins over the setting and over every idea
     s.play(m);
     menu.sound(*this, s, dt);
     if (halted() || menu.open || !riding()) return;
@@ -612,6 +614,7 @@ static void use_keys(Game &g, float dt) {
     forward -= stick(raylib::GAMEPAD_AXIS_LEFT_Y), right += stick(raylib::GAMEPAD_AXIS_LEFT_X);
     look.x += stick(raylib::GAMEPAD_AXIS_RIGHT_X) * 900 * dt, look.y += stick(raylib::GAMEPAD_AXIS_RIGHT_Y) * 600 * dt;
   }
+  look.x *= menu::look_speed_setting, look.y *= menu::look_speed_setting;  // 1 unless the player turned it, so a same-seed run is bit for bit what it was
   if ((forward != 0 || right != 0) && !g.watching) g.you.alone = false;
   if (graphics::is_key_pressed(raylib::KEY_P) && !g.watching) g.you.alone = !g.you.alone;
   if (!g.you.alone && !g.watching) {

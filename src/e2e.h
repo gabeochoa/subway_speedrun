@@ -10,6 +10,7 @@
 //   stand ZONE X D YAW PITCH   puts you there, the way --stand does
 //   type_its_seed         types the seed of the trip you are on
 //   main_menu             opens the main menu, pausing the trip if there is one. The look is whatever --menu says
+//   every_setting_once    every setting is on the settings page or in one group under it, and a name nobody has sorted still lands somewhere
 //   best_time SEED SECONDS  a finished trip on the shelf, the way the game leaves one
 //   keep NAME             writes down everything: the trip, the trains, you, and everybody in the station
 //   remember NAME         the same, and with --check it also has to be what an earlier game wrote down under that name in --notes
@@ -118,6 +119,34 @@ static int play_scripts(Game &g, int argc, char **argv) {
     terminal_commands::register_terminal_commands(sm, g.terminal.console, [&g] { return g.terminal.open; });
     register_command(sm, "type_its_seed", [&](PendingE2ECommand &cmd) { test_input::push_text(g.options.seed.name), cmd.consume(); });
     register_command(sm, "main_menu", [&](PendingE2ECommand &cmd) { if (!g.menu.open) g.menu.show(g, g.trip.clock > -Trip::RIDE + .01f); cmd.consume(); });
+    register_command(sm, "every_setting_once", [&](PendingE2ECommand &cmd) {
+      // Walk the pages the player walks, rather than trusting the lists behind them. Adding an idea must
+      // never lose one or put it in two places, and the first page has to stay short enough to read whole.
+      using namespace menu;
+      Menu &m = g.menu;
+      const Menu::Page was_page = m.page;
+      const int was_group = m.group, was_at = m.at;
+      std::vector<int> seen(Setting::all().size());
+      auto count = [&] {
+        for (const Choice &c : m.choices)
+          if (c.kind == Choice::SettingRow) seen[static_cast<size_t>(c.index)]++;
+      };
+      m.page = Menu::Settings, m.rebuild(g), count();
+      const size_t first = m.choices.size();
+      for (size_t i = 0; i < setting_groups().size(); i++) m.page = Menu::Group, m.group = static_cast<int>(i), m.rebuild(g), count();
+      std::string wrong;
+      for (size_t i = 0; i < Setting::all().size(); i++) {
+        const std::string &name = Setting::all()[i]->name;
+        const int want = name == "menu" || name == "station" || name == "mode" ? 0 : 1;  // picked where a player picks them
+        if (seen[i] != want) wrong += std::format(" {} x{}", name, seen[i]);
+      }
+      int tomorrow = setting_group("an_idea_from_tomorrow");
+      const bool lands = tomorrow >= 0 && std::string_view(setting_groups()[static_cast<size_t>(tomorrow)].id) == "station_itself";
+      m.page = was_page, m.group = was_group, m.rebuild(g), m.at = std::min(was_at, static_cast<int>(m.choices.size()) - 1);
+      m.pos = m.ring = m.ring_to = static_cast<float>(m.at);
+      cmd.expect(wrong.empty() && first <= 10 && lands && volume_setting.usual == 1 && look_speed_setting.usual == 1,
+                 std::format("settings are not exactly once:{}, the first page has {} rows, and an unsorted idea lands in group {}", wrong, first, tomorrow));
+    });
     register_command<std::string, float>(sm, "best_time", [&](PendingE2ECommand &cmd, std::string seed, float seconds) { Tape t; t.time = seconds, t.steps.assign(static_cast<size_t>(seconds * 120), {}), t.save(Tape::shelf(Seed(seed).name)), cmd.consume(); });
     register_command<std::string>(sm, "keep", [&](PendingE2ECommand &cmd, std::string name) { notes.insert_or_assign(name, Snapshot(g)), cmd.consume(); });
     register_command<std::string>(sm, "remember", [&](PendingE2ECommand &cmd, std::string name) {
