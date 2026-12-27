@@ -9,6 +9,8 @@
 //   cut                   that is the end of the film
 //   stand ZONE X D YAW PITCH   puts you there, the way --stand does
 //   type_its_seed         types the seed of the trip you are on
+//   main_menu             opens the main menu, pausing the trip if there is one. The look is whatever --menu says
+//   best_time SEED SECONDS  a finished trip on the shelf, the way the game leaves one
 //   keep NAME             writes down everything: the trip, the trains, you, and everybody in the station
 //   remember NAME         the same, and with --check it also has to be what an earlier game wrote down under that name in --notes
 //   expect_same NAME      it is all exactly the way it was then
@@ -88,7 +90,7 @@ static int play_scripts(Game &g, int argc, char **argv) {
   Sounds sounds(true);
   Reel reel;
   std::string filming;
-  auto afresh = [&] { dt = 1 / static_cast<float>(g.options.fps), g.typing.reset(), g.options.seed = Seed(), g.options.people = 0, g.you.alone = false, g.enter("union_sq"), halt(); };
+  auto afresh = [&] { dt = 1 / static_cast<float>(g.options.fps), g.typing.reset(), g.options.seed = Seed(), g.options.people = 0, g.you.alone = false, g.menu.open = false, g.menu.held.reset(), g.enter("union_sq"), halt(); if (!g.options.menu.empty()) g.menu.show(g, false); };
 
   auto app = E2EApp::create(argc, argv, [&](SystemManager &sm) {
     auto note = [&](PendingE2ECommand &cmd, const std::string &name) -> const Snapshot * {
@@ -113,6 +115,8 @@ static int play_scripts(Game &g, int argc, char **argv) {
       at[0].take(g.you), cmd.consume();
     });
     register_command(sm, "type_its_seed", [&](PendingE2ECommand &cmd) { test_input::push_text(g.options.seed.name), cmd.consume(); });
+    register_command(sm, "main_menu", [&](PendingE2ECommand &cmd) { if (!g.menu.open) g.menu.show(g, g.trip.clock > -Trip::RIDE + .01f); cmd.consume(); });
+    register_command<std::string, float>(sm, "best_time", [&](PendingE2ECommand &cmd, std::string seed, float seconds) { Tape t; t.time = seconds, t.steps.assign(static_cast<size_t>(seconds * 120), {}), t.save(Tape::shelf(Seed(seed).name)), cmd.consume(); });
     register_command<std::string>(sm, "keep", [&](PendingE2ECommand &cmd, std::string name) { notes.insert_or_assign(name, Snapshot(g)), cmd.consume(); });
     register_command<std::string>(sm, "remember", [&](PendingE2ECommand &cmd, std::string name) {
       const Snapshot &now = notes.insert_or_assign(name, Snapshot(g)).first->second;
