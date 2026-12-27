@@ -1,0 +1,2 @@
+thing souvenir_man hall42 32 57 0
+block hall42 32 57 1.1
