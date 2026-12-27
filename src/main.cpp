@@ -6,7 +6,8 @@
 //   --keys FILE                  a saved run plays instead of you
 //   --cores N                    how many of them the crowd may use
 //   --test-script FILE           plays from a script, see e2e.h. With --headless there is no window
-//   --record out.mp4 --seconds 12
+//   --record out.mp4 --seconds 12  a film of it, with the sound. Seconds before it starts: --lead 8
+//   --stand "hall 10 5 90 0 ..."    pictures from these places, or a film that glides from one to the next
 //   --frames N                   open the window, save window.png after N frames and quit
 #define AFTER_HOURS_ENTITY_HELPER
 #define AFTER_HOURS_ENTITY_QUERY
@@ -26,6 +27,7 @@
 #include "hud.h"
 #include "carried.h"
 #include "perfect.h"
+#include "reel.h"
 #include "seed.h"
 #include "sitters.h"
 #include "sound.h"
@@ -47,7 +49,7 @@ struct Options {
   int frames = 0, people = 0, width = 1920, height = 1080, fps = 60, samples = 4;
   Seed seed;
   int cores = static_cast<int>(std::thread::hardware_concurrency()) - 2;
-  float seconds = 12, at = 4, scale = 1.25f;
+  float seconds = 12, lead = 0, at = 4, scale = 1.25f;
   std::string stand;               // stills from these places instead: zone x d yaw pitch, over and over
   bool scripted = false;           // a test is playing
   std::string notes;               // where it writes down what it saw, or checks that it sees the same again
@@ -73,6 +75,7 @@ static Options read_options(int argc, char **argv) {
     else if (a == "--scale") o.scale = std::stof(next());
     else if (a == "--record") o.record = next();
     else if (a == "--seconds") o.seconds = std::stof(next());
+    else if (a == "--lead") o.lead = std::stof(next());
     else if (a == "--shot") o.shot = next();
     else if (a == "--keys") o.keys = next();
     else if (a == "--stand") o.stand = next();
@@ -434,37 +437,54 @@ static void bench(Game &g) {
   where_it_goes(g);
 }
 
-static void record(Game &g) {
-  std::string cmd = std::format("ffmpeg -v error -y -f rawvideo -pix_fmt rgba -s {}x{} -r {} -i - -vf scale=out_range=tv,format=yuv420p -c:v libx264 -preset medium -crf 17 -movflags +faststart {}", g.film.out.w, g.film.out.h, g.options.fps, g.options.record);
-  FILE *out = popen(cmd.c_str(), "w");
-  int frames = static_cast<int>(g.options.seconds * static_cast<float>(g.options.fps));
-  for (int i = 0; i < frames; i++) {
-    g.tick(1.f / static_cast<float>(g.options.fps)), g.draw();
-    auto px = g.read();
-    std::fwrite(px.data(), 1, px.size(), out);
+// Places in --stand, measured the way the station tools do: metres east and uptown, and 90 looks east.
+struct Standing {
+  Spot at;
+  float yaw, pitch;
+  static std::vector<Standing> all(const Game &g) {
+    std::vector<Standing> out;
+    std::istringstream in(g.options.stand);
+    std::string zone;
+    for (float x, d, yaw, pitch; in >> zone >> x >> d >> yaw >> pitch;) {
+      const auto &names = g.floor->zones;
+      const size_t z = static_cast<size_t>(std::find(names.begin(), names.end(), zone) - names.begin());
+      if (z == names.size()) log_warn("no zone called {}", zone);
+      else out.push_back({{x - g.floor->shift[z].x, -d - g.floor->shift[z].z}, PI_F - yaw * DEG2RAD, pitch});
+    }
+    return out;
   }
-  pclose(out);
-  std::printf("recorded %d frames to %s\n", frames, g.options.record.c_str());
+  void take(Player &you) const { you.x = you.last_x = at.x, you.z = you.last_z = at.z, you.yaw = yaw, you.pitch = pitch, you.vx = you.vz = 0; }
+};
+
+// With --stand the camera glides from one place to the next, and otherwise it goes where you go.
+static void record(Game &g) {
+  const std::vector<Standing> places = Standing::all(g);
+  Sounds sounds(true);
+  Reel reel(g.options.record, g.film.out.w, g.film.out.h, g.options.fps);
+  const float dt = 1.f / static_cast<float>(g.options.fps);
+  for (float t = 0; t < g.options.lead; t += dt) g.tick(dt), g.listen(dt);
+  const int frames = static_cast<int>(g.options.seconds * static_cast<float>(g.options.fps));
+  for (int i = 0; i < frames; i++) {
+    g.tick(dt);
+    if (!places.empty()) {
+      const float far = static_cast<float>(i) / static_cast<float>(frames) * static_cast<float>(places.size() - 1);
+      const size_t a = static_cast<size_t>(far), b = std::min(a + 1, places.size() - 1);
+      const float t = far - static_cast<float>(a), k = t * t * (3 - 2 * t);
+      const Standing &p = places[a], &q = places[b];
+      Standing{{p.at.x + (q.at.x - p.at.x) * k, p.at.z + (q.at.z - p.at.z) * k}, p.yaw + std::remainder(q.yaw - p.yaw, 2 * PI_F) * k, p.pitch + (q.pitch - p.pitch) * k}.take(g.you);
+    }
+    g.draw(), sounds.play(g.listen(dt)), reel.add(g.read(), sounds.mixed(dt));
+  }
 }
 
-// One picture from each place in --stand, measured the way the station tools do: metres east and uptown, and 90 looks east.
+// One picture from each place in --stand.
 static void stills(Game &g) {
-  std::istringstream in(g.options.stand);
-  std::string zone;
-  float x, d, yaw, pitch;
-  for (int k = 0; in >> zone >> x >> d >> yaw >> pitch; k++) {
-    const auto &names = g.floor->zones;
-    const size_t z = static_cast<size_t>(std::find(names.begin(), names.end(), zone) - names.begin());
-    if (z == names.size()) {
-      log_warn("no zone called {}", zone);
-      continue;
-    }
-    const Spot s = g.floor->shift[z];
-    Player &you = g.you;
-    you.x = you.last_x = x - s.x, you.z = you.last_z = -d - s.z, you.yaw = PI_F - yaw * DEG2RAD, you.pitch = pitch, you.vx = you.vz = 0;
+  int k = 0;
+  for (const Standing &s : Standing::all(g)) {
+    s.take(g.you);
     for (int i = 0; i < 2; i++) g.fresh = true, g.draw();
     auto px = g.read();
-    raylib::ExportImage({px.data(), g.film.out.w, g.film.out.h, 1, raylib::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8}, std::format("{}_{:02}.png", g.options.shot, k).c_str());
+    raylib::ExportImage({px.data(), g.film.out.w, g.film.out.h, 1, raylib::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8}, std::format("{}_{:02}.png", g.options.shot, k++).c_str());
   }
 }
 

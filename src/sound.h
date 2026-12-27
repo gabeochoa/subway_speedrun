@@ -4,6 +4,7 @@
 // being started and stopped. Steps and the rest fire the frame they happen.
 // The afterhours sound plugin is built around entities and buses, which is more than this
 // needs, so this uses its raylib audio helpers directly. tools/sounds.py makes the files.
+// For a film nothing is played. The same sounds are mixed sample by sample, the way raylib does it.
 #include "ah.h"
 #include "src/plugins/audio_helpers.h"
 
@@ -12,9 +13,11 @@
 #include <format>
 #include <random>
 #include <string>
+#include <vector>
 
 class Sounds {
 public:
+  static constexpr int RATE = 48000;
   struct Moment {
     float dt = 0;
     float steps = 0;        // counts up by 1 for each footfall; play a step when it passes a whole number
@@ -29,15 +32,19 @@ public:
 
   // Silent and harmless when there is no audio device or a file is missing. Every later call
   // checks what actually loaded, so the game never has to care.
-  Sounds() {
-    if (!afterhours::IsAudioDeviceReady()) afterhours::InitAudioDevice();
-    ready = afterhours::IsAudioDeviceReady();
+  explicit Sounds(bool on_film = false) : film(on_film) {
+    if (!film && !afterhours::IsAudioDeviceReady()) afterhours::InitAudioDevice();
+    ready = film || afterhours::IsAudioDeviceReady();
     if (!ready) return;
-    afterhours::AttachAudioMixedProcessor(squash);
+    if (!film) afterhours::AttachAudioMixedProcessor(squash);
     const char *names[] = {"crowd", "crowd_inside", "air", "car", "train"};
     for (int i = 0; i < 5; i++) {
       std::string path = std::format("resources/sounds/{}.ogg", names[i]);
       if (!std::filesystem::exists(path)) continue;
+      if (film) {
+        loops[i].wave = samples(path), loops[i].ok = !loops[i].wave.empty();
+        continue;
+      }
       loops[i].music = afterhours::LoadMusicStream(path.c_str());
       loops[i].ok = raylib::IsMusicValid(loops[i].music);
       if (!loops[i].ok) continue;
@@ -53,13 +60,10 @@ public:
   }
 
   ~Sounds() {
-    if (!ready || !afterhours::IsAudioDeviceReady()) return;
+    if (!ready || film || !afterhours::IsAudioDeviceReady()) return;
     afterhours::DetachAudioMixedProcessor(squash);
     for (auto &l : loops) if (l.ok) afterhours::UnloadMusicStream(l.music);
-    for (auto s : steps) if (raylib::IsSoundValid(s)) afterhours::UnloadSound(s);
-    for (auto s : bumps) if (raylib::IsSoundValid(s)) afterhours::UnloadSound(s);
-    for (auto s : {brake, chime, open_doors, shut_doors, breath, ring, beep, refused, clunk, made_it})
-      if (raylib::IsSoundValid(s)) afterhours::UnloadSound(s);
+    for (const raylib::Sound &s : made) afterhours::UnloadSound(s);
   }
   Sounds(const Sounds &) = delete;
   Sounds &operator=(const Sounds &) = delete;
@@ -81,13 +85,15 @@ public:
     for (int i = 0; i < 5; i++) {
       if (!loops[i].ok) continue;
       loops[i].volume += (want[i] - loops[i].volume) * (1 - std::exp(-dt / pace[i]));
+      if (film) continue;
       afterhours::SetMusicVolume(loops[i].music, loops[i].volume);
       afterhours::UpdateMusicStream(loops[i].music);
     }
     // A train that's closer is usually going faster, so the rolling rises with it.
     if (loops[4].ok) {
       pitch += ((.84f + .26f * train) - pitch) * (1 - std::exp(-dt / .7f));
-      afterhours::SetMusicPitch(loops[4].music, pitch);
+      if (film) loops[4].pitch = pitch;
+      else afterhours::SetMusicPitch(loops[4].music, pitch);
     }
 
     if (steps_seen < 0) steps_seen = m.steps;
@@ -121,11 +127,46 @@ public:
     if (m.made_it) fire(made_it, .72f);
   }
 
+  // Nobody heard whatever was still sounding.
+  void hush() { voices.clear(); }
+
+  // What there was to hear in the last dt seconds, left and right in turns.
+  std::vector<float> mixed(float dt) {
+    owed += dt * RATE;
+    const size_t n = static_cast<size_t>(owed);
+    owed -= static_cast<float>(n);
+    std::vector<float> out(n * 2);
+    auto add = [&](const std::vector<float> &wave, double &at, float from, float to, float speed, float pan, bool again) {
+      const size_t frames = wave.size() / 2;
+      const float left = pan, right = 1 - pan, gain[2] = {.5f * left * (3 - left * left), .5f * right * (3 - right * right)};  // how raylib pans
+      for (size_t i = 0; i < n; i++, at += speed) {
+        if (at >= static_cast<double>(frames - 1)) {
+          if (!again) return;
+          at = std::fmod(at, static_cast<double>(frames - 1));
+        }
+        const size_t k = static_cast<size_t>(at);
+        const float part = static_cast<float>(at - static_cast<double>(k)), loud = from + (to - from) * static_cast<float>(i) / static_cast<float>(n);
+        for (size_t c = 0; c < 2; c++) out[i * 2 + c] += (wave[k * 2 + c] * (1 - part) + wave[k * 2 + 2 + c] * part) * loud * gain[c];
+      }
+    };
+    for (Loop &l : loops)
+      if (l.ok) add(l.wave, l.at, std::exchange(l.was, l.volume), l.volume, l.pitch, .5f, true);
+    for (Voice &v : voices) add(*v.wave, v.at, v.volume, v.volume, v.pitch, v.pan, false);
+    std::erase_if(voices, [](const Voice &v) { return v.at >= static_cast<double>(v.wave->size() / 2 - 1); });
+    squash(out.data(), static_cast<unsigned>(n));
+    return out;
+  }
+
 private:
-  struct Loop { afterhours::MusicType music{}; float volume = 0; bool ok = false; };
+  struct Loop { afterhours::MusicType music{}; float volume = 0; bool ok = false; std::vector<float> wave{}; double at = 0; float was = 0, pitch = 1; };
+  struct Clip { raylib::Sound live{}; std::vector<float> wave{}; };
+  struct Voice { const std::vector<float> *wave; double at; float volume, pitch, pan; };
   Loop loops[5];
-  raylib::Sound steps[12]{}, bumps[3]{};
-  raylib::Sound brake{}, chime{}, open_doors{}, shut_doors{}, breath{}, ring{}, beep{}, refused{}, clunk{}, made_it{};
+  Clip steps[12], bumps[3], brake, chime, open_doors, shut_doors, breath, ring, beep, refused, clunk, made_it;
+  std::vector<raylib::Sound> made;
+  std::vector<Voice> voices;  // on film, what is still sounding
+  bool film;
+  float owed = 0;
   std::mt19937 rng{7};
   bool ready = false;
   float pitch = .84f, steps_seen = -1, breath_in = 0;
@@ -138,13 +179,28 @@ private:
       if (std::fabs(x[i]) > .75f) x[i] = std::copysign(.75f + .13f * std::tanh((std::fabs(x[i]) - .75f) / .13f), x[i]);
   }
   float rnd(float a, float b) { return std::uniform_real_distribution<float>(a, b)(rng); }
-  static raylib::Sound one(const std::string &name) {
-    std::string path = std::format("resources/sounds/{}.wav", name);
-    return std::filesystem::exists(path) ? afterhours::LoadSound(path.c_str()) : raylib::Sound{};
+  static std::vector<float> samples(const std::string &path) {
+    raylib::Wave w = raylib::LoadWave(path.c_str());
+    if (!w.frameCount) return {};
+    raylib::WaveFormat(&w, RATE, 32, 2);
+    const float *x = static_cast<const float *>(w.data);
+    std::vector<float> all(x, x + static_cast<size_t>(w.frameCount) * 2);
+    raylib::UnloadWave(w);
+    return all;
   }
-  static void fire(raylib::Sound s, float volume, float pitch = 1, float pan = .5f) {
-    if (!raylib::IsSoundValid(s) || volume <= 0) return;
-    afterhours::SetSoundVolume(s, volume), afterhours::SetSoundPitch(s, pitch), afterhours::SetSoundPan(s, pan);
-    afterhours::PlaySound(s);
+  Clip one(const std::string &name) {
+    const std::string path = std::format("resources/sounds/{}.wav", name);
+    if (!std::filesystem::exists(path)) return {};
+    if (film) return {{}, samples(path)};
+    const raylib::Sound s = afterhours::LoadSound(path.c_str());
+    if (raylib::IsSoundValid(s)) made.push_back(s);
+    return {s, {}};
+  }
+  void fire(const Clip &c, float volume, float at_pitch = 1, float pan = .5f) {
+    if (volume <= 0) return;
+    if (film && !c.wave.empty()) voices.push_back({&c.wave, 0, volume, at_pitch, pan});
+    if (film || !raylib::IsSoundValid(c.live)) return;
+    afterhours::SetSoundVolume(c.live, volume), afterhours::SetSoundPitch(c.live, at_pitch), afterhours::SetSoundPan(c.live, pan);
+    afterhours::PlaySound(c.live);
   }
 };
