@@ -1,0 +1,7 @@
+# Down the middles, where the platforms are wide enough.
+thing worn_bench l -58.00 0.00 90
+block l -58.00 0.00 0.75
+thing worn_bench l 34.00 0.00 90
+block l 34.00 0.00 0.75
+thing worn_bench lex_down 38.80 108.00 0
+block lex_down 38.80 108.00 0.75
