@@ -1,0 +1,3 @@
+# Chained to a column in the link hall.
+thing ladder_chain link 7.98 45.74 180
+block link 7.98 45.74 0.35
