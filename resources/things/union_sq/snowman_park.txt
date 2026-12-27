@@ -1,0 +1,3 @@
+# A snowman in each park, off the path.
+thing snowman_park up_pk 20.42 69.99 181 12.85
+thing snowman_park up_pw -44.19 26.93 90 12.20
