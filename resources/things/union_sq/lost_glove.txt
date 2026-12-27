@@ -1,0 +1,1 @@
+thing lost_glove west_landing -46.20 2.04 182
