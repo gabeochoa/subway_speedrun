@@ -1,0 +1,1 @@
+thing screens_that_change strip -27.10 67.30 70
