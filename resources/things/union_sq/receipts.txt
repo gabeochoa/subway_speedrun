@@ -1,0 +1,9 @@
+# Receipts people did not want, beside the machines that printed them.
+thing receipts_a out_pw -28.21 42.9 110
+thing receipts_b out_pw -27.82 41.84 151
+thing receipts_c out_pk 15.49 59.09 3
+thing receipts_a north_out -67.8 169.73 206
+thing receipts_b north_out -67.93 168.56 247
+thing receipts_c out_lw -22.84 -9.11 116
+thing receipts_a out_lw -22.81 -10.53 157
+thing receipts_b out_15 70.51 58.35 141
