@@ -58,7 +58,7 @@ static Idea car_maps({.name = "car_maps",
                       .things = [](Game &g, const View &v, const Zones &seen) {
                         for (int i = 0; i < 4; i++) g.station->rooms.piece(std::format("car_maps_{}", i)).placed.clear();
                         carmaps::each_car(g, v, seen, [&](const carmaps::CarAt &c) {
-                          if (c.kind->name == "r68") return;
+                          if (c.kind->name == "r68" || c.kind->name.starts_with("r62")) return;  // the older car has its own frames and windows
                           const float inn = c.kind->half - .09f;
                           // The blank panel before each window, alternating what it holds.
                           for (size_t i = 0; i + 1 < c.kind->doors.size(); i++) {
