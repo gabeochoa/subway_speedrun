@@ -194,6 +194,14 @@ struct Commands {
     return {all};
   }
 
+  Result practice(Args a) {
+    Setting *s = Setting::find("practice_mode");
+    if (!s) return {"Practice mode is not in this game", false};
+    if (!a.empty() && a[0] != "on" && a[0] != "off") return {"Say on or off", false};
+    if (!a.empty()) s->set(a[0] == "on" ? 1.f : 0.f), Setting::save(settings_file());
+    return {*s > 0 ? "Practice mode is on. Runs do not count. Z leaves it" : "Practice mode is off"};
+  }
+
   void add() {
     auto &c = g.terminal.console;
     const auto ways = [this](const afterhours::terminal::CompletionRequest &r) { return r.argument_index < 2 ? names(*g.floor) : std::vector<std::string>{}; };
@@ -219,6 +227,7 @@ struct Commands {
     c.add_command({.name = "today", .help = "What is only there some days, and whether it is there today", .run = [this](Args) { return today(); }});
     c.add_command({.name = "trains", .help = "When every train comes", .run = [this](Args) { return trains(); }});
     c.add_command({.name = "again", .help = "Start this trip again", .run = [this](Args) { return g.again(), Result{trip()}; }});
+    c.add_command({.name = "practice", .help = "Practice mode, where runs do not count", .run = [this](Args a) { return practice(a); }, .completions = {"on", "off"}, .usage = "practice [on | off]"});
     c.add_command({.name = "set", .help = "Change a setting, or see them all", .run = [](Args a) { return set(a); }, .complete = settings, .usage = "set [NAME [NUMBER | on | off]]"});
     c.print({"Tab finishes a word or shows what fits. help says what there is. Esc closes this."});
   }

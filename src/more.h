@@ -71,3 +71,23 @@ public:
       if (i->on > 0 && i->what.*turn) (i->what.*turn)(args...);
   }
 };
+
+// Practice mode is one switch, and the things that belong in it join it here with one line:
+//   static bool joined = Practice::join({.step = ..., .press = ..., .line = [](Game &) { return "X  next stretch"; }});
+// The mode itself says that it is on, shows every tool's line small, and makes sure no run in
+// it counts. A tool only has to do what its keys do.
+struct Practice {
+  struct Tool {
+    std::function<void(Game &)> start{}, step{}, press{};
+    std::function<std::string(Game &)> line{};
+  };
+  static std::vector<Tool> &tools() {
+    static std::vector<Tool> every;
+    return every;
+  }
+  static bool join(Tool tool) { return tools().push_back(std::move(tool)), true; }
+  static bool on() {
+    const Setting *s = Setting::find("practice_mode");
+    return s && *s > 0;
+  }
+};

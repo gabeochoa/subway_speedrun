@@ -634,6 +634,8 @@ static void type_seed(Game &g) {
   g.people(g.options.people);
 }
 
+static std::filesystem::path settings_file() { return Tape::shelf("any").parent_path().parent_path() / "settings.txt"; }
+
 static void use_keys(Game &g, float dt) {
   if (g.feedback.open) return g.feedback.type() ? g.keep_feedback() : void();
   if (Feedback::plus() && (!g.terminal.open || g.terminal.console.input.empty())) return g.feedback.show(g.read());  // wherever you are
@@ -650,6 +652,8 @@ static void use_keys(Game &g, float dt) {
   if (g.menu.open) return g.menu.keys(g, dt);
   if (g.typing) return type_seed(g);
   if (graphics::is_key_pressed(raylib::KEY_ESCAPE) && g.riding() && (g.window || g.options.scripted || !g.options.menu.empty())) return g.menu.show(g, true);
+  if (graphics::is_key_pressed(raylib::KEY_Z))
+    if (Setting *practice = Setting::find("practice_mode")) practice->set(*practice > 0 ? 0.f : 1.f), Setting::save(settings_file());
   Idea::each(&More::keys, g);
   auto down = [](int a, int b) { return (graphics::is_key_down(a) || graphics::is_key_down(b)) ? 1.f : 0.f; };
   float forward = down(raylib::KEY_W, raylib::KEY_UP) - down(raylib::KEY_S, raylib::KEY_DOWN), right = down(raylib::KEY_D, raylib::KEY_RIGHT) - down(raylib::KEY_A, raylib::KEY_LEFT);
@@ -713,7 +717,6 @@ static void play(Game &g) {
   }
 }
 
-static std::filesystem::path settings_file() { return Tape::shelf("any").parent_path().parent_path() / "settings.txt"; }
 
 #include "all_more.h"
 #include "commands.h"
