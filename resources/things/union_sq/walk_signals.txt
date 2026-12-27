@@ -1,0 +1,13 @@
+# Signal poles at the crosswalks.
+thing walk_signals up_pw -52.46 37.42 70 12.20
+thing walk_signals up_pk 20.67 74.34 181 12.85
+thing walk_signals up_16w -76.53 154.27 9 0.00
+thing walk_signals up_16 -59.08 187.25 187 0.00
+thing walk_signals up_lw -44.89 -7.93 89 0.00
+thing walk_signals up_sw -7.23 -19.92 269 0.00
+thing walk_signals up_4w 47.91 -1.88 90 0.00
+thing walk_signals up_4e 68.94 -15.29 270 0.00
+thing walk_signals up_se 107.81 -4.26 89 0.00
+thing walk_signals up_see 127.32 -17.29 270 0.00
+thing walk_signals up_zk 121.16 12.30 270 0.00
+thing walk_signals up_15 62.18 80.75 146 0.00
