@@ -1,0 +1,3 @@
+# In front of the gated elevator in the hall.
+thing elevator_sign main 64.20 -1.60 170
+block main 64.20 -1.60 0.40
