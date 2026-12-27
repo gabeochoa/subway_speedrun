@@ -1,0 +1,3 @@
+# In the wide hall.
+thing theater_kiosk hall42 38.50 56.00 180
+block hall42 38.50 56.00 1.10
