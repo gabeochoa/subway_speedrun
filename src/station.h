@@ -25,8 +25,14 @@ struct Station {
   // Says whether anything changed, because clocks copied from placed things have to be copied again.
   bool by_the_seed(std::string_view seed, unsigned number) {
     bool changed = plan->by_the_seed(seed, number);
+    const std::vector<std::string> groups = plan->chosen(seed, number);
+    const auto today = [&](const Some &some) {
+      // A group with floor to reserve is only there if it got the floor. A sound needs none.
+      const bool stands = std::ranges::any_of(plan->blocks, [&](const FloorPlan::InTheWay &b) { return b.some.group == some.group; });
+      return stands ? std::ranges::contains(groups, some.group) : there_today(some, seed, number);
+    };
     for (SomeThing &t : some_things) {
-      const bool want = there_today(t.some, seed, number);
+      const bool want = today(t.some);
       if (want == t.now) continue;
       changed = true, t.now = want;
       std::vector<Placed> &placed = rooms.piece(t.piece).placed;
@@ -35,7 +41,7 @@ struct Station {
     }
     std::vector<Voice> want = every_voice;
     for (const SomeVoice &v : some_voices)
-      if (there_today(v.some, seed, number)) want.push_back(v.at);
+      if (today(v.some)) want.push_back(v.at);
     changed |= want.size() != voices.size();
     voices = std::move(want);
     return changed;

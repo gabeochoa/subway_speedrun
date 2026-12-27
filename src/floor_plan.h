@@ -282,7 +282,40 @@ struct FloorPlan {
   }
   // The blocks that are only there some days, for this seed. The ways are found again only when the floor changes,
   // and each different floor is kept the way the first one was, so a day seen before starts at once.
-  bool by_the_seed(std::string_view seed, unsigned number) { return seeded([&](const Some &some) { return there_today(some, seed, number); }); }
+  // One rule for everything a seed picks. A thing that stands on the floor says so with a block, the
+  // musicians and benches and bins that are there every day included. Groups are taken in name order:
+  // a chosen group reserves its floor, and a later group that wants any of the same floor, or floor an
+  // every-day thing already has, stays away that day instead of standing inside it.
+  static bool same_floor(const InTheWay &a, const InTheWay &b) {
+    return a.where[0] == b.where[0] &&
+           std::hypot(std::stof(a.where[1]) - std::stof(b.where[1]), std::stof(a.where[2]) - std::stof(b.where[2])) < std::stof(a.where[3]) + std::stof(b.where[3]) + .25f;
+  }
+  std::vector<std::string> chosen(std::string_view seed, unsigned number) const {
+    std::vector<Some> groups;
+    for (const InTheWay &b : blocks)
+      if (!b.some.group.empty() && std::ranges::none_of(groups, [&](const Some &g) { return g.group == b.some.group; })) groups.push_back(b.some);
+    std::ranges::sort(groups, {}, &Some::group);
+    std::vector<std::string> out;
+    std::vector<const InTheWay *> taken;
+    for (const InTheWay &b : blocks)
+      if (b.some.group.empty()) taken.push_back(&b);
+    for (const Some &g : groups) {
+      if (!there_today(g, seed, number)) continue;
+      bool free = true;
+      for (const InTheWay &b : blocks)
+        if (b.some.group == g.group)
+          for (const InTheWay *t : taken) free &= !same_floor(b, *t);
+      if (!free) continue;
+      out.push_back(g.group);
+      for (const InTheWay &b : blocks)
+        if (b.some.group == g.group) taken.push_back(&b);
+    }
+    return out;
+  }
+  bool by_the_seed(std::string_view seed, unsigned number) {
+    const std::vector<std::string> groups = chosen(seed, number);
+    return seeded([&](const Some &some) { return std::ranges::contains(groups, some.group); });
+  }
   bool worst_day() { return seeded([](const Some &) { return true; }); }  // everything in the way at once, for a test
   bool seeded(const std::function<bool(const Some &)> &there) {
     std::vector<uint8_t> want;
