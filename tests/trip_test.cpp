@@ -165,14 +165,17 @@ static void check_people(const FloorPlan &plan, Run r, Workers &cores) {
 // The computer plays each trip as well as it can. That has to work, never wait for a train, and be the same every time.
 static void check_perfect(auto start, Workers &cores) {
   int made = 0, waited = 0, top = 0, medals[5]{};
-  float ratio = 0;
+  float ratio = 0, walking = 0, tight = 0;
   for (unsigned seed = 1; seed <= 12; seed++) {
     const Run r = start(seed, cores);
     const Perfect p = find_perfect(r, 4);
     auto play = [&](std::vector<uint8_t> moves) {
       Run q = r;
       q.trip.perfect = p.time, q.you.moves = std::move(moves);
-      while (q.trip.clock < 300 && q.trip.state < Trip::MADE_IT) q.step(cores);
+      while (q.trip.clock < 300 && q.trip.state < Trip::MADE_IT) {
+        q.step(cores);
+        if (q.trip.state == Trip::WALKING) walking++, tight += !Player::fits(q.crowd, q.you.x, q.you.z, 0, 0, .12f);
+      }
       return q;
     };
     const Run again = play(p.moves), once = play({0});
@@ -189,6 +192,7 @@ static void check_perfect(auto start, Workers &cores) {
   std::printf("      one ordinary good run at each: %d top, %d gold, %d silver, %d bronze, %d nothing\n", medals[Trip::Top], medals[Trip::Gold], medals[Trip::Silver], medals[Trip::Bronze], medals[Trip::NoMedal]);
   check(made == 12 && top == 12, "the computer finds a perfect run for every trip, and it plays back exactly");
   check(waited == 0, "your train is there before a perfect run is");
+  check(tight < .005f * walking, std::format("nobody cuts a corner through what is in the way ({:.2f}% of the time nearer than 12 cm)", 100 * tight / walking));
   const Run r = start(5, cores);
   check(find_perfect(r, 1).moves == find_perfect(r, 6).moves, "and it is the same perfect run, however many cores");
 }
