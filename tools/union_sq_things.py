@@ -87,7 +87,7 @@ def stand(name, u, v, angle, room, need=2.5):
 for a, b, room in S.BENCHES:   # these are drawn on the map
     p = stand('bench_lex' if room == 'lex_down' else 'bench_bway' if room in SPAN else 'bench', *mid(a, b), turned(a, b), room, 1.5)
     for k in (-.9, -.3, .3, .9) if p else ():
-        for s in (-1, 1): PLAN.spot(f'stool {room} @ ' + ' '.join(f'{c:.3f}' for c in p.spin((s, 0, 0))[:2]), room, *p.put(s * .16, k)[:2])
+        for s in (-1, 1): PLAN.spot(f'stool {room} @ ' + ' '.join(f'{c:.3f}' for c in p.spin((s, 0, 0))[:2]), room, *p.put(s * .25, k)[:2])
 for u, v, room in S.BINS: stand('bin', u, v, 0., room, 1.6)
 STAND = {'booth': 'booth', 'station_booth': 'booth', 'conductor_booth': 'booth', 'newsstand': 'newsstand', 'help_point': 'help', 'totem': 'pillar', 'information_totem': 'info_totem', 'digital_totem': 'kiosk', 'barrier': 'barrier', 'trash_can': 'bin'}
 for r in ROWS:
