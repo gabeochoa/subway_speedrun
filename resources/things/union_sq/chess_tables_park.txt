@@ -1,0 +1,3 @@
+# Chess tables on the park side, off the path.
+thing chess_tables_park up_pk 21.36 64.18 1 12.85
+thing chess_tables_park up_pw -38.04 27.60 250 12.20
