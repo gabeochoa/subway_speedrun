@@ -11,6 +11,47 @@ struct Station {
   LightGrid light;
   Spot start{};
   std::vector<Placed> escalators;
+  struct Voice { std::string name; float x, y, z; size_t zone; float reach, volume, every; };  // something to hear: all the time, or every so many seconds
+  std::vector<Voice> voices;
+
+  // Things that have a file of their own, in a folder named after the station.
+  //   thing NAME ZONE X D FACES [UP]             FACES is which way its front looks: 0 is uptown and 90 is east. UP is metres above the floor
+  //   sound NAME ZONE X D REACH VOLUME [EVERY]   a loop, or a sound now and then
+  //   block ZONE X D HOW_WIDE                    people walk round this. FloorPlan::read sees to that
+  void add_things(const std::string &folder) {
+    if (!std::filesystem::is_directory(folder)) return;
+    std::vector<std::filesystem::path> files;
+    for (const auto &e : std::filesystem::directory_iterator(folder))
+      if (e.path().extension() == ".txt") files.push_back(e.path());
+    std::ranges::sort(files);
+    for (const auto &path : files) {
+      std::ifstream f(path);
+      for (std::string line; std::getline(f, line);) {
+        std::istringstream in(line);
+        std::string word, name, where;
+        float x = 0, d = 0;
+        if (!(in >> word >> name >> where >> x >> d) || (word != "thing" && word != "sound")) continue;
+        const size_t z = static_cast<size_t>(std::ranges::find(plan->zones, where) - plan->zones.begin());
+        if (z == plan->zones.size()) {
+          log_warn("{}: no part of the station is called {}", path.string(), where);
+          continue;
+        }
+        const Spot to = plan->shift[z];
+        const float level = plan->height(x - to.x, -d - to.z);
+        if (word == "sound") {
+          Voice v{name, x, level, -d, z, 6, 1, 0};
+          in >> v.reach >> v.volume >> v.every;
+          voices.push_back(v);
+          continue;
+        }
+        float faces = 0, up = 0;
+        in >> faces >> up;
+        Placed q{x, level + up, -d, (180 - faces) * DEG2RAD};
+        q.sx = to.x, q.floor = level, q.sz = to.z, q.own = static_cast<float>(z + 1);
+        rooms.piece(name).placed.push_back(q);
+      }
+    }
+  }
 };
 
 static constexpr float BAY = 7.5f;
@@ -132,5 +173,6 @@ inline std::unique_ptr<Station> union_sq() {
     }
   }
   s->rooms.piece("escalator_step");
+  s->add_things("resources/things/union_sq");
   return s;
 }

@@ -31,7 +31,14 @@ pub fn build(b: *std.Build) void {
     const cxx = compiler(b);
     const raylib = findRaylib(b);
 
-    const game = program(b, cxx, raylib, "subway", "src/main.cpp");
+    // Every idea in src/more goes into the game, so adding one is only adding a file.
+    const ideas = b.addSystemCommand(&.{ "sh", "-c", "{ echo '#pragma once'; ls src/more | grep '[.]h$' | sed 's|.*|#include \"more/&\"|'; } > \"$0\"" });
+    ideas.setName("list the ideas in src/more");
+    const list = ideas.addOutputFileArg("all_more.h");
+    ideas.setCwd(b.path("."));
+    ideas.has_side_effects = true;
+
+    const game = program(b, cxx, raylib, "subway", "src/main.cpp", list.dirname());
     const saved = b.addUpdateSourceFiles();
     saved.addCopyFileToSource(game, "output/subway");
     b.getInstallStep().dependOn(&saved.step);
@@ -43,7 +50,7 @@ pub fn build(b: *std.Build) void {
 
     const checks = b.step("test", "Check the crowd, whole trips, every sign, and the maps");
     for ([_][]const u8{ "crowd_test", "floors_test", "trip_test" }) |name|
-        checks.dependOn(&launch(b, program(b, cxx, raylib, name, b.fmt("tests/{s}.cpp", .{name})), &.{}).step);
+        checks.dependOn(&launch(b, program(b, cxx, raylib, name, b.fmt("tests/{s}.cpp", .{name}), null), &.{}).step);
     checks.dependOn(&script(b, ".", "map/check_map.py").step);
     checks.dependOn(&script(b, "map/nyc", "check.py").step);
 
@@ -75,13 +82,17 @@ fn findRaylib(b: *std.Build) ?[]const u8 {
 }
 
 /// Compiles one file and links it. Every program here is a single file plus headers.
-fn program(b: *std.Build, cxx: []const []const u8, raylib: ?[]const u8, name: []const u8, source: []const u8) std.Build.LazyPath {
+fn program(b: *std.Build, cxx: []const []const u8, raylib: ?[]const u8, name: []const u8, source: []const u8, more: ?std.Build.LazyPath) std.Build.LazyPath {
     const compile = b.addSystemCommand(cxx);
     compile.setName(b.fmt("compile {s}", .{name}));
     compile.addArgs(&flags);
     for ([_][]const u8{ "-I", "-isystem", "-isystem" }, [_][]const u8{ "src", "vendor/afterhours", "vendor/afterhours/vendor" }) |how, dir| {
         compile.addArg(how);
         compile.addDirectoryArg(b.path(dir));
+    }
+    if (more) |dir| {
+        compile.addArg("-I");
+        compile.addDirectoryArg(dir);
     }
     if (raylib) |p| compile.addArgs(&.{ "-isystem", b.fmt("{s}/include", .{p}) });
     compile.addArg("-c");

@@ -33,6 +33,7 @@ cp "$WORK"/union_sq/us_*.room "$WORK"/union_sq/up_*.room "$WORK/union_sq/union_s
 "$BLENDER" -b --python tools/hall.py -- "$TEX" resources/rooms 300 | grep wrote
 "$BLENDER" -b --python tools/props.py -- resources/rooms | grep triangles
 "$BLENDER" -b --python tools/carried.py -- resources/rooms | grep triangles
+BLENDER="$BLENDER" python3 tools/things.py
 
 pack() { "$WORK/pack_tex" "$TEX/$1.png" "resources/tex/$1.tex" "$2" "$3"; }
 for n in wall_l wall_bway wall_lex wall_plain wall_mezz wall_red wall_old floor_tile floor_lex floor_bway floor_mezz street_front car_ads; do pack $n color 2048; done

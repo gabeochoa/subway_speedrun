@@ -14,6 +14,7 @@
 
 #include "ah.h"
 #include "src/graphics.h"
+#include "src/plugins/math3d.h"
 #include "src/logging.h"
 
 namespace gpu {
@@ -158,4 +159,5 @@ struct View {
   raylib::Camera3D cam{};
   raylib::Matrix vp{};
   float aspect = 16.f / 9.f;
+  void aim() { vp = afterhours::matrix_multiply(afterhours::matrix_look_at(cam.position, cam.target, cam.up), afterhours::matrix_perspective(cam.fovy * DEG2RAD, aspect, NEAR, FAR)); }
 };

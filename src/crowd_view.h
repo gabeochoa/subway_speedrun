@@ -26,6 +26,7 @@ public:
   Seat you{};       // your own body, seen from where the camera is held
   int you_kind = 0;
   float longer = 0;  // how much longer your steps are than the ones that were filmed
+  bool whole = false;  // the camera is not in your hand, so you have a head as well
   long triangles = 0;
 
 private:
@@ -282,7 +283,7 @@ public:
       if (p == &solid) {  // you, without your head
         p->set("dyed", 0.f);
         const Model &m = models[static_cast<size_t>(you_kind)];
-        p->set("cut", .06f), p->set("longer", std::max(0.f, longer)), glUniform1i(smooth, 1), glUniform1i(first, m.first_point);
+        p->set("cut", whole ? 0.f : .06f), p->set("longer", std::max(0.f, longer)), glUniform1i(smooth, 1), glUniform1i(first, m.first_point);
         seat_attributes(drawn, true);
         glDrawElementsInstancedBaseVertex(GL_TRIANGLES, static_cast<GLsizei>(m.lod[0].solid), GL_UNSIGNED_SHORT, reinterpret_cast<void *>((static_cast<size_t>(m.first_index) + m.lod[0].first) * 2), 1, m.first_point);
       }

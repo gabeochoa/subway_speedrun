@@ -11,6 +11,7 @@
 #include <cmath>
 #include <filesystem>
 #include <format>
+#include <map>
 #include <random>
 #include <string>
 #include <vector>
@@ -27,6 +28,7 @@ public:
     float train = 0;        // 0 to 1, how close and fast the nearest moving train is
     bool braking = false, chime = false, doors_open = false, doors_shut = false;  // true for the one frame it starts
     bool hit = false, beep = false, refused = false, clunk = false, made_it = false, count = false, go = false;
+    float crowds = 1, trains = 1, mine = 1;  // how loud other people are, the trains, and you
     float shaken = 0;       // 1 just after being hit, fading to 0: duck everything a little and add a dull ring at first
   };
 
@@ -63,23 +65,27 @@ public:
     if (!ready || film || !afterhours::IsAudioDeviceReady()) return;
     afterhours::DetachAudioMixedProcessor(squash);
     for (auto &l : loops) if (l.ok) afterhours::UnloadMusicStream(l.music);
+    for (auto &[name, e] : others) if (e.ok) afterhours::UnloadMusicStream(e.music);
     for (const raylib::Sound &s : made) afterhours::UnloadSound(s);
   }
   Sounds(const Sounds &) = delete;
   Sounds &operator=(const Sounds &) = delete;
 
+  float all = 1;  // how loud everything is together
+
   void play(const Moment &m) {
     if (!ready) return;
+    if (!film) raylib::SetMasterVolume(all);
     float dt = std::clamp(m.dt, 0.f, .1f), crowd = std::clamp(m.crowd, 0.f, 1.f), in = std::clamp(m.inside_train, 0.f, 1.f);
     float train = std::clamp(m.train, 0.f, 1.f), shaken = std::clamp(m.shaken, 0.f, 1.f);
     // A phone rides its own level, and so do your ears after a hit. Both pull the room down.
     float duck = 1 - .35f * shaken * shaken, under_train = 1 - .28f * train * (1 - in);
     float want[5] = {
-        (.10f + .52f * std::pow(crowd, 1.3f)) * (1 - in) * under_train * duck,
-        (.05f + .26f * crowd) * in * duck,
+        (.10f + .52f * std::pow(crowd, 1.3f)) * (1 - in) * under_train * duck * m.crowds,
+        (.05f + .26f * crowd) * in * duck * m.crowds,
         .34f * (1 - .88f * in) * under_train * duck,
-        .62f * in * duck,
-        .88f * std::pow(train, 1.5f) * (1 - .25f * in) * duck,
+        .62f * in * duck * m.trains,
+        .88f * std::pow(train, 1.5f) * (1 - .25f * in) * duck * m.trains,
     };
     const float pace[5] = {.40f, .40f, .60f, .45f, .55f};  // seconds to get most of the way there
     for (int i = 0; i < 5; i++) {
@@ -102,7 +108,7 @@ public:
       do pick = int(rng() % 12); while (pick == last_step);
       last_step = pick;
       float hard = std::clamp(.20f + .23f * std::max(0.f, m.speed), 0.f, .80f);
-      fire(steps[pick], hard * duck * rnd(.92f, 1.08f), rnd(.96f, 1.05f), int(std::floor(m.steps)) % 2 ? .56f : .44f);
+      fire(steps[pick], hard * duck * m.mine * rnd(.92f, 1.08f), rnd(.96f, 1.05f), int(std::floor(m.steps)) % 2 ? .56f : .44f);
     }
     steps_seen = m.steps;
 
@@ -110,21 +116,47 @@ public:
       int pick;
       do pick = int(rng() % 3); while (pick == last_bump);
       last_bump = pick;
-      fire(bumps[pick], .92f * rnd(.9f, 1.05f), rnd(.94f, 1.06f));
+      fire(bumps[pick], .92f * m.mine * rnd(.9f, 1.05f), rnd(.94f, 1.06f));
       fire(ring, .08f + .15f * shaken);
       breath_in = .14f;  // the breath comes after the thud, not with it
     }
-    if (breath_in > 0 && (breath_in -= dt) <= 0) fire(breath, .6f * rnd(.9f, 1.1f), rnd(.95f, 1.05f));
-    if (m.braking) fire(brake, .5f * (1 - .45f * in) * duck);
-    if (m.chime) fire(chime, .72f * duck);
-    if (m.doors_open) fire(open_doors, .85f * duck);
-    if (m.doors_shut) fire(shut_doors, .85f * duck);
+    if (breath_in > 0 && (breath_in -= dt) <= 0) fire(breath, .6f * m.mine * rnd(.9f, 1.1f), rnd(.95f, 1.05f));
+    if (m.braking) fire(brake, .5f * (1 - .45f * in) * duck * m.trains);
+    if (m.chime) fire(chime, .72f * duck * m.trains);
+    if (m.doors_open) fire(open_doors, .85f * duck * m.trains);
+    if (m.doors_shut) fire(shut_doors, .85f * duck * m.trains);
     if (m.beep) fire(beep, .62f * duck);
     if (m.count) fire(beep, .5f, .67f);
     if (m.go) fire(beep, .62f, 1.34f);
     if (m.refused) fire(refused, .68f * duck);
     if (m.clunk) fire(clunk, .82f * duck, rnd(.97f, 1.03f));
     if (m.made_it) fire(made_it, .72f);
+    for (auto &[name, e] : others) {
+      e.volume += (e.want - e.volume) * (1 - std::exp(-dt / .25f)), e.want = 0;
+      if (film || !e.ok) continue;
+      afterhours::SetMusicVolume(e.music, e.volume), raylib::SetMusicPan(e.music, e.pan), afterhours::SetMusicPitch(e.music, e.pitch);
+      afterhours::UpdateMusicStream(e.music);
+    }
+  }
+
+  // Any other sound in resources/sounds. A loop goes on for as long as you keep asking for it. pan: 1 is left and 0 is right.
+  void loop(const std::string &name, float volume, float pan = .5f, float at_pitch = 1) {
+    if (!ready) return;
+    auto [it, fresh] = others.try_emplace(name);
+    Other &e = it->second;
+    if (fresh) {
+      const std::string path = std::format("resources/sounds/{}.ogg", name);
+      if (!std::filesystem::exists(path)) return log_warn("no sound called {}", path);
+      if (film) e.wave = samples(path), e.ok = !e.wave.empty();
+      else if (e.music = afterhours::LoadMusicStream(path.c_str()), e.ok = raylib::IsMusicValid(e.music); e.ok) e.music.looping = true, afterhours::SetMusicVolume(e.music, 0), afterhours::PlayMusicStream(e.music);
+    }
+    if (volume > e.want) e.want = volume, e.pan = pan, e.pitch = at_pitch;
+  }
+  void once(const std::string &name, float volume, float at_pitch = 1, float pan = .5f) {
+    if (!ready) return;
+    auto [it, fresh] = clips.try_emplace(name);
+    if (fresh) it->second = one(name);
+    fire(it->second, volume, at_pitch, pan);
   }
 
   // Nobody heard whatever was still sounding.
@@ -151,9 +183,12 @@ public:
     };
     for (Loop &l : loops)
       if (l.ok) add(l.wave, l.at, std::exchange(l.was, l.volume), l.volume, l.pitch, .5f, true);
+    for (auto &[name, e] : others)
+      if (e.ok) add(e.wave, e.at, std::exchange(e.was, e.volume), e.volume, e.pitch, e.pan, true);
     for (Voice &v : voices) add(*v.wave, v.at, v.volume, v.volume, v.pitch, v.pan, false);
     std::erase_if(voices, [](const Voice &v) { return v.at >= static_cast<double>(v.wave->size() / 2 - 1); });
     squash(out.data(), static_cast<unsigned>(n));
+    for (float &v : out) v *= all;
     return out;
   }
 
@@ -161,7 +196,10 @@ private:
   struct Loop { afterhours::MusicType music{}; float volume = 0; bool ok = false; std::vector<float> wave{}; double at = 0; float was = 0, pitch = 1; };
   struct Clip { raylib::Sound live{}; std::vector<float> wave{}; };
   struct Voice { const std::vector<float> *wave; double at; float volume, pitch, pan; };
+  struct Other : Loop { float want = 0, pan = .5f; };
   Loop loops[5];
+  std::map<std::string, Other> others;
+  std::map<std::string, Clip> clips;
   Clip steps[12], bumps[3], brake, chime, open_doors, shut_doors, breath, ring, beep, refused, clunk, made_it;
   std::vector<raylib::Sound> made;
   std::vector<Voice> voices;  // on film, what is still sounding

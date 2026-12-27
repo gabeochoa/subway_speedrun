@@ -542,6 +542,19 @@ inline FloorPlan FloorPlan::read(const std::string &path) {
     std::vector<std::string> words{std::istream_iterator<std::string>(in), {}};
     if (!words.empty() && words[0][0] != '#') lines.push_back(std::move(words));
   }
+  // Things with a file of their own may be in the way.
+  std::vector<std::array<std::string, 4>> in_the_way;
+  if (const std::filesystem::path of(path), folder = of.parent_path().parent_path() / "things" / of.stem(); std::filesystem::is_directory(folder)) {
+    std::vector<std::filesystem::path> files;
+    for (const auto &e : std::filesystem::directory_iterator(folder))
+      if (e.path().extension() == ".txt") files.push_back(e.path());
+    std::ranges::sort(files);
+    for (const auto &file : files) {
+      std::ifstream things(file);
+      for (std::string l, word; std::getline(things, l);)
+        if (std::array<std::string, 4> b; std::istringstream(l) >> word >> b[0] >> b[1] >> b[2] >> b[3] && word == "block") in_the_way.push_back(b);
+    }
+  }
   auto num = [](const std::string &s) { return std::stof(s); };
   auto plain = [](std::string s) { return std::replace(s.begin(), s.end(), '_', ' '), s; };
   float ax = 1e9f, az = 1e9f, bx = -1e9f, bz = -1e9f;
@@ -648,6 +661,14 @@ inline FloorPlan FloorPlan::read(const std::string &path) {
         if (s[0] == "seat" && s[1] == l[4]) g.spots.push_back({num(s[2]), -num(s[3])});
     }
     p.goals.push_back(std::move(g));
+  }
+  for (const auto &b : in_the_way) {  // a round piece of floor nobody can walk on
+    const size_t z = zone_of(b[0]);
+    if (z >= p.zones.size()) continue;
+    const float x = num(b[1]) - p.shift[z].x, at_z = -num(b[2]) - p.shift[z].z, r = num(b[3]);
+    p.each(x - r - CELL, at_z - r - CELL, x + r + CELL, at_z + r + CELL, [&](size_t c, float cx, float cz) {
+      if (exact::hypot(cx - x, cz - at_z) <= std::max(r, CELL * .71f) && p.zone[c] == z) p.open[c] = 0;
+    });
   }
   p.tastes = 1 + 8 + LEFTIES;  // the shortest, and about one for each car of a train
   p.finish();

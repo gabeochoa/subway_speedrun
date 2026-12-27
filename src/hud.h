@@ -1,8 +1,9 @@
 #pragma once
 // What is written on the screen: the sign that tells you where to be, the clock and your splits, and the ticket at the end.
 #include "card.h"
+#include <optional>
 
-class Hud {
+struct Hud {
   raylib::Font bold, plain;
   float u = 1;  // one dot at 1080 high
   static constexpr raylib::Color CHALK{255, 255, 255, 255}, SOFT{206, 206, 202, 255}, FAR{158, 158, 154, 255}, BOARD{13, 13, 14, 236}, INK{34, 32, 30, 255}, FADED{120, 112, 100, 255}, PAPER{243, 236, 218, 250}, ALERT{226, 62, 48, 255};
@@ -19,6 +20,19 @@ class Hud {
     if (afterhours::testing::test_input::detail::test_mode) afterhours::testing::VisibleTextRegistry::instance().register_text(s);
   }
   void box(float x, float y, float w, float h, raylib::Color c) const { raylib::DrawRectangleV({x * u, y * u}, {w * u, h * u}, c); }
+
+  // Boards go down the left side, one under the other, all as wide as this. What does not fit is on the next page, and Tab turns it.
+  static constexpr float BOARD_WIDE = 400;
+  struct Pages { int now = 0, last = 0; float x = 0, top = 0, foot = 0, down = 0; } pages;
+  // A board this high, with its line on top. Gives back where it is, or nothing when it is on another page.
+  std::optional<raylib::Vector2> board(float tall) {
+    if (pages.down > pages.top && pages.down + tall > pages.foot) pages.last++, pages.down = pages.top;
+    const raylib::Vector2 at{pages.x, pages.down};
+    pages.down += tall + 14;
+    if (pages.last != pages.now) return {};
+    box(at.x, at.y, BOARD_WIDE, tall, BOARD), box(at.x, at.y + 8, BOARD_WIDE, 3, CHALK);
+    return at;
+  }
 
   void bullet(const Service &s, float x, float y, float r) const { badge(bold, s, x * u, y * u, r * u); }
   // 3, 2 and 1 look like the trains with those numbers. Each one lands a little big.
@@ -138,7 +152,6 @@ class Hud {
     return done;
   }
 
-public:
   static raylib::Font read(const char *name) {
     raylib::Font f = raylib::LoadFontEx((std::string("resources/fonts/") + name).c_str(), 160, nullptr, 0);
     raylib::GenTextureMipmaps(&f.texture);
@@ -187,7 +200,7 @@ public:
     glDisable(GL_BLEND);
   }
 
-  void draw(const gpu::Target &t, const Trip &trip, const FloorPlan &plan, const std::string &seed, float before, float best, bool at_gate, const char *watching, const Splits &mine, const Splits &to_beat) {
+  void draw(const gpu::Target &t, const Trip &trip, const FloorPlan &plan, const std::string &seed, float before, float best, bool at_gate, const char *watching, const Splits &mine, const Splits &to_beat, const std::function<void(float, float)> &more = {}) {
     u = static_cast<float>(std::min(t.w, t.h)) / 1080.f;
     const float w = static_cast<float>(t.w) / u, h = static_cast<float>(t.h) / u;
     const bool out_to = trip.boards < 0;
@@ -256,6 +269,16 @@ public:
       };
       if (trip.perfect > 0) offer("V  watch the tool-assisted perfect run, " + timer(trip.perfect));
       if (best > 0) offer("B  watch the best human run, " + timer(best));
+    }
+    if (more) {
+      const float top = trip.state == Trip::RIDING ? 36.f : 222.f;
+      pages.x = w < 1460 ? (w - BOARD_WIDE) / 2 : 36, pages.top = w < 1460 ? h / 2 + 440 : top, pages.foot = h - 96, pages.down = pages.top, pages.last = 0;
+      more(w, h);
+      if (pages.last > 0) {
+        const std::string turn = std::format("Tab  {} of {}", pages.now + 1, pages.last + 1);
+        box(pages.x, h - 84, wide(plain, turn, 30) + 40, 48, BOARD), write(plain, turn, pages.x + 20, h - 75, 30, CHALK);
+      }
+      if (pages.now > pages.last) pages.now = 0;
     }
     raylib::EndTextureMode();
     glDisable(GL_BLEND);

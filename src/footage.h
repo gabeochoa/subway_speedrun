@@ -12,11 +12,14 @@ class Footage {
   gpu::Target soft[2];
   GLuint nothing = 0, face_vao = 0, face_buffer = 0;
   std::vector<Face> faces;
+  std::map<std::string, gpu::Program> more;
+  gpu::Target spare;
 
 public:
   gpu::Target scene, out;
   bool on = true;
   std::vector<Rolling> rolling;
+  std::vector<std::string> looks;  // shaders the finished picture goes through before anything is written on it, for this one picture
   CrowdView::Seat you_before{};
   float bend1 = .30f, bend2 = .10f, zoom = .74f, shutter = .55f;
 
@@ -53,12 +56,29 @@ public:
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     you_before = crowd.you;
     if (on) blur_faces(v, crowd, time);
+    for (const std::string &name : std::exchange(looks, {})) look(name, v, time);
     glBindVertexArray(0);
     glEnable(GL_DEPTH_TEST), glDepthMask(GL_TRUE);
     glActiveTexture(GL_TEXTURE0);
   }
 
 private:
+  // One more go over the picture. The shader is resources/shaders/NAME.fs. It gets uv, picture, aspect, time and size, and says what each dot is.
+  void look(const std::string &name, const View &v, float time) {
+    auto [it, fresh] = more.try_emplace(name);
+    if (fresh) it->second = gpu::Program("screen.vs", name + ".fs");
+    if (!spare.w) spare = gpu::Target(out.w, out.h, 1, false, GL_RGBA8);
+    spare.begin();
+    glBindVertexArray(nothing);
+    const gpu::Program &p = it->second;
+    p.use(), gpu::bind(0, GL_TEXTURE_2D, out.color);
+    p.set("picture", 0), p.set("aspect", v.aspect), p.set("time", time), p.set("size", static_cast<float>(out.w), static_cast<float>(out.h));
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, spare.read), glBindFramebuffer(GL_DRAW_FRAMEBUFFER, out.draw);
+    glBlitFramebuffer(0, 0, out.w, out.h, 0, 0, out.w, out.h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    out.begin();
+  }
+
   // Whatever goes along with a train, or with you, was somewhere else in the last picture.
   void things_that_move(const gpu::Program &p, const CrowdView::Seat &you) const {
     std::vector<float> track, body, half;

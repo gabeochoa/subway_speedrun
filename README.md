@@ -45,6 +45,8 @@ Play a seed again and you race your best run on it. Every time you come into ano
 - [research](research/research.md): real subways, what makes them hard to walk, what to take from [Trackmania](research/trackmania.md), and [how competitive walkers walk](research/competitive_walking.md)
 - `src`: the game. `run.h` is one run, `trip.h` is the goal and the clock, `splits.h` is how you are doing against your best run, `perfect.h` is how the computer finds the best run, `persona.h` is who is in the crowd, `crowd.h` is how they move, `player.h` is you, `rooms.h` draws the station, `footage.h` is the camera
 - `resources/rooms/union_sq.plan`: where people can walk, written by `tools/union_sq.py`
+- `src/more`: one file for each idea that the game can do without. `src/more.h` says how they work, and each has a setting with its name, so `--set NAME=0` turns one off
+- `tools/things`: one file for each thing that stands or hangs somewhere, built by `tools/things.py`. `resources/things/union_sq` says where they go
 - `tools/build_assets.sh`: rebuilds the art
 
 It runs on [Afterhours](https://github.com/gabeochoa/afterhours). [CREDITS.md](CREDITS.md) lists what other people made.
