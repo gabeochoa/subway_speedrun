@@ -1,0 +1,5 @@
+# Flattened cardboard at the curb.
+thing cardboard_bundles up_sw -7.24 -11.42 99 0.00
+thing cardboard_bundles up_4e 69.14 -11.59 100 0.00
+thing cardboard_bundles up_zk 121.29 25.50 100 0.00
+thing cardboard_bundles up_16w -71.92 153.32 199 0.00
