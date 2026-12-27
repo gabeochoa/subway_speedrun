@@ -1,0 +1,3 @@
+# Parked in the passage on its way to a theater.
+thing costume_trolley pa_passage -98.33 33.17 28
+block pa_passage -98.33 33.17 0.35
