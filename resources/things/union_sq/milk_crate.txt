@@ -1,0 +1,3 @@
+# In the quiet corner of the landing.
+thing milk_crate west_landing -46.55 -3.04 92
+block west_landing -46.55 -3.04 0.65
