@@ -1,0 +1,4 @@
+# In the long passage wall, buckets out front.
+thing flower_stall pa_passage -105.72 36.31 28
+thing flower_stall_petals pa_passage -105.72 36.31 28
+block pa_passage -105.40 36.70 0.80
