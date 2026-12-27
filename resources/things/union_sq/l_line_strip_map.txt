@@ -1,0 +1,1 @@
+thing l_line_strip_map l 44.55 -1.65 180
