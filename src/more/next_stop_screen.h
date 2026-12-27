@@ -79,7 +79,7 @@ static Idea next_stop_screen({.name = "next_stop_screen",
                                 nextstop::each_car(g, v, seen, [&](const nextstop::CarAt &c) {
                                   const Service &service = c.berth->services[static_cast<size_t>(g.crowd.doors.showing[c.train])];
                                   const std::string &kind = g.floor->cars[static_cast<size_t>(service.car >= 0 ? service.car : c.berth->car)].name;
-                                  if (kind == "r68" || kind.starts_with("r62")) return;  // the old cars have a roll sign and a conductor, even on a track they share
+                                  if (kind == "r68" || kind == "r46" || kind.starts_with("r62")) return;  // the old cars have a roll sign and a conductor, even on a track they share
                                   const bool times = g.station->name == "times_sq";
                                   if (!times && g.station->name != "union_sq") return;  // a station with no pages of its own keeps its painted sign
                                   // Where this train is going, what this stop is, and what you can change to, true at this station for this line.

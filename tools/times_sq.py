@@ -858,8 +858,8 @@ SERV = {
     'seven/yards': [T('7', PURPLE, WHITE, '34 St-Hudson Yards', 'Hudson Yards', 8, 'r142')],
     'bmt_down/local': [T('R', YELLOW, BLACK, 'Bay Ridge-95 St', 'Downtown', 9, 'r160')],
     'bmt_down/w': [T('W', YELLOW, BLACK, 'Whitehall St', 'Downtown', 10, 'r68')],
-    'bmt_down/express': [T('N', YELLOW, BLACK, 'Coney Island', 'Downtown', 11, 'r68'), T('Q', YELLOW, BLACK, 'Coney Island', 'Downtown', 12, 'r68')],
-    'bmt_up/express': [T('N', YELLOW, BLACK, 'Astoria-Ditmars Blvd', 'Uptown', 13, 'r68'), T('Q', YELLOW, BLACK, '96 St', 'Uptown', 14, 'r68')],
+    'bmt_down/express': [T('N', YELLOW, BLACK, 'Coney Island', 'Downtown', 11, 'r68'), T('Q', YELLOW, BLACK, 'Coney Island', 'Downtown', 12, 'r46')],
+    'bmt_up/express': [T('N', YELLOW, BLACK, 'Astoria-Ditmars Blvd', 'Uptown', 13, 'r68'), T('Q', YELLOW, BLACK, '96 St', 'Uptown', 14, 'r46')],
     'bmt_up/local': [T('R', YELLOW, BLACK, 'Forest Hills-71 Av', 'Uptown', 15, 'r160')],
     'bmt_up/w': [T('W', YELLOW, BLACK, 'Astoria-Ditmars Blvd', 'Uptown', 16, 'r68')],
 }

@@ -60,7 +60,7 @@ Pieces &pieces(Game &g) {
   }
   return p;
 }
-int kind_of(const CarAt &c) { return c.kind->name == "r160" ? 0 : c.kind->name == "r68" ? 1 : 2; }
+int kind_of(const CarAt &c) { return c.kind->pitch > 20.f ? 1 : c.kind->half > 1.4f ? 0 : 2; }
 void clear(Pieces &p) {
   for (auto &k : p.car)
     for (Piece *q : k) q->placed.clear();
