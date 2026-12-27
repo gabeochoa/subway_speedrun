@@ -1,0 +1,2 @@
+thing keyboard_player out_lw -31.6 -10.9 91
+block out_lw -31.6 -10.9 0.6
