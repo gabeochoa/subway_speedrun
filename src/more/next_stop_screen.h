@@ -77,7 +77,7 @@ static Idea next_stop_screen({.name = "next_stop_screen",
                                 nextstop::Pieces &p = nextstop::pieces(g);
                                 nextstop::clear(p);
                                 nextstop::each_car(g, v, seen, [&](const nextstop::CarAt &c) {
-                                  if (c.kind->name == "r68") return;  // the old cars have a roll sign and a conductor
+                                  if (c.kind->name == "r68" || c.kind->name.starts_with("r62")) return;  // the old cars have a roll sign and a conductor
                                   const Service &service = c.berth->services[static_cast<size_t>(g.crowd.doors.showing[c.train])];
                                   const int transfer = service.letter == "L" ? 21 : service.letter == "R" ? 22 : 23;
                                   const float t = g.trip.clock;

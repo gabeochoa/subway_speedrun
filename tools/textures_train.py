@@ -49,9 +49,10 @@ def lining(name, base, seed, kick):
     c = np.where((z < .12)[..., None], np.array(kick) * (.8 + .3 * n)[..., None], c); save(name, scuffs(c, 260, .55, 1.0, .13, seed)); return h
 if want('car_wall'): normal('car_wall', blur(lining('car_wall', [.755, .715, .625], 4, (.20, .20, .195)), 1), 1.2)
 if want('car_white'): lining('car_white', [.80, .80, .785], 34, (.22, .22, .22))
-if want('car_wall_r62'):  # warm cream, with the brown band the older cars carry at hand height
-    normal('car_wall_r62', blur(lining('car_wall_r62', [.78, .71, .58], 44, (.16, .14, .12)), 1), 1.2)
-    im = Image.open(O + 'car_wall_r62.png'); d = ImageDraw.Draw(im); d.rectangle((0, (1 - .86 / 2.12) * S, S, (1 - .78 / 2.12) * S), fill=(96, 66, 42)); im.save(O + 'car_wall_r62.png', compress_level=1)
+if want('car_wall_r62'):  # the inside is stainless too: door pockets, end walls and panels, only the window bays are cream
+    normal('car_wall_r62', blur(lining('car_wall_r62', [.68, .675, .65], 44, (.14, .14, .135)), 1), 1.2)
+    a = np.asarray(Image.open(O + 'car_wall_r62.png')).astype('f4') / 255; st = blur(noise(8, S, [(90, 1), (24, .7), (6, .4)], 45)[:1].repeat(S, 0), 1); save('car_wall_r62', a * (.92 + .12 * st)[..., None])
+if want('car_bay_r62'): lining('car_bay_r62', [.80, .74, .61], 46, (.30, .27, .22))  # the cream molding round each window
 
 # ---- floor: black with a fine pale speckle, polished down the middle
 if want('car_floor'):
@@ -72,6 +73,7 @@ def seats(name, cols, dish, ribs, seam, seed):
     save(name, scuffs(px, 320, 0, 1.0, .15, seed))
 if want('car_seat'): seats('car_seat', ((.76, .27, .045), (.86, .56, .13)), .09, 1, .26, 10)
 if want('car_bench'): seats('car_bench', ((.285, .30, .395), (.285, .30, .395)), .05, 0, .16, 60)
+if want('car_seat_r62'): seats('car_seat_r62', ((.84, .17, .05), (.96, .56, .17)), .10, 0, .20, 62)  # glossy red and orange buckets, in blocks
 
 # ---- ceiling, ribbed lengthways
 if want('car_ceiling'):
@@ -79,6 +81,10 @@ if want('car_ceiling'):
     for u in (.12, .5, .88): c *= (1 - .32 * np.exp(-(((x / S - u) * S) / 1.4) ** 2))[..., None]
     for v in (0., .5): e = np.minimum(np.abs(y / S - v), 1 - np.abs(y / S - v)) * S; c *= (1 - .32 * np.exp(-(e / 1.4) ** 2))[..., None]
     save('car_ceiling', scuffs(c, 60, 0, 1, .06, 13))
+if want('car_ceiling_r62'):  # tan metal, with the vent down the middle
+    y, x = np.mgrid[0:S, 0:S].astype('f4'); n = noise(S, S, [(460, 1), (120, .5)], 63); c = np.stack([.74, .68, .59], -1)[None, None] * (.86 + .18 * n)[..., None]; c *= (1 - .42 * (np.abs(x / S - .5) < .07) * (.5 + .5 * (np.sin(y / S * 2 * math.pi * 90) > 0)))[..., None]
+    for u in (.08, .42, .58, .92): c *= (1 - .35 * np.exp(-(((x / S - u) * S) / 1.4) ** 2))[..., None]
+    save('car_ceiling_r62', scuffs(c, 50, 0, 1, .08, 64))
 
 # ---- roof, underneath, and a door leaf
 if want('car_roof'):
