@@ -1,0 +1,2 @@
+thing souvenir_stand_ts hall42_w -14.94 84.48 30
+block hall42_w -14.94 84.48 1.2
