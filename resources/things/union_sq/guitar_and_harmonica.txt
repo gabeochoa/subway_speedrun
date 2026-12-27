@@ -1,0 +1,2 @@
+thing guitar_and_harmonica l -76.8 -1.0 90
+block l -76.8 -1.0 0.6
