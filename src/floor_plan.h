@@ -10,9 +10,15 @@
 #include <array>
 #include <atomic>
 #include <bitset>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <format>
 #include <fstream>
+#include <functional>
 #include <iterator>
 #include <queue>
 #include <sstream>
@@ -284,17 +290,84 @@ struct FloorPlan {
     for (size_t i = 0; i < open.size(); i++)
       if (open[i]) slot[i] = floor++;
     ways.assign(goals.size() * tastes, {}), lefts.assign(goals.size() * tastes, {});
-    std::atomic<size_t> next{0};
-    std::vector<std::jthread> helpers;
-    for (unsigned k = 0; k < std::max(2u, std::thread::hardware_concurrency()) - 1; k++)
-      helpers.emplace_back([&] {
-        for (size_t i = next++; i < ways.size(); i = next++) find_ways(i, static_cast<size_t>(floor));
-      });
+    const std::filesystem::path kept = remember && goals.size() * static_cast<size_t>(floor) > 100000 ? shelf() : "";
+    if (!kept.empty() && recall(kept, static_cast<size_t>(floor))) return;
+    {
+      std::atomic<size_t> next{0};
+      std::vector<std::jthread> helpers;
+      for (unsigned k = 0; k < std::max(2u, std::thread::hardware_concurrency()) - 1; k++)
+        helpers.emplace_back([&] {
+          for (size_t i = next++; i < ways.size(); i = next++) find_ways(i, static_cast<size_t>(floor));
+        });
+    }
+    if (!kept.empty()) keep(kept);
   }
 
   static FloorPlan read(const std::string &path);
+  static inline bool remember = true;  // for a test
 
 private:
+  // Finding every way to everywhere is most of the work of starting the game, and it comes out the same every time. So it is
+  // done once for each floor plan and kept. FINDER has to go up when spread or find_ways would find something else.
+  static constexpr uint64_t FINDER = 1;
+  static constexpr size_t KEPT = 4;  // about 200 MB each
+  std::filesystem::path shelf() const {
+    uint64_t h64 = FINDER;
+    auto mix = [&](const auto &v) {
+      const char *from = reinterpret_cast<const char *>(v.data());
+      const size_t n = v.size() * sizeof(v[0]);
+      for (size_t i = 0; i < n; i += 8) {
+        uint64_t k = 0;
+        std::memcpy(&k, from + i, std::min<size_t>(8, n - i));
+        h64 = (h64 ^ k) * 0x9E3779B97F4A7C15u, h64 ^= h64 >> 29;
+      }
+      h64 += n;
+    };
+    mix(open), mix(steep), mix(lane), mix(belt), mix(hop), mix(onto), mix(zone), mix(car), mix(wall), mix(side_x), mix(side_z), mix(hops), mix(sides), mix(belts), mix(gates);
+    mix(std::array<double, 5>{x0, z0, static_cast<double>(w), static_cast<double>(h), static_cast<double>(tastes)});
+    for (const Goal &g : goals) mix(g.spots), mix(std::array<int, 2>{g.train, 0});
+    for (const Berth &b : trains) mix(std::array<int, 2>{b.shares, b.into});
+    const char *home = std::getenv("HOME");
+#ifdef __APPLE__
+    const char *folder = "Library/Caches/Subway Speedrun";
+#else
+    const char *folder = ".cache/subway_speedrun";
+#endif
+    return std::filesystem::path(home ? home : ".") / folder / std::format("{:016x}.ways", h64);
+  }
+  bool recall(const std::filesystem::path &from, size_t floor) {
+    std::error_code no;
+    if (std::filesystem::file_size(from, no) != ways.size() * floor * 3 || no) return false;
+    std::ifstream f(from, std::ios::binary);
+    for (size_t i = 0; i < ways.size(); i++) {
+      ways[i].resize(floor), lefts[i].resize(floor);
+      f.read(reinterpret_cast<char *>(ways[i].data()), static_cast<std::streamsize>(floor));
+      f.read(reinterpret_cast<char *>(lefts[i].data()), static_cast<std::streamsize>(floor * 2));
+    }
+    if (!f) return false;
+    std::filesystem::last_write_time(from, std::filesystem::file_time_type::clock::now(), no);
+    return true;
+  }
+  void keep(const std::filesystem::path &to) const {
+    std::error_code no;
+    std::filesystem::create_directories(to.parent_path(), no);
+    const std::filesystem::path half = to.string() + std::format(".{}", std::hash<std::thread::id>{}(std::this_thread::get_id()) ^ static_cast<size_t>(std::chrono::steady_clock::now().time_since_epoch().count()));
+    {
+      std::ofstream f(half, std::ios::binary);
+      for (size_t i = 0; i < ways.size(); i++) {
+        f.write(reinterpret_cast<const char *>(ways[i].data()), static_cast<std::streamsize>(ways[i].size()));
+        f.write(reinterpret_cast<const char *>(lefts[i].data()), static_cast<std::streamsize>(lefts[i].size() * 2));
+      }
+      if (!f.flush()) return void(std::filesystem::remove(half, no));
+    }
+    std::filesystem::rename(half, to, no);
+    std::vector<std::pair<std::filesystem::file_time_type, std::filesystem::path>> all;
+    for (const auto &e : std::filesystem::directory_iterator(to.parent_path(), no))
+      if (e.path().extension() == ".ways") all.emplace_back(e.last_write_time(no), e.path());
+    std::ranges::sort(all, std::greater<>{});
+    for (size_t i = KEPT; i < all.size(); i++) std::filesystem::remove(all[i].second, no);
+  }
+
   std::vector<int> slot;                      // open cells, numbered
   std::vector<std::vector<uint8_t>> ways;     // one compass for each open cell, for each goal and taste
   std::vector<std::vector<uint16_t>> lefts;   // and how far it is, in steps of FINE
