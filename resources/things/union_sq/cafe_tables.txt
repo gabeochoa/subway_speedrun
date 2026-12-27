@@ -1,0 +1,3 @@
+# Cafe seating beside the stairs.
+thing cafe_tables up_15 55.85 69.91 326 13.70
+thing cafe_tables up_see 121.87 -15.00 90 11.40
