@@ -45,7 +45,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
     c.text("7:05", tx + 292, 92, 72, white, true, -1, 2);
 
     const bool list = m.page != Menu::SeedPage;
-    const float w = m.page == Menu::Settings ? 900 : m.page == Menu::Best ? 850 : 700;
+    const float w = m.page == Menu::Settings || m.page == Menu::Accessibility ? 900 : m.page == Menu::Best ? 850 : 700;
     if (!list) {
       sign_box(c, x, 310, 806, 356);
       c.rect(x + 34, 338, 738, 6, white);

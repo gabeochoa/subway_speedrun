@@ -33,8 +33,20 @@ key ESC
 # Settings. The camera goes off and comes back on.
 key DOWN
 key ENTER
+expect_text "Accessibility"
 expect_text "The menu itself"
 expect_text "Camera effects"
+key ENTER
+expect_text "Sound captions"
+expect_text "Colorblind"
+expect_text "Keys on screen"
+key RIGHT
+expect_text "On"
+key LEFT
+expect_text "Off"
+key ESC
+expect_text "Camera effects"
+key DOWN
 key DOWN
 key RIGHT
 expect_text "Off"

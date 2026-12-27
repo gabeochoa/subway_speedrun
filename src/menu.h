@@ -56,7 +56,7 @@ struct Canvas;
 struct Menu;
 
 struct Choice {
-  enum Kind { None, Continue, Play, Today, GoSeed, GoBest, GoSettings, Quit, Back, StartSeed, StationRow, LookRow, CameraRow, SettingRow, BestRow };
+  enum Kind { None, Continue, Play, Today, GoSeed, GoBest, GoSettings, Quit, Back, StartSeed, StationRow, LookRow, CameraRow, SettingRow, BestRow, GoAccessibility };
   Kind kind = None;
   std::string id, label, detail, value;
   int index = -1;              // which setting, for a setting
@@ -83,7 +83,7 @@ struct Look {
 };
 
 struct Menu {
-  enum Page { Main, SeedPage, Best, Settings };
+  enum Page { Main, SeedPage, Best, Settings, Accessibility };
   bool open = false;
   Page page = Main, was_page = Main;
   std::vector<Choice> choices;
@@ -109,7 +109,7 @@ struct Menu {
   bool paused() const { return held.has_value(); }
   // The first row of a list this many rows tall, moving smoothly rather than a page at a time.
   float scroll(int showing) const { return std::clamp(pos - static_cast<float>(showing - 1) / 2, 0.f, std::max(0.f, static_cast<float>(choices.size()) - static_cast<float>(showing))); }
-  static const char *page_name(Page p) { return p == Main ? "Main menu" : p == SeedPage ? "Seed" : p == Best ? "Best times" : "Settings"; }
+  static const char *page_name(Page p) { return p == Main ? "Main menu" : p == SeedPage ? "Seed" : p == Best ? "Best times" : p == Accessibility ? "Accessibility" : "Settings"; }
 
   struct Hit { int at; float x, y, w, h; };
   std::vector<Hit> hits;       // where the last picture put the choices, for the mouse
@@ -153,12 +153,18 @@ struct Menu {
       best_times(g);
       if (choices.empty()) choices.push_back({Choice::None, "none", "No times yet", "Finish a trip and it will be here", ""});
       choices.push_back({Choice::Back, "back", "Back", "", ""});
+    } else if (page == Accessibility) {
+      for (const char *name : {"sound_captions", "colorblind", "keys_on_screen"})
+        for (size_t i = 0; i < Setting::all().size(); i++)
+          if (Setting::all()[i]->name == name) choices.push_back({Choice::SettingRow, "setting:" + Setting::all()[i]->name, told(Setting::all()[i]->name), Setting::all()[i]->about, amount(*Setting::all()[i]), static_cast<int>(i)});
+      choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else {
+      choices.push_back({Choice::GoAccessibility, "accessibility", "Accessibility", "Captions, colorblind colors and the keys on the screen", ""});
       choices.push_back({Choice::LookRow, "look", "The menu itself", look_setting.about, look().title});
       choices.push_back({Choice::CameraRow, "camera", "Camera effects", "The phone on your chest: the lens, the glare, the blur", g.film.on ? "On" : "Off"});
       for (size_t i = 0; i < Setting::all().size(); i++) {
         const Setting &s = *Setting::all()[i];
-        if (&s == &look_setting || &s == &station_setting) continue;
+        if (&s == &look_setting || &s == &station_setting || s.name == "sound_captions" || s.name == "colorblind" || s.name == "keys_on_screen") continue;  // those three have a page of their own
         choices.push_back({Choice::SettingRow, "setting:" + s.name, told(s.name), s.about, amount(s), static_cast<int>(i)});
       }
       choices.push_back({Choice::Back, "back", "Back", "", ""});
@@ -586,7 +592,7 @@ template <class G> void Menu::keys(G &g, float dt) {
     if (c.kind == Choice::BestRow) return start(c.seed);
     if (c.kind == Choice::Quit) return noises.push_back({Noise::Back, at}), void(g.quit = true);
     noises.push_back({c.kind == Choice::Back ? Noise::Back : Noise::Pick, at});
-    go(c.kind == Choice::GoSeed ? SeedPage : c.kind == Choice::GoBest ? Best : c.kind == Choice::GoSettings ? Settings : Main);
+    go(c.kind == Choice::GoSeed ? SeedPage : c.kind == Choice::GoBest ? Best : c.kind == Choice::GoAccessibility ? Accessibility : c.kind == Choice::GoSettings || page == Accessibility ? Settings : Main);
   };
 
   if (typing) {
@@ -631,7 +637,7 @@ template <class G> void Menu::keys(G &g, float dt) {
   if (!open) return;
   if (once({KEY_ENTER, KEY_KP_ENTER, KEY_SPACE}) || pad(GAMEPAD_BUTTON_RIGHT_FACE_DOWN)) pick();
   else if (once({KEY_ESCAPE}) || pad(GAMEPAD_BUTTON_RIGHT_FACE_RIGHT)) {
-    if (page != Main) noises.push_back({Noise::Back, at}), go(Main);
+    if (page != Main) noises.push_back({Noise::Back, at}), go(page == Accessibility ? Settings : Main);
     else if (held) { at = 0; pick(); }
   }
 }
