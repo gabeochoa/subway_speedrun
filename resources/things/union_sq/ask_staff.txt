@@ -1,0 +1,6 @@
+# Station staff stand here, so that people walk round them. Who and which way they look is in src/more/ask_staff.h.
+block hall -15.6 51.6 .4
+block main 54.4 9.9 .4
+block main 88.1 5.4 .4
+block link_e 35.4 45.4 .4
+block north -52.9 157.6 .4
