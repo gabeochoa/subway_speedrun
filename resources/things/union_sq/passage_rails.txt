@@ -1,0 +1,7 @@
+# Handrails down both walls of the passage from Broadway to the L.
+thing passage_rail_down b2_mid 7.11 11.19 253
+thing passage_rail_down b2_mid 7.99 8.33 253
+thing passage_rail_down b2_mid 8.88 5.46 253
+thing passage_rail_up b2_mid 5.57 9.73 73
+thing passage_rail_up b2_mid 6.46 6.87 73
+thing passage_rail_up b2_mid 7.34 4.0 73
