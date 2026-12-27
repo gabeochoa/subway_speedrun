@@ -1,0 +1,3 @@
+# Along the south wall of the corridor east.
+thing broken_tiles link_e 33.64 42.62 11
+block link_e 33.64 42.62 0.85
