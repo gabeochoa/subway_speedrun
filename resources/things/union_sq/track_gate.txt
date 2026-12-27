@@ -1,0 +1,4 @@
+# At platform ends. The mesh descends toward +d, so faces is opposite the stairs.
+thing track_gate l -77.60 2.55 90
+thing track_gate l 77.60 -2.55 270
+thing track_gate lex_down 38.80 130.20 180
