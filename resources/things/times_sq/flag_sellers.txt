@@ -1,0 +1,2 @@
+# Flag stand.
+thing flag_sellers up_41_7 -48.96 -4.39 214 0.00
