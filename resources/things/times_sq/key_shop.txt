@@ -1,0 +1,2 @@
+# In the passage wall.
+thing key_shop pa_passage -79.00 24.00 28
