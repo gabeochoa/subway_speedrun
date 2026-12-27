@@ -1,0 +1,13 @@
+# Road markings in front of every entrance; the park roads sit further out.
+thing manholes_marks up_pw -52.67 29.14 250 12.04
+thing manholes_marks up_pk 13.00 77.47 1 12.69
+thing manholes_marks up_16w -69.60 148.84 189 15.94
+thing manholes_marks up_16 -66.22 192.39 7 16.24
+thing manholes_marks up_lw -49.05 -15.68 269 11.14
+thing manholes_marks up_sw -3.18 -12.12 89 11.14
+thing manholes_marks up_4w 43.70 -9.60 270 11.24
+thing manholes_marks up_4e 73.19 -7.58 90 11.24
+thing manholes_marks up_se 103.75 -12.06 269 11.24
+thing manholes_marks up_see 131.57 -9.59 90 11.24
+thing manholes_marks up_zk 125.37 20.02 90 11.94
+thing manholes_marks up_15 53.42 79.98 326 13.54
