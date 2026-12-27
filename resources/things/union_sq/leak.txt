@@ -1,0 +1,4 @@
+# Under a pipe in the hall over the N Q R W, beside a column.
+thing leak hall -14.45 35.95 40
+thing leak_puddle hall -14.35 35.85 20
+thing leak_stain hall -14.45 35.95 70 2.78
