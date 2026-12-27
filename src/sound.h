@@ -30,6 +30,8 @@ public:
     bool hit = false, beep = false, refused = false, clunk = false, made_it = false, count = false, go = false;
     float crowds = 1, trains = 1, mine = 1;  // how loud other people are, the trains, and you
     float shaken = 0;       // 1 just after being hit, fading to 0: duck everything a little and add a dull ring at first
+    float outside = 0;      // 1 on the street, where there are no station vents
+    float braking_how = 1, chime_how = 1, doors_how = 1;  // how much of that train reaches you
   };
 
   // Silent and harmless when there is no audio device or a file is missing. Every later call
@@ -81,10 +83,10 @@ public:
     // A phone rides its own level, and so do your ears after a hit. Both pull the room down.
     float duck = 1 - .35f * shaken * shaken, under_train = 1 - .28f * train * (1 - in);
     float want[5] = {
-        (.10f + .52f * std::pow(crowd, 1.3f)) * (1 - in) * under_train * duck * m.crowds,
+        (.07f + .38f * std::pow(crowd, 1.3f)) * (1 - in) * under_train * duck * m.crowds,
         (.05f + .26f * crowd) * in * duck * m.crowds,
-        .34f * (1 - .88f * in) * under_train * duck,
-        .62f * in * duck * m.trains,
+        .26f * (1 - .88f * in) * (1 - .85f * std::clamp(m.outside, 0.f, 1.f)) * under_train * duck,
+        .52f * in * duck * m.trains,
         .88f * std::pow(train, 1.5f) * (1 - .25f * in) * duck * m.trains,
     };
     const float pace[5] = {.40f, .40f, .60f, .45f, .55f};  // seconds to get most of the way there
@@ -107,7 +109,7 @@ public:
       int pick;
       do pick = int(rng() % 12); while (pick == last_step);
       last_step = pick;
-      float hard = std::clamp(.20f + .23f * std::max(0.f, m.speed), 0.f, .80f);
+      float hard = std::clamp(.13f + .15f * std::max(0.f, m.speed), 0.f, .52f);
       fire(steps[pick], hard * duck * m.mine * rnd(.92f, 1.08f), rnd(.96f, 1.05f), int(std::floor(m.steps)) % 2 ? .56f : .44f);
     }
     steps_seen = m.steps;
@@ -116,19 +118,19 @@ public:
       int pick;
       do pick = int(rng() % 3); while (pick == last_bump);
       last_bump = pick;
-      fire(bumps[pick], .92f * m.mine * rnd(.9f, 1.05f), rnd(.94f, 1.06f));
-      fire(ring, .08f + .15f * shaken);
+      fire(bumps[pick], .75f * m.mine * rnd(.9f, 1.05f), rnd(.94f, 1.06f));
+      fire(ring, .04f + .07f * shaken);
       breath_in = .14f;  // the breath comes after the thud, not with it
     }
     if (breath_in > 0 && (breath_in -= dt) <= 0) fire(breath, .6f * m.mine * rnd(.9f, 1.1f), rnd(.95f, 1.05f));
-    if (m.braking) fire(brake, .5f * (1 - .45f * in) * duck * m.trains);
-    if (m.chime) fire(chime, .72f * duck * m.trains);
-    if (m.doors_open) fire(open_doors, .85f * duck * m.trains);
-    if (m.doors_shut) fire(shut_doors, .85f * duck * m.trains);
+    if (m.braking) fire(brake, .32f * m.braking_how * (1 - .45f * in) * duck * m.trains);
+    if (m.chime) fire(chime, .72f * m.chime_how * duck * m.trains);
+    if (m.doors_open) fire(open_doors, .70f * m.doors_how * duck * m.trains);
+    if (m.doors_shut) fire(shut_doors, .70f * m.doors_how * duck * m.trains);
     if (m.beep) fire(beep, .62f * duck);
     if (m.count) fire(beep, .5f, .67f);
     if (m.go) fire(beep, .62f, 1.34f);
-    if (m.refused) fire(refused, .68f * duck);
+    if (m.refused) fire(refused, .40f * duck);
     if (m.clunk) fire(clunk, .82f * duck, rnd(.97f, 1.03f));
     if (m.made_it) fire(made_it, .72f);
     for (auto &[name, e] : others) {

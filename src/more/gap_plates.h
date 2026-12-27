@@ -9,10 +9,12 @@ inline float out(Game &g, size_t t) {
   const float k = std::min(extend, back);
   return k * k * (3 - 2 * k);
 }
+inline float heard = -100;
 }  // namespace gap_detail
 
 static Idea gap_plates({.name = "gap_plates",
                         .about = "The 4 5 6 gap plates slide out to trains",
+                        .start = [](Game &) { gap_detail::heard = -100; },
                         .things =
                             [](Game &g, const View &, const Zones &seen) {
                               if (!g.riding()) return;
@@ -46,7 +48,7 @@ static Idea gap_plates({.name = "gap_plates",
                                       const Stand a = b.track(62);
                                       const Spot shift = g.floor->shift[static_cast<size_t>(b.zone)];
                                       const Game::Ear ear = g.ear(a.at.x + shift.x, a.at.z + shift.z, static_cast<size_t>(b.zone), 12);
-                                      s.once("gap_plates", .95f * ear.volume, 1, ear.pan);
+                                      if (g.crowd.time() - gap_detail::heard > 4) gap_detail::heard = g.crowd.time(), s.once("gap_plates", .60f * ear.volume, 1, ear.pan);
                                     }
                               }
                             }});

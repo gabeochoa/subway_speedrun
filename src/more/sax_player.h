@@ -22,5 +22,5 @@ static Idea sax_player({.name = "sax_player",
                         .sound = [](Game &g, Sounds &s, float) {
                           const Game::Place at = g.place("hall", -9.49f, 57.81f);
                           const Game::Ear ear = g.ear(at.at.x, at.at.z, at.zone, 9);
-                          if (ear.volume > .003f) s.loop("sax_tune", .36f * ear.volume, ear.pan);
+                          if (ear.volume > .003f) s.loop("sax_tune", .28f * ear.volume, ear.pan);
                         }});

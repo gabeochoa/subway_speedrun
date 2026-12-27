@@ -341,6 +341,7 @@ struct Game : Run {
     int near = 0;
     for (int i = 0; i < crowd.count(); i++) near += std::hypot(crowd.x[static_cast<size_t>(i)] - you.x, crowd.z[static_cast<size_t>(i)] - you.z) < 8;
     m.dt = dt, m.steps = you.steps, m.speed = std::hypot(you.vx, you.vz), m.crowd = std::min(1.f, static_cast<float>(near) / 45), m.shaken = you.shaken;
+    { const std::string &zone = floor->zones[floor->zone[here]]; m.outside = zone.starts_with("up_") ? 1.f : zone.starts_with("st_") || zone.starts_with("ex_") ? .5f : 0.f; }
     m.hit = you.hits > heard_hits, heard_hits = you.hits;
     m.beep = you.heard & Player::BEEP, m.refused = you.heard & Player::NO, m.clunk = you.heard & (Player::CLUNK | Player::BEEP), you.heard = 0;
     if (!riding()) return m;
@@ -351,11 +352,23 @@ struct Game : Run {
       bool close = floor->sees[floor->zone[here]][static_cast<size_t>(b.zone)], mine = static_cast<int>(t) == inside;
       const Train &train = trip.trains[t];
       float now = train.along(trip.clock), was = train.along(trip.clock - .1f), fast = now > 1e5f || was > 1e5f ? 0.f : std::fabs(now - was) / .1f / Train::FULL, off = mine ? 0.f : std::hypot(b.track(gone[t]).at.x + b.home.x - you.x, b.track(gone[t]).at.z + b.home.z - you.z) * .5f;
-      m.train = std::max(m.train, std::min(1.f, fast) * (mine ? .75f : close ? 1 / (1 + off / 45) : .18f));
+      // A train you cannot see is rumble through the floor, and trains_below already makes that. The
+      // rolling loop here is only a train beside you.
+      m.train = std::max(m.train, std::min(1.f, fast) * (mine ? .75f : close ? 1 / (1 + off / 45) : 0.f));
       if (!close) continue;
       const Train::Visit *v = train.visit(trip.clock);
       auto passed = [&](float when) { return trip.clock >= when && trip.clock - dt < when; };
-      m.braking |= v && passed(v->due - 4.5f), m.doors_open |= v && passed(v->due + .5f), m.doors_shut |= v && passed(v->leaves - 2.1f), m.chime |= train.chimes(trip.clock, dt);
+      const bool braking = v && passed(v->due - 4.5f), opened = v && passed(v->due + .5f), shut = v && passed(v->leaves - 2.1f), chime = train.chimes(trip.clock, dt);
+      if (!braking && !opened && !shut && !chime) continue;
+      float how = mine ? 1.f : 0.f;  // by the closest car, not by whether some part of the platform is in sight
+      const Spot shift = floor->shift[static_cast<size_t>(b.zone)];
+      for (int k = 0; k <= 24 && !mine; k++) {
+        const Frame at = b.track(gone[t] + static_cast<float>(b.cars) * floor->cars[static_cast<size_t>(b.car)].pitch * static_cast<float>(k) / 24).at;
+        how = std::max(how, ear(at.x + shift.x, at.z + shift.z, static_cast<size_t>(b.zone), 16).volume);
+      }
+      if (braking && how > (m.braking ? m.braking_how : 0)) m.braking = true, m.braking_how = how;
+      if (chime && how > (m.chime ? m.chime_how : 0)) m.chime = true, m.chime_how = how;
+      if ((opened || shut) && how > (m.doors_open || m.doors_shut ? m.doors_how : 0)) m.doors_open |= opened, m.doors_shut |= shut, m.doors_how = how;
     }
     const int left = trip.countdown();
     m.count = left > 0 && left != heard_count, m.go = heard_count == 1 && trip.state == Trip::WALKING, heard_count = left;
@@ -392,7 +405,12 @@ struct Game : Run {
     const float dx = x - you.x - m.at.x, dz = z - you.z - m.at.z, off = std::hypot(dx, dz), side = off > .5f ? (dx * std::cos(you.yaw + m.turn) - dz * std::sin(you.yaw + m.turn)) / off : 0.f;
     if (off > reach * 6 || zone >= floor->zones.size()) return {0, .5f};
     const size_t here = floor->zone[this->here()];
-    return {(here == zone ? 1.f : floor->sees[here][zone] ? .7f : .22f) / (1 + off * off / (reach * reach)) * std::min(1.f, 6 - off / reach), std::clamp(.5f + side * .34f * std::min(1.f, off / 3), .1f, .9f)};
+    float through = here == zone ? 1.f : floor->sees[here][zone] ? .7f : .22f;
+    if (here != zone && !floor->sees[here][zone]) {  // and a floor between you takes nearly all of it
+      const float up = std::fabs(floor->height(x - floor->shift[zone].x, z - floor->shift[zone].z) - floor->height(you.x, you.z) - m.up);
+      if (up > 2) through /= 1 + (up - 2) * (up - 2) / 4;
+    }
+    return {through / (1 + off * off / (reach * reach)) * std::min(1.f, 6 - off / reach), std::clamp(.5f + side * .34f * std::min(1.f, off / 3), .1f, .9f)};
   }
   // Everything there is to hear.
   void sound(Sounds &s, float dt) {
@@ -588,6 +606,7 @@ struct Standing {
 // With --stand the camera glides from one place to the next, and otherwise it goes where you go.
 static void record(Game &g) {
   const std::vector<Standing> places = Standing::all(g);
+  if (!places.empty()) g.you.alone = false;  // a camera put somewhere does not run on the spot
   Sounds sounds(true);
   Reel reel(g.options.record, g.film.out.w, g.film.out.h, g.options.fps);
   const float dt = 1.f / static_cast<float>(g.options.fps);

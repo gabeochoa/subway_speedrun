@@ -308,13 +308,13 @@ static Idea idea{{
             if (ride.since > LEAVE) g.fresh = true, turn_to(TUNNEL);
           } else if (ride.part == TUNNEL) {
             ride.went += fast() * dt, ride.dark = std::max(0.f, ride.dark - dt * 5);
-            s.loop("night_train_rolling", .25f + .45f * fast() / FULL, .5f, .82f + .22f * fast() / FULL);
-            if (const int n = static_cast<int>(ride.went / 11.9f); n != ride.joints) ride.joints = n, s.once("night_train_joint", .55f, .92f + .05f * static_cast<float>(n % 4));
+            s.loop("night_train_rolling", .16f + .30f * fast() / FULL, .5f, .82f + .22f * fast() / FULL);
+            if (const int n = static_cast<int>(ride.went / 11.9f); n != ride.joints) ride.joints = n, s.once("night_train_joint", .38f, .92f + .05f * static_cast<float>(n % 4));
             // The first time you go somewhere, finding all the ways there takes a while. The tunnel is as long as that.
             if (!g.window) ride.next.wait();
             if (ride.since > THROUGH - 2 && ride.next.wait_for(std::chrono::seconds(0)) != std::future_status::ready) ride.since = THROUGH - 2;
             if (ride.since > THROUGH - .4f) ride.dark = std::min(1.f, ride.dark + dt * 12);
-            if (ride.since > THROUGH) s.once("brake", .5f), turn_to(LIGHTS_OUT);
+            if (ride.since > THROUGH) s.once("brake", .3f), turn_to(LIGHTS_OUT);
           } else if (ride.part == LIGHTS_OUT && ride.since > dt * 1.5f && ride.next.valid()) {
             // Getting the other station takes a second, and nobody sees it in the dark.
             ride.dark = 1, g.options.seed = ride.next.get(), g.people(g.options.people);

@@ -6,8 +6,10 @@ static float city_bus_at(float time, int lane) {
   float x = std::fmod(time * 6.4f + (lane ? 70.0f : 0.0f), 150.0f) - 75.0f;
   return lane ? -x : x;
 }
+static float city_bus_heard = -100;  // a bus takes nine seconds to go by, and the streets all keep the same time
 static Idea city_bus_passing({.name = "city_bus_passing",
                               .about = "A city bus drives past with its windows lit",
+                              .start = [](Game &) { city_bus_heard = -100; },
                               .things =
                                   [](Game &g, const View &, const Zones &seen) {
                                     if (!g.riding()) return;
@@ -36,8 +38,10 @@ static Idea city_bus_passing({.name = "city_bus_passing",
                                   for (int lane = 0; lane < 2; lane++) {
                                     const float x = city_bus_at(g.crowd.time(), lane), was = city_bus_at(g.crowd.time() - dt, lane);
                                     if (std::abs(x) > 30 || ((x < -14) == (was < -14) && (x > 14) == (was > 14))) continue;
-                                    const Game::Ear ear = g.ear(s.x, -s.d, g.place(s.zone, s.x, s.d).zone, 10);
-                                    if (ear.volume > .02f) snd.once("city_bus", .9f * ear.volume, 1, ear.pan);
+                                    const size_t zone = g.place(s.zone, s.x, s.d).zone, here = g.floor->zone[g.here()];
+                                    if (here != zone && !g.floor->sees[here][zone]) continue;
+                                    const Game::Ear ear = g.ear(s.x, -s.d, zone, 10);
+                                    if (ear.volume > .02f && g.crowd.time() - city_bus_heard > 20) city_bus_heard = g.crowd.time(), snd.once("city_bus", .50f * ear.volume, 1, ear.pan);
                                   }
                                 }
                               }});

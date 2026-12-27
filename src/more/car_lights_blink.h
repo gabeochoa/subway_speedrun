@@ -23,5 +23,5 @@ static Idea car_lights_blink({.name = "car_lights_blink",
                               },
                               .sound = [](Game &g, Sounds &s, float dt) {
                                 const float x = carblink::at(g);
-                                if (x >= 0 && x - dt < 0) s.once("car_lights_blink", .7f);
+                                if (x >= 0 && x - dt < 0) s.once("car_lights_blink", .45f);
                               }});

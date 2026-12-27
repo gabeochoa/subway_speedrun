@@ -18,7 +18,7 @@ inline Idea idea{{.name = "tunnel_wind", .about = "air ahead of a train", .sound
       const Game::Ear e = g.ear(at.x + shift.x, at.z + shift.z, static_cast<size_t>(b.zone), 60);
       if (e.volume > best.volume) best = e;
     }    const float coming = std::pow(1 - before / 11, 2.2f) * std::min(1.f, before / 1.4f);
-    s.loop("tunnel_wind", .58f * coming * best.volume, best.pan, .9f + .18f * coming);
+    s.loop("tunnel_wind", .38f * coming * best.volume, best.pan, .9f + .18f * coming);
   }
 }}};
 }

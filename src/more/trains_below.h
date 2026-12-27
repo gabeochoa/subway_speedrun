@@ -5,6 +5,8 @@
 namespace trains_below {
 inline Idea idea{{.name = "trains_below", .about = "trains on the other levels", .sound = [](Game &g, Sounds &s, float) {
   const size_t here = g.floor->zone[g.here()];
+  const std::string &zone = g.floor->zones[here];
+  const float street = zone.starts_with("up_") ? .3f : zone.starts_with("st_") || zone.starts_with("ex_") ? .6f : 1.f;
   const Berth::Moved m = g.where();
   for (size_t i = 0; i < g.trip.trains.size(); i++) {
     const Berth &b = g.floor->trains[i];
@@ -19,7 +21,7 @@ inline Idea idea{{.name = "trains_below", .about = "trains on the other levels",
       const Frame at = b.track(g.gone[i] + static_cast<float>(b.cars) * g.floor->cars[static_cast<size_t>(b.car)].pitch * static_cast<float>(k) / 8).at;
       close = std::min(close, std::hypot(at.x + shift.x - g.you.x - m.at.x, at.z + shift.z - g.you.z - m.at.z));
     }
-    s.loop("trains_below", .24f * std::min(1.f, fast / 9) / (1 + close * close / 1600), .5f, .85f + .25f * std::min(1.f, fast / Train::FULL));
+    s.loop("trains_below", .16f * street * std::min(1.f, fast / 9) / (1 + close * close / 1600), .5f, .85f + .25f * std::min(1.f, fast / Train::FULL));
   }
 }}};
 }

@@ -12,6 +12,6 @@ inline Idea idea{{.name = "older_chime", .about = "the older Broadway cars chime
     if (!g.floor->sees[here][static_cast<size_t>(b.zone)] || !g.trip.trains[i].chimes(g.trip.clock, m.dt)) continue;
     (g.floor->cars[static_cast<size_t>(b.car)].name == "r68" ? mine : other) = true;
   }
-  if (mine && !other) m.chime = false, s.once("older_chime", .78f);
+  if (mine && !other) m.chime = false, s.once("older_chime", .72f * m.chime_how);
 }}};
 }
