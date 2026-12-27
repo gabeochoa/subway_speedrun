@@ -1,0 +1,3 @@
+# Newsstands.
+thing newsstand_corner up_41_bway 16.59 -46.40 198 0.00
+thing newsstand_corner up_40_7 -115.22 -58.92 315 0.00
