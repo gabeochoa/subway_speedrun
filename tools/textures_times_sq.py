@@ -705,7 +705,9 @@ if want('ts_car_sign'):
         for n, t in (('hold', 'Do not hold doors'), ('lean', 'Do not lean on door')): x, y, w, h = SIGNS[n]; d.rectangle((x, y, x + w, y + h), fill=(16, 16, 17)); d.rectangle((x + 6, y + 8, x + 38, y + h - 8), fill=(176, 26, 22)); d.text((x + 48, y + h / 2), t, font=font(27 if n == 'hold' else 26), fill=(238, 238, 232), anchor='lm')
         x, y, w, h = SIGNS['flag']; [d.rectangle((x, y + h * i / 13, x + w, y + h * (i + 1) / 13), fill=(178, 28, 44) if i % 2 == 0 else (240, 240, 236)) for i in range(13)]; d.rectangle((x, y, x + w * .42, y + h * 7 / 13), fill=(38, 48, 104))
         x, y, w, h = SIGNS['ring']; d.rectangle((x, y, x + w, y + h), fill=(12, 12, 13))
-        if kind in ('r68', 'r62'): bullet(d, x + w / 2, y + h / 2, w * .46, L)
+        if kind in ('r68', 'r62'):
+            bullet(d, x + w / 2, y + h / 2, w * .46, L)
+            if kind == 'r62': A.paste(Image.blend(A.crop((x, y, x + w, y + h)), Image.new('RGB', (w, h), (120, 10, 8)), .18) if L in '13' else A.crop((x, y, x + w, y + h)), (x, y))  # the real bullet is a deep red, not pink in the light
         else:
             c, r = (x + w / 2, y + h / 2), w * .43; m = Image.new('1', (26, 26), 0); q = ImageDraw.Draw(m); q.fontmode = '1'; q.text((13, 13), L, font=ImageFont.truetype(HV, 22, index=1), fill=1, anchor='mm')
             for a, b in [(c[0] + r * math.cos(a), c[1] + r * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 40)[:-1]] + [(c[0] + (xx - 12.5) * 4.6, c[1] + (yy - 12.5) * 4.6) for yy, xx in np.argwhere(np.asarray(m))]: d.ellipse((a - 3.4, b - 3.4, a + 3.4, b + 3.4), fill=(255, 40, 60))

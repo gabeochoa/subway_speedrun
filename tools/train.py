@@ -209,7 +209,7 @@ def front(kind):
     """The face of a train, looking toward -d.  Its lamps are two more pieces: white ahead, red behind."""
     half = CARS[kind][1]; r, m, k = Room(1.0), 'front_' + kind, half / 1.5; roof = [(-1.5, 2.08), (-1.485, 2.25), (-1.425, 2.41), (-1.31, 2.54), (-1.10, 2.64), (-.78, 2.71), (-.38, 2.74), (0, 2.75), (.38, 2.74), (.78, 2.71), (1.10, 2.64), (1.31, 2.54), (1.425, 2.41), (1.485, 2.25), (1.5, 2.08)]
     def depth(x): return -.30 + .28 * max(0, (abs(x) - 1.05) / .45) ** 1.6
-    xs = np.linspace(-1.5, 1.5, 25)
+    xs = np.linspace(-1.5, 1.5, 97)  # fine enough that the roof reads as a curve, not steps
     for a, b in zip(xs, xs[1:]):
         top = min(np.interp(a, *zip(*roof)), np.interp(b, *zip(*roof))); d0, d1 = depth(a), depth(b)
         Q(r, (a * k, d0, -.5), ((b - a) * k, d1 - d0, 0), (0, 0, top + .5), (0, -1, 0), m, (((a + 1.5) / 3, (2.75 + .5) / 3.3), ((b - a) / 3, 0), (0, -(top + .5) / 3.3)), 30); Q(r, (a * k, d0, top), ((b - a) * k, d1 - d0, 0), (0, .32 - (d0 + d1) / 2, .0), (0, 0, 1), 'car_roof', ((0, 0), (.2, 0), (0, .3)), 10)
