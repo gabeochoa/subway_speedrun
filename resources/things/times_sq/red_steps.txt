@@ -1,0 +1,2 @@
+# The red steps in the plaza at 42 St.
+thing red_steps up_42_north 58.83 103.72 16 18.15
