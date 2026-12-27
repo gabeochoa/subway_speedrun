@@ -20,6 +20,6 @@ inline Idea idea{{.name = "seven_deep", .about = "the 7 far below, and its escal
     if (heard.volume > best.volume) best = heard;
   }
   if (zone.starts_with("seven_esc")) best = {std::max(best.volume, .85f), .5f};
-  if (best.volume > .004f) s.loop("seven_escalator", .45f * best.volume, best.pan);
+  if (best.volume > .004f && g.inside() < 0) s.loop("seven_escalator", .45f * best.volume, best.pan);
 }}};
 }

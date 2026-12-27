@@ -85,5 +85,5 @@ static Idea rolling_cup({.name = "rolling_cup",
                            const Train::Visit *v = g.trip.trains[static_cast<size_t>(t)].visit(g.trip.clock);
                            if (!v) return;
                            for (const float when : {v->due - 5.7f, v->leaves + .4f})
-                             if (g.trip.clock >= when && g.trip.clock - dt < when) s.once("rolling_cup", .8f);
+                             if (g.trip.clock >= when && g.trip.clock - dt < when) s.once("rolling_cup", .32f);
                          }});
