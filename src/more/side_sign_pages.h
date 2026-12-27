@@ -81,6 +81,7 @@ static Idea side_sign_pages({.name = "side_sign_pages",
                              .things = [](Game &g, const View &v, const Zones &seen) {
                                sidesign::Pieces &p = sidesign::pieces(g);
                                sidesign::clear(p);
+                               if (g.station->name != "union_sq") return;  // these pages say 14 St; other stations keep the sign their own sheet drew
                                sidesign::each_car(g, v, seen, [&](const sidesign::CarAt &c) {
                                  if (c.kind->name == "r68") return;
                                  const Service &service = c.berth->services[static_cast<size_t>(g.crowd.doors.showing[c.train])];
