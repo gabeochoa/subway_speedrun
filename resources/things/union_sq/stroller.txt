@@ -1,0 +1,3 @@
+# By the elevator in the hall.
+thing stroller main 65.80 -1.40 190
+block main 65.80 -1.40 0.38
