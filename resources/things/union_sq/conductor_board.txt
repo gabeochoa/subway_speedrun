@@ -1,0 +1,6 @@
+# Over the middle of every platform, clear of the countdown clocks.
+thing conductor_board l -10.00 0.00 90
+thing conductor_board bway_down -43.20 108.60 340
+thing conductor_board bway_up -25.30 98.60 340
+thing conductor_board lex_down 41.85 67.34 349
+thing conductor_board lex_up 104.42 -20.19 327
