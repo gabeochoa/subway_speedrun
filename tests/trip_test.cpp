@@ -226,6 +226,31 @@ static void check_worst(FloorPlan plan, const std::string &name) {
     }
   check(all, std::format("{} can still be crossed on its worst day", name));
 }
+static void check_fans(const FloorPlan &plan) {
+  std::vector<Spot> signs;
+  std::ifstream in("resources/rooms/union_sq.plan");
+  for (std::string line; std::getline(in, line);) {
+    std::istringstream l(line); std::string word, what; float x = 0, d = 0;
+    l >> word;
+    if (word == "sign" && l >> x >> d) signs.push_back({x, d});
+    else if (word == "prop" && l >> what >> x >> d && what == "clock") signs.push_back({x, d});
+  }
+  std::ifstream fans("src/more/turning_fans.h");
+  const std::string text((std::istreambuf_iterator<char>(fans)), {});
+  bool clear = true; int n = 0;
+  for (size_t at = 0; (at = text.find("{\"", at)) != std::string::npos;) {
+    char zone[32]; float x = 0, d = 0;
+    if (std::sscanf(text.c_str() + at, "{\"%31[^\"]\", %f%*c, %f", zone, &x, &d) == 3) {
+      const size_t z = static_cast<size_t>(std::ranges::find(plan.zones, zone) - plan.zones.begin());
+      if (z < plan.zones.size()) {
+        n++;
+        for (Spot s : signs) { const float far = std::hypot(x - plan.shift[z].x - s.x, d + plan.shift[z].z - s.z); if (far < 3) std::printf("      fan %s %.1f %.1f shift %.1f %.1f sign %.1f %.1f far %.2f\n", zone, x, d, plan.shift[z].x, plan.shift[z].z, s.x, s.z, far); clear &= far >= 3; }
+      }
+    }
+    at += 2;
+  }
+  check(n == 41 && clear, "fans clear every hanging sign and clock by three metres");
+}
 static void check_station(const std::string &name) {
   const std::string file = "resources/rooms/" + name + ".plan";
   const FloorPlan plan = FloorPlan::read(file);
@@ -265,6 +290,7 @@ int main() {
   auto t = std::chrono::steady_clock::now();
   FloorPlan plan = FloorPlan::read(file);
   check_worst(plan, "union_sq");
+  check_fans(plan);
   std::printf("      %d x %d cells, %zu zones, read in %.1f s\n", plan.w, plan.h, plan.zones.size(), std::chrono::duration<double>(std::chrono::steady_clock::now() - t).count());
   {
     t = std::chrono::steady_clock::now();
