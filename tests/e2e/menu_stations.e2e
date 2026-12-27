@@ -1,0 +1,25 @@
+# The menu knows both stations. The terminal opens over it, and Esc closes the terminal first.
+main_menu
+expect_text "Station"
+expect_text "14 St-Union Sq"
+key /
+type help
+key ENTER
+key ESC
+expect_text "Play"
+
+# Pick Times Sq for new trips, play one, and come back to the menu there.
+key DOWN
+key RIGHT
+key RIGHT
+expect_text "Times Sq"
+key UP
+key ENTER
+wait 2
+until 3
+keep there
+key ESC
+expect_text "Continue"
+expect_text "Times Sq-42 St"
+key ENTER
+expect_same there
