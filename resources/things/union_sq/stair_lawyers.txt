@@ -1,0 +1,1 @@
+thing stair_lawyers strip -35.88 112.34 251
