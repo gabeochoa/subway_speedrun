@@ -1,0 +1,11 @@
+# Roller paint over graffiti, in colors that do not match.
+thing buff_paint_a hall -9.63 59.45 245.7
+thing buff_paint_b north -60.24 153.44 69.2
+thing buff_paint_c out_se 113.98 9.84 269.7
+thing buff_paint_d main 70.03 21.1 238.4
+thing buff_paint_a strip -40.77 101.85 70.5
+thing buff_paint_b link 5.76 53.93 156.9
+thing buff_paint_c west -37.35 -6.21 0.7
+thing buff_paint_d out_se 98.61 13.23 144.1
+thing buff_paint_a north -36.76 136.74 249.4
+thing buff_paint_b strip -27.25 67.72 70.3
