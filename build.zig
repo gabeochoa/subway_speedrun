@@ -31,8 +31,8 @@ pub fn build(b: *std.Build) void {
     const cxx = compiler(b);
     const raylib = findRaylib(b);
 
-    // Every idea in src/more goes into the game, so adding one is only adding a file.
-    const ideas = b.addSystemCommand(&.{ "sh", "-c", "{ echo '#pragma once'; ls src/more | grep '[.]h$' | sed 's|.*|#include \"more/&\"|'; } > \"$0\"" });
+    // Every idea in src/more and every look for the menu in src/menus goes into the game, so adding one is only adding a file.
+    const ideas = b.addSystemCommand(&.{ "sh", "-c", "{ echo '#pragma once'; ls src/more | grep '[.]h$' | sed 's|.*|#include \"more/&\"|'; ls src/menus | grep '[.]h$' | sed 's|.*|#include \"menus/&\"|'; } > \"$0\"" });
     ideas.setName("list the ideas in src/more");
     const list = ideas.addOutputFileArg("all_more.h");
     ideas.setCwd(b.path("."));

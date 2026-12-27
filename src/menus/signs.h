@@ -1,0 +1,119 @@
+#pragma once
+// The plainest look: the black signs of the station itself, hung over the platform while the trains come and go.
+namespace signs_look {
+using namespace menu;
+
+void sign_box(Canvas &c, float x, float y, float w, float h, bool hung = false) {
+  if (hung) for (float at : {x + 54, x + w - 54}) c.rect(at - 4, 0, 8, y + 6, {38, 40, 42, 255}), c.circle({at, y + 8}, 7, {70, 74, 78, 255});
+  c.shadow(x, y, w, h, 20, 130);
+  c.rect(x, y, w, h, {13, 13, 15, 250});
+  c.rect(x, y, w, 3, {86, 88, 92, 255});
+  c.rect(x, y + h - 4, w, 4, {0, 0, 0, 255});
+  c.shade(x, y, w, h * .42f, {255, 255, 255, 13}, {255, 255, 255, 0});
+}
+
+const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .station = true, .station_sound = .8f, .stiff = 260, .damp = 31,
+  .camera = [](Game &g, Menu &m, View &v, Zones &seen) {
+    const float sway = std::sin(m.time * .13f) * 1.6f + std::sin(m.time * .041f) * 2.2f;
+    if (g.station && g.station->name == "times_sq")
+      stand(g, v, seen, "irt_up", -38 + std::sin(m.time * .07f) * .35f, -18 - std::cos(m.time * .05f) * .5f, 24 + sway + (m.pos - 2.5f) * .55f, -.07f + std::sin(m.time * .09f) * .008f, 1.66f, 84);
+    else
+      stand(g, v, seen, "bway_up", -48.6f + std::sin(m.time * .07f) * .35f, 164.6f - std::cos(m.time * .05f) * .5f, 342 + sway + (m.pos - 2.5f) * .55f, -.07f + std::sin(m.time * .09f) * .008f, 1.66f, 84);
+  },
+  .draw = [](Game &g, Menu &m, Canvas &c) {
+    const Ink white{244, 244, 242, 255}, soft{178, 180, 178, 255}, far{126, 128, 126, 255}, black{12, 12, 14, 255}, yellow{252, 204, 10, 255};
+    c.shade_across(0, 0, c.w * .62f, c.h, {3, 4, 6, 132}, {3, 4, 6, 0});
+    c.shade(0, c.h - 240, c.w, 240, {0, 0, 0, 0}, {0, 0, 0, 105});
+    const float in = ease_out(m.since_page() / .45f), x = 88 - (1 - in) * 56;
+    // The name of the station, hung from the ceiling.
+    sign_box(c, x, 66, 806, 196, true);
+    c.rect(x + 34, 92, 738, 6, white);
+    c.text("Subway Speedrun", x + 32, 108, 88, white, true, -1.5f);
+    // The station's own name and its trains, read from the floor plan.
+    c.text(g.floor->trains.empty() ? "" : g.floor->trains[0].stop, x + 36, 205, 34, soft, false);
+    std::vector<std::string> letters;
+    for (const Berth &b : g.floor->trains)
+      for (const Service &v : b.services)
+        if (!v.letter.empty() && !std::ranges::contains(letters, v.letter)) letters.push_back(v.letter);
+    float bx = x + 806 - 40 - static_cast<float>(letters.size()) * 46 + 18;
+    for (const std::string &letter : letters) c.bullet(letter, {bx, 224}, 19), bx += 46;
+    // And the train you are always trying to make.
+    const float tx = c.w - 88 - 318;
+    sign_box(c, tx, 66, 318, 116, true);
+    c.rect(tx + 26, 88, 266, 5, white);
+    c.text("Next train", tx + 26, 104, 30, soft, false);
+    c.text("7:05", tx + 292, 92, 72, white, true, -1, 2);
+
+    const bool list = m.page != Menu::SeedPage;
+    const float w = m.page == Menu::Settings ? 900 : m.page == Menu::Best ? 850 : 700;
+    if (!list) {
+      sign_box(c, x, 310, 806, 356);
+      c.rect(x + 34, 338, 738, 6, white);
+      c.text("Type a seed", x + 34, 362, 48, soft, false);
+      const std::string shown = m.typed.empty() ? "--------" : m.typed;
+      c.text(shown, x + 32, 424, 124, m.typed.empty() ? Ink{70, 72, 74, 255} : white, true, 6);
+      if (!m.typed.empty()) c.rect(x + 44 + c.wide(m.typed, 124, true, 6), 442, 7, 92, alpha(yellow, .35f + .65f * std::fabs(std::sin(m.time * 2.4f))));
+      c.text("Letters and numbers, up to eight.", x + 36, 582, 29, far, false);
+      for (int i = 0; i < 2; i++) {
+        const float y = 700 + i * 88.f, near = clamp01(1 - std::fabs(m.pos - static_cast<float>(i)));
+        sign_box(c, x, y, 430, 76);
+        if (near > 0) c.rect(x, y, 430, 76, alpha(white, near));
+        c.text(m.choices[static_cast<size_t>(i)].label, x + 34, y + 14, 44, mix(white, black, near));
+        c.hit(i, x, y, 430, 76);
+      }
+    } else {
+      const int showing = 7;
+      const float row = m.page == Menu::Main ? 86 : 74, top = m.page == Menu::Main ? 306.f : 382.f, first = m.scroll(showing);
+      const float tall = std::min(static_cast<float>(showing), static_cast<float>(m.choices.size())) * row;
+      if (m.page != Menu::Main) {
+        sign_box(c, x, top - 82, w, 70);
+        c.text(Menu::page_name(m.page), x + 34, top - 70, 42, white);
+        c.text(m.page == Menu::Best ? "Enter plays that seed again" : "Left and right change a setting", x + w - 34, top - 62, 28, far, false, 0, 2);
+      }
+      sign_box(c, x, top, w, tall);
+      c.clip(x, top, w, tall);
+      const float bar = top + (m.pos - first) * row;
+      c.rect(x, bar, w, row, white);
+      c.rect(x, bar, 10, row, yellow);
+      for (size_t i = 0; i < m.choices.size(); i++) {
+        const Choice &ch = m.choices[i];
+        const float y = top + (static_cast<float>(i) - first) * row, near = clamp01(1.15f - std::fabs(m.pos - static_cast<float>(i)) * 1.7f);
+        if (y + row < top || y > top + tall) continue;
+        if (i) c.rect(x + 30, y, w - 60, 2, {128, 128, 128, 58});
+        const Ink ink = mix(white, black, near), dim = mix(far, {84, 84, 86, 255}, near);
+        float label_x = x + 38;
+        if (ch.kind == Choice::BestRow) {
+          const Ink medal = ch.medal == "Gold" || ch.medal == "Top time" ? Ink{246, 190, 40, 255} : ch.medal == "Silver" ? Ink{186, 196, 204, 255} : ch.medal == "Bronze" ? Ink{196, 116, 60, 255} : Ink{90, 90, 92, 255};
+          c.circle({label_x + 13, y + row / 2}, 13, medal), c.circle({label_x + 13, y + row / 2}, 7, alpha(Ink{255, 255, 255, 255}, .35f));
+          label_x += 48;
+        }
+        const float size = c.fits(ch.label, m.page == Menu::Main ? 52 : 42, w - (label_x - x) - 270);
+        c.text(ch.label, label_x, y + row / 2 - size * .58f, size, ink, true, -.5f);
+        if (!ch.station.empty()) c.text(ch.station, label_x + c.wide(ch.label, size, true, -.5f) + 20, y + row / 2 - 15, 27, dim, false);
+        if (ch.turns()) {
+          const float vx = x + w - 64;
+          c.shape({{vx - c.wide(ch.value, 38) - 34, y + row / 2}, {vx - c.wide(ch.value, 38) - 18, y + row / 2 - 11}, {vx - c.wide(ch.value, 38) - 18, y + row / 2 + 11}}, dim);
+          c.shape({{vx + 22, y + row / 2}, {vx + 6, y + row / 2 - 11}, {vx + 6, y + row / 2 + 11}}, dim);
+          c.text(ch.value, vx, y + row / 2 - 22, 38, ink, true, 0, 2);
+        } else if (!ch.value.empty()) c.text(ch.value, x + w - 38, y + row / 2 - 19, ch.kind == Choice::BestRow ? 42 : 32, ch.kind == Choice::BestRow ? ink : dim, ch.kind == Choice::BestRow, 0, 2);
+        if (ch.kind == Choice::BestRow) c.text(ch.medal, x + w - 190, y + row / 2 - 16, 28, dim, false, 0, 2);
+        c.hit(static_cast<int>(i), x, y, w, row);
+      }
+      c.unclip();
+      if (static_cast<int>(m.choices.size()) > showing) {
+        const float track = tall - 30, thumb = track * static_cast<float>(showing) / static_cast<float>(m.choices.size());
+        c.rounded(x + w + 14, top + 15, 7, track, 3, {255, 255, 255, 54});
+        c.rounded(x + w + 14, top + 15 + (track - thumb) * first / std::max(1.f, static_cast<float>(m.choices.size() - showing)), 7, thumb, 3, {255, 255, 255, 190});
+      }
+      // What the one you are on is, on a sign of its own.
+      const float y = top + tall + 18;
+      sign_box(c, x, y, w, 72);
+      c.rect(x, y, 10, 72, yellow);
+      const std::string detail = m.here().detail.empty() ? " " : m.here().detail;
+      c.text(detail, x + 36, y + 20, c.fits(detail, 33, w - 70, false), soft, false);
+    }
+    c.text(m.page == Menu::SeedPage ? "Enter starts it      Esc goes back" : "Up and down choose      Enter picks      Esc goes back", 92, 1018, 28, {214, 216, 214, 210}, false);
+    c.vignette(66, 220);
+  }}};
+
+}  // namespace signs_look

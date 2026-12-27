@@ -6,6 +6,7 @@
 //   --keys FILE                  a saved run plays instead of you
 //   --cores N                    how many of them the crowd may use
 //   --set name=value             any of the settings. An idea in src/more has one with its own name, and 0 turns it off
+//   --menu NAME                  start in the main menu, wearing the look in src/menus/NAME.h. Without it a window starts there, and a test, a picture or a seed goes straight into the trip
 //   --test-script FILE           plays from a script, see e2e.h. With --headless there is no window
 //   --record out.mp4 --seconds 12  a film of it, with the sound. Seconds before it starts: --lead 8
 //   --no-perfect                 do not work out the perfect run, which takes a few cores for a while
@@ -38,6 +39,7 @@
 #include "station.h"
 #include "tape.h"
 #include "terminal.h"
+#include "menu.h"
 
 #include <chrono>
 #include <functional>
@@ -57,6 +59,8 @@ struct Options {
   float seconds = 12, lead = 0, at = 4, scale = 1.25f;
   std::vector<std::string> set;    // settings, as name=value
   std::string stand;               // stills from these places instead: zone x d yaw pitch, over and over
+  std::string menu;                // the look --menu asked for
+  bool seed_asked = false;
   bool scripted = false;           // a test is playing
   std::string notes;               // where it writes down what it saw, or checks that it sees the same again
   bool check = false;
@@ -71,7 +75,8 @@ static Options read_options(int argc, char **argv) {
     auto next = [&] { return std::string(i + 1 < argc ? argv[++i] : ""); };
     if (a == "--room") o.room = next();
     else if (a == "--people") o.people = std::stoi(next());
-    else if (a == "--seed") o.seed = Seed(next());
+    else if (a == "--seed") o.seed = Seed(next()), o.seed_asked = true;
+    else if (a == "--menu") o.menu = next();
     else if (a == "--cores") o.cores = std::stoi(next());
     else if (a == "--set") o.set.push_back(next());
     else if (a == "--notes") o.notes = next();
@@ -126,6 +131,8 @@ struct Game : Run {
   float before_best = 0;
   int heard_hits = 0;
   bool window = false;             // somebody is playing, so never keep them waiting
+  bool quit = false;
+  menu::Menu menu;
   bool fresh = true, over = false, heard_end = false;
   int heard_count = 0;
   const char *watching = nullptr;  // what is playing back, if anything is
@@ -226,7 +233,10 @@ struct Game : Run {
 
   void tick(float dt) {
     auto t = Clock::now();
-    dt *= halted() ? 0.f : speed;
+    if (terminal.open) return void(step_ms = since(t));  // nothing moves while you type, the menu included
+    menu.tick(*this, dt);            // behind it the station carries on, and a held trip does not move
+    if (menu.open) return void(step_ms = since(t));
+    dt *= typing ? 0.f : speed;
     behind += dt;
     while (behind >= Player::STEP) {
       if (stop && stop()) {
@@ -379,9 +389,11 @@ struct Game : Run {
   // Everything there is to hear.
   void sound(Sounds &s, float dt) {
     Sounds::Moment m = halted() ? Sounds::Moment{.dt = dt} : listen(dt);
+    if (menu.open && !terminal.open) m.crowds = m.trains = menu.look().station_sound, m.mine = 0, m.count = m.go = m.made_it = m.hit = m.beep = m.refused = m.clunk = false, m.steps = 0, m.speed = 0;
     Idea::each(&More::heard, *this, s, m);
     s.play(m);
-    if (halted() || !riding()) return;
+    menu.sound(*this, s, dt);
+    if (halted() || menu.open || !riding()) return;
     for (size_t i = 0; i < station->voices.size(); i++) {
       const Station::Voice &v = station->voices[i];
       const Ear e = ear(v.x, v.z, v.zone, v.reach);
@@ -393,12 +405,19 @@ struct Game : Run {
   }
 
   void draw() {
+    if (menu.open && (menu.riding || !menu.look().station)) {
+      menu.draw(*this);
+      if (terminal.open) hud.over(film.out, [&](float, float tall) { terminal.draw(hud, tall); });
+      return;
+    }
     float part = behind / Player::STEP, steps = you.last_steps + (you.steps - you.last_steps) * part;
     const Berth::Moved real = where();
     Zones seen = floor->sees[floor->zone[here()]];
     View v = you.eyes(static_cast<float>(film.out.w) / static_cast<float>(film.out.h), part, *floor, real.at, real.up, real.turn);
     view.whole = false;
     Idea::each(&More::camera, *this, v, seen);
+    if (menu.open && menu.look().camera) menu.look().camera(*this, menu, v, seen);
+    menu.view = v, menu.have_view = menu.open;
     const bool cut = std::exchange(fresh, false);
     if (cut) before = v.vp, gone_before = gone;
     auto t = Clock::now();
@@ -406,7 +425,7 @@ struct Game : Run {
     bx -= std::sin(you.yaw) * you.back, bz -= std::cos(you.yaw) * you.back;  // you are behind the camera
     view.longer = you.stride() / view.kinds[static_cast<size_t>(view.you_kind)].stride - 1;
     const CrowdView::Footing on = CrowdView::footing(*floor, bx, bz, you.yaw);
-    view.you = {bx, on.y + real.up, bz, you.yaw + real.turn, (steps * .5f - std::floor(steps * .5f)) * 24, std::fmod(you.time, 8.f) * 3, you.stopped, static_cast<float>(view.you_kind) + .45f, real.at.x, real.at.z, on.slope};
+    view.you = {bx, (menu.open ? -200.f : on.y + real.up), bz, you.yaw + real.turn, (steps * .5f - std::floor(steps * .5f)) * 24, std::fmod(you.time, 8.f) * 3, you.stopped, static_cast<float>(view.you_kind) + .45f, real.at.x, real.at.z, on.slope};
     if (cut) film.you_before = view.you;
     if (riding()) take_seats(*this, options.seed.number(), view.kinds, v.cam.position, seen, view.sitters);
     else view.sitters.clear();
@@ -440,7 +459,8 @@ struct Game : Run {
     gone_before = gone;
     film.develop(v, before, view, you.time);
     before = v.vp;
-    if (typing) hud.ask(film.out, *typing);
+    if (menu.open) menu.draw(*this);
+    else if (typing) hud.ask(film.out, *typing);
     else if (riding() && options.words) hud.draw(film.out, trip, *floor, options.seed.name, before_best, best.time, you.gate >= 0 && !you.paid && !you.alone, watching, splits, to_beat, [&](float w, float h) { Idea::each(&More::hud, *this, hud, w, h); });
     if (terminal.open) hud.over(film.out, [&](float, float tall) { terminal.draw(hud, tall); });
   }
@@ -576,9 +596,11 @@ static void type_seed(Game &g) {
 }
 
 static void use_keys(Game &g, float dt) {
-  if (g.terminal.open) return g.terminal.type();
+  if (g.terminal.open) return g.terminal.type();  // Esc closes the terminal first, wherever it is open
+  if (graphics::is_key_pressed(raylib::KEY_SLASH) && !g.typing) return g.terminal.show();
+  if (g.menu.open) return g.menu.keys(g, dt);
   if (g.typing) return type_seed(g);
-  if (graphics::is_key_pressed(raylib::KEY_SLASH)) return g.terminal.show();
+  if (graphics::is_key_pressed(raylib::KEY_ESCAPE) && g.riding() && (g.window || g.options.scripted || !g.options.menu.empty())) return g.menu.show(g, true);
   Idea::each(&More::keys, g);
   auto down = [](int a, int b) { return (graphics::is_key_down(a) || graphics::is_key_down(b)) ? 1.f : 0.f; };
   float forward = down(raylib::KEY_W, raylib::KEY_UP) - down(raylib::KEY_S, raylib::KEY_DOWN), right = down(raylib::KEY_D, raylib::KEY_RIGHT) - down(raylib::KEY_A, raylib::KEY_LEFT);
@@ -618,11 +640,13 @@ static void play(Game &g) {
   if (g.options.mute || g.options.frames) raylib::SetMasterVolume(0);
   float smooth = 1 / 60.f;
   int shown = 0;
-  while (!graphics::window_should_close()) {
+  bool cursor = false;
+  while (!graphics::window_should_close() && !g.quit) {
     float dt = std::min(graphics::get_frame_time(), .05f);
     smooth += (graphics::get_frame_time() - smooth) * .05f;
     use_keys(g, dt), g.tick(dt), g.draw();
-    raylib::SetExitKey(g.halted() ? raylib::KEY_NULL : raylib::KEY_ESCAPE);
+    if (g.menu.open != cursor) cursor = g.menu.open, cursor ? raylib::EnableCursor() : raylib::DisableCursor();
+    raylib::SetExitKey(raylib::KEY_NULL);  // Esc is the menu now, and the menu has a way out
     g.sound(sounds, dt);
     graphics::begin_drawing();
     glBindFramebuffer(GL_READ_FRAMEBUFFER, g.film.out.read), glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
@@ -664,6 +688,7 @@ int main(int argc, char **argv) {
     Game g(o);
     Commands commands{g};
     commands.add();
+    if (!o.menu.empty() || (!quiet && !o.seed_asked && !o.perfect && !o.best && !o.bench && o.keys.empty() && o.room != "hall")) g.menu.show(g, false);
     if (o.scripted) failed = play_scripts(g, argc, argv);
     if (o.perfect) g.learn(true), g.watch();
     if (o.best) g.learn(true), g.watch_best();

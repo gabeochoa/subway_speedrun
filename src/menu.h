@@ -1,0 +1,639 @@
+#pragma once
+// The main menu: what can be picked, where you are in it, and the keys. It knows nothing about how it looks.
+// A look is a file of its own in src/menus. It registers itself the way an idea in src/more does, and it gets
+// the choices, which one you are on and how long since that changed, the page, the size of the picture, and the
+// Game. The station keeps running behind the menu, so a look can put its own camera in it, or show only itself.
+#include "more.h"
+#include "run.h"
+#include "seed.h"
+#include "tape.h"
+
+#include <ctime>
+#include <map>
+#include <optional>
+
+struct Game;
+
+namespace menu {
+
+using Ink = raylib::Color;
+using Dot = raylib::Vector2;
+
+inline float clamp01(float t) { return std::clamp(t, 0.f, 1.f); }
+inline float smooth(float t) { t = clamp01(t); return t * t * (3 - 2 * t); }
+inline float ease_out(float t) { t = clamp01(t); return 1 - (1 - t) * (1 - t) * (1 - t); }
+inline float ease_in_out(float t) { t = clamp01(t); return t < .5f ? 4 * t * t * t : 1 - std::pow(-2 * t + 2, 3.f) / 2; }
+// Past the mark a little, then back. For a thing with some weight in it.
+inline float back_out(float t, float over = 1.4f) { t = clamp01(t) - 1; return 1 + t * t * ((over + 1) * t + over); }
+inline float share(int i) { return static_cast<float>(Crowd::scramble(static_cast<uint32_t>(i * 2654435761u + 97)) >> 8) / 16777216.f; }
+inline Ink mix(Ink a, Ink b, float t) {
+  t = clamp01(t);
+  auto one = [t](unsigned char x, unsigned char y) { return static_cast<unsigned char>(static_cast<float>(x) + (static_cast<float>(y) - static_cast<float>(x)) * t); };
+  return {one(a.r, b.r), one(a.g, b.g), one(a.b, b.b), one(a.a, b.a)};
+}
+inline Ink alpha(Ink c, float t) { c.a = static_cast<unsigned char>(std::clamp(static_cast<float>(c.a) * t, 0.f, 255.f)); return c; }
+inline Dot between(Dot a, Dot b, float t) { return {a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t}; }
+// A point inside a four cornered shape, s across and t down. The corners go round from the top left.
+inline Dot in_quad(const std::array<Dot, 4> &q, float s, float t) { return between(between(q[0], q[1], s), between(q[3], q[2], s), t); }
+inline std::string upper(std::string s) {
+  for (char &c : s)
+    if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
+  return s;
+}
+inline std::string lower(std::string s) {
+  for (char &c : s)
+    if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+  return s;
+}
+
+// Which look the menu wears, by the number the look gave itself, so adding a look never moves another one.
+inline Setting look_setting{"menu", "How the main menu looks", 0, 0, 99};
+// Which station new trips are in: 0 either, and then the stations in Seed::STATIONS order.
+inline Setting station_setting{"station", "Which station new trips are in", 0, 0, 2};
+inline std::string station_short(const std::string &id) { return id == "times_sq" ? "Times Sq" : id == "union_sq" ? "Union Sq" : id; }
+
+struct Canvas;
+struct Menu;
+
+struct Choice {
+  enum Kind { None, Continue, Play, Today, GoSeed, GoBest, GoSettings, Quit, Back, StartSeed, StationRow, LookRow, CameraRow, SettingRow, BestRow };
+  Kind kind = None;
+  std::string id, label, detail, value;
+  int index = -1;              // which setting, for a setting
+  std::string seed, medal, station;  // station: which one this seed is in, small     // and what was done on it, for a best time
+  float seconds = 0;
+  bool turns() const { return kind == StationRow || kind == LookRow || kind == CameraRow || kind == SettingRow; }
+};
+
+struct Noise {
+  enum Kind { Move, Pick, Back, Denied, Turn, Type } kind;
+  int at = 0;
+};
+
+// One look for the menu. Any of the three turns can be left out, and without its file the menu is what it was.
+struct Look {
+  std::string name, title;
+  int number = 0;
+  bool station = false;        // the real station is drawn behind it, from wherever camera puts you
+  float station_sound = 0;     // how much of the crowd and the trains you hear
+  float stiff = 190, damp = 24;
+  std::function<void(Game &, Menu &, View &, Zones &)> camera{};
+  std::function<void(Game &, Menu &, Canvas &)> draw{};
+  std::function<void(Game &, Menu &, Sounds &, float)> sound{};  // it makes its own sounds out of m.noises, and any noise of its own that goes on
+};
+
+struct Menu {
+  enum Page { Main, SeedPage, Best, Settings };
+  bool open = false;
+  Page page = Main, was_page = Main;
+  std::vector<Choice> choices;
+  int at = 0, was_at = 0, picked_at = -1;
+  // Where the picking is shown, on a spring, so a look with some weight in it can lag behind the keys without
+  // ever answering late: at changes the frame you press, and pos catches up. ring counts on past the end of the
+  // main page, for a look that goes round instead of coming back.
+  float pos = 0, vel = 0, ring = 0, ring_vel = 0, ring_to = 0;
+  float time = 0, moved = -9, turned = 0, picked = -9, opened = 0;
+  std::string typed, wanted;   // the seed so far, and the look --menu asked for
+  struct Ride { std::string seed, from, to; float since = 0; };
+  std::optional<Ride> riding;  // on the train to the other station, while it is found
+  std::optional<Run> held;     // the trip waiting behind the menu, exactly as it was
+  std::vector<Noise> noises;
+  View view;                   // where the station was seen from this picture
+  bool have_view = false;
+  Dot mouse{-9999, -9999};
+  bool mouse_moved = false;
+
+  float since_move() const { return time - moved; }
+  float since_page() const { return time - turned; }
+  const Choice &here() const { return choices[static_cast<size_t>(std::clamp(at, 0, static_cast<int>(choices.size()) - 1))]; }
+  bool paused() const { return held.has_value(); }
+  // The first row of a list this many rows tall, moving smoothly rather than a page at a time.
+  float scroll(int showing) const { return std::clamp(pos - static_cast<float>(showing - 1) / 2, 0.f, std::max(0.f, static_cast<float>(choices.size()) - static_cast<float>(showing))); }
+  static const char *page_name(Page p) { return p == Main ? "Main menu" : p == SeedPage ? "Seed" : p == Best ? "Best times" : "Settings"; }
+
+  struct Hit { int at; float x, y, w, h; };
+  std::vector<Hit> hits;       // where the last picture put the choices, for the mouse
+  std::map<std::pair<bool, int>, raylib::Font> fonts;
+  std::map<std::string, raylib::RenderTexture2D> layers;
+  std::optional<Run> ambient;
+  float stick_wait = 0;
+  Dot mouse_was{-9999, -9999};
+
+  const struct Look &look() const;
+
+  template <class G> void show(G &g, bool pause) {
+    if (open) return;
+    wanted = g.options.menu;
+    held = pause ? std::optional<Run>(static_cast<Run &>(g)) : std::nullopt;
+    ambient = g.opening;
+    open = true, page = was_page = Main, at = was_at = 0, pos = ring = ring_to = 0, vel = ring_vel = 0;
+    opened = turned = time, moved = time - 9, typed.clear(), hits.clear(), have_view = false;
+    g.you.keys = {}, g.fresh = true;
+    rebuild(g);
+  }
+  template <class G> void hide(G &g) { open = false, have_view = false, g.fresh = true; }
+
+  template <class G> void rebuild(G &g) {
+    choices.clear();
+    if (page == Main) {
+      if (held) choices.push_back({Choice::Continue, "continue", "Continue", std::format("Seed {}, where you left it", g.options.seed.name), Hud::timer(std::max(0.f, held->trip.lasted()))});
+      choices.push_back({Choice::Play, "play", "Play", "A new trip, a new seed", ""});
+      choices.push_back({Choice::StationRow, "station", "Station", "Which station new trips are in", station_setting == 0 ? "Either" : station_short(Seed::STATIONS[static_cast<size_t>(station_setting) - 1])});
+      Choice day{Choice::Today, "today", "Today", "The trip everybody gets today", today().second};
+      day.station = station_short(Seed(today().first).station());
+      choices.push_back(day);
+      choices.push_back({Choice::GoSeed, "seed", "Seed", "Type one somebody gave you", ""});
+      choices.push_back({Choice::GoBest, "best", "Best times", "Every seed you have finished", ""});
+      choices.push_back({Choice::GoSettings, "settings", "Settings", "The camera, the sound and the menu itself", ""});
+      choices.push_back({Choice::Quit, "quit", "Quit", "Back up to the street", ""});
+    } else if (page == SeedPage) {
+      choices.push_back({Choice::StartSeed, "start", "Start the trip", "Letters and numbers, up to eight", typed});
+      choices.push_back({Choice::Back, "back", "Back", "", ""});
+    } else if (page == Best) {
+      best_times(g);
+      if (choices.empty()) choices.push_back({Choice::None, "none", "No times yet", "Finish a trip and it will be here", ""});
+      choices.push_back({Choice::Back, "back", "Back", "", ""});
+    } else {
+      choices.push_back({Choice::LookRow, "look", "The menu itself", look_setting.about, look().title});
+      choices.push_back({Choice::CameraRow, "camera", "Camera effects", "The phone on your chest: the lens, the glare, the blur", g.film.on ? "On" : "Off"});
+      for (size_t i = 0; i < Setting::all().size(); i++) {
+        const Setting &s = *Setting::all()[i];
+        if (&s == &look_setting || &s == &station_setting) continue;
+        choices.push_back({Choice::SettingRow, "setting:" + s.name, told(s.name), s.about, amount(s), static_cast<int>(i)});
+      }
+      choices.push_back({Choice::Back, "back", "Back", "", ""});
+    }
+    at = 0;
+    pos = ring = ring_to = static_cast<float>(at), vel = ring_vel = 0;
+  }
+
+  // The time and the picture behind it. The crowd and the trains carry on while nobody plays, and a trip held
+  // behind the menu does not move at all, so Continue gives it back exactly as it was.
+  template <class G> void tick(G &g, float dt) {
+    time += dt;
+    const Look &l = look();
+    for (float left = dt; left > 0;) {  // in small pieces, so the spring is the same at any frame rate
+      const float h = std::min(left, 1 / 240.f);
+      left -= h;
+      vel += (l.stiff * (static_cast<float>(at) - pos) - l.damp * vel) * h, pos += vel * h;
+      ring_vel += (l.stiff * (ring_to - ring) - l.damp * ring_vel) * h, ring += ring_vel * h;
+    }
+    if (!open) return;
+    if (riding && time - riding->since > 1.15f) {
+      const std::string seed = riding->seed;
+      riding.reset(), g.options.seed = Seed(seed), g.options.room.clear(), held.reset();
+      hide(g);
+      g.people(g.options.people);  // the other station, found while the ride was on the screen
+      return;
+    }
+    g.behind += dt;
+    while (g.behind >= Player::STEP) {
+      g.behind -= Player::STEP, g.you.keys = {};
+      g.step(g.cores);
+    }
+    if (ambient && g.trip.clock > 360) static_cast<Run &>(g) = *ambient, g.fresh = true, g.behind = 0;
+  }
+
+  template <class G> void keys(G &g, float dt);
+  template <class G> void draw(G &g);
+  template <class G> void sound(G &g, Sounds &s, float dt);
+
+  static std::pair<std::string, std::string> today() {
+    const std::time_t now = std::time(nullptr);
+    std::tm t{};
+    localtime_r(&now, &t);
+    static constexpr const char *DAYS[] = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
+    static constexpr const char *MONTHS[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+    return {std::format("{}{:02}{:02}", t.tm_year + 1900, t.tm_mon + 1, t.tm_mday), std::format("{}, {} {}", DAYS[t.tm_wday], MONTHS[t.tm_mon], t.tm_mday)};
+  }
+  static std::string told(std::string s) {
+    for (char &c : s)
+      if (c == '_') c = ' ';
+    if (!s.empty() && s[0] >= 'a' && s[0] <= 'z') s[0] = static_cast<char>(s[0] - 'a' + 'A');
+    return s;
+  }
+  static bool switch_only(const Setting &s) { return s.low == 0 && s.high == 1 && (s.usual == 0 || s.usual == 1); }
+  static std::string amount(const Setting &s) { return switch_only(s) ? (s > 0 ? "On" : "Off") : std::format("{:.2g}", static_cast<float>(s)); }
+
+private:
+  std::map<std::string, std::shared_ptr<FloorPlan>> plans;
+  template <class G> const FloorPlan *plan_for(G &g, const std::string &station) {
+    if (g.station && g.station->name == station) return g.floor;
+    auto [it, fresh] = plans.try_emplace(station);
+    if (fresh) it->second = std::make_shared<FloorPlan>(FloorPlan::read("resources/rooms/" + station + ".plan"));
+    return it->second.get();
+  }
+  template <class G> void best_times(G &g) {
+    std::error_code failed;
+    const std::filesystem::path folder = Tape::shelf("any").parent_path();
+    std::vector<std::pair<std::filesystem::file_time_type, std::filesystem::path>> files;
+    for (const auto &e : std::filesystem::directory_iterator(folder, failed))
+      if (e.path().extension() == ".run") files.push_back({e.last_write_time(failed), e.path()});
+    std::ranges::sort(files, std::greater{});
+    for (const auto &[when, path] : files) {
+      std::ifstream f(path, std::ios::binary);
+      uint32_t mark = 0, n = 0;
+      float seconds = 0;
+      f.read(reinterpret_cast<char *>(&mark), 4), f.read(reinterpret_cast<char *>(&n), 4), f.read(reinterpret_cast<char *>(&seconds), 4);
+      if (!f || mark != Tape::MARK || seconds <= 0 || choices.size() >= 40) continue;
+      const std::string seed = path.stem().string();
+      std::string medal = "No medal", where, c_station;
+      c_station = station_short(Seed(seed).station());
+      if (const FloorPlan *plan = plan_for(g, Seed(seed).station()); plan && !plan->trains.empty()) {
+        Trip trip;
+        trip.plan(*plan, Seed(seed).number());
+        // The medal the trip's own clock gives it. The perfect run only exists while that trip is being played,
+        // so this is measured against the shortest way at a good walk, which comes to the same thing.
+        medal = seconds <= trip.best * .78f ? "Top time" : seconds <= trip.best * .88f ? "Gold" : seconds <= trip.best * 1.04f ? "Silver" : seconds <= trip.leaves ? "Bronze" : "No medal";
+        where = plan->goals[trip.to].label;
+      }
+      Choice c{Choice::BestRow, "best:" + seed, seed, where, Hud::timer(seconds)};
+      c.seed = seed, c.medal = medal, c.seconds = seconds, c.station = c_station;
+      choices.push_back(std::move(c));
+    }
+  }
+};
+
+// Drawing a look, in a picture 1080 tall however big the window is.
+struct Canvas {
+  Menu &m;
+  const gpu::Target *out;
+  float u, w, h = 1080;
+  bool lens = true;
+
+  Canvas(Menu &menu_, const gpu::Target *target) : m(menu_), out(target), u(static_cast<float>(target->h) / 1080.f), w(static_cast<float>(target->w) / u) {}
+
+  // Letters are read at about the size they are drawn, so big type stays crisp and small type stays even.
+  raylib::Font font(bool bold, float size) {
+    const float dots = size * u;
+    const int read = dots <= 46 ? 64 : dots <= 100 ? 128 : dots <= 210 ? 256 : dots <= 400 ? 448 : 640;
+    auto [it, fresh] = m.fonts.try_emplace(std::pair{bold, read});
+    if (fresh) {
+      it->second = raylib::LoadFontEx(bold ? "resources/fonts/LiberationSans-Bold.ttf" : "resources/fonts/LiberationSans-Regular.ttf", read, nullptr, 0);
+      raylib::GenTextureMipmaps(&it->second.texture);
+      raylib::SetTextureFilter(it->second.texture, raylib::TEXTURE_FILTER_TRILINEAR);
+    }
+    return it->second;
+  }
+  float wide(const std::string &s, float size, bool bold = true, float tracking = 0) { return s.empty() ? 0.f : raylib::MeasureTextEx(font(bold, size), s.c_str(), size * u, tracking * u).x / u; }
+  // y is the top of the line, the way raylib has it. align: 0 left, 1 middle, 2 right.
+  float text(const std::string &s, float x, float y, float size, Ink c, bool bold = true, float tracking = 0, int align = 0) {
+    if (s.empty() || c.a == 0) return 0;
+    const float across = wide(s, size, bold, tracking);
+    x -= align == 1 ? across / 2 : align == 2 ? across : 0.f;
+    raylib::DrawTextEx(font(bold, size), s.c_str(), {x * u, y * u}, size * u, tracking * u, c);
+    if (afterhours::testing::test_input::detail::test_mode) afterhours::testing::VisibleTextRegistry::instance().register_text(s);
+    return across;
+  }
+  void text_turned(const std::string &s, Dot at, float size, Ink c, float turn, bool bold = true, float tracking = 0, int align = 1) {
+    if (s.empty() || c.a == 0) return;
+    const float across = wide(s, size, bold, tracking), from = align == 1 ? across / 2 : align == 2 ? across : 0.f;
+    raylib::DrawTextPro(font(bold, size), s.c_str(), {at.x * u, at.y * u}, {from * u, size * u / 2}, turn, size * u, tracking * u, c);
+    if (afterhours::testing::test_input::detail::test_mode) afterhours::testing::VisibleTextRegistry::instance().register_text(s);
+  }
+  float fits(const std::string &s, float size, float room, bool bold = true, float tracking = 0) {
+    while (size > 10 && wide(s, size, bold, tracking) > room) size -= 2;
+    return size;
+  }
+  // How wide some words are, in capitals, which is what warp measures in.
+  float capitals(const std::string &s, bool bold = true, float tracking = 0) {
+    const raylib::Font f = font(bold, 256);
+    const float tall = f.recs[raylib::GetGlyphIndex(f, 'H')].height;
+    float n = 0;
+    for (char ch : s) n += static_cast<float>(f.glyphs[raylib::GetGlyphIndex(f, ch)].advanceX) / tall + tracking;
+    return n;
+  }
+  // Letters laid on something that is not flat to the picture: a road going away, a sign over a platform, a
+  // stair riser. put says where a point is, across in capitals from the left of the words and up in capitals
+  // from the line they stand on.
+  template <class Put> void warp(const std::string &s, Ink c, bool bold, Put put, float tracking = 0, int pieces = 6) {
+    if (s.empty() || c.a == 0) return;
+    const raylib::Font f = font(bold, 448);
+    const int cap = raylib::GetGlyphIndex(f, 'H');
+    const float tall = f.recs[cap].height, base = static_cast<float>(f.glyphs[cap].offsetY) + tall, pad = static_cast<float>(f.glyphPadding), tw = static_cast<float>(f.texture.width), th = static_cast<float>(f.texture.height);
+    float x = 0;
+    raylib::rlSetTexture(f.texture.id), raylib::rlBegin(RL_QUADS), raylib::rlColor4ub(c.r, c.g, c.b, c.a);
+    for (char ch : s) {
+      const int g = raylib::GetGlyphIndex(f, ch);
+      const raylib::Rectangle r = f.recs[g];
+      const float l = x + static_cast<float>(f.glyphs[g].offsetX) - pad, top = static_cast<float>(f.glyphs[g].offsetY) - pad, gw = r.width + 2 * pad, gh = r.height + 2 * pad;
+      if (ch != ' ')
+        for (int i = 0; i < pieces; i++)
+          for (auto [a, b] : {std::pair{0, 0}, {0, 1}, {1, 1}, {1, 0}}) {
+            const float s_ = static_cast<float>(i + a) / static_cast<float>(pieces), t = static_cast<float>(b);
+            const Dot p = put((l + gw * s_) / tall, (base - top - gh * t) / tall);
+            raylib::rlTexCoord2f((r.x - pad + gw * s_) / tw, (r.y - pad + gh * t) / th), raylib::rlVertex2f(p.x * u, p.y * u);
+          }
+      x += static_cast<float>(f.glyphs[g].advanceX) + tracking * tall;
+    }
+    raylib::rlEnd(), raylib::rlSetTexture(0);
+    if (afterhours::testing::test_input::detail::test_mode) afterhours::testing::VisibleTextRegistry::instance().register_text(s);
+  }
+
+  void rect(float x, float y, float across, float down, Ink c) { raylib::DrawRectangleV({x * u, y * u}, {across * u, down * u}, c); }
+  void frame(float x, float y, float across, float down, float thick, Ink c) { raylib::DrawRectangleLinesEx({x * u, y * u, across * u, down * u}, thick * u, c); }
+  void rounded(float x, float y, float across, float down, float round, Ink c) { raylib::DrawRectangleRounded({x * u, y * u, across * u, down * u}, std::clamp(2 * round / std::min(across, down), 0.f, 1.f), 12, c); }
+  void rounded_frame(float x, float y, float across, float down, float round, float thick, Ink c) { raylib::DrawRectangleRoundedLinesEx({x * u, y * u, across * u, down * u}, std::clamp(2 * round / std::min(across, down), 0.f, 1.f), 12, thick * u, c); }
+  void circle(Dot at, float r, Ink c) { raylib::DrawCircleV({at.x * u, at.y * u}, r * u, c); }
+  void ellipse(Dot at, float rx, float ry, Ink c) { raylib::DrawEllipse(static_cast<int>(at.x * u), static_cast<int>(at.y * u), rx * u, ry * u, c); }
+  void ring(Dot at, float in, float outer, Ink c, float from = 0, float to = 360) { raylib::DrawRing({at.x * u, at.y * u}, in * u, outer * u, from, to, 64, c); }
+  void line(Dot a, Dot b, float thick, Ink c) { raylib::DrawLineEx({a.x * u, a.y * u}, {b.x * u, b.y * u}, std::max(thick * u, .7f), c); }
+  void clip(float x, float y, float across, float down) { raylib::BeginScissorMode(static_cast<int>(x * u), static_cast<int>(y * u), static_cast<int>(across * u), static_cast<int>(down * u)); }
+  void unclip() { raylib::EndScissorMode(); }
+  void hit(int at, float x, float y, float across, float down) { m.hits.push_back({at, x, y, across, down}); }
+
+  template <class Paint> void shape(const std::vector<Dot> &p, Paint paint) {
+    raylib::rlBegin(RL_TRIANGLES);
+    for (size_t i = 1; i + 1 < p.size(); i++)
+      for (const Dot &q : {p[0], p[i], p[i + 1]}) {
+        const Ink c = paint(q);
+        raylib::rlColor4ub(c.r, c.g, c.b, c.a), raylib::rlVertex2f(q.x * u, q.y * u);
+      }
+    raylib::rlEnd();
+  }
+  void shape(const std::vector<Dot> &p, Ink c) { shape(p, [c](Dot) { return c; }); }
+  void quad(const std::array<Dot, 4> &q, Ink c) { shape({q[0], q[1], q[2], q[3]}, c); }
+  // Colour at each corner of a four cornered shape, the way light falls across a surface.
+  void quad(const std::array<Dot, 4> &q, const std::array<Ink, 4> &c) {
+    raylib::rlBegin(RL_QUADS);
+    for (int i = 0; i < 4; i++) raylib::rlColor4ub(c[static_cast<size_t>(i)].r, c[static_cast<size_t>(i)].g, c[static_cast<size_t>(i)].b, c[static_cast<size_t>(i)].a), raylib::rlVertex2f(q[static_cast<size_t>(i)].x * u, q[static_cast<size_t>(i)].y * u);
+    raylib::rlEnd();
+  }
+  void shade(float x, float y, float across, float down, Ink top, Ink bottom) { quad({{{x, y}, {x + across, y}, {x + across, y + down}, {x, y + down}}}, {top, top, bottom, bottom}); }
+  void shade_across(float x, float y, float across, float down, Ink left, Ink right) { quad({{{x, y}, {x + across, y}, {x + across, y + down}, {x, y + down}}}, {left, right, right, left}); }
+  // A soft shadow under a box, and the dark a picture gets at its edges.
+  void shadow(float x, float y, float across, float down, float soft = 26, unsigned char dark = 110) {
+    for (int i = 6; i >= 1; i--) {
+      const float k = static_cast<float>(i) / 6;
+      rounded(x - soft * k, y - soft * k * .6f + 8, across + 2 * soft * k, down + 2 * soft * k * .6f, 30, {0, 0, 0, static_cast<unsigned char>(dark / 7)});
+    }
+  }
+  void vignette(unsigned char dark = 120, float reach = 300) {
+    const Ink c{0, 0, 0, dark}, none{0, 0, 0, 0};
+    shade(0, 0, w, reach, c, none), shade(0, h - reach, w, reach, none, c);
+    shade_across(0, 0, reach * 1.4f, h, c, none), shade_across(w - reach * 1.4f, 0, reach * 1.4f, h, none, c);
+  }
+
+  // Something that never changes, drawn once and kept: a tiled wall, a machine's smudges, the grain in a floor.
+  template <class Paint> void layer(const std::string &name, Paint paint) {
+    const std::string key = std::format("{} {}x{}", name, out->w, out->h);
+    auto [it, fresh] = m.layers.try_emplace(key);
+    if (fresh) {
+      raylib::rlDrawRenderBatchActive();
+      it->second = raylib::LoadRenderTexture(out->w, out->h);
+      raylib::BeginTextureMode(it->second);
+      raylib::ClearBackground({0, 0, 0, 0});
+      glDisable(GL_DEPTH_TEST), glDisable(GL_CULL_FACE), glEnable(GL_BLEND), glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+      paint();
+      raylib::rlDrawRenderBatchActive();
+      raylib::EndTextureMode();
+      begin();
+    }
+    raylib::DrawTexturePro(it->second.texture, {0, 0, static_cast<float>(out->w), -static_cast<float>(out->h)}, {0, 0, static_cast<float>(out->w), static_cast<float>(out->h)}, {0, 0}, 0, {255, 255, 255, 255});
+  }
+  void begin() {
+    raylib::RenderTexture2D paper{out->draw, {out->color, out->w, out->h, 1, raylib::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8}, {0, out->w, out->h, 1, 19}};
+    raylib::BeginTextureMode(paper);
+    glDisable(GL_DEPTH_TEST), glDisable(GL_CULL_FACE), glEnable(GL_BLEND), glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  }
+
+  // The letter of a train, in its own colour.
+  void bullet(const std::string &letter, Dot at, float r, float see = 1) {
+    Ink c{128, 129, 131, 255}, ink{255, 255, 255, 255};
+    if (letter == "N" || letter == "Q" || letter == "R" || letter == "W") c = {252, 204, 10, 255}, ink = {10, 10, 10, 255};
+    else if (letter == "4" || letter == "5" || letter == "6") c = {0, 147, 60, 255};
+    else if (letter == "1" || letter == "2" || letter == "3") c = {238, 53, 46, 255};
+    else if (letter == "A" || letter == "C" || letter == "E") c = {0, 57, 166, 255};
+    else if (letter == "B" || letter == "D" || letter == "F" || letter == "M") c = {255, 99, 25, 255};
+    else if (letter == "G") c = {108, 190, 69, 255};
+    else if (letter == "J" || letter == "Z") c = {153, 102, 51, 255};
+    else if (letter == "7") c = {185, 51, 173, 255};
+    circle(at, r, alpha(c, see));
+    text(letter, at.x, at.y - r * .78f, r * 1.5f, alpha(ink, see), true, 0, 1);
+  }
+
+  // Where a place in the station lands in the picture, lens and all, and nothing if it is behind the camera.
+  // The lens is the one in footage.h: a phone held low bends the edges in.
+  std::optional<Dot> project(raylib::Vector3 q, float *far = nullptr) const {
+    if (!m.have_view) return {};
+    const raylib::Matrix &v = m.view.vp;
+    const float across = v.m3 * q.x + v.m7 * q.y + v.m11 * q.z + v.m15;
+    if (far) *far = across;
+    if (across < .1f) return {};
+    float x = (v.m0 * q.x + v.m4 * q.y + v.m8 * q.z + v.m12) / across * .5f * m.view.aspect, y = (v.m1 * q.x + v.m5 * q.y + v.m9 * q.z + v.m13) / across * .5f;
+    if (lens) {
+      const float r = std::hypot(x, y);
+      float s = r;
+      for (int k = 0; k < 8; k++) s -= (s * (1 + .30f * s * s + .10f * s * s * s * s) * .74f - r) / ((1 + .90f * s * s + .50f * s * s * s * s) * .74f);
+      const float k = r > 1e-5f ? s / r : 1 / .74f;
+      x *= k, y *= k;
+    }
+    return Dot{(x / m.view.aspect + .5f) * w, (.5f - y) * h};
+  }
+};
+
+inline std::vector<const Look *> &looks() {
+  static std::vector<const Look *> every;
+  return every;
+}
+struct Worn {
+  Look what;
+  explicit Worn(Look l) : what(std::move(l)) { looks().push_back(&what); }
+};
+inline const Look &Menu::look() const {
+  for (const Look *l : looks())
+    if (!wanted.empty() && l->name == wanted) return *l;
+  for (const Look *l : looks())
+    if (l->number == static_cast<int>(look_setting)) return *l;
+  return *looks().front();
+}
+
+// A camera standing somewhere in the station, the way --stand says it: metres east, metres uptown, 0 looks
+// uptown and 90 looks east.
+template <class G> void stand(G &g, View &v, Zones &seen, std::string_view zone, float x, float d, float faces, float pitch, float up = 1.62f, float fovy = 72) {
+  const auto at = g.place(zone, x, d);
+  seen = at.zone < g.floor->sees.size() ? g.floor->sees[at.zone] : Zones{};
+  const float a = faces * DEG2RAD;
+  v.cam.position = {at.at.x, at.at.y + up, at.at.z};
+  v.cam.target = {at.at.x + std::sin(a) * std::cos(pitch), at.at.y + up + std::sin(pitch), at.at.z - std::cos(a) * std::cos(pitch)};
+  v.cam.up = {0, 1, 0}, v.cam.fovy = fovy;
+  v.aim();
+}
+
+template <class G> void Menu::draw(G &g) {
+  Canvas c(*this, &g.film.out);
+  c.lens = g.film.on;
+  hits.clear();
+  c.begin();
+  if (riding) {
+    // The ride to the other station: a window, tunnel lights going past, and the names of both ends.
+    const float p = clamp01((time - riding->since) / 1.15f);
+    c.rect(0, 0, c.w, c.h, {10, 11, 15, 255});
+    const float x = c.w / 2 - 620, y = 190, w = 1240, h = 560;
+    c.rounded(x - 22, y - 22, w + 44, h + 44, 90, {64, 72, 82, 255});
+    c.clip(x, y, w, h);
+    c.shade(x, y, w, h, {6, 8, 16, 255}, {26, 32, 44, 255});
+    for (int i = 0; i < 60; i++) {
+      const float at = std::fmod(share(i * 7) * 2600 - time * 1500 * (.7f + share(i) * .7f), 2600.f);
+      const float lx = x - 200 + (at < 0 ? at + 2600 : at) * .62f, ly = y + 40 + share(i + 3) * (h - 90);
+      const Ink light = i % 9 == 0 ? Ink{255, 70, 50, 255} : i % 3 ? Ink{255, 214, 150, 255} : Ink{190, 220, 255, 255};
+      c.shade_across(lx, ly, 220, 8, alpha(light, 0), light);
+      c.circle({lx + 222, ly + 4}, 8, light);
+    }
+    for (float ly : {90.f, 210.f, 470.f}) c.line({x, y + ly}, {x + w, y + ly + 14}, 6, {54, 68, 84, 180});
+    c.unclip();
+    c.rounded_frame(x - 22, y - 22, w + 44, h + 44, 90, 8, {110, 120, 132, 255});
+    c.text(station_short(riding->from), x, 820, 62, {150, 154, 160, 255}, true, -1);
+    c.text(station_short(riding->to), x + w, 820, 62, {245, 246, 244, 255}, true, -1, 2);
+    c.rect(x, 926, w, 7, {70, 76, 86, 255});
+    c.rect(x, 926, w * ease_in_out(p), 7, {252, 204, 10, 255});
+    c.circle({x + w * ease_in_out(p), 930}, 17, {245, 246, 244, 255});
+    c.text("One stop", c.w / 2, 972, 32, {150, 154, 160, 255}, false, 4, 1);
+  } else if (look().draw) look().draw(g, *this, c);
+  raylib::EndTextureMode();
+  glDisable(GL_BLEND);
+}
+
+template <class G> void Menu::sound(G &g, Sounds &s, float dt) {
+  if (look().sound) look().sound(g, *this, s, dt);
+  else
+    for (const Noise &n : noises)
+      if (n.kind == Noise::Move) s.once("menu_move", .5f, .96f + .03f * static_cast<float>(n.at % 5));
+      else if (n.kind == Noise::Pick) s.once("menu_pick", .8f);
+      else if (n.kind == Noise::Back) s.once("menu_back", .65f);
+      else if (n.kind == Noise::Denied) s.once("menu_denied", .5f);
+      else if (n.kind == Noise::Turn) s.once("menu_move", .65f, 1.18f);
+      else s.once("menu_move", .35f, 1.35f);
+  if (riding) s.loop("train", .55f);
+  noises.clear();
+}
+
+template <class G> void Menu::keys(G &g, float dt) {
+  if (riding) return;
+  namespace input = afterhours::graphics;
+  using namespace raylib;
+  auto pressed = [](std::initializer_list<int> any) { return std::ranges::any_of(any, [](int k) { return input::is_key_pressed(k) || input::is_key_pressed_repeat(k); }); };
+  auto once = [](std::initializer_list<int> any) { return std::ranges::any_of(any, [](int k) { return input::is_key_pressed(k); }); };
+  auto pad = [](int b) { return IsGamepadAvailable(0) && IsGamepadButtonPressed(0, b); };
+  const bool typing = page == SeedPage;
+
+  auto go = [&](Page to) {
+    was_page = page, page = to, turned = time, moved = time, hits.clear();
+    const std::string keep = to == Main ? (was_page == SeedPage ? "seed" : was_page == Best ? "best" : was_page == Settings ? "settings" : "") : "";
+    rebuild(g);
+    for (size_t i = 0; i < choices.size(); i++)
+      if (choices[i].id == keep) at = static_cast<int>(i);
+    pos = ring = ring_to = static_cast<float>(at), vel = ring_vel = 0;
+  };
+  auto start = [&](const std::string &seed) {
+    noises.push_back({Noise::Pick, at});
+    if (g.station && g.riding() && Seed(seed).station() != g.station->name) {
+      riding = Ride{seed, g.station->name, Seed(seed).station(), time};
+      return;
+    }
+    g.options.seed = Seed(seed), g.options.room.clear(), held.reset();
+    hide(g);
+    g.people(g.options.people);
+  };
+  auto move = [&](int by) {
+    const int n = static_cast<int>(choices.size());
+    if (!n) return;
+    const int to = page == Main ? ((at + by) % n + n) % n : std::clamp(at + by, 0, n - 1);
+    if (to == at) return noises.push_back({Noise::Denied, at});
+    ring_to += static_cast<float>(page == Main ? by : to - at);
+    was_at = at, at = to, moved = time;
+    noises.push_back({Noise::Move, at});
+  };
+  auto turn = [&](int by) {
+    const Choice c = here();
+    if (c.kind == Choice::StationRow) station_setting.set(static_cast<float>((static_cast<int>(station_setting) + by + 3) % 3));
+    else if (c.kind == Choice::LookRow) {
+      std::vector<const Look *> all = looks();
+      std::ranges::sort(all, {}, &Look::number);
+      int now = 0;
+      for (size_t i = 0; i < all.size(); i++)
+        if (all[i]->name == look().name) now = static_cast<int>(i);
+      const Look &next = *all[static_cast<size_t>(((now + by) % static_cast<int>(all.size()) + static_cast<int>(all.size())) % static_cast<int>(all.size()))];
+      look_setting.set(static_cast<float>(next.number)), wanted.clear(), g.fresh = true, layers.clear();
+    } else if (c.kind == Choice::CameraRow) g.film.on = !g.film.on;
+    else if (c.kind == Choice::SettingRow) {
+      Setting &s = *Setting::all()[static_cast<size_t>(c.index)];
+      s.set(switch_only(s) ? (by > 0 ? 1.f : 0.f) : static_cast<float>(s) + static_cast<float>(by) * (s.high - s.low) / 20);
+    } else return;
+    picked = time, picked_at = at;
+    noises.push_back({Noise::Turn, at});
+    if (g.window) Setting::save(Tape::shelf("any").parent_path().parent_path() / "settings.txt");
+    const int keep = at;
+    rebuild(g), at = keep, pos = ring = ring_to = static_cast<float>(at);
+  };
+  std::function<void()> pick = [&] {
+    const Choice c = here();
+    picked = time, picked_at = at;
+    if (c.turns()) return turn(1);
+    if (c.kind == Choice::None) return noises.push_back({Noise::Denied, at});
+    if (c.kind == Choice::Continue) {
+      noises.push_back({Noise::Pick, at});
+      static_cast<Run &>(g) = *held, held.reset(), g.behind = 0;
+      return hide(g);
+    }
+    if (c.kind == Choice::Play) {
+      Seed seed = Seed::any();
+      while (station_setting > 0 && seed.station() != Seed::STATIONS[static_cast<size_t>(station_setting) - 1]) seed = Seed::any();
+      return start(seed.name);
+    }
+    if (c.kind == Choice::Today) return start(today().first);
+    if (c.kind == Choice::StartSeed) return typed.empty() ? noises.push_back({Noise::Denied, at}) : start(typed);
+    if (c.kind == Choice::BestRow) return start(c.seed);
+    if (c.kind == Choice::Quit) return noises.push_back({Noise::Back, at}), void(g.quit = true);
+    noises.push_back({c.kind == Choice::Back ? Noise::Back : Noise::Pick, at});
+    go(c.kind == Choice::GoSeed ? SeedPage : c.kind == Choice::GoBest ? Best : c.kind == Choice::GoSettings ? Settings : Main);
+  };
+
+  if (typing) {
+    const bool command = input::is_key_down(KEY_LEFT_SUPER) || input::is_key_down(KEY_RIGHT_SUPER) || input::is_key_down(KEY_LEFT_CONTROL) || input::is_key_down(KEY_RIGHT_CONTROL);
+    for (int ch; (ch = afterhours::testing::platform_input::get_char_pressed()) > 0;)
+      if (ch < 128 && !command) {
+        const std::string was = typed;
+        typed = Seed::clean(typed + static_cast<char>(ch));
+        if (typed != was) noises.push_back({Noise::Type, at}), at = 0, pos = ring = ring_to = 0;
+      }
+    if (const char *copied = command && once({KEY_V}) ? GetClipboardText() : nullptr) typed = Seed::clean(copied);
+    if (!typed.empty() && pressed({KEY_BACKSPACE})) typed.pop_back(), noises.push_back({Noise::Type, at});
+    if (!choices.empty()) choices[0].value = typed;
+  }
+  if (pressed({KEY_UP}) || (!typing && pressed({KEY_W})) || pad(GAMEPAD_BUTTON_LEFT_FACE_UP)) move(-1);
+  if (pressed({KEY_DOWN}) || (!typing && pressed({KEY_S})) || pad(GAMEPAD_BUTTON_LEFT_FACE_DOWN)) move(1);
+  if (pressed({KEY_LEFT}) || (!typing && pressed({KEY_A})) || pad(GAMEPAD_BUTTON_LEFT_FACE_LEFT)) here().turns() ? turn(-1) : move(-1);
+  if (pressed({KEY_RIGHT}) || (!typing && pressed({KEY_D})) || pad(GAMEPAD_BUTTON_LEFT_FACE_RIGHT)) here().turns() ? turn(1) : move(1);
+  stick_wait -= dt;
+  if (IsGamepadAvailable(0) && stick_wait <= 0) {
+    const float y = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_Y), x = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X);
+    if (std::fabs(y) > .55f || std::fabs(x) > .55f) (std::fabs(y) >= std::fabs(x) ? move(y > 0 ? 1 : -1) : (here().turns() ? turn(x > 0 ? 1 : -1) : move(x > 0 ? 1 : -1))), stick_wait = .2f;
+  }
+  if (const float wheel = GetMouseWheelMove(); wheel != 0 && !g.options.scripted) move(wheel < 0 ? 1 : -1);
+
+  // The mouse only takes over when it actually moves, so a cursor left on the screen never fights the keys.
+  const auto raw = afterhours::testing::platform_input::get_mouse_position();
+  const float scale_x = g.options.scripted ? 1 : static_cast<float>(g.film.out.w) / static_cast<float>(std::max(1, input::get_render_width()));
+  const float scale_y = g.options.scripted ? 1 : static_cast<float>(g.film.out.h) / static_cast<float>(std::max(1, input::get_render_height()));
+  const float u = static_cast<float>(g.film.out.h) / 1080.f;
+  mouse = {raw.x * scale_x / u, raw.y * scale_y / u};
+  mouse_moved = std::hypot(mouse.x - mouse_was.x, mouse.y - mouse_was.y) > 2;
+  mouse_was = mouse;
+  const bool clicked = afterhours::testing::platform_input::is_mouse_button_pressed(MOUSE_BUTTON_LEFT);
+  if (mouse_moved || clicked)
+    for (const Hit &hit : hits)
+      if (mouse.x >= hit.x && mouse.x <= hit.x + hit.w && mouse.y >= hit.y && mouse.y <= hit.y + hit.h) {
+        if (hit.at != at && hit.at >= 0 && hit.at < static_cast<int>(choices.size())) was_at = at, at = hit.at, ring_to = static_cast<float>(at), moved = time, noises.push_back({Noise::Move, at});
+        if (clicked) pick();
+        break;
+      }
+  if (!open) return;
+  if (once({KEY_ENTER, KEY_KP_ENTER, KEY_SPACE}) || pad(GAMEPAD_BUTTON_RIGHT_FACE_DOWN)) pick();
+  else if (once({KEY_ESCAPE}) || pad(GAMEPAD_BUTTON_RIGHT_FACE_RIGHT)) {
+    if (page != Main) noises.push_back({Noise::Back, at}), go(Main);
+    else if (held) { at = 0; pick(); }
+  }
+}
+
+}  // namespace menu
