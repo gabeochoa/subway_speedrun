@@ -66,7 +66,7 @@ struct Choice {
 };
 
 struct Noise {
-  enum Kind { Move, Pick, Back, Denied, Turn, Type } kind;
+  enum Kind { Move, Pick, Start, Back, Denied, Turn, Type } kind;
   int at = 0;
 };
 
@@ -137,7 +137,7 @@ struct Menu {
     choices.clear();
     if (page == Main) {
       if (held) choices.push_back({Choice::Continue, "continue", "Continue", std::format("Seed {}, where you left it", g.options.seed.name), Hud::timer(std::max(0.f, held->trip.lasted()))});
-      choices.push_back({Choice::Play, "play", "Play", "A new trip, a new seed", ""});
+      choices.push_back({Choice::Play, "play", "Play", "", ""});
       choices.push_back({Choice::StationRow, "station", "Station", "Which station new trips are in", station_setting == 0 ? "Either" : station_short(Seed::STATIONS[static_cast<size_t>(station_setting) - 1])});
       Choice day{Choice::Today, "today", "Today", "The trip everybody gets today", today().second};
       day.station = station_short(Seed(today().first).station());
@@ -498,12 +498,13 @@ template <class G> void Menu::sound(G &g, Sounds &s, float dt) {
   if (look().sound) look().sound(g, *this, s, dt);
   else
     for (const Noise &n : noises)
-      if (n.kind == Noise::Move) s.once("menu_move", .5f, .96f + .03f * static_cast<float>(n.at % 5));
-      else if (n.kind == Noise::Pick) s.once("menu_pick", .8f);
+      if (n.kind == Noise::Move) s.once("menu_move", .5f);
+      else if (n.kind == Noise::Pick) s.once("menu_pick", .42f);
+      else if (n.kind == Noise::Start) s.once("menu_start", .85f);
       else if (n.kind == Noise::Back) s.once("menu_back", .65f);
       else if (n.kind == Noise::Denied) s.once("menu_denied", .5f);
-      else if (n.kind == Noise::Turn) s.once("menu_move", .65f, 1.18f);
-      else s.once("menu_move", .35f, 1.35f);
+      else if (n.kind == Noise::Turn) s.once("menu_move", .7f);
+      else s.once("menu_move", .3f);
   if (riding) s.loop("train", .55f);
   noises.clear();
 }
@@ -526,7 +527,7 @@ template <class G> void Menu::keys(G &g, float dt) {
     pos = ring = ring_to = static_cast<float>(at), vel = ring_vel = 0;
   };
   auto start = [&](const std::string &seed) {
-    noises.push_back({Noise::Pick, at});
+    noises.push_back({Noise::Start, at});
     if (g.station && g.riding() && Seed(seed).station() != g.station->name) {
       riding = Ride{seed, g.station->name, Seed(seed).station(), time};
       return;
@@ -572,7 +573,7 @@ template <class G> void Menu::keys(G &g, float dt) {
     if (c.turns()) return turn(1);
     if (c.kind == Choice::None) return noises.push_back({Noise::Denied, at});
     if (c.kind == Choice::Continue) {
-      noises.push_back({Noise::Pick, at});
+      noises.push_back({Noise::Start, at});
       static_cast<Run &>(g) = *held, held.reset(), g.behind = 0;
       return hide(g);
     }
