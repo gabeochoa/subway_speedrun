@@ -1,0 +1,11 @@
+# Under the ceilings and columns that were done last.
+thing paint_drops_a hall -6.25 34.0 160
+thing paint_drops_b north -56.75 162.75 205
+thing paint_drops_c main 61.25 6.25 70
+thing paint_drops_d strip -30.25 85.25 115
+thing paint_drops_a link 14.0 45.75 70
+thing paint_drops_b main 91.25 -0.25 115
+thing paint_drops_c north -47.25 138.25 35
+thing paint_drops_d strip -45.75 118.25 205
+thing paint_drops_a hall -21.25 57.5 0
+thing paint_drops_b link 4.5 51.25 205
