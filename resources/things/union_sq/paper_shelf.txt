@@ -1,0 +1,3 @@
+# By the turnstiles at the east end.
+thing paper_shelf out_se 107.35 19.30 179
+thing paper_shelf north_out -57.00 171.90 160
