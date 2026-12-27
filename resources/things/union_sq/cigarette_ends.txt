@@ -1,0 +1,11 @@
+# At the top of every set of street stairs.
+thing cigarette_ends_a up_pk 3.5 68.25 35
+thing cigarette_ends_b up_4e 67.5 -12.5 160
+thing cigarette_ends_a up_pw -39.5 20.5 35
+thing cigarette_ends_b up_se 109.0 -20.0 70
+thing cigarette_ends_a up_4w 50.0 -17.5 330
+thing cigarette_ends_b up_sw -9.5 -19.25 115
+thing cigarette_ends_a up_lw -44.0 -22.0 0
+thing cigarette_ends_b up_16 -52.5 184.5 70
+thing cigarette_ends_a up_16w -54.75 152.0 70
+thing cigarette_ends_b up_15 49.0 69.75 330
