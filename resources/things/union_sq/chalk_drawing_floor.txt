@@ -1,0 +1,1 @@
+thing chalk_drawing_floor hall -12.00 44.00 340
