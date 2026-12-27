@@ -1,4 +1,4 @@
-in vec3 P; in vec3 G; in vec3 N; in vec2 uv; in vec2 lm; in vec2 hm; flat in vec3 tint; flat in vec4 frame; flat in vec4 lifted; flat in vec2 climb; uniform float inner, dirt; uniform int is_glass, holes, yellow;
+in vec3 P; in vec3 G; in vec3 N; in vec2 uv; in vec2 lm; in vec2 hm; flat in vec3 tint; flat in vec4 frame; flat in vec4 lifted; flat in vec2 climb; uniform float inner, dirt; uniform int is_glass, see_through, yellow;
 uniform sampler2D color, bumps, baked, hue; uniform float brightest; uniform vec3 cam; uniform vec4 look; uniform float metal, tinted; uniform int use_grid, is_lamp;
 uniform vec2 bay; uniform float ceiling, level; uniform vec4 walls, lie; uniform vec3 floor_c, wall_c, roof_c, lamp_c; uniform vec4 lamps[8]; uniform int lamp_count;
 out vec4 result;
@@ -71,7 +71,11 @@ void main() {
     vec3 n = normalize(N), v = normalize(cam - P), r = reflect(-v, n); float F = .07 + .93 * pow(1.0 - max(dot(n, v), 0.0), 4.0);
     result = vec4(min(shine_at(n, r, .02, true), vec3(5)) * F, .16 + .84 * F); return;
   }
-  vec4 t = texture(color, uv); if (holes == 1 && t.a < .08) discard; vec3 a = t.rgb * mix(vec3(1), tint, tinted), g = normalize(N), n = g; a *= mix(1.0, grime(g), dirt); if (yellow == 1) a = scuffed(a);
+  vec4 t = texture(color, uv);
+#ifdef HOLES  // as soon as a shader may leave dots out, the graphics card can no longer skip what is hidden. So only gates and grates get this one
+  if (t.a < .08) discard;
+#endif
+  vec3 a = t.rgb * mix(vec3(1), tint, tinted), g = normalize(N), n = g; a *= mix(1.0, grime(g), dirt); if (yellow == 1) a = scuffed(a);
   if (look.w > 0.0) {
     vec3 dp1 = dFdx(P), dp2 = dFdy(P); vec2 d1 = dFdx(uv), d2 = dFdy(uv); vec3 p2 = cross(dp2, n), p1 = cross(n, dp1), T = p2 * d1.x + p1 * d2.x, B = p2 * d1.y + p1 * d2.y; float k = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12));
     vec2 m = (texture(bumps, uv).rg * 2.0 - 1.0) * vec2(look.w, -look.w); n = normalize(T * k * m.x + B * k * m.y + n * sqrt(max(0.0, 1.0 - dot(m, m))));
@@ -79,5 +83,9 @@ void main() {
   vec3 L = light_here(), v = normalize(cam - P), r = reflect(-v, n);
   float nv = max(dot(n, v), 0.0), F = look.y + (1.0 - look.y) * pow(1.0 - nv, 5.0) * (1.0 - look.x * .8), lum = dot(L, vec3(.33));
   vec3 c = a * L * (1.0 + .35 * (n.y - g.y)) * (1.0 - metal * .92) + shine_at(g, r, look.x, false) * (.25 + 1.2 * min(lum, 1.0)) * mix(vec3(F), a * 2.7 * (.7 + .3 * F), metal);
-  result = holes == 2 ? vec4(c, t.a) : holes == 1 ? vec4(c, clamp((t.a - .5) / max(fwidth(t.a), 1e-3) + .5, 0.0, 1.0)) : vec4(c + look.z * a * t.a, 1);
+#ifdef HOLES
+  result = vec4(c, clamp((t.a - .5) / max(fwidth(t.a), 1e-3) + .5, 0.0, 1.0));  // smooth edges round what is left out
+#else
+  result = see_through == 1 ? vec4(c, t.a) : vec4(c + look.z * a * t.a, 1);
+#endif
 }

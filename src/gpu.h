@@ -78,8 +78,9 @@ inline std::string text(const std::string &path) {
 struct Program {
   afterhours::graphics::ShaderType shader{};
   Program() = default;
-  Program(const std::string &vs, const std::string &fs, const std::string &shared = "") {
-    std::string dir = "resources/shaders/", both = shared.empty() ? "" : text(dir + shared);
+  // with: a word the shader can look for, when there are two kinds of it.
+  Program(const std::string &vs, const std::string &fs, const std::string &shared = "", const std::string &with = "") {
+    std::string dir = "resources/shaders/", both = (with.empty() ? "" : "#define " + with + "\n") + (shared.empty() ? "" : text(dir + shared));
     shader = afterhours::graphics::load_shader_from_memory_named(fs, ("#version 330\n" + both + text(dir + vs)).c_str(), ("#version 330\n#define DOTS\n" + both + text(dir + fs)).c_str());
   }
   void use() const { glUseProgram(shader.id); }
