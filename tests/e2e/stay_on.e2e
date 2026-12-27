@@ -1,0 +1,21 @@
+# You can stay on the train you caught, and it takes you to the next trip.
+key T
+type 48
+key ENTER
+key P
+until_done
+until 20
+expect_text "Enter  stay on for the next trip"
+keep caught
+key P
+key ENTER
+until 30
+expect_text "1 train caught"
+expect_text "Times Sq-42 St"
+expect_no_text "HurryCard"
+key ENTER
+until 34
+expect_other caught
+expect_no_text "1 train caught"
+key N
+expect_no_text "1 train in a row so far"
