@@ -55,6 +55,10 @@ inline Setting station_setting{"station", "Which station new trips are in", 0, 0
 // game as it was: a film, a test and a same-seed run come out no different until somebody turns one.
 inline Setting volume_setting{"volume", "How loud everything is together", 1, 0, 1};
 inline Setting look_speed_setting{"look_speed", "How fast the mouse and controller turn your head", 1, .2f, 2.2f};
+// How much of the walking is in the camera. It is an amount, so the terminal can say any of it, but the
+// row offers the four a player means, and it starts at 1, which is the picture as it was.
+inline Setting steps_in_camera_setting{"steps_in_camera", "How much the camera moves with your steps", 1, 0, 2};
+inline constexpr std::array<std::pair<float, const char *>, 4> STEP_AMOUNTS{{{0.f, "None"}, {.5f, "A little"}, {1.f, "As much as now"}, {2.f, "More"}}};
 inline std::string station_short(const std::string &id) { return id == "times_sq" ? "Times Sq" : id == "union_sq" ? "Union Sq" : id; }
 
 // What belongs to the player, and what belongs to the station.
@@ -62,17 +66,18 @@ inline std::string station_short(const std::string &id) { return id == "times_sq
 // The settings page used to be every one of these in one list, which came to 76 rows, because every idea in
 // src/more has a switch. A player wants the sound, the picture and the controls, so those come first, in
 // plain words, and the station goes behind one row, in groups. The camera and the menu's own look sit among
-// the player's rows where they always were, and there is room for another page to join them.
+// the player's rows where they always were. Ten rows is the most that page should ever hold.
 //
 // These two lists are the whole of the sorting, so setting_group can answer for any name at all. An idea
 // added tomorrow is in neither of them, and it goes to the station itself rather than nowhere: nothing
 // needs editing for a new idea to show up, and a name can only ever be in one place. The terminal does not
 // care about any of this, and still sets each one by name.
 struct PersonalSetting { const char *name, *label, *detail; };
-inline const std::array<PersonalSetting, 5> &personal_settings() {
-  static constexpr std::array<PersonalSetting, 5> all{{
+inline const std::array<PersonalSetting, 6> &personal_settings() {
+  static constexpr std::array<PersonalSetting, 6> all{{
       {"volume", "Sound", "Everything together, from nothing to full"},
       {"look_speed", "How fast you look", "Mouse and controller, when you turn"},
+      {"steps_in_camera", "Camera moves with your steps", "The bob of walking, and the throw of a bump"},
       {"first_run_keys", "Keys on your first trip", "One at a time, until you have used them"},
       {"ride_between", "Ride on after you make it", "The tunnel, and the next trip from the same train"},
       {"ride_by_itself", "Ride on by itself", "Without being asked first"},
@@ -232,13 +237,13 @@ struct Menu {
       if (choices.empty()) choices.push_back({Choice::None, "none", "No times yet", "Finish a trip and it will be here", ""});
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == Settings) {
-      // The player's own rows, and then the station behind one last row. Seven of them, plus that row and
-      // Back, so the whole page is on the screen at once and another page still fits.
+      // The player's own rows, and then the station behind one last row. Eight of them, plus that row and
+      // Back, which is ten and still the whole page on the screen at once.
       for (const PersonalSetting &p : personal_settings()) {
+        // The two camera rows belong together, and neither of them is a setting in the table.
+        if (std::string_view(p.name) == "steps_in_camera") choices.push_back({Choice::CameraRow, "camera", "Camera effects", "The phone on your chest: the lens, the glare, the blur", g.film.on ? "On" : "Off"});
         if (const Setting *s = Setting::find(p.name)) setting_row(*s, p.label, p.detail);
-        if (std::string_view(p.name) != "look_speed") continue;
-        choices.push_back({Choice::CameraRow, "camera", "Camera effects", "The phone on your chest: the lens, the glare, the blur", g.film.on ? "On" : "Off"});
-        choices.push_back({Choice::LookRow, "look", "The menu itself", look_setting.about, look().title});
+        if (std::string_view(p.name) == "steps_in_camera") choices.push_back({Choice::LookRow, "look", "The menu itself", look_setting.about, look().title});
       }
       choices.push_back({Choice::GoEverything, "everything", "Everything in the station", "People, trains, light and the rest, in groups", ""});
       choices.push_back({Choice::Back, "back", "Back", "", ""});
@@ -311,7 +316,16 @@ struct Menu {
   // The sound runs from nothing to full, so it has a switch's range without being one.
   static bool switch_only(const Setting &s) { return &s != &volume_setting && s.low == 0 && s.high == 1 && (s.usual == 0 || s.usual == 1); }
   // An amount the way a player reads it: the sound and the look in percent, never 0.83.
+  // Which of the four named amounts a value is nearest to. The row only ever sets one of the four, and a
+  // number from the terminal reads as the one it is closest to.
+  static int step_amount(float v) {
+    int best = 0;
+    for (size_t i = 1; i < STEP_AMOUNTS.size(); i++)
+      if (std::fabs(STEP_AMOUNTS[i].first - v) < std::fabs(STEP_AMOUNTS[static_cast<size_t>(best)].first - v)) best = static_cast<int>(i);
+    return best;
+  }
   static std::string amount(const Setting &s) {
+    if (&s == &steps_in_camera_setting) return STEP_AMOUNTS[static_cast<size_t>(step_amount(static_cast<float>(s)))].second;
     if (&s == &volume_setting || &s == &look_speed_setting) return std::format("{}%", std::lround(static_cast<float>(s) * 100));
     return switch_only(s) ? (s > 0 ? "On" : "Off") : std::format("{:.2g}", static_cast<float>(s));
   }
@@ -683,7 +697,10 @@ template <class G> void Menu::keys(G &g, float dt) {
     } else if (c.kind == Choice::CameraRow) g.film.on = picking ? !g.film.on : by > 0;
     else if (c.kind == Choice::SettingRow) {
       Setting &s = *Setting::all()[static_cast<size_t>(c.index)];
-      if (switch_only(s)) s.set(picking ? (s > 0 ? 0.f : 1.f) : by > 0 ? 1.f : 0.f);
+      if (&s == &steps_in_camera_setting) {
+        const int now = step_amount(static_cast<float>(s)), next = picking ? (now + 1) % 4 : std::clamp(now + by, 0, 3);
+        s.set(STEP_AMOUNTS[static_cast<size_t>(next)].first);
+      } else if (switch_only(s)) s.set(picking ? (s > 0 ? 0.f : 1.f) : by > 0 ? 1.f : 0.f);
       else if (picking && static_cast<float>(s) >= s.high - 1e-4f) s.set(s.low);
       else s.set(static_cast<float>(s) + static_cast<float>(by) * (s.high - s.low) / 20);
     } else return;

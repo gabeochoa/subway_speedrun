@@ -267,7 +267,7 @@ static Idea idea{{
         [](Game &g, View &v, Zones &seen) {
           if (ride.part != TUNNEL && ride.part != LIGHTS_OUT) return;
           seen = Zones{}.set(static_cast<size_t>(berth(g).zone));
-          const float t = g.you.time, k = fast() / FULL;
+          const float t = g.you.time, k = fast() / FULL * menu::steps_in_camera_setting;  // the rumble goes with the steps: none means none
           v.cam.position.y += k * (.007f * std::sin(t * 11.3f) + .010f * std::sin(t * 4.1f)), v.cam.target.y += k * .016f * std::sin(t * 3.3f + 1);
           v.cam.up = {.012f * k * std::sin(t * 2.1f), 1, .012f * k * std::sin(t * 1.7f + 2)};
           v.aim();

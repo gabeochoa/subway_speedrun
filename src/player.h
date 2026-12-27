@@ -75,7 +75,10 @@ struct Player {
 
   // Held in one hand in front of the chest and tilted down, the way people film themselves walking.
   // where, up and turned: from the plan to the real station, plus however far the train has carried us.
-  View eyes(float aspect, float between, const FloorPlan &f, Spot where, float higher = 0, float turned = 0) const {
+  // moves is how much of the walking is in the camera: the bob and sway of steps, the hand's own wobble,
+  // the lean into a sidestep, and the throw of a bump. 1 is the camera as it always was, 0 glides at chest
+  // height, and 2 is twice as much. Nothing about the run itself changes, only where the picture is taken from.
+  View eyes(float aspect, float between, const FloorPlan &f, Spot where, float higher = 0, float turned = 0, float moves = 1) const {
     const float facing = yaw + turned;
     float px = last_x + (x - last_x) * between, pz = last_z + (z - last_z) * between, st = (last_steps + (steps - last_steps) * between) * PI_F;
     float speed = std::min(1.f, exact::hypot(vx, vz) / 1.6f), loose = 1 + 1.3f * shaken, bob = (exact::sin(st) * .032f + std::fabs(exact::sin(st * .5f)) * .014f) * speed, sway = exact::sin(st * .5f) * .028f * speed;
@@ -91,6 +94,19 @@ struct Player {
     v.cam.target = afterhours::vector3_add(v.cam.position, look);
     v.cam.up = {side.x * exact::sin(roll), exact::cos(roll), side.z * exact::sin(roll)};
     v.cam.fovy = tall ? 110 : 86;
+    if (moves == 1) {
+      v.aim();
+      return v;  // exactly the picture there was before the setting, bit for bit
+    }
+    // The same camera with the walking taken out of it, and the real one is only that camera plus the
+    // walking. Mixing between the two keeps every part of the motion in step with the others, which is
+    // what the first version of this did and why it looks right at both ends.
+    const raylib::Vector3 steady{px + where.x + exact::sin(facing) * ahead, f.height(px, pz) + higher + HEIGHT, pz + exact::cos(facing) * ahead + where.z};
+    const float plain = pitch - (tall ? .40f : .20f);
+    const raylib::Vector3 ahead_look{exact::sin(facing) * exact::cos(plain), exact::sin(plain), exact::cos(facing) * exact::cos(plain)};
+    auto mix = [&](raylib::Vector3 from, raylib::Vector3 to) { return raylib::Vector3{from.x + (to.x - from.x) * moves, from.y + (to.y - from.y) * moves, from.z + (to.z - from.z) * moves}; };
+    const raylib::Vector3 target = mix({steady.x + ahead_look.x, steady.y + ahead_look.y, steady.z + ahead_look.z}, v.cam.target);
+    v.cam.position = mix(steady, v.cam.position), v.cam.target = target, v.cam.up = mix({0, 1, 0}, v.cam.up);
     v.aim();
     return v;
   }
