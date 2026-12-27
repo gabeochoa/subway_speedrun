@@ -1,0 +1,2 @@
+# Tour bus in the traffic.
+thing tour_bus up_40_bway_w -16.92 -92.71 45 18.15
