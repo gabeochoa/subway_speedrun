@@ -12,6 +12,6 @@ inline Idea idea{{.name = "shuttle_sounds", .about = "the shuttle door chime", .
     if (!g.floor->sees[here][static_cast<size_t>(b.zone)] || !g.trip.trains[i].chimes(g.trip.clock, m.dt)) continue;
     (g.floor->cars[static_cast<size_t>(b.car)].name == "r62s" ? mine : other) = true;
   }
-  if (mine && !other) m.chime = false, s.once("shuttle_chime", .78f);
+  if (mine && !other) m.chime = false, s.once("shuttle_chime", .92f * m.chime_how);
 }}};
 }
