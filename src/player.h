@@ -10,7 +10,7 @@ struct Player {
   static constexpr float ARM = .36f;      // and how far in front of you
   static constexpr float WALK = 2.8f, HURRY = 4;  // metres a second
   static constexpr float PUFF = 20, REST = 7;     // seconds of hurrying in you, and seconds to get it all back
-  static constexpr float GIRTH = .24f;    // you do not fit closer to a wall than this
+  static constexpr float GIRTH = .24f, SIDEWAYS = .15f;  // how wide you are, from the middle, and when nothing else gets you through
 
   float x = 0, z = 0, vx = 0, vz = 0, yaw = 0, pitch = 0, steps = 0, time = 0;
   float last_x = 0, last_z = 0, last_steps = 0;
@@ -93,6 +93,27 @@ struct Player {
     v.cam.fovy = tall ? 110 : 86;
     v.aim();
     return v;
+  }
+
+  // Whether there is room for all of you there and not only for the middle of you. Going (hx, hz), what is behind you is no
+  // matter, so you can always get away from something you are too close to.
+  static constexpr int ROUND = 16;
+  inline static const std::array<Spot, ROUND> RING = [] {
+    std::array<Spot, ROUND> all{};
+    for (int k = 0; k < ROUND; k++) all[static_cast<size_t>(k)] = {exact::sin(static_cast<float>(k) * 2 * PI_F / ROUND), exact::cos(static_cast<float>(k) * 2 * PI_F / ROUND)};
+    return all;
+  }();
+  static bool fits(const Crowd &c, float px, float pz, float hx, float hz, float wide, int every = 1) {
+    if (!c.walkable(px, pz)) return false;
+    const FloorPlan &f = *c.plan;
+    if (f.wall[static_cast<size_t>(f.cell(px, pz))] > wide + 2 * FloorPlan::CELL) return true;
+    const auto &over = f.hops[f.twin_at(static_cast<size_t>(f.cell(px, pz)), c.doors)];  // near an edge the floor goes on somewhere else
+    for (size_t k = 0; k < RING.size(); k += static_cast<size_t>(every)) {
+      if (RING[k].x * hx + RING[k].z * hz < -.01f) continue;
+      const float x = px + RING[k].x * wide, z = pz + RING[k].z * wide;
+      if (!c.walkable(x, z) && (!over.cells || !c.walkable(x + over.x, z + over.z))) return false;
+    }
+    return true;
   }
 
 private:
@@ -203,8 +224,8 @@ private:
         const int steps = 1 + static_cast<int>(top * share * s.ahead / .2f);  // short enough not to step over a wall
         for (int i = 0; i < steps; i++) {
           const float nx = px + (ux + carry.x) * s.ahead / static_cast<float>(steps), nz = pz + (uz + carry.z) * s.ahead / static_cast<float>(steps);
-          if (c.walkable(nx, pz)) px = nx;  // and slide along what it runs into, the way you do
-          if (c.walkable(px, nz)) pz = nz;
+          if (fits(c, nx, pz, nx - px, 0, SIDEWAYS, 2)) px = nx;  // and slide along what it runs into, the way you do
+          if (fits(c, px, nz, 0, nz - pz, SIDEWAYS, 2)) pz = nz;
           if (const uint8_t e = f.hop_at(static_cast<size_t>(f.cell(px, pz)), c.doors)) px += f.hops[e].x, pz += f.hops[e].z;
         }
         cost += f.left_from(route, px, pz) + std::max(0.f, .30f - f.wall[static_cast<size_t>(f.cell(px, pz))]) * 1.5f;
@@ -291,13 +312,13 @@ private:
     const float dx = nx - x, dz = nz - z, step = exact::hypot(dx, dz);
     if (step > 1e-6f) {
       bool free = false;
-      for (float turn : {0.f, .35f, -.35f, .7f, -.7f, 1.05f, -1.05f, 1.35f, -1.35f}) {
-        const float co = exact::cos(turn), si = exact::sin(turn), ux = (dx * co + dz * si) / step, uz = (dz * co - dx * si) / step, rx = ux * step * co, rz = uz * step * co;
-        if (!c.walkable(x + rx, z + rz) || !c.walkable(x + rx + ux * GIRTH, z + rz + uz * GIRTH)) continue;
-        if (const float along = vx * ux + vz * uz; turn != 0) vx = ux * along, vz = uz * along;
-        x += rx, z += rz, free = true;
-        break;
-      }
+      for (float wide : {GIRTH, SIDEWAYS})
+        for (float turn : {0.f, .35f, -.35f, .7f, -.7f, 1.05f, -1.05f, 1.35f, -1.35f}) {
+          const float co = exact::cos(turn), si = exact::sin(turn), ux = (dx * co + dz * si) / step, uz = (dz * co - dx * si) / step, rx = ux * step * co, rz = uz * step * co;
+          if (free || !fits(c, x + rx, z + rz, ux, uz, wide)) continue;
+          if (const float along = vx * ux + vz * uz; turn != 0) vx = ux * along, vz = uz * along;
+          x += rx, z += rz, free = true;
+        }
       if (!free) vx = vz = 0;
     }
     const bool east = c.walkable(x + GIRTH, z), west = c.walkable(x - GIRTH, z), south = c.walkable(x, z + GIRTH), north = c.walkable(x, z - GIRTH);
