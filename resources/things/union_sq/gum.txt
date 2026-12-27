@@ -1,0 +1,21 @@
+# Chewed gum trodden black into the platforms, thick by the platform edges, the stairs and the benches.
+thing gum l -58.1 -1.6 0
+thing gum l -76.1 1.4 90
+thing gum l 19.9 1.6 180
+thing gum l -21.9 -1.6 270
+thing gum bway_down -53.1 140.6 0
+thing gum bway_down -31.6 72.4 90
+thing gum bway_down -42.4 102.1 180
+thing gum bway_down -39.1 101.4 270
+thing gum bway_up -34.6 129.9 0
+thing gum bway_up -28.9 103.9 90
+thing gum bway_up -48.6 164.6 180
+thing gum bway_up -57.4 191.1 270
+thing gum lex_down 39.9 129.4 0
+thing gum lex_down 38.1 89.6 90
+thing gum lex_down 38.1 113.1 180
+thing gum lex_down 40.6 67.4 270
+thing gum lex_up 69.1 33.6 0
+thing gum lex_up 83.1 11.4 90
+thing gum lex_up 115.6 -38.6 180
+thing gum lex_up 140.4 -77.1 270
