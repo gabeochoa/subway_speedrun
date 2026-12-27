@@ -81,6 +81,7 @@ chair r62 -0.910 14.310 1 0
 chair r62 -0.910 14.843 1 0
 car r160 18.75 1.5 2.3 6.9 11.5 16.1
 car r68 22.95 1.5 2.85 8.48 14.12 19.75
+car r46 22.95 1.5 2.85 8.48 14.12 19.75
 car r142 15.6 1.33 2.55 7.625 12.7
 chair r160 1.080 3.358 -1 0
 chair r160 1.080 3.855 -1 0
@@ -130,6 +131,76 @@ chair r160 -1.080 1.265 1 0
 chair r160 -1.080 17.135 1 0
 chair r160 -1.080 17.585 1 0
 chair r160 -1.080 18.035 1 0
+chair r46 1.080 4.005 -1 0
+chair r46 1.080 4.455 -1 0
+chair r46 1.080 4.905 -1 0
+chair r46 1.080 6.895 -1 0
+chair r46 1.080 7.345 -1 0
+chair r46 1.080 9.635 -1 0
+chair r46 1.080 10.085 -1 0
+chair r46 1.080 10.535 -1 0
+chair r46 1.080 12.535 -1 0
+chair r46 1.080 12.985 -1 0
+chair r46 1.080 15.275 -1 0
+chair r46 1.080 15.725 -1 0
+chair r46 1.080 16.175 -1 0
+chair r46 1.080 18.165 -1 0
+chair r46 1.080 18.615 -1 0
+chair r46 1.080 0.381 -1 0
+chair r46 1.080 0.824 -1 0
+chair r46 1.080 1.266 -1 0
+chair r46 1.080 1.709 -1 0
+chair r46 1.080 20.891 -1 0
+chair r46 1.080 21.334 -1 0
+chair r46 1.080 21.776 -1 0
+chair r46 1.080 22.219 -1 0
+chair r46 0.705 5.510 0 1
+chair r46 1.175 5.510 0 1
+chair r46 0.705 6.320 0 -1
+chair r46 1.175 6.320 0 -1
+chair r46 0.705 11.140 0 1
+chair r46 1.175 11.140 0 1
+chair r46 0.705 11.960 0 -1
+chair r46 1.175 11.960 0 -1
+chair r46 0.705 16.780 0 1
+chair r46 1.175 16.780 0 1
+chair r46 0.705 17.590 0 -1
+chair r46 1.175 17.590 0 -1
+chair r46 -1.080 4.005 1 0
+chair r46 -1.080 4.455 1 0
+chair r46 -1.080 4.905 1 0
+chair r46 -1.080 6.895 1 0
+chair r46 -1.080 7.345 1 0
+chair r46 -1.080 9.635 1 0
+chair r46 -1.080 10.085 1 0
+chair r46 -1.080 10.535 1 0
+chair r46 -1.080 12.535 1 0
+chair r46 -1.080 12.985 1 0
+chair r46 -1.080 15.275 1 0
+chair r46 -1.080 15.725 1 0
+chair r46 -1.080 16.175 1 0
+chair r46 -1.080 18.165 1 0
+chair r46 -1.080 18.615 1 0
+chair r46 -1.080 0.381 1 0
+chair r46 -1.080 0.824 1 0
+chair r46 -1.080 1.266 1 0
+chair r46 -1.080 1.709 1 0
+chair r46 -1.080 20.891 1 0
+chair r46 -1.080 21.334 1 0
+chair r46 -1.080 21.776 1 0
+chair r46 -1.080 22.219 1 0
+chair r46 -0.705 5.510 0 1
+chair r46 -1.175 5.510 0 1
+chair r46 -0.705 6.320 0 -1
+chair r46 -1.175 6.320 0 -1
+chair r46 -0.705 11.140 0 1
+chair r46 -1.175 11.140 0 1
+chair r46 -0.705 11.960 0 -1
+chair r46 -1.175 11.960 0 -1
+chair r46 -0.705 16.780 0 1
+chair r46 -1.175 16.780 0 1
+chair r46 -0.705 17.590 0 -1
+chair r46 -1.175 17.590 0 -1
 chair r68 1.080 4.005 -1 0
 chair r68 1.080 4.455 -1 0
 chair r68 1.080 4.905 -1 0
@@ -27778,7 +27849,7 @@ share bmt_down/w bmt_down/local
 goal bmt_down_w 7 train bmt_down/w
 train bmt_down/express -1 8 -1 tr_bmt_down_express Times_Sq-42_St r68
 service bmt_down/express N #F6BC26 circle #000000 Coney_Island Downtown 11 r68
-service bmt_down/express Q #F6BC26 circle #000000 Coney_Island Downtown 12 r68
+service bmt_down/express Q #F6BC26 circle #000000 Coney_Island Downtown 12 r46
 seat bmt_down/express 30.039 21.665
 seat bmt_down/express 31.017 26.047
 seat bmt_down/express 32.244 31.547
@@ -27854,7 +27925,7 @@ door bmt_down/express 67.558 196.926
 goal bmt_down_express 15 train bmt_down/express
 train bmt_up/express 1 8 1 tr_bmt_up_express Times_Sq-42_St r68
 service bmt_up/express N #F6BC26 circle #000000 Astoria-Ditmars_Blvd Uptown 13 r68
-service bmt_up/express Q #F6BC26 circle #000000 96_St Uptown 14 r68
+service bmt_up/express Q #F6BC26 circle #000000 96_St Uptown 14 r46
 seat bmt_up/express 33.142 23.899
 seat bmt_up/express 34.161 28.272
 seat bmt_up/express 35.441 33.760

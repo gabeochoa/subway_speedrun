@@ -395,18 +395,18 @@ if want('car_sign'):
     rows = max(int(s['row']) for s in SERVICE) + 2; S = Image.new('RGB', (768, SIGN_H * 3 // 4 * rows), (112, 110, 105))
     for s in SERVICE:
         A = Image.new('RGB', (SIGN_W, SIGN_H), (150, 146, 138)); d = ImageDraw.Draw(A); to = s['toward'].replace('_', ' '); kind = s['cars']; rnd = np.random.default_rng(int(s['row']) + 50); dia = s['ring'] == 'diamond'; at = lambda n: SIGNS[n]; L = s['letter']
-        number = str({'r160': rnd.integers(8400, 9900) if L == 'R' else rnd.integers(8101, 8312), 'r68': rnd.integers(5001, 5200), 'r142': rnd.integers(6301, 7180)}[kind])
+        number = str({'r160': rnd.integers(8400, 9900) if L == 'R' else rnd.integers(8101, 8312), 'r68': rnd.integers(5001, 5200), 'r142': rnd.integers(6301, 7180), 'r46': rnd.integers(5482, 6208)}[kind])
         x, y, w, h = at('side')
         if kind == 'r68':   # a roll sign: white words on black, and the letter in its color
             d.rectangle((x, y, x + w, y + h), fill=(16, 16, 17)); f = 74
             while font(f).getlength(to) > w - 190: f -= 2
             d.text((x + (w - 160) / 2, y + h / 2), to, font=font(f), fill=(236, 235, 228), anchor='mm'); d.line((x + w - 164, y + 8, x + w - 164, y + h - 8), fill=(120, 118, 112), width=8); bullet(d, x + w - 80, y + h / 2, 60, L, dia)
-        else: dots(d, at('side'), to.upper(), (255, 178, 30) if kind == 'r160' else (214, 236, 40), L)
+        else: dots(d, at('side'), to.upper(), (240, 210, 40) if kind == 'r46' else (255, 178, 30) if kind == 'r160' else (214, 236, 40), L)
         x, y, w, h = at('num'); d.rectangle((x, y, x + w, y + h), fill=(14, 14, 15)); d.text((x + w / 2, y + h / 2 + 4), number, font=font(148), fill=(240, 240, 234), anchor='mm')
         for n, t in (('hold', 'Do not hold doors'), ('lean', 'Do not lean on door')): x, y, w, h = at(n); d.rectangle((x, y, x + w, y + h), fill=(16, 16, 17)); d.rectangle((x + 6, y + 8, x + 38, y + h - 8), fill=(176, 26, 22)); d.text((x + 48, y + h / 2), t, font=font(27 if n == 'hold' else 26), fill=(238, 238, 232), anchor='lm')
         x, y, w, h = at('flag'); [d.rectangle((x, y + h * i / 13, x + w, y + h * (i + 1) / 13), fill=(178, 28, 44) if i % 2 == 0 else (240, 240, 236)) for i in range(13)]; d.rectangle((x, y, x + w * .42, y + h * 7 / 13), fill=(38, 48, 104)); [d.ellipse((x + 5 + i * 8.2 - 1.6, y + 6 + j * 8 - 1.6, x + 5 + i * 8.2 + 1.6, y + 6 + j * 8 + 1.6), fill=(240, 240, 240)) for i in range(9) for j in range(7)]
         x, y, w, h = at('ring'); d.rectangle((x, y, x + w, y + h), fill=(12, 12, 13))
-        if kind == 'r68': bullet(d, x + w / 2, y + h / 2, w * .46, L, dia)
+        if kind in ('r68', 'r46'): bullet(d, x + w / 2, y + h / 2, w * .46, L, dia)
         else:   # red lights: a ring and the letter
             c, r = (x + w / 2, y + h / 2), w * .43; pts = [(c[0] + r * math.cos(a), c[1] + r * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 40)[:-1]]; m = Image.new('1', (26, 26), 0); q = ImageDraw.Draw(m); q.fontmode = '1'; q.text((13, 13), L, font=ImageFont.truetype(HV, 22, index=1), fill=1, anchor='mm')
             for a, b in pts + [(c[0] + (xx - 12.5) * 4.6, c[1] + (yy - 12.5) * 4.6) for yy, xx in np.argwhere(np.asarray(m))]: d.ellipse((a - 3.4, b - 3.4, a + 3.4, b + 3.4), fill=(255, 40, 60))
