@@ -211,7 +211,9 @@ struct Hud {
     glDisable(GL_BLEND);
   }
 
+  std::function<void(float, float)> instead;  // something that needs the whole screen to write on, for as long as it does
   void draw(const gpu::Target &t, const Trip &trip, const FloorPlan &plan, const std::string &seed, float before, float best, bool at_gate, const char *watching, const Splits &mine, const Splits &to_beat, const std::function<void(float, float)> &more = {}) {
+    if (instead) return over(t, instead);
     u = static_cast<float>(std::min(t.w, t.h)) / 1080.f;
     const float w = static_cast<float>(t.w) / u, h = static_cast<float>(t.h) / u;
     const bool out_to = trip.boards < 0;
