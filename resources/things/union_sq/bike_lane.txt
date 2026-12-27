@@ -1,0 +1,7 @@
+# Bike lanes on the avenue streets, stopping before the cross street.
+thing bike_lane up_sw -5.97 -10.19 89 11.14
+thing bike_lane up_4w 46.46 -11.59 270 11.24
+thing bike_lane up_4e 70.44 -5.59 90 11.24
+thing bike_lane up_se 106.55 -13.99 269 11.24
+thing bike_lane up_zk 122.61 22.01 90 11.94
+thing bike_lane up_16 -68.53 189.90 7 16.24
