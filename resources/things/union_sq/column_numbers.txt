@@ -1,0 +1,23 @@
+# Survey numbers on L columns, inner faces.
+thing column_numbers l -69.01 2.17 180
+thing column_222 l -64.43 -2.17 0
+thing column_218 l -55.29 2.17 180
+thing column_226 l -50.72 -2.17 0
+thing column_222 l -41.57 2.17 180
+thing column_230 l -37.00 -2.17 0
+thing column_226 l -27.86 2.17 180
+thing column_numbers l -23.29 -2.17 0
+thing column_230 l -14.14 2.17 180
+thing column_218 l -9.57 -2.17 0
+thing column_numbers l -0.43 2.17 180
+thing column_222 l 4.15 -2.17 0
+thing column_218 l 13.29 2.17 180
+thing column_226 l 17.86 -2.17 0
+thing column_222 l 27.01 2.17 180
+thing column_230 l 31.58 -2.17 0
+thing column_226 l 40.72 2.17 180
+thing column_numbers l 45.29 -2.17 0
+thing column_230 l 54.44 2.17 180
+thing column_218 l 59.01 -2.17 0
+thing column_numbers l 68.15 2.17 180
+thing column_222 l 72.73 -2.17 0
