@@ -1,0 +1,2 @@
+# In the lower wall.
+thing barber lower -20.81 -12.51 28
