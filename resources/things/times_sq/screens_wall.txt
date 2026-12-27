@@ -1,0 +1,2 @@
+# On the west hall wall.
+thing screens_wall hall42_w -15.29 105.65 118
