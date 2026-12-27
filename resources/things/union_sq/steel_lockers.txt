@@ -1,0 +1,3 @@
+# Against a service wall.
+thing steel_lockers bridge_n 55.49 52.24 145
+block bridge_n 55.65 52.05 0.75
