@@ -1,0 +1,7 @@
+# Steam stacks in the road, clear of the crosswalks and the parked cars.
+thing steam_stack up_sw -4.73 -9.96 269 11.14
+sound steam_stack up_sw -4.73 -9.96 8 0.65
+thing steam_stack up_16 -61.63 190.33 187 16.24
+sound steam_stack up_16 -61.63 190.33 8 0.65
+thing steam_stack up_zk 123.84 24.52 270 11.94
+sound steam_stack up_zk 123.84 24.52 8 0.65
