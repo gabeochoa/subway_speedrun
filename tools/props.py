@@ -1154,9 +1154,16 @@ def folding_gate():
         x = -.75 + k * .25
         for a, b in ((.18, .96), (.96, .18)): rod(m, (x, -.012 if a < b else .012, a), (x + .25, -.012 if a < b else .012, b), .014, 'ochre', 6)
     return m
+
 def glass_case():
-    """A shallow case with a dim notice behind dark glass."""
-    m = Mesh(); m.box(-.475, .475, -.07, 0, .75, 1.95, 'steel', scale=.5); m.box(-.43, .43, -.078, -.06, .80, 1.90, 'dark', scale=.5); m.front(-.081, -.25, .25, .98, 1.72, 'notice', (0, 0, .25, 1), -1); return m
+    m=Mesh(); m.box(-.475,.475,-.055,0,.75,1.95,'car_dark',scale=.5)
+    m.front(-.062,-.40,.40,.82,1.88,'cream',(0,0,1,1),-1); m.front(-.068,-.25,.25,.98,1.72,'notice',(0,0,.25,1),-1); m.front(-.082,-.40,.40,.82,1.88,'glass',(0,0,1,1),-1)
+    for inset,d0,t in ((0,-.098,.035),(.035,-.086,.024),(.059,-.094,.012)):
+        a,b,h0,h1=-.475+inset,.475-inset,.75+inset,1.95-inset
+        m.box(a,a+t,d0,-.055,h0,h1,'brushed',scale=.2);m.box(b-t,b,d0,-.055,h0,h1,'brushed',scale=.2);m.box(a,b,d0,-.055,h0,h0+t,'brushed',scale=.2);m.box(a,b,d0,-.055,h1-t,h1,'brushed',scale=.2)
+    for h in (.9,1.35,1.8): tube(m,(-.48,-.07,h),'h',.012,.10,'steel',8)
+    m.box(.40,.46,-.105,-.08,1.28,1.42,'steel',scale=.1)
+    return m
 
 def sprinkler_case():
     """A coil of red hose in a glass-fronted cabinet, and the two valves under it."""
