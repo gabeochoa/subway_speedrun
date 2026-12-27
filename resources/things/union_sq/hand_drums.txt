@@ -1,0 +1,2 @@
+thing hand_drums lex_down 38.8 103.0 180
+block lex_down 38.8 103.0 0.6
