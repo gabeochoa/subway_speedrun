@@ -1,0 +1,69 @@
+# / opens it, everything stands still while it is open, and closing it changes nothing.
+until 6
+keep before
+key /
+expect_terminal_open
+type seed
+expect_terminal_input seed
+key ENTER
+expect_terminal_output_contains "Seed 1: in from 14 St & 4 Av, onto the N to Astoria"
+key ESC
+expect_terminal_closed
+expect_same before
+
+# Any trip there is, by name. Tab finishes the words.
+key /
+type "route w-u"
+key TAB
+expect_terminal_input "route w-uptown "
+type l-b
+key TAB
+key ENTER
+expect_terminal_output_contains "off the W to Astoria"
+expect_terminal_output_contains "onto the L to Canarsie"
+key ESC
+expect_text "Seed 51"
+
+# It is a seed like any other, so it can be given to somebody. Asking again gives another trip between the same two.
+keep the_trip
+key T
+type 51
+key ENTER
+expect_same the_trip
+key /
+type "route w-uptown l-brooklyn"
+key ENTER
+key ESC
+expect_other the_trip
+expect_text "Brooklyn"
+
+# What can not be is said so, and nothing happens.
+keep now
+key /
+type "route l-brooklyn moon"
+key ENTER
+expect_terminal_output_contains "There is no moon here"
+type "go moon"
+key ENTER
+expect_terminal_output_contains "No part of the station is called moon"
+type "seed ???"
+key ENTER
+expect_terminal_output_contains "A seed is letters and numbers"
+key ESC
+expect_same now
+
+# Somewhere else in the station, which is no way to set a time.
+key /
+type "go hall -14 34 70 0"
+key ENTER
+expect_terminal_output_contains "hall -14.0 34.0 70 0.00"
+type "people 50"
+key ENTER
+expect_terminal_output_contains "50 people"
+type "speed 0"
+key ENTER
+expect_terminal_output_contains "Time goes 0 times"
+key UP
+key UP
+expect_terminal_input "people 50"
+key ESC

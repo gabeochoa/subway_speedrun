@@ -1,5 +1,5 @@
 // Subway Speedrun. Walk with W A S D and the mouse, hold shift to hurry, space to tap in at a turnstile.
-//   R start again   N new trip   T type a seed   V watch the tool-assisted run   B watch the best human run   P let it walk by itself   [ ] fewer or more people   C camera effects   H one giant hall   Esc quit
+//   / type a command   R start again   N new trip   T type a seed   V watch the tool-assisted run   B watch the best human run   P let it walk by itself   [ ] fewer or more people   C camera effects   H one giant hall   Esc quit
 //   --room union_sq|hall  --people N  --seed N  --size W H  --mute
 //   --bench                      how long a frame takes as the crowd grows
 //   --shot out.png --at 5        one picture
@@ -37,6 +37,7 @@
 #include "sprites.h"
 #include "station.h"
 #include "tape.h"
+#include "terminal.h"
 
 #include <chrono>
 #include <functional>
@@ -116,6 +117,8 @@ struct Game : Run {
   Footage film;
   Sprites sprites;
   Options options;
+  Terminal terminal;                     // for trying things out. Nothing moves while it is open
+  float speed = 1;                       // of time
   std::optional<std::string> typing;     // a seed, as far as it has been typed. Nothing moves until it is done
   std::function<bool()> stop;            // a test says how far to go
   raylib::Matrix before{};               // where the camera was in the last picture
@@ -156,6 +159,7 @@ struct Game : Run {
     if (proof.valid()) proof.wait(), proof = {};
     perfect = {}, best = {}, to_beat = {}, legs = {};
   }
+  bool halted() const { return typing || terminal.open; }
   bool counts() const { return riding() && options.people == 0; }  // with as many people as there are for everybody else
   void learn(bool wait) {
     if (proof.valid() && (wait || !window || proof.wait_for(std::chrono::seconds(0)) == std::future_status::ready)) {
@@ -221,7 +225,7 @@ struct Game : Run {
 
   void tick(float dt) {
     auto t = Clock::now();
-    if (typing) dt = 0;
+    dt *= halted() ? 0.f : speed;
     behind += dt;
     while (behind >= Player::STEP) {
       if (stop && stop()) {
@@ -371,10 +375,10 @@ struct Game : Run {
   }
   // Everything there is to hear.
   void sound(Sounds &s, float dt) {
-    Sounds::Moment m = typing ? Sounds::Moment{.dt = dt} : listen(dt);
+    Sounds::Moment m = halted() ? Sounds::Moment{.dt = dt} : listen(dt);
     Idea::each(&More::heard, *this, s, m);
     s.play(m);
-    if (typing || !riding()) return;
+    if (halted() || !riding()) return;
     for (size_t i = 0; i < station->voices.size(); i++) {
       const Station::Voice &v = station->voices[i];
       const Ear e = ear(v.x, v.z, v.zone, v.reach);
@@ -435,6 +439,7 @@ struct Game : Run {
     before = v.vp;
     if (typing) hud.ask(film.out, *typing);
     else if (riding() && options.words) hud.draw(film.out, trip, *floor, options.seed.name, before_best, best.time, you.gate >= 0 && !you.paid && !you.alone, watching, splits, to_beat, [&](float w, float h) { Idea::each(&More::hud, *this, hud, w, h); });
+    if (terminal.open) hud.over(film.out, [&](float, float tall) { terminal.draw(hud, tall); });
   }
 
   std::vector<uint8_t> read() const {
@@ -568,7 +573,9 @@ static void type_seed(Game &g) {
 }
 
 static void use_keys(Game &g, float dt) {
+  if (g.terminal.open) return g.terminal.type();
   if (g.typing) return type_seed(g);
+  if (graphics::is_key_pressed(raylib::KEY_SLASH)) return g.terminal.show();
   Idea::each(&More::keys, g);
   auto down = [](int a, int b) { return (graphics::is_key_down(a) || graphics::is_key_down(b)) ? 1.f : 0.f; };
   float forward = down(raylib::KEY_W, raylib::KEY_UP) - down(raylib::KEY_S, raylib::KEY_DOWN), right = down(raylib::KEY_D, raylib::KEY_RIGHT) - down(raylib::KEY_A, raylib::KEY_LEFT);
@@ -612,7 +619,7 @@ static void play(Game &g) {
     float dt = std::min(graphics::get_frame_time(), .05f);
     smooth += (graphics::get_frame_time() - smooth) * .05f;
     use_keys(g, dt), g.tick(dt), g.draw();
-    raylib::SetExitKey(g.typing ? raylib::KEY_NULL : raylib::KEY_ESCAPE);
+    raylib::SetExitKey(g.halted() ? raylib::KEY_NULL : raylib::KEY_ESCAPE);
     g.sound(sounds, dt);
     graphics::begin_drawing();
     glBindFramebuffer(GL_READ_FRAMEBUFFER, g.film.out.read), glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
@@ -632,6 +639,7 @@ static void play(Game &g) {
 static std::filesystem::path settings_file() { return Tape::shelf("any").parent_path().parent_path() / "settings.txt"; }
 
 #include "all_more.h"
+#include "commands.h"
 #include "e2e.h"
 
 int main(int argc, char **argv) {
@@ -651,6 +659,8 @@ int main(int argc, char **argv) {
   int failed = 0;
   {
     Game g(o);
+    Commands commands{g};
+    commands.add();
     if (o.scripted) failed = play_scripts(g, argc, argv);
     if (o.perfect) g.learn(true), g.watch();
     if (o.best) g.learn(true), g.watch_best();

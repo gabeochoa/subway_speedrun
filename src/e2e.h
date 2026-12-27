@@ -15,6 +15,7 @@
 //   expect_other NAME     it is not
 //   expect_people NAME N  at least N% of the people are the same ones as then, wherever they have got to
 //   expect_in_place NAME N   and at least N% are within a metre of where they were
+#include "src/plugins/e2e_testing/terminal_commands.h"
 #include <bit>
 #include <map>
 
@@ -88,7 +89,7 @@ static int play_scripts(Game &g, int argc, char **argv) {
   Sounds sounds(true);
   Reel reel;
   std::string filming;
-  auto afresh = [&] { dt = 1 / static_cast<float>(g.options.fps), g.typing.reset(), g.options.seed = Seed(), g.options.people = 0, g.you.alone = false, g.enter("union_sq"), halt(); };
+  auto afresh = [&] { dt = 1 / static_cast<float>(g.options.fps), g.typing.reset(), g.terminal.open = false, g.speed = 1, g.options.seed = Seed(), g.options.people = 0, g.you.alone = false, g.enter("union_sq"), halt(); };
 
   auto app = E2EApp::create(argc, argv, [&](SystemManager &sm) {
     auto note = [&](PendingE2ECommand &cmd, const std::string &name) -> const Snapshot * {
@@ -112,6 +113,7 @@ static int play_scripts(Game &g, int argc, char **argv) {
       if (at.empty()) return cmd.fail(std::format("no part of the station is called {}", zone));
       at[0].take(g.you), cmd.consume();
     });
+    terminal_commands::register_terminal_commands(sm, g.terminal.console, [&g] { return g.terminal.open; });
     register_command(sm, "type_its_seed", [&](PendingE2ECommand &cmd) { test_input::push_text(g.options.seed.name), cmd.consume(); });
     register_command<std::string>(sm, "keep", [&](PendingE2ECommand &cmd, std::string name) { notes.insert_or_assign(name, Snapshot(g)), cmd.consume(); });
     register_command<std::string>(sm, "remember", [&](PendingE2ECommand &cmd, std::string name) {

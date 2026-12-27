@@ -183,6 +183,17 @@ struct Hud {
 
   Hud() : bold(read("LiberationSans-Bold.ttf")), plain(read("LiberationSans-Regular.ttf")) {}
 
+  // Anything else, on top of the picture. draw gets how wide and how high it is.
+  template <class Draw> void over(const gpu::Target &t, Draw &&draw) {
+    u = static_cast<float>(std::min(t.w, t.h)) / 1080.f;
+    raylib::RenderTexture2D paper{t.draw, {t.color, t.w, t.h, 1, raylib::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8}, {0, t.w, t.h, 1, 19}};
+    raylib::BeginTextureMode(paper);
+    glDisable(GL_DEPTH_TEST), glDisable(GL_CULL_FACE), glEnable(GL_BLEND), glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    draw(static_cast<float>(t.w) / u, static_cast<float>(t.h) / u);
+    raylib::EndTextureMode();
+    glDisable(GL_BLEND);
+  }
+
   // Instead of everything else, while you type a seed.
   void ask(const gpu::Target &t, const std::string &typed) {
     u = static_cast<float>(std::min(t.w, t.h)) / 1080.f;
