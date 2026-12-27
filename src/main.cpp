@@ -211,6 +211,11 @@ struct Game : Run {
     forget();
     options.people = std::clamp(n, 0, 100000);
     if (station->name != room()) return enter();
+    if (!station->plan->trains.empty() && station->by_the_seed(options.seed.name, options.seed.number()) && clocks) {  // a clock that is only there some days still tells the time
+      Piece &screens = station->rooms.piece("screens");
+      screens.placed = station->rooms.piece("clock").placed;
+      for (Placed &q : screens.placed) q.pick = static_cast<float>(clocks->row(station->plan->zones[static_cast<size_t>(q.own) - 1]));
+    }
     const int crowd_size = n > 0 ? options.people : 900 + static_cast<int>(options.seed.number() * 2654435761u >> 22) % 601;  // how packed it is depends on the trip
     if (watching) you.alone = false;
     begin(*station->plan, view.kinds, options.seed.number(), crowd_size, station->start, cores);

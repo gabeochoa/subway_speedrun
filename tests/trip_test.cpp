@@ -211,9 +211,33 @@ static std::array<double, 3> on_the_right(const FloorPlan &plan, const Crowd &c)
 }
 
 // What has to be true in any station: everything can be reached, the signs do not lie, and every trip can be finished.
+// Everything that is only there some days, all of it in the way at once, still has to leave a way through.
+static void check_worst(FloorPlan plan, const std::string &name) {
+  if (!plan.worst_day()) return;
+  bool all = true;
+  for (const Berth &a : plan.trains)
+    for (size_t g = 0; g < plan.goals.size(); g++) {
+      const Spot d = a.doors[a.doors.size() / 2];
+      all &= plan.left(g * plan.tastes, static_cast<size_t>(plan.cell(d.x, d.z))) < 600;
+    }
+  check(all, std::format("{} can still be crossed on its worst day", name));
+}
+static void check_seeds(const FloorPlan &plan, const std::string &name) {
+  bool clear = true;
+  for (unsigned seed = 1000; seed < 1400; seed++) {
+    const std::vector<std::string> groups = plan.chosen(std::to_string(seed), seed);
+    for (const FloorPlan::InTheWay &a : plan.blocks)
+      if (std::ranges::contains(groups, a.some.group))
+        for (const FloorPlan::InTheWay &b : plan.blocks)
+          if (b.some.group != a.some.group && (b.some.group.empty() || std::ranges::contains(groups, b.some.group))) clear &= !FloorPlan::same_floor(a, b);
+  }
+  check(clear, std::format("{}: nothing a seed picks stands inside anything else, over 400 seeds", name));
+}
 static void check_station(const std::string &name) {
   const std::string file = "resources/rooms/" + name + ".plan";
   const FloorPlan plan = FloorPlan::read(file);
+  check_worst(plan, name);
+  check_seeds(plan, name);
   Workers seven(7);
   const std::vector<PersonKind> kinds(8, {1.1f, 20.f, 1.4f});
   float longest = 0;
@@ -248,6 +272,8 @@ int main() {
   const std::string file = "resources/rooms/union_sq.plan";
   auto t = std::chrono::steady_clock::now();
   FloorPlan plan = FloorPlan::read(file);
+  check_worst(plan, "union_sq");
+  check_seeds(plan, "union_sq");
   std::printf("      %d x %d cells, %zu zones, read in %.1f s\n", plan.w, plan.h, plan.zones.size(), std::chrono::duration<double>(std::chrono::steady_clock::now() - t).count());
   {
     t = std::chrono::steady_clock::now();
