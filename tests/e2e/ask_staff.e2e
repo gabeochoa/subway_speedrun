@@ -1,0 +1,15 @@
+# Stand still next to somebody in an yellow vest, and they say which way your train is. Walking past costs nothing.
+key T
+type 48
+key ENTER
+until 2.5
+stand hall -16.6 53.7 154 -0.1
+until 3.5
+expect_text "Asking the way"
+until 5.5
+expect_text "That way, then down the stairs."
+until 8
+stand hall -13.2 33.9 328 -0.1
+until 13
+expect_no_text "then down the stairs."
+expect_no_text "Asking the way"

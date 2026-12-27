@@ -8,7 +8,8 @@ import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 WALK = ['walk_neutral_01', 'walk_fast_01', 'walk_neutral_02', 'walk_neutral']
 # Wrist places in the game's axes (x to their left, y up, z in front), how the elbows hang, and which way the fingers point.
-# t is -1 in one frame and 1 in the other. Five ways stand, then four sit.
+# t is -1 in one frame and 1 in the other. Five ways stand, then four sit. The last two are only for STAFF: from arms down to pointing, left and right.
+STAFF = ('Business_Female_04', 'Female_Adult_05', 'Male_Adult_11', 'Male_Adult_18')
 def ways(t):
     return [
       (((.50,1.40,.16),(-.02+.09*t,1.22,.30)), ((1,-1,-.2),(-1,-1,-.3)), ((0,.6,.4),(-.6,0,.5))),          # bowing on the shoulder
@@ -20,6 +21,8 @@ def ways(t):
       (((.25,.74+.06*t,.43),(-.25,.74-.06*t,.43)), ((1,-1,-.4),(-1,-1,-.4)), ((0,-.5,1),(0,-.5,1))),          # drums
       (((.43,.90,.23),(-.03,.74+.06*t,.35)), ((1,-1,-.2),(-1,-1,-.3)), ((0,.5,.4),(0,-1,.3))),                # strumming, sitting
       (((.12,.98,.35),(-.24+.08*t,.74,.40)), ((.5,-1,-.3),(-1,-1,-.3)), ((0,.6,.4),(-.6,0,.5))),              # a saw between the knees
+      (((.62,1.40,.27) if t > 0 else None, None), ((.2,-1,-.6), None), ((.9,.10,.42), None)),                 # pointing
+      ((None, (-.62,1.40,.27) if t > 0 else None), (None, (-.2,-1,-.6)), (None, (-.9,.10,.42))),
     ]
 # One body may have a way of its own in place of a shared one, when one musician is that body every time and the
 # instrument has to be in that pair of hands. It gets the same two frames: arm(side, wrist, pole, fingers) puts a
@@ -116,7 +119,8 @@ def playing(name, i, out_dir):
     far = float(np.sqrt(((theirs - mine[which]) ** 2).sum(-1)).max())
     if far > .002: print('PLAYING', name, 'a point matched %.3f away' % far, flush=True)
     frames, facing, heads = [], [], []
-    for base, first, last in ((f'{sex}_idle_neutral_03', 0, 5), (f'{sex}_sit_chair_idle_neutral_01', 5, 9)):
+    standing = ('cell_phone_textmessage', 'idle_neutral_03', 'idle_waiting_01', 'idle_neutral_05')[i // 2 % 4]
+    for base, first, last in ((f'{sex}_idle_neutral_03', 0, 5), (f'{sex}_sit_chair_idle_neutral_01', 5, 9), (f'{sex}_{standing}', 9, 11 if name in STAFF else 9)):
         off, matrices = take_pose(base, 0)
         for n in range(first, last):
             for t in (-1, 1):
@@ -126,8 +130,9 @@ def playing(name, i, out_dir):
                     own(t, SimpleNamespace(arm=lambda *a: arm_to(*a, off), spin=lambda *a: spin_bone(*a, off), aim=lambda b, c, w: turn_bone(b, c, Vector(w), off), shift=lambda *a: shift_bone(*a, off), joint=lambda b: joint(b, off)))
                 else:
                     wrists, poles, fingers = ways(t)[n]
-                    lift = (joint('Bip01 L UpperArm', off).y + joint('Bip01 R UpperArm', off).y) / 2 - (1.40 if first == 0 else 1.05)
-                    for side, wrist, pole, finger in zip('LR', wrists, poles, fingers): arm_to(side, (wrist[0], wrist[1] + lift, wrist[2]), pole, finger, off)
+                    lift = (joint('Bip01 L UpperArm', off).y + joint('Bip01 R UpperArm', off).y) / 2 - (1.05 if first == 5 else 1.40)
+                    for side, wrist, pole, finger in zip('LR', wrists, poles, fingers):
+                        if wrist: arm_to(side, (wrist[0], wrist[1] + lift, wrist[2]), pole, finger, off)
                 p, q, h = shape_now(off); frames.append(p[which]); facing.append(q[which]); heads.append(h)
     P, N = np.stack(frames), np.stack(facing); lo, hi = P.reshape(-1, 3).min(0), P.reshape(-1, 3).max(0)
     motion = np.empty(P.shape[:2] + (4,), 'u2'); motion[..., :3] = np.clip(np.floor((P - lo) / (hi - lo) * 65535 + .5), 0, 65535); motion[..., 3] = octahedral(N)

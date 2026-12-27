@@ -14,6 +14,7 @@ public:
   static constexpr float SITTING = 2, SITTING_WITH_PHONE = 2.5f, BUSY = 3;  // for rest. BUSY and up: the legs walk or stand, the rest of them is on the phone
   // Playing an instrument (tools/people_playing.py). idle runs 0 to 2, there and back, so a piece puts the hands in time with its music.
   static constexpr float PLAYING = 10, BOWING = 10, KEYS = 11, SQUEEZING = 12, STRUMMING = 13, FLUTE = 14, BOWING_SITTING = 15, DRUMMING = 16, STRUMMING_SITTING = 17, SAW = 18;
+  static constexpr float POINTING = 19;  // with the left arm, and one more is the right. idle 0 is with that arm down and 1 is pointing. Only people whose .playing goes that far can
   static constexpr float FAR_EDGE[LODS] = {4.f, 9.f, 18.f, 34.f, 1e9f};
   std::vector<PersonKind> kinds;
   int drawn = 0;
@@ -51,7 +52,7 @@ private:
   };
   std::vector<Model> models;
   std::vector<float> lows, sizes, sit_lows, sit_sizes, play_lows, play_sizes, drops, tones, plain;  // tones: skin. plain: how light their top, trousers, shoes and hair are
-  int walk_frames = 24, idle_frames = 24, sit_frames = 8, play_frames = 18;
+  int walk_frames = 24, idle_frames = 24, sit_frames = 8, play_frames = 22;
   GLuint vao = 0, seats = 0, motion = 0, photos = 0, blob_vao = 0;
   gpu::Program solid, hair, blob;
   std::vector<uint8_t> bucket;
@@ -102,11 +103,12 @@ public:
       m.drop = m.head[static_cast<size_t>(walk_frames)].y - heads[0].y, drops.push_back(m.drop);
       m.head.insert(m.head.end(), heads.begin(), heads.end()), moves.back().data.insert(moves.back().data.end(), more.begin(), more.end());
       std::ifstream played(std::filesystem::path(path).replace_extension(".playing"), std::ios::binary);
-      gpu::take<uint32_t>(played, 3);
+      const size_t known = gpu::take<uint32_t>(played, 3)[2];
       auto play_box = gpu::take<float>(played, 6);
       play_lows.insert(play_lows.end(), &play_box[0], &play_box[0] + 3), play_sizes.insert(play_sizes.end(), &play_box[3], &play_box[3] + 3);
-      auto play_heads = gpu::take<raylib::Vector3>(played, static_cast<size_t>(play_frames));
-      auto play_more = gpu::take<uint16_t>(played, static_cast<size_t>(points) * static_cast<size_t>(play_frames) * 4);
+      auto play_heads = gpu::take<raylib::Vector3>(played, known);
+      auto play_more = gpu::take<uint16_t>(played, static_cast<size_t>(points) * known * 4);
+      play_heads.resize(static_cast<size_t>(play_frames)), play_more.resize(static_cast<size_t>(points) * static_cast<size_t>(play_frames) * 4);
       m.head.insert(m.head.end(), play_heads.begin(), play_heads.end()), moves.back().data.insert(moves.back().data.end(), play_more.begin(), play_more.end());
       widest = std::max(widest, points);
       models.push_back(std::move(m));
