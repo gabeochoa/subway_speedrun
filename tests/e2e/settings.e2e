@@ -32,10 +32,11 @@ expect_text "Camera effects"
 expect_text "Camera moves with your steps"
 expect_text "As much as now"
 expect_text "The menu itself"
-expect_text "Keys on your first trip"
 expect_text "Ride on after you make it"
 expect_text "Ride on by itself"
+expect_text "Accessibility"
 expect_text "Everything in the station"
+expect_no_text "Keys on your first trip"
 expect_no_text "Bags at feet"
 
 # Left and right say which way. Amounts read in percent, in steps a player would pick.
@@ -85,9 +86,9 @@ key DOWN
 key DOWN
 key ENTER
 key /
-type "set first_run_keys"
+type "set ride_between"
 key ENTER
-expect_terminal_output_contains "first_run_keys is 0"
+expect_terminal_output_contains "ride_between is 0"
 type "set volume 1"
 key ENTER
 key ESC

@@ -68,19 +68,28 @@ inline std::string station_short(const std::string &id) { return id == "times_sq
 // plain words, and the station goes behind one row, in groups. The camera and the menu's own look sit among
 // the player's rows where they always were. Ten rows is the most that page should ever hold.
 //
-// These two lists are the whole of the sorting, so setting_group can answer for any name at all. An idea
-// added tomorrow is in neither of them, and it goes to the station itself rather than nowhere: nothing
+// These three lists are the whole of the sorting, so setting_group can answer for any name at all. An idea
+// added tomorrow is in none of them, and it goes to the station itself rather than nowhere: nothing
 // needs editing for a new idea to show up, and a name can only ever be in one place. The terminal does not
 // care about any of this, and still sets each one by name.
 struct PersonalSetting { const char *name, *label, *detail; };
-inline const std::array<PersonalSetting, 6> &personal_settings() {
-  static constexpr std::array<PersonalSetting, 6> all{{
+inline const std::array<PersonalSetting, 5> &personal_settings() {
+  static constexpr std::array<PersonalSetting, 5> all{{
       {"volume", "Sound", "Everything together, from nothing to full"},
       {"look_speed", "How fast you look", "Mouse and controller, when you turn"},
       {"steps_in_camera", "Camera moves with your steps", "The bob of walking, and the throw of a bump"},
-      {"first_run_keys", "Keys on your first trip", "One at a time, until you have used them"},
       {"ride_between", "Ride on after you make it", "The tunnel, and the next trip from the same train"},
       {"ride_by_itself", "Ride on by itself", "Without being asked first"},
+  }};
+  return all;
+}
+// Four more of the player's own, on a page behind one row.
+inline const std::array<PersonalSetting, 4> &accessibility_settings() {
+  static constexpr std::array<PersonalSetting, 4> all{{
+      {"sound_captions", "Sound captions", "Words for the doors, the trains and the reader"},
+      {"colorblind", "Colorblind", "Blue and orange splits, with a shape as well as a color"},
+      {"keys_on_screen", "Keys on screen", "What you press, while you press it"},
+      {"first_run_keys", "Keys on your first trip", "One at a time, until you have used them"},
   }};
   return all;
 }
@@ -114,6 +123,8 @@ inline int setting_group(std::string_view name) {
   if (name == "menu" || name == "station" || name == "mode") return -1;
   for (const PersonalSetting &p : personal_settings())
     if (name == p.name) return -1;
+  for (const PersonalSetting &p : accessibility_settings())
+    if (name == p.name) return -1;
   for (size_t i = 0; i < setting_groups().size(); i++)
     if ((" " + std::string(setting_groups()[i].names) + " ").contains(" " + std::string(name) + " ")) return static_cast<int>(i);
   // Nobody has sorted this one yet. It is part of the station until somebody says otherwise.
@@ -126,7 +137,7 @@ struct Canvas;
 struct Menu;
 
 struct Choice {
-  enum Kind { None, Continue, Play, Today, GoSeed, GoBest, GoSettings, Quit, Back, StartSeed, StationRow, LookRow, CameraRow, SettingRow, BestRow, DailyRow, GoEverything, GroupRow };
+  enum Kind { None, Continue, Play, Today, GoSeed, GoBest, GoSettings, Quit, Back, StartSeed, StationRow, LookRow, CameraRow, SettingRow, BestRow, DailyRow, GoAccessibility, GoEverything, GroupRow };
   Kind kind = None;
   std::string id, label, detail, value;
   int index = -1;              // which setting, for a setting
@@ -153,7 +164,7 @@ struct Look {
 };
 
 struct Menu {
-  enum Page { Main, Daily, SeedPage, Best, Settings, Everything, Group };
+  enum Page { Main, Daily, SeedPage, Best, Settings, Accessibility, Everything, Group };
   bool open = false;
   Page page = Main, was_page = Main;
   std::vector<Choice> choices;
@@ -180,7 +191,7 @@ struct Menu {
   bool paused() const { return held.has_value(); }
   // The first row of a list this many rows tall, moving smoothly rather than a page at a time.
   float scroll(int showing) const { return std::clamp(pos - static_cast<float>(showing - 1) / 2, 0.f, std::max(0.f, static_cast<float>(choices.size()) - static_cast<float>(showing))); }
-  static const char *page_name(Page p) { return p == Main ? "Main menu" : p == Daily ? "Daily trip" : p == SeedPage ? "Seed" : p == Best ? "Best times" : p == Settings ? "Settings" : "Everything in the station"; }
+  static const char *page_name(Page p) { return p == Main ? "Main menu" : p == Daily ? "Daily trip" : p == SeedPage ? "Seed" : p == Best ? "Best times" : p == Settings ? "Settings" : p == Accessibility ? "Accessibility" : "Everything in the station"; }
   // What this page is called, which on a group page is the group's own name. A look that only knows the
   // pages still gets a sensible name from page_name.
   std::string title() const { return page == Group ? setting_groups()[static_cast<size_t>(group)].name : page_name(page); }
@@ -236,8 +247,12 @@ struct Menu {
       best_times(g);
       if (choices.empty()) choices.push_back({Choice::None, "none", "No times yet", "Finish a trip and it will be here", ""});
       choices.push_back({Choice::Back, "back", "Back", "", ""});
+    } else if (page == Accessibility) {
+      for (const PersonalSetting &p : accessibility_settings())
+        if (const Setting *s = Setting::find(p.name)) setting_row(*s, p.label, p.detail);
+      choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == Settings) {
-      // The player's own rows, and then the station behind one last row. Eight of them, plus that row and
+      // The player's own rows, and then two pages behind rows of their own. Seven of them, plus those two and
       // Back, which is ten and still the whole page on the screen at once.
       for (const PersonalSetting &p : personal_settings()) {
         // The two camera rows belong together, and neither of them is a setting in the table.
@@ -245,6 +260,7 @@ struct Menu {
         if (const Setting *s = Setting::find(p.name)) setting_row(*s, p.label, p.detail);
         if (std::string_view(p.name) == "steps_in_camera") choices.push_back({Choice::LookRow, "look", "The menu itself", look_setting.about, look().title});
       }
+      choices.push_back({Choice::GoAccessibility, "accessibility", "Accessibility", "Captions, colorblind colors and the keys on the screen", ""});
       choices.push_back({Choice::GoEverything, "everything", "Everything in the station", "People, trains, light and the rest, in groups", ""});
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == Everything) {
@@ -654,6 +670,7 @@ template <class G> void Menu::keys(G &g, float dt) {
     // Coming back lands on the row you went in by, however many levels down you were.
     const std::string keep = to == Main ? (was_page == Daily ? "today" : was_page == SeedPage ? "seed" : was_page == Best ? "best" : was_page == Settings ? "settings" : "")
                              : to == Settings && was_page == Everything ? "everything"
+                             : to == Settings && was_page == Accessibility ? "accessibility"
                              : to == Everything && was_page == Group ? "group:" + std::string(setting_groups()[static_cast<size_t>(group)].id) : "";
     rebuild(g);
     for (size_t i = 0; i < choices.size(); i++)
@@ -680,7 +697,7 @@ template <class G> void Menu::keys(G &g, float dt) {
     noises.push_back({Noise::Move, at});
   };
   // One level up, which is what Back and Esc both do. A page added to the settings only has to say its own parent here.
-  auto up = [&] { return page == Group ? Everything : page == Everything ? Settings : Main; };
+  auto up = [&] { return page == Group ? Everything : page == Everything || page == Accessibility ? Settings : Main; };
   // Left and right say which way: off or on, less or more. Picking a row flips a switch, and walks an
   // amount up and round again, so the mouse on its own can set everything on the page.
   auto turn = [&](int by, bool picking = false) {
@@ -732,7 +749,7 @@ template <class G> void Menu::keys(G &g, float dt) {
     noises.push_back({c.kind == Choice::Back ? Noise::Back : Noise::Pick, at});
     if (c.kind == Choice::GroupRow) group = c.index;
     // A Go row opens its page, and Back goes one level up. New pages in the settings join this line.
-    go(c.kind == Choice::Today ? Daily : c.kind == Choice::GoSeed ? SeedPage : c.kind == Choice::GoBest ? Best : c.kind == Choice::GoSettings ? Settings : c.kind == Choice::GoEverything ? Everything : c.kind == Choice::GroupRow ? Group : up());
+    go(c.kind == Choice::Today ? Daily : c.kind == Choice::GoSeed ? SeedPage : c.kind == Choice::GoBest ? Best : c.kind == Choice::GoSettings ? Settings : c.kind == Choice::GoAccessibility ? Accessibility : c.kind == Choice::GoEverything ? Everything : c.kind == Choice::GroupRow ? Group : up());
   };
 
   if (typing) {

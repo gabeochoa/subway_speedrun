@@ -153,6 +153,7 @@ static int play_scripts(Game &g, int argc, char **argv) {
       };
       m.page = Menu::Settings, m.rebuild(g), count();
       const size_t first = m.choices.size();
+      m.page = Menu::Accessibility, m.rebuild(g), count();
       for (size_t i = 0; i < setting_groups().size(); i++) m.page = Menu::Group, m.group = static_cast<int>(i), m.rebuild(g), count();
       std::string wrong;
       for (size_t i = 0; i < Setting::all().size(); i++) {
