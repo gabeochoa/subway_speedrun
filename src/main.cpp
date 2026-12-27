@@ -5,8 +5,10 @@
 //   --shot out.png --at 5        one picture
 //   --keys FILE                  a saved run plays instead of you
 //   --cores N                    how many of them the crowd may use
+//   --set name=value             any of the settings. An idea in src/more has one with its own name, and 0 turns it off
 //   --test-script FILE           plays from a script, see e2e.h. With --headless there is no window
 //   --record out.mp4 --seconds 12  a film of it, with the sound. Seconds before it starts: --lead 8
+//   --no-perfect                 do not work out the perfect run, which takes a few cores for a while
 //   --stand "hall 10 5 90 0 ..."    pictures from these places, or a film that glides from one to the next
 //   --frames N                   open the window, save window.png after N frames and quit
 #define AFTER_HOURS_ENTITY_HELPER
@@ -26,11 +28,13 @@
 #include "footage.h"
 #include "hud.h"
 #include "carried.h"
+#include "more.h"
 #include "perfect.h"
 #include "reel.h"
 #include "seed.h"
 #include "sitters.h"
 #include "sound.h"
+#include "sprites.h"
 #include "station.h"
 #include "tape.h"
 
@@ -50,11 +54,12 @@ struct Options {
   Seed seed;
   int cores = static_cast<int>(std::thread::hardware_concurrency()) - 2;
   float seconds = 12, lead = 0, at = 4, scale = 1.25f;
+  std::vector<std::string> set;    // settings, as name=value
   std::string stand;               // stills from these places instead: zone x d yaw pitch, over and over
   bool scripted = false;           // a test is playing
   std::string notes;               // where it writes down what it saw, or checks that it sees the same again
   bool check = false;
-  bool bench = false, clean = false, words = true, mute = false, perfect = false, best = false;
+  bool bench = false, clean = false, words = true, mute = false, perfect = false, best = false, solve = true;
 };
 
 static Options read_options(int argc, char **argv) {
@@ -67,6 +72,7 @@ static Options read_options(int argc, char **argv) {
     else if (a == "--people") o.people = std::stoi(next());
     else if (a == "--seed") o.seed = Seed(next());
     else if (a == "--cores") o.cores = std::stoi(next());
+    else if (a == "--set") o.set.push_back(next());
     else if (a == "--notes") o.notes = next();
     else if (a == "--check") o.check = true;
     else if (a == "--size") o.width = std::stoi(next()), o.height = std::stoi(next());
@@ -84,6 +90,7 @@ static Options read_options(int argc, char **argv) {
     else if (a == "--bench") o.bench = true;
     else if (a == "--perfect") o.perfect = true;
     else if (a == "--best") o.best = true;
+    else if (a == "--no-perfect") o.solve = false;
     else if (a == "--clean") o.clean = true;
     else if (a == "--no-words") o.words = false;
     else if (a == "--mute") o.mute = true;
@@ -107,6 +114,7 @@ struct Game : Run {
   CrowdView view;
   Run opening;                     // how this trip started, for starting it again
   Footage film;
+  Sprites sprites;
   Options options;
   std::optional<std::string> typing;     // a seed, as far as it has been typed. Nothing moves until it is done
   std::function<bool()> stop;            // a test says how far to go
@@ -132,7 +140,7 @@ struct Game : Run {
 
   // The computer plays the same trip in the background, to find out how good a run can be.
   void work_it_out() {
-    if (!riding() || options.bench) return;
+    if (!riding() || options.bench || !options.solve) return;
     enough = {};
     if (counts() && !options.scripted) best = Tape::load(Tape::shelf(options.seed.name));
     if (best.time > 0) proof = std::async(std::launch::async, [start = opening, run = best, stop = enough.get_token()] {
@@ -196,8 +204,9 @@ struct Game : Run {
     begin(*station->plan, view.kinds, options.seed.number(), crowd_size, station->start, cores);
     if (riding()) drop_litter(*floor, options.seed.number(), station->rooms);
     opening = *this;
-    fresh = true, over = false, watching = nullptr, tape = {}, splits = {}, by_hand = true;
+    fresh = true, over = false, watching = nullptr, tape = {}, splits = {}, by_hand = true, hud.pages.now = 0;
     work_it_out();
+    Idea::each(&More::start, *this);
   }
 
   // Same trip, same people in the same places, with nothing to load.
@@ -206,7 +215,8 @@ struct Game : Run {
     static_cast<Run &>(*this) = opening;
     you.alone = alone;
     doors();
-    fresh = true, over = false, watching = nullptr, tape = {}, splits = {}, by_hand = true;
+    fresh = true, over = false, watching = nullptr, tape = {}, splits = {}, by_hand = true, hud.pages.now = 0;
+    Idea::each(&More::start, *this);
   }
 
   void tick(float dt) {
@@ -225,6 +235,7 @@ struct Game : Run {
       else if (!over) tape.write(you);
       step(cores);
       splits.follow(*this, watching && !you.alone ? nullptr : &to_beat, by_hand && !watching ? &legs : nullptr);
+      Idea::each(&More::step, *this);
     }
     step_ms = since(t);
     if (riding()) learn(!window && trip.state >= Trip::MADE_IT);
@@ -329,11 +340,58 @@ struct Game : Run {
     return m;
   }
 
+  // A real place in the station, the way --stand says it: which part, metres east, and metres uptown.
+  struct Place { size_t zone = 0; raylib::Vector3 at{0, 0, 0}; Spot to{0, 0}; };
+  Place place(std::string_view zone, float x, float d) const {
+    const size_t z = std::min(static_cast<size_t>(std::ranges::find(floor->zones, zone) - floor->zones.begin()), floor->zones.size() - 1);
+    const Spot to = floor->shift[z];
+    return {z, {x, floor->height(x - to.x, -d - to.z), -d}, to};
+  }
+  // Something for a piece to draw there. faces: which way its front looks, 0 is uptown and 90 is east.
+  static Placed stands(const Place &p, float faces, float up = 0) {
+    Placed q{p.at.x, p.at.y + up, p.at.z, (180 - faces) * DEG2RAD};
+    q.sx = p.to.x, q.floor = p.at.y, q.sz = p.to.z, q.own = static_cast<float>(p.zone + 1);
+    return q;
+  }
+  // Somebody there. who: which body, in the order of resources/people, and what comes after the point picks their clothes. rest: 0 walks,
+  // 1 stands, CrowdView::SITTING sits. steps: how many they have taken, if they walk.
+  CrowdView::Seat somebody(const Place &p, float faces, float who, float rest = 1, float steps = 0) const {
+    const float luck = who - std::floor(who), beat_ = crowd.time() / view.kinds[static_cast<size_t>(who)].idle_time + luck * 7, idle = rest == CrowdView::SITTING ? std::fmod(crowd.time() * .5f + luck * 8, 8.f) : (beat_ - std::floor(beat_)) * 24;
+    return {p.at.x - p.to.x, p.at.y, p.at.z - p.to.z, PI_F - faces * DEG2RAD, (steps / 2 - std::floor(steps / 2)) * 24, idle, rest, who, p.to.x, p.to.z};
+  }
+
+  // How loud something is from here, and on which side. Round a corner it is a good deal quieter.
+  struct Ear { float volume, pan; };
+  Ear ear(float x, float z, size_t zone, float reach) const {
+    const Berth::Moved m = where();
+    const float dx = x - you.x - m.at.x, dz = z - you.z - m.at.z, off = std::hypot(dx, dz), side = off > .5f ? (dx * std::cos(you.yaw + m.turn) - dz * std::sin(you.yaw + m.turn)) / off : 0.f;
+    if (off > reach * 6) return {0, .5f};
+    const size_t here = floor->zone[this->here()];
+    return {(here == zone ? 1.f : floor->sees[here][zone] ? .7f : .22f) / (1 + off * off / (reach * reach)) * std::min(1.f, 6 - off / reach), std::clamp(.5f + side * .34f * std::min(1.f, off / 3), .1f, .9f)};
+  }
+  // Everything there is to hear.
+  void sound(Sounds &s, float dt) {
+    Sounds::Moment m = typing ? Sounds::Moment{.dt = dt} : listen(dt);
+    Idea::each(&More::heard, *this, s, m);
+    s.play(m);
+    if (typing || !riding()) return;
+    for (size_t i = 0; i < station->voices.size(); i++) {
+      const Station::Voice &v = station->voices[i];
+      const Ear e = ear(v.x, v.z, v.zone, v.reach);
+      if (e.volume <= .004f) continue;
+      if (v.every == 0) s.loop(v.name, v.volume * e.volume, e.pan);
+      else if (const float now = crowd.time() / v.every + Crowd::share(static_cast<uint32_t>(i) + 77, 0); std::floor(now) != std::floor(now - dt / v.every)) s.once(v.name, v.volume * e.volume, .94f + .12f * Crowd::share(static_cast<uint32_t>(now) * 31 + static_cast<uint32_t>(i), 1), e.pan);
+    }
+    Idea::each(&More::sound, *this, s, dt);
+  }
+
   void draw() {
     float part = behind / Player::STEP, steps = you.last_steps + (you.steps - you.last_steps) * part;
     const Berth::Moved real = where();
-    const Zones &seen = floor->sees[floor->zone[here()]];
+    Zones seen = floor->sees[floor->zone[here()]];
     View v = you.eyes(static_cast<float>(film.out.w) / static_cast<float>(film.out.h), part, *floor, real.at, real.up, real.turn);
+    view.whole = false;
+    Idea::each(&More::camera, *this, v, seen);
     const bool cut = std::exchange(fresh, false);
     if (cut) before = v.vp, gone_before = gone;
     auto t = Clock::now();
@@ -345,15 +403,19 @@ struct Game : Run {
     if (cut) film.you_before = view.you;
     if (riding()) take_seats(*this, options.seed.number(), view.kinds, v.cam.position, seen, view.sitters);
     else view.sitters.clear();
+    Idea::each(&More::people, *this, view.sitters);
     view.prepare(crowd, v, (static_cast<float>((beat + 3) % 4) + part) / 4, 1080.f / static_cast<float>(std::max(720, film.out.h)), cores, gone, seen);
     prepare_ms = since(t);
     if (riding()) place_trains(seen), run_escalators(), clocks->update(*floor, trip), hand_out_bags(view, station->rooms), let_the_rats_out(*this, options.seed.number(), seen, station->rooms);
+    sprites.face(v);
+    Idea::each(&More::things, *this, v, seen);
     film.scene.begin();
     glEnable(GL_DEPTH_TEST), glDepthMask(GL_TRUE), glEnable(GL_CULL_FACE), glDisable(GL_BLEND);
     glClearColor(0, 0, 0, 1), glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     station->rooms.draw(v, station->light, seen);
     view.draw(v, station->light);
     station->rooms.draw_glass(v, station->light);
+    sprites.draw(v);
     film.rolling.clear();
     for (size_t t = 0; t < floor->trains.size(); t++) {
       const Berth &b = floor->trains[t];
@@ -372,7 +434,7 @@ struct Game : Run {
     film.develop(v, before, view, you.time);
     before = v.vp;
     if (typing) hud.ask(film.out, *typing);
-    else if (riding() && options.words) hud.draw(film.out, trip, *floor, options.seed.name, before_best, best.time, you.gate >= 0 && !you.paid && !you.alone, watching, splits, to_beat);
+    else if (riding() && options.words) hud.draw(film.out, trip, *floor, options.seed.name, before_best, best.time, you.gate >= 0 && !you.paid && !you.alone, watching, splits, to_beat, [&](float w, float h) { Idea::each(&More::hud, *this, hud, w, h); });
   }
 
   std::vector<uint8_t> read() const {
@@ -473,7 +535,7 @@ static void record(Game &g) {
       const Standing &p = places[a], &q = places[b];
       Standing{{p.at.x + (q.at.x - p.at.x) * k, p.at.z + (q.at.z - p.at.z) * k}, p.yaw + std::remainder(q.yaw - p.yaw, 2 * PI_F) * k, p.pitch + (q.pitch - p.pitch) * k}.take(g.you);
     }
-    g.draw(), sounds.play(g.listen(dt)), reel.add(g.read(), sounds.mixed(dt));
+    g.draw(), g.sound(sounds, dt), reel.add(g.read(), sounds.mixed(dt));
   }
 }
 
@@ -507,6 +569,7 @@ static void type_seed(Game &g) {
 
 static void use_keys(Game &g, float dt) {
   if (g.typing) return type_seed(g);
+  Idea::each(&More::keys, g);
   auto down = [](int a, int b) { return (graphics::is_key_down(a) || graphics::is_key_down(b)) ? 1.f : 0.f; };
   float forward = down(raylib::KEY_W, raylib::KEY_UP) - down(raylib::KEY_S, raylib::KEY_DOWN), right = down(raylib::KEY_D, raylib::KEY_RIGHT) - down(raylib::KEY_A, raylib::KEY_LEFT);
   raylib::Vector2 look = raylib::GetMouseDelta();
@@ -532,6 +595,7 @@ static void use_keys(Game &g, float dt) {
     while (testing::platform_input::get_char_pressed() > 0) {}  // the T itself
     g.typing = "";
   }
+  if (graphics::is_key_pressed(raylib::KEY_TAB)) g.hud.pages.now++;
   if (graphics::is_key_pressed(raylib::KEY_H)) g.options.people = g.riding() ? 6000 : 0, g.enter(g.riding() ? "hall" : "union_sq");
   if (graphics::is_key_pressed(raylib::KEY_RIGHT_BRACKET)) g.people(g.crowd.count() * 3 / 2);
   if (graphics::is_key_pressed(raylib::KEY_LEFT_BRACKET)) g.people(g.crowd.count() * 2 / 3);
@@ -549,7 +613,7 @@ static void play(Game &g) {
     smooth += (graphics::get_frame_time() - smooth) * .05f;
     use_keys(g, dt), g.tick(dt), g.draw();
     raylib::SetExitKey(g.typing ? raylib::KEY_NULL : raylib::KEY_ESCAPE);
-    sounds.play(g.typing ? Sounds::Moment{.dt = dt} : g.listen(dt));
+    g.sound(sounds, dt);
     graphics::begin_drawing();
     glBindFramebuffer(GL_READ_FRAMEBUFFER, g.film.out.read), glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
     glBlitFramebuffer(0, 0, g.film.out.w, g.film.out.h, 0, 0, graphics::get_render_width(), graphics::get_render_height(), GL_COLOR_BUFFER_BIT, GL_LINEAR);
@@ -565,11 +629,20 @@ static void play(Game &g) {
   }
 }
 
+static std::filesystem::path settings_file() { return Tape::shelf("any").parent_path().parent_path() / "settings.txt"; }
+
+#include "all_more.h"
 #include "e2e.h"
 
 int main(int argc, char **argv) {
   Options o = read_options(argc, argv);
   bool quiet = o.scripted || o.bench || !o.shot.empty() || !o.record.empty();
+  if (!quiet) Setting::load(settings_file());  // a test or a picture is the same for everybody
+  for (const std::string &s : o.set) {
+    const size_t is = s.find('=');
+    if (Setting *it = Setting::find(s.substr(0, is))) it->set(is == std::string::npos ? 1.f : std::stof(s.substr(is + 1)));
+    else log_warn("no setting called {}", s.substr(0, is));
+  }
   graphics::Config cfg;
   cfg.display = quiet ? graphics::DisplayMode::Headless : graphics::DisplayMode::Windowed;
   cfg.width = quiet ? 64 : 1280, cfg.height = quiet ? 64 : 720, cfg.title = "Subway Speedrun", cfg.target_fps = 240, cfg.enable_msaa = false;

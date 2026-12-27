@@ -91,7 +91,7 @@ struct Player {
     v.cam.target = afterhours::vector3_add(v.cam.position, look);
     v.cam.up = {side.x * exact::sin(roll), exact::cos(roll), side.z * exact::sin(roll)};
     v.cam.fovy = tall ? 110 : 86;
-    v.vp = afterhours::matrix_multiply(afterhours::matrix_look_at(v.cam.position, v.cam.target, v.cam.up), afterhours::matrix_perspective(v.cam.fovy * DEG2RAD, aspect, View::NEAR, View::FAR));
+    v.aim();
     return v;
   }
 

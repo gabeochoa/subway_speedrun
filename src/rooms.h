@@ -63,6 +63,10 @@ class Rooms {
   }
 
   static Surface look(const std::string &m) {
+    // What a thing with pictures of its own is made of is the first part of their names. decal_ and wet_ are for stains and stickers: they lie on something else.
+    static const std::map<std::string, Surface> KINDS{{"flat_", {.4f, .04f, 0, 0, 0}},   {"glow_", {.18f, .05f, 1.1f, 0, 0}}, {"steel_", {.32f, .06f, 0, 0, .6f}}, {"wood_", {.5f, .03f, 0, 0, 0}},
+                                                      {"soft_", {.8f, .015f, 0, 0, 0}}, {"decal_", {.6f, .025f, 0, 0, 0}},  {"wet_", {.04f, .10f, 0, 0, 0}},   {"shiny_", {.12f, .06f, 0, 0, 0}}};
+    if (const auto kind = KINDS.find(m.substr(0, m.find('_') + 1)); kind != KINDS.end()) return kind->second;
     if (m == "wall_bway") return {.22f, .05f, 0, 0, 0, .7f};
     if (m.starts_with("wall_")) return {.28f, .045f, 0, .75f, 0, .7f};
     if (m == "floor_mezz" || m == "floor_edge") return {.66f, .03f, 0, .45f, 0, 1};
@@ -292,6 +296,9 @@ public:
     return pieces["boards"] = std::move(p);
   }
 
+  enum Layer { SOLID, DECALS, GLASS };
+  static Layer layer(const std::string &m) { return m == "glass" ? GLASS : m.starts_with("decal_") || m.starts_with("wet_") ? DECALS : SOLID; }
+
   void draw(const View &v, const LightGrid &grid, const Zones &seen) {
     begin(v, grid);
     raylib::Vector3 f = {v.cam.target.x - v.cam.position.x, 0, v.cam.target.z - v.cam.position.z};
@@ -305,8 +312,11 @@ public:
         float dx = q.x - v.cam.position.x, dz = q.z - v.cam.position.z, ahead = (dx * f.x + dz * f.z) / fl, side = std::fabs(dx * f.z - dz * f.x) / fl;
         if (p.placed.size() == 1 || (ahead > -p.reach && side < std::max(ahead, 0.f) * 1.6f + p.reach * 1.9f)) p.shown.push_back(q);
       }
-      if (!p.shown.empty()) draw_piece(p, polish, false);
+      if (!p.shown.empty()) draw_piece(p, polish, SOLID);
     }
+    glEnable(GL_BLEND), glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA), glDepthMask(GL_FALSE), glEnable(GL_POLYGON_OFFSET_FILL), glPolygonOffset(-1, -4);
+    draw_layer(polish, DECALS);
+    glDisable(GL_BLEND), glDepthMask(GL_TRUE), glDisable(GL_POLYGON_OFFSET_FILL);
     glBindVertexArray(0);
   }
 
@@ -316,8 +326,7 @@ public:
     program.set("is_glass", 1);
     glEnable(GL_BLEND), glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA), glDepthMask(GL_FALSE);
     int polish = -1;
-    for (auto &[name, p] : pieces)
-      if (!p.shown.empty() && std::ranges::any_of(p.parts, [](const Piece::Part &q) { return q.name == "glass"; })) draw_piece(p, polish, true);
+    draw_layer(polish, GLASS);
     glDisable(GL_BLEND), glDepthMask(GL_TRUE);
     program.set("is_glass", 0);
     glBindVertexArray(0);
@@ -331,7 +340,11 @@ private:
     grid.apply(program, 3);
   }
 
-  void draw_piece(const Piece &p, int &polish, bool glass) const {
+  void draw_layer(int &polish, Layer which) const {
+    for (const auto &[name, p] : pieces)
+      if (!p.shown.empty() && std::ranges::any_of(p.parts, [&](const Piece::Part &q) { return layer(q.name) == which; })) draw_piece(p, polish, which);
+  }
+  void draw_piece(const Piece &p, int &polish, Layer which) const {
     if (p.shine != polish) set_shine(shines[static_cast<size_t>(polish = p.shine)]);
     glBindVertexArray(p.vao);
     glBindBuffer(GL_ARRAY_BUFFER, instances);
@@ -340,7 +353,7 @@ private:
     gpu::bind(2, GL_TEXTURE_2D, p.light ? p.light : blank), gpu::bind(6, GL_TEXTURE_2D, p.hue ? p.hue : blank);
     program.set("use_grid", p.light ? 0 : 1), program.set("brightest", p.brightest);
     for (const auto &q : p.parts) {
-      if ((q.name == "glass") != glass) continue;
+      if (layer(q.name) != which) continue;
       gpu::bind(0, GL_TEXTURE_2D, q.color), gpu::bind(1, GL_TEXTURE_2D, q.bumps);
       glUniform4f(program.at("look"), q.look.rough, q.look.shine, q.look.glow, q.look.bump);
       program.set("metal", q.look.metal), program.set("dirt", q.look.dirt), program.set("yellow", q.name == "tactile" ? 1 : 0);
@@ -349,7 +362,7 @@ private:
       program.set("tinted", q.name == "band" || q.name == "cloth" ? 1.f : q.name == "enamel" ? .22f : 0.f);
       program.set("is_lamp", q.name == "lamp" ? 1 : 0);
       const bool holes = q.name.starts_with("frame_");  // smooth edges round what is left out
-      program.set("holes", holes ? 1 : 0);
+      program.set("holes", which == DECALS ? 2 : holes ? 1 : 0);
       if (holes) glEnable(GL_SAMPLE_ALPHA_TO_COVERAGE);
       glDrawElementsInstanced(GL_TRIANGLES, q.count, GL_UNSIGNED_INT, reinterpret_cast<void *>(q.first), static_cast<GLsizei>(p.shown.size()));
       if (holes) glDisable(GL_SAMPLE_ALPHA_TO_COVERAGE);

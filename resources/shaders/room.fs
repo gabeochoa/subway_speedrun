@@ -79,5 +79,5 @@ void main() {
   vec3 L = light_here(), v = normalize(cam - P), r = reflect(-v, n);
   float nv = max(dot(n, v), 0.0), F = look.y + (1.0 - look.y) * pow(1.0 - nv, 5.0) * (1.0 - look.x * .8), lum = dot(L, vec3(.33));
   vec3 c = a * L * (1.0 + .35 * (n.y - g.y)) * (1.0 - metal * .92) + shine_at(g, r, look.x, false) * (.25 + 1.2 * min(lum, 1.0)) * mix(vec3(F), a * 2.7 * (.7 + .3 * F), metal);
-  result = holes == 1 ? vec4(c, clamp((t.a - .5) / max(fwidth(t.a), 1e-3) + .5, 0.0, 1.0)) : vec4(c + look.z * a * t.a, 1);
+  result = holes == 2 ? vec4(c, t.a) : holes == 1 ? vec4(c, clamp((t.a - .5) / max(fwidth(t.a), 1e-3) + .5, 0.0, 1.0)) : vec4(c + look.z * a * t.a, 1);
 }

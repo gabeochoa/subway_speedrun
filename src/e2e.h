@@ -7,6 +7,7 @@
 //   fps N                 frames a second from here on
 //   film NAME             everything from here on goes into NAME.mp4 beside the screenshots, with its sound
 //   cut                   that is the end of the film
+//   stand ZONE X D YAW PITCH   puts you there, the way --stand does
 //   type_its_seed         types the seed of the trip you are on
 //   keep NAME             writes down everything: the trip, the trains, you, and everybody in the station
 //   remember NAME         the same, and with --check it also has to be what an earlier game wrote down under that name in --notes
@@ -104,6 +105,13 @@ static int play_scripts(Game &g, int argc, char **argv) {
     register_command<float>(sm, "fps", [&](PendingE2ECommand &cmd, float n) { dt = 1 / n, cmd.consume(); });
     register_command<std::string>(sm, "film", [&](PendingE2ECommand &cmd, std::string name) { filming = name, cmd.consume(); });
     register_command(sm, "cut", [&](PendingE2ECommand &cmd) { reel.finish(), cmd.consume(); });
+    register_command<std::string, float, float, float, float>(sm, "stand", [&](PendingE2ECommand &cmd, std::string zone, float x, float d, float yaw, float pitch) {
+      const std::string was = std::exchange(g.options.stand, std::format("{} {} {} {} {}", zone, x, d, yaw, pitch));
+      const std::vector<Standing> at = Standing::all(g);
+      g.options.stand = was, g.fresh = true, g.you.alone = false;
+      if (at.empty()) return cmd.fail(std::format("no part of the station is called {}", zone));
+      at[0].take(g.you), cmd.consume();
+    });
     register_command(sm, "type_its_seed", [&](PendingE2ECommand &cmd) { test_input::push_text(g.options.seed.name), cmd.consume(); });
     register_command<std::string>(sm, "keep", [&](PendingE2ECommand &cmd, std::string name) { notes.insert_or_assign(name, Snapshot(g)), cmd.consume(); });
     register_command<std::string>(sm, "remember", [&](PendingE2ECommand &cmd, std::string name) {
@@ -137,7 +145,7 @@ static int play_scripts(Game &g, int argc, char **argv) {
   afresh();
   for (unsigned frame = 0; !app->finished(); frame++) {
     app->tick(dt), EntityHelper::cleanup();
-    use_keys(g, dt), g.tick(dt), sounds.play(g.typing ? Sounds::Moment{.dt = dt} : g.listen(dt));
+    use_keys(g, dt), g.tick(dt), g.sound(sounds, dt);
     if (!reel) sounds.hush();
     if (!filming.empty()) reel = Reel(std::filesystem::path(screenshot_path(app->args, std::exchange(filming, ""), app->default_screenshot_dir)).replace_extension(".mp4").string(), g.film.out.w, g.film.out.h, static_cast<int>(std::lround(1 / dt)));
     if (running && frame % 8 && !reel) continue;
