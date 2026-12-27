@@ -1,0 +1,11 @@
+# Away from signs and posters, mostly where nobody is looking.
+thing marker_tags_a hall -23.53 36.23 73.0
+thing marker_tags_b main 44.47 -2.4 358.7
+thing marker_tags_c north -36.09 134.96 249.4
+thing marker_tags_d strip -29.22 92.9 251.1
+thing marker_tags_a west -36.85 -6.21 0.7
+thing marker_tags_b link 16.96 44.41 337.3
+thing marker_tags_c strip -46.4 117.79 70.5
+thing marker_tags_d link 1.71 52.2 156.9
+thing marker_tags_a north -52.21 140.4 68.6
+thing marker_tags_b hall -4.59 44.04 162.5
