@@ -1,0 +1,1 @@
+thing sun_bleached_case out_lw -23.58 -14.00 359
