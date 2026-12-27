@@ -1,0 +1,5 @@
+# Booths on the park side of both park entrances, fronts to the path.
+thing market_booths up_pk 4.86 64.16 1 12.85
+thing market_booths up_pk 7.66 64.13 1 12.85
+thing market_booths up_pw -42.86 41.27 250 12.20
+thing market_booths up_pw -43.83 43.90 250 12.20
