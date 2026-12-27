@@ -1,0 +1,3 @@
+# Strapped to columns people pass.
+thing sanitizer link 3.44 45.21 180
+thing sanitizer hall -13.49 31.81 180
