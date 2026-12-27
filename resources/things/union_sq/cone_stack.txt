@@ -1,0 +1,3 @@
+# By the service door.
+thing cone_stack link -1.00 47.18 100
+block link -1.00 47.18 0.60
