@@ -45,7 +45,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
     c.text("7:05", tx + 292, 92, 72, white, true, -1, 2);
 
     const bool list = m.page != Menu::SeedPage;
-    const float w = m.page == Menu::Settings ? 900 : m.page == Menu::Best || m.page == Menu::Daily ? 850 : 700;
+    const float w = m.page == Menu::Best || m.page == Menu::Daily ? 850 : m.page == Menu::Main ? 700 : 900;  // every settings page is the wide sign
     if (!list) {
       sign_box(c, x, 310, 806, 356);
       c.rect(x + 34, 338, 738, 6, white);
@@ -62,14 +62,14 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
         c.hit(i, x, y, 430, 76);
       }
     } else {
-      const int showing = 7;
-      const float row = m.page == Menu::Main ? 86 : 74, top = m.page == Menu::Main ? 306.f : 382.f, first = m.scroll(showing);
+      const int showing = m.page == Menu::Main ? 7 : 9;  // the settings fit whole, and a group is nearly whole
+      const float row = m.page == Menu::Main ? 86 : 60, top = m.page == Menu::Main ? 306.f : 368.f, first = m.scroll(showing);
       const float tall = std::min(static_cast<float>(showing), static_cast<float>(m.choices.size())) * row;
       if (m.page != Menu::Main) {
         sign_box(c, x, top - 82, w, 70);
-        c.text(Menu::page_name(m.page), x + 34, top - 70, 42, white);
+        c.text(m.title(), x + 34, top - 70, 42, white);
         if (m.page == Menu::Daily) c.text(daily::countdown(), x + w - 34, top - 78, 54, daily::seconds_left() <= 600 ? Ink{226, 62, 48, 255} : white, true, 0, 2);
-        else c.text(m.page == Menu::Best ? "Enter plays that seed again" : "Left and right change a setting", x + w - 34, top - 62, 28, far, false, 0, 2);
+        else c.text(m.page == Menu::Best ? "Enter plays that seed again" : m.page == Menu::Everything ? "Enter opens a group" : "Left and right change a setting", x + w - 34, top - 62, 28, far, false, 0, 2);
       }
       sign_box(c, x, top, w, tall);
       c.clip(x, top, w, tall);

@@ -1,0 +1,131 @@
+# The settings are a page a player can read, with the station in groups behind one row. Nothing is lost in
+# the sorting, and the terminal still sets each one by name.
+every_setting_once
+
+# By name, including one that lives in a group now.
+key /
+type "set leak off"
+key ENTER
+expect_terminal_output_contains "leak is 0"
+type "set leak on"
+key ENTER
+expect_terminal_output_contains "leak is 1"
+type "set volume 0.5"
+key ENTER
+type "set look_speed 1.5"
+key ENTER
+key ESC
+
+main_menu
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key ENTER
+expect_text "Settings"
+expect_text "Sound"
+expect_text "50%"
+expect_text "How fast you look"
+expect_text "150%"
+expect_text "Camera effects"
+expect_text "The menu itself"
+expect_text "Keys on your first trip"
+expect_text "Ride on after you make it"
+expect_text "Ride on by itself"
+expect_text "Everything in the station"
+expect_no_text "Bags at feet"
+
+# Left and right say which way. Amounts read in percent, in steps a player would pick.
+key RIGHT
+expect_text "55%"
+key LEFT
+expect_text "50%"
+key ENTER
+expect_text "55%"
+key DOWN
+key LEFT
+key LEFT
+key LEFT
+key LEFT
+key LEFT
+expect_text "100%"
+
+# The camera, then a switch that Enter flips. The terminal over the menu says it really changed.
+key DOWN
+key LEFT
+key RIGHT
+key DOWN
+key DOWN
+key ENTER
+key /
+type "set first_run_keys"
+key ENTER
+expect_terminal_output_contains "first_run_keys is 0"
+type "set volume 1"
+key ENTER
+key ESC
+key ENTER
+
+# The groups, all of them at once, and none of the switches themselves.
+key DOWN
+key DOWN
+key DOWN
+key ENTER
+expect_text "Everything in the station"
+expect_text "People"
+expect_text "Trains"
+expect_text "What you hear"
+expect_text "Light and picture"
+expect_text "The station itself"
+expect_text "Weather and the street"
+expect_text "On the screen"
+expect_text "Harder trips"
+expect_no_text "Bags at feet"
+
+key ENTER
+expect_text "Bags at feet"
+expect_text "Coffee cups"
+expect_no_text "Harder trips"
+key LEFT
+key RIGHT
+
+# Esc goes back one level at a time, and lands on the row you went in by.
+key ESC
+expect_text "Harder trips"
+key ESC
+expect_text "How fast you look"
+key ENTER
+expect_text "Harder trips"
+
+# Back does the same thing. Trains is thirteen switches and then Back, and the groups are eight and Back.
+key DOWN
+key ENTER
+expect_text "Between cars"
+expect_text "Car numbers"
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key ENTER
+expect_text "Harder trips"
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key ENTER
+expect_text "How fast you look"
+key ESC
+expect_text "Quit"

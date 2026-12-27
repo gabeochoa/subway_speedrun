@@ -30,16 +30,17 @@ expect_text "UNIONSQ"
 expect_text "1:28.42"
 key ESC
 
-# Settings. The camera goes off and comes back on.
+# Settings, which is a short page now. The camera goes off and comes back on.
 key DOWN
 key ENTER
+expect_text "Sound"
 expect_text "The menu itself"
 expect_text "Camera effects"
+expect_text "Everything in the station"
 key DOWN
-key RIGHT
-expect_text "Off"
+key DOWN
 key LEFT
-expect_text "On"
+key RIGHT
 key ESC
 
 # Play starts a trip at once.
