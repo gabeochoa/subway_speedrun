@@ -1,0 +1,7 @@
+# Conduit runs crossing the south mezzanine ceiling at each bay, the way the real ones branch off the lengthwise bundles.
+thing cross_conduits_a ramp -19.47 62.37 160 2.34
+thing cross_conduits_b hall -17.67 57.34 160 2.42
+thing cross_conduits_a hall -16.14 53.07 160 2.42
+thing cross_conduits_b hall -14.60 48.80 160 2.42
+thing cross_conduits_a hall -13.07 44.53 160 2.42
+thing cross_conduits_b head -20.91 66.39 160 2.32
