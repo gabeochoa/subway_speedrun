@@ -372,7 +372,7 @@ private:
       const float rows = q.name == "car_sign" || q.name == "car_led" ? 18 : q.name == "screens" ? SCREENS : 1;
       program.set("sheet", 1 / rows, q.name == "signs" ? 1 / 16.f : q.name == "screens" ? -1 / rows : rows > 1 ? 1 / rows : 0.f);
       program.set("tinted", q.name == "band" || q.name == "cloth" ? 1.f : q.name == "enamel" ? .22f : 0.f);
-      program.set("is_lamp", q.name == "lamp" ? 1 : 0);
+      program.set("is_lamp", q.name == "lamp" ? 1 : 0), program.set("water", q.name.starts_with("wet_") ? 1 : 0);
       const bool holes = q.name.starts_with("frame_");  // smooth edges round what is left out
       program.set("holes", which == DECALS ? 2 : holes ? 1 : 0);
       if (holes) glEnable(GL_SAMPLE_ALPHA_TO_COVERAGE);

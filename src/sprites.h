@@ -10,7 +10,7 @@ class Sprites {
   raylib::Vector3 across{1, 0, 0}, up{0, 1, 0};
 
 public:
-  enum Shape { SOFT, DISC, PUFF, FLAKE, SQUARE };
+  enum Shape { SOFT, DISC, PUFF, FLAKE, SQUARE, DROP, RING };
   struct Color { float r = 1, g = 1, b = 1, a = 1, glow = 0; };  // in the light of the station, where a lamp is about 9. glow: 0 covers what is behind it, 1 only adds to it
 
   Sprites() {
