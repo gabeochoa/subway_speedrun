@@ -210,7 +210,41 @@ static std::array<double, 3> on_the_right(const FloorPlan &plan, const Crowd &c)
   return {right[1] / all[1], right[0] / all[0], right[2] / all[2]};
 }
 
+// What has to be true in any station: everything can be reached, the signs do not lie, and every trip can be finished.
+static void check_station(const std::string &name) {
+  const std::string file = "resources/rooms/" + name + ".plan";
+  const FloorPlan plan = FloorPlan::read(file);
+  Workers seven(7);
+  const std::vector<PersonKind> kinds(8, {1.1f, 20.f, 1.4f});
+  float longest = 0;
+  bool all = true;
+  for (const Berth &a : plan.trains)
+    for (size_t g = 0; g < plan.goals.size(); g++) {
+      const Spot d = a.doors[a.doors.size() / 2];
+      const float left = plan.left(g * plan.tastes, static_cast<size_t>(plan.cell(d.x, d.z)));
+      all &= left < 600, longest = std::max(longest, left);
+    }
+  std::printf("      %s: %d x %d cells, %zu zones, %zu trains\n", name.c_str(), plan.w, plan.h, plan.zones.size(), plan.trains.size());
+  check(all, std::format("every train there leads to every other, {:.0f} m at the most", longest));
+  check_signs(plan, file);
+  check_turns(plan);
+  int made = 0, tried = 0;
+  for (unsigned seed = 1; tried < 12; seed++) {
+    if (Seed(std::to_string(seed)).station() != name) continue;
+    Run r;
+    r.begin(plan, kinds, seed, 1200, {}, seven);
+    while (r.trip.clock < 300 && r.trip.state < Trip::MADE_IT) r.step(seven);
+    std::printf("      trip %2u  %-20s to %-22s shortest %3.0f s, took %3.0f s, %d hits\n", seed, plan.goals[r.trip.from].name.c_str(), plan.goals[r.trip.to].name.c_str(), r.trip.best, r.trip.time, r.you.hits);
+    tried++, made += r.trip.state == Trip::MADE_IT;
+  }
+  check(made == tried, "every trip there can be finished");
+}
+
 int main() {
+  int there = 0;
+  for (int i = 0; i < 2000; i++) there += Seed::any().station() == Seed::STATIONS[1];
+  check(Seed("48").station() == "union_sq" && Seed("timessq").station() == "times_sq" && there > 850 && there < 1150, "half of all new trips are at Times Sq, and seed 48 is still at Union Sq");
+  check_station("times_sq");
   const std::string file = "resources/rooms/union_sq.plan";
   auto t = std::chrono::steady_clock::now();
   FloorPlan plan = FloorPlan::read(file);

@@ -1,0 +1,179 @@
+# Times Sq-42 St, gray stage: the platforms and halls this builder can already walk, read off the station map that
+# Sabrina J. Mielke drew in 2025, https://commons.wikimedia.org/wiki/File:Times_Square%E2%80%9342nd_Street_(NYC_subway_station_map).png
+# The map is CC BY-SA 4.0, and so is this file.
+#
+# Coordinates are pixels in its top-down view, 16.6 to the metre. place() turns them into metres, x east and d north, with
+# the 7 platform at height 0. Platform ends, widths and the shuttle curve come from the traced envelopes. Hall outlines are
+# the traced grey polygons, cut only where zones or levels meet. The top-down picture cannot survey the lower mezzanine
+# where the 41 St hall covers it, so that one keeps the visible corridor footprint, shortened to the central level the
+# map's exploded view shows. Published depths put the shuttle, 1 2 3, N Q R W and 7 about 20, 40, 50 and 60 feet below
+# the street.
+import math
+
+PX = 16.6
+U0, V0 = 3000., 2300.
+def place(u, v): return (u - U0) / PX, -(v - V0) / PX
+flat = lambda h: (lambda u, v: h)
+def slope(a, ha, b, hb):
+    dx, dy = b[0] - a[0], b[1] - a[1]; n = dx * dx + dy * dy
+    return lambda u, v: ha + (hb - ha) * min(1, max(0, ((u - a[0]) * dx + (v - a[1]) * dy) / n))
+def band(a, b, wide):
+    """A hall of this width in pixels along a centreline."""
+    dx, dy = b[0] - a[0], b[1] - a[1]; n = math.hypot(dx, dy); x, y = -dy / n * wide / 2, dx / n * wide / 2
+    return [(a[0] + x, a[1] + y), (b[0] + x, b[1] + y), (b[0] - x, b[1] - y), (a[0] - x, a[1] - y)]
+def flight(a, b, wide, lower, upper):
+    """Stair corners in the kit's order, from the centre of the foot to the centre of the top. Width is metres."""
+    dx, dy = b[0] - a[0], b[1] - a[1]; n = math.hypot(dx, dy); x, y = -dy / n * wide * PX / 2, dx / n * wide * PX / 2
+    return (a[0] + x, a[1] + y), (a[0] - x, a[1] - y), (b[0] + x, b[1] + y), (b[0] - x, b[1] - y), lower, upper
+
+SEVEN, BMT, LOWER, IRT, UPPER, SHUTTLE, STREET = 0., 3.05, 3.2, 6.1, 11., 12.2, 18.3
+
+# Start, end, traced width in metres, height, sheet. North and south islands start at the south; the 7 starts in the west.
+PLATFORMS = {
+    'irt_down': ((1478, 3584), (2797, 1204), 7.2, IRT, 'I'),
+    'irt_up':   ((1678, 3698), (2978, 1309), 6.5, IRT, 'I'),
+    'bmt_down': ((2921, 5057), (3679, 1660), 6.3, BMT, 'B'),
+    'bmt_up':   ((3137, 4996), (3900, 1723), 6.1, BMT, 'B'),
+    'seven':    ((740, 1225), (3050, 2570), 8.0, SEVEN, 'V'),
+}
+SHUTTLE_LINE = [(4337, 1642), (4437, 1651), (4537, 1736), (4687, 1877), (4837, 1996), (4987, 2098), (5137, 2189), (5287, 2276), (5437, 2361), (5587, 2445), (5687, 2492)]
+SHUTTLE_RING = [(4337, 1640), (4440, 1753), (4572, 1881), (4717, 2004), (4839, 2094), (5065, 2236), (5667, 2575), (5686, 2582), (5753, 2454), (5226, 2156), (5058, 2053), (4911, 1954), (4772, 1848), (4659, 1749), (4549, 1638), (4460, 1534)]
+SHUTTLE_WIDE = 8.6
+
+def along(name, foot, top, wide, lower, upper, off=0.):
+    """A flight on a platform centreline, foot and top in metres from its start, off in metres to the local right."""
+    a, b, *_ = PLATFORMS[name]; n = math.dist(a, b); u = ((b[0] - a[0]) / n, (b[1] - a[1]) / n)
+    q = lambda s: (a[0] + u[0] * s * PX - u[1] * off * PX, a[1] + u[1] * s * PX + u[0] * off * PX)
+    return flight(q(foot), q(top), wide, lower, upper)
+
+# Grey polygons from the mapwork, with small furniture and stair slits filled and each ring simplified by about .6 m. The
+# straight edges left in a ring are cuts between game zones or levels, plus the closed ends of the two long passages. HOLES
+# keeps the Broadway mezzanine's oval cut over the tracks; covered lower walls are the one inferred part named above.
+# The 41 St ring also had the slit the top-down view cuts where the uptown 1 2 3 stair hides the hall under it,
+# and that bite left about a metre between the stair rail and the wall. Seed 2 jammed there for fifteen seconds,
+# so the two slit points are out and the landing is the wide floor the side views show.
+OUTLINES = {
+    'hall42_w': [(3021, 885), (2797, 702), (2836, 649), (2806, 630), (2844, 636), (2867, 595), (2818, 541), (2890, 314), (2730,
+        229), (2693, 297), (2795, 360), (2733, 564), (2623, 778), (2484, 823), (2455, 875), (2305, 795), (2234, 886), (2260, 879),
+        (2248, 895), (2489, 1025), (2574, 868), (2644, 844), (2808, 940), (2841, 1042), (2764, 1175), (2834, 1212), (2915, 1073),
+        (3005, 1123)],
+    'hall42': [(3622, 1615), (3718, 1490), (3680, 1599), (3688, 1608), (3714, 1605), (3761, 1465), (3815, 1448), (3876, 1455),
+        (3835, 1592), (3913, 1584), (3942, 1494), (3956, 1527), (3938, 1581), (3950, 1580), (3943, 1784), (3990, 1662), (4031,
+        1649), (4052, 1614), (4173, 1667), (4280, 1750), (4309, 1727), (4357, 1777), (4371, 1766), (4144, 1468), (4198, 1432),
+        (4344, 1633), (4455, 1535), (4291, 1321), (4142, 1030), (4075, 1058), (4046, 989), (3980, 1160), (3620, 1160), (3619, 1143),
+        (3466, 1125), (3302, 1064), (3021, 885), (3005, 1123), (3044, 1144), (2998, 1229), (2993, 1304), (3014, 1317), (2986, 1408),
+        (3300, 1450), (3305, 1499), (3336, 1495), (3332, 1466), (3365, 1406), (3246, 1336), (3249, 1312), (3429, 1432), (3433,
+        1457), (3373, 1553), (3308, 1519), (3321, 1643)],
+    'north_ent': [(3980, 1160), (4052, 970), (4033, 959), (4006, 895), (3945, 919), (3894, 908), (3936, 702), (3886, 691), (3865,
+        786), (3840, 786), (3830, 835), (3772, 825), (3693, 1145), (3619, 1143), (3620, 1160)],
+    'upper_bway': [(3488, 2207), (3532, 2218), (3502, 2357), (3541, 2365), (3581, 2226), (3754, 2267), (3730, 2400), (3769, 2408),
+        (3809, 2209), (3762, 2197), (3771, 2103), (3793, 2006), (3844, 2017), (3875, 1882), (3916, 1870), (3923, 1833), (3906,
+        1803), (3915, 1773), (3943, 1784), (3950, 1580), (3938, 1581), (3908, 1669), (3946, 1681), (3876, 1881), (3811, 1802),
+        (3837, 1732), (3865, 1733), (3913, 1584), (3835, 1592), (3775, 1795), (3573, 1750), (3622, 1615), (3329, 1647), (3438,
+        1717), (3470, 1702), (3492, 1665), (3526, 1672), (3346, 2498), (3320, 2549), (3255, 2514), (3220, 2680), (3397, 2637)],
+    'upper_41': [(2251, 2060), (2281, 2073), (2275, 2095), (2311, 2117), (2312, 2133), (2293, 2154), (2250, 2138), (2155, 2311),
+        (2194, 2333), (2246, 2237), (2263, 2241), (2283, 2254), (2278, 2269), (2411, 2331), (2357, 2435), (2395, 2456), (2449,
+        2359), (2471, 2365), (2391, 2497), (2403, 2525), (2488, 2384), (2525, 2409), (2473, 2506), (2497, 2518), (2539, 2451),
+        (2764, 2570), (2779, 2544), (2674, 2484), (2698, 2443), (3065, 2662), (3267, 2760), (3249, 2801), (3178, 2769), (3168,
+        2788), (3258, 2834), (3317, 2731), (3419, 2770), (3405, 2840), (3425, 2844), (3466, 2665), (3446, 2660), (3429, 2728),
+        (3381, 2711), (3397, 2637), (3220, 2680), (3255, 2514), (2706, 2220), (2715, 2194), (2689, 2179), (2745, 2076), (2662,
+        2027), (2639, 2006), (2611, 1971), (2556, 2060), (2429, 1991), (2402, 1963), (2454, 1866),
+        (2415, 1845), (2397, 1878), (2096, 1689), (2049, 1768), (2175, 1847), (2184, 1809), (2209, 1794), (2199, 1843), (2156,
+        1891), (1990, 1797), (1949, 1873), (2132, 1970), (2129, 1997), (1799, 1818), (1791, 1833), (1811, 1855), (1784, 1845),
+        (1771, 1865), (1755, 1856), (1700, 1951), (2169, 2209)],
+    'upper_7ave': [(3058, 1501), (3095, 1531), (3321, 1643), (3308, 1519), (3277, 1503), (3305, 1499), (3300, 1450), (2985, 1408),
+        (2987, 1441), (2893, 1611), (2794, 1633), (2774, 1665), (2717, 1783), (2757, 1803), (2816, 1695), (2839, 1701), (2662,
+        2027), (2745, 2076)],
+    'lower': [(2169, 2209), (2251, 2060), (2281, 2073), (2275, 2095), (2311, 2117), (2312, 2133), (2293, 2154), (2250, 2138), (2155,
+        2311), (2194, 2333), (2246, 2237), (2263, 2241), (2283, 2254), (2278, 2269), (2411, 2331), (2357, 2435), (2395, 2456),
+        (2449, 2359), (2471, 2365), (2410, 2466), (2429, 2478), (2488, 2384), (2525, 2409), (2474, 2504), (2497, 2517), (2539,
+        2451), (2764, 2570), (2779, 2544), (2674, 2484), (2698, 2443), (2857, 2538), (2962, 2357), (2706, 2220), (2715, 2194),
+        (2689, 2179), (2757, 2054), (2674, 2005), (2624, 2096), (2598, 2085), (2647, 1990), (2612, 1969), (2556, 2060), (2402,
+        1963), (2449, 1875), (2411, 1852), (2397, 1878), (2230, 1766), (2199, 1843), (2117, 1962), (2132, 1970), (2129, 1997),
+        (2104, 1983), (2020, 2127)],
+    'pa_ramp': [(1771, 1865), (1755, 1856), (1706, 1941), (2022, 2125), (2104, 1983), (1799, 1818), (1791, 1833), (1811, 1855),
+        (1784, 1845)],
+    'pa_passage': [(1432, 1679), (1450, 1634), (1192, 1489), (1162, 1543), (1139, 1530), (1124, 1548), (1062, 1516), (814, 1363),
+        (674, 1205), (614, 1177), (547, 1292), (1093, 1617), (1700, 1951), (1755, 1856)],
+    'bryant': [(5722, 2514), (5691, 2573), (5746, 2599), (5781, 2544), (6274, 2812), (6273, 2752), (5750, 2468), (5750, 2460)],
+    'irt_40': [(1153, 3288), (1150, 3323), (1174, 3356), (1445, 3507), (1472, 3466), (1521, 3435), (1790, 3585), (1731, 3731),
+        (1808, 3771), (1881, 3643), (1857, 3624), (1885, 3576), (1850, 3556), (1893, 3474), (1864, 3452), (1905, 3374), (1850,
+        3345), (1785, 3448), (1639, 3363), (1692, 3260), (1637, 3230), (1581, 3329), (1550, 3317), (1520, 3368), (1469, 3355),
+        (1413, 3430), (1220, 3326), (1253, 3258), (1209, 3233), (1173, 3294)],
+    'bmt_40': [(2843, 3783), (2832, 3804), (2903, 3840), (2930, 3886), (3015, 3939), (2980, 4032), (2991, 4043), (2977, 4103),
+        (2888, 4083), (2848, 4055), (2821, 4107), (2923, 4164), (2937, 4143), (2864, 4098), (3374, 4218), (3417, 4312), (3413,
+        4393), (3452, 4426), (3434, 4453), (3551, 4524), (3586, 4461), (3481, 4397), (3464, 4361), (3499, 4205), (3627, 4262),
+        (3653, 4220), (3554, 4164), (3541, 4186), (3453, 4164), (3411, 4076), (3419, 4041), (3378, 4080), (3439, 3817), (3403,
+        3809), (3388, 3877), (3204, 3833), (3218, 3761), (3183, 3753), (3137, 3954), (3081, 3939), (2950, 3868), (2927, 3825)],
+}
+HOLES = {'upper_bway': [[(3680, 1852), (3759, 1866), (3701, 2105), (3638, 2072), (3594, 2021), (3567, 1924), (3563, 1823), (3631, 1839), (3599, 1997), (3642, 2007)]]}
+
+ROOMS = {
+    **{n: (band(a, b, w * PX), flat(h), s) for n, (a, b, w, h, s) in PLATFORMS.items()},
+    'shuttle': (SHUTTLE_RING, flat(SHUTTLE), 'H'),
+    # the trapezoidal upper mezzanine under 42 St, Broadway, 41 St and Seventh Avenue, and its north entrance hall
+    'hall42_w': (OUTLINES['hall42_w'], flat(UPPER), 'U'),
+    'hall42': (OUTLINES['hall42'], flat(UPPER), 'U'),
+    'north_ent': (OUTLINES['north_ent'], flat(UPPER), 'U'),
+    'upper_bway': (OUTLINES['upper_bway'], flat(UPPER), 'U'),
+    'upper_41': (OUTLINES['upper_41'], flat(UPPER), 'U'),
+    'upper_7ave': (OUTLINES['upper_7ave'], flat(UPPER), 'U'),
+    # under the 1 2 3 and over the 7, then the ramp up to the long passage toward Port Authority. The passage is cut
+    # short behind a gate, as is the Bryant Park passage at the east end of the shuttle.
+    'lower': (OUTLINES['lower'], flat(LOWER), 'L'),
+    'pa_ramp': (OUTLINES['pa_ramp'], slope((2088, 2010), LOWER, (1773, 1826), 5.), 'L'),
+    'pa_passage': (OUTLINES['pa_passage'], flat(5.), 'L'),
+    'bryant': (OUTLINES['bryant'], flat(SHUTTLE), 'H'),
+    # the separate 40 St mezzanines over the south ends
+    'irt_40': (OUTLINES['irt_40'], flat(9.6), 'X'),
+    'bmt_40': (OUTLINES['bmt_40'], flat(7.), 'X'),
+}
+
+STAIRS = {}
+# Stair tops sit inside the surveyed halls, near the map's tread candidates where a straight flight can reach them.
+# Platform flights are 2.2 m wide, which is where the candidates sit and what leaves a real strip between
+# the cheeks and a closed train door beside them. At 2.7 and 2.8 that strip pinched to about a metre at
+# the sills, and a walker at the platform edge could not get round a door that was shut. The
+# 1 2 3 also gets the end stairs into the 42 St hall, which the old bands put over open platform.
+for n in ('irt_down', 'irt_up'):
+    STAIRS[n + '_40'] = along(n, 5, 11.5, 2.2, n, 'irt_40')
+    STAIRS[n + '_lower'] = along(n, 104, 98, 2.2, 'lower', n)
+    STAIRS[n + '_upper0'] = along(n, 106, 114.5, 2.2, n, 'upper_41')
+STAIRS['irt_down_upper1'] = along('irt_down', 84, 92.5, 2.2, 'irt_down', 'upper_41')
+STAIRS['irt_down_upper2'] = along('irt_down', 158, 166.5, 2.2, 'irt_down', 'hall42_w')
+STAIRS['irt_up_upper1'] = along('irt_up', 129, 137.5, 2.2, 'irt_up', 'upper_7ave')
+STAIRS['irt_up_upper2'] = along('irt_up', 158, 166.5, 2.2, 'irt_up', 'hall42')
+STAIRS['bmt_down_40'] = along('bmt_down', 58, 65.5, 2.2, 'bmt_down', 'bmt_40')
+STAIRS['bmt_up_40'] = along('bmt_up', 54, 61.5, 2.2, 'bmt_up', 'bmt_40')
+STAIRS['bmt_down_upper2'] = along('bmt_down', 128, 142, 2.2, 'bmt_down', 'upper_41', -.8)
+STAIRS['bmt_down_upper0'] = along('bmt_down', 158, 172, 2.2, 'bmt_down', 'upper_bway')
+STAIRS['bmt_down_upper1'] = along('bmt_down', 182, 196, 2.2, 'bmt_down', 'upper_bway')
+STAIRS['bmt_up_upper0'] = along('bmt_up', 152, 166, 2.2, 'bmt_up', 'upper_bway')
+STAIRS['bmt_up_upper1'] = along('bmt_up', 178, 192, 2.2, 'bmt_up', 'upper_bway')
+# The 7 gets its two long escalator banks as walkable flights for now. A moving step needs a rise per escalator in the
+# engine, so gray does not fake the Union Sq escalator at the wrong height.
+STAIRS['seven_esc_w'] = along('seven', 78, 98, 3.2, 'seven', 'upper_41')
+STAIRS['seven_esc_e'] = along('seven', 134, 154, 3.2, 'seven', 'upper_41')
+STAIRS['seven_lower_w'] = along('seven', 110, 116.5, 2.2, 'seven', 'lower')
+STAIRS['seven_lower_e'] = along('seven', 124, 130.5, 2.2, 'seven', 'lower')
+STAIRS['seven_pa'] = along('seven', 38, 47, 2.2, 'seven', 'pa_passage')
+STAIRS['shuttle_w1'] = flight((4270, 1480), (4425, 1605), 2.9, 'hall42', 'shuttle')
+STAIRS['shuttle_w2'] = flight((4250, 1620), (4455, 1725), 2.9, 'hall42', 'shuttle')
+
+# One flight, one street zone and one goal for each open way out in the gray station.
+EXITS = {
+    'ex_42_7w': (flight((2450, 980), (2300, 760), 3.4, 'hall42_w', 'up_42_7w'), '42 St & 7 Av', 10),
+    'ex_42_north': (flight((3880, 920), (3945, 690), 3.4, 'north_ent', 'up_42_north'), '42 St & Broadway', 12),
+    'ex_42_bway': (flight((4120, 1390), (4230, 1180), 3.2, 'hall42', 'up_42_bway'), '42 St & Broadway', 9),
+    'ex_41_7': (flight((2260, 2060), (2110, 2280), 3.2, 'upper_41', 'up_41_7'), '41 St & 7 Av', 8),
+    'ex_41_bway': (flight((3260, 2790), (3190, 3010), 3.0, 'upper_41', 'up_41_bway'), '41 St & Broadway', 6),
+    'ex_40_7': (flight((1360, 3410), (1180, 3230), 3.2, 'irt_40', 'up_40_7'), '40 St & 7 Av', 7),
+    'ex_40_bway_w': (flight((3000, 4120), (2820, 3940), 3.2, 'bmt_40', 'up_40_bway_w'), '40 St & Broadway', 8),
+    'ex_40_bway_e': (flight((3480, 4240), (3660, 4420), 3.2, 'bmt_40', 'up_40_bway_e'), '40 St & Broadway', 8),
+}
+MOVING, FARE, ELEVATORS, STEPS = {}, {}, {}, {}
+PLACES = {'(S) platform': ('shuttle',), 'Downtown (123)': ('irt_down',), 'Uptown (123)': ('irt_up',),
+    'Downtown (NQRW)': ('bmt_down',), 'Uptown (NQRW)': ('bmt_up',), '(7) platform': ('seven',),
+    'Main hall': ('hall42_w', 'hall42', 'north_ent'), 'Broadway hall': ('upper_bway',), '41 St hall': ('upper_41',),
+    '7 Av hall': ('upper_7ave',), 'Lower mezzanine': ('lower',), 'Port Authority passage': ('pa_ramp', 'pa_passage'),
+    'Bryant Park passage': ('bryant',), '40 St': ('irt_40', 'bmt_40')}

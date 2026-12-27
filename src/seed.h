@@ -1,6 +1,7 @@
 #pragma once
 // A seed is up to eight letters and numbers. The same one is the same trip with the same people, whoever plays it.
 #include "crowd.h"
+#include <array>
 #include <random>
 #include <string>
 #include <string_view>
@@ -32,6 +33,10 @@ struct Seed {
     for (char c : name) h = (h ^ static_cast<uint8_t>(c)) * 16777619u;
     return Crowd::scramble(h) | 1u << 31;
   }
+  // Which station it is in. With 115277 the seeds that were always there, 48 and 8 and 1, are still at Union Sq, and TIMESSQ is at Times Sq.
+  static constexpr std::array<const char *, 2> STATIONS{"union_sq", "times_sq"};
+  std::string station() const { return STATIONS[Crowd::scramble(number() * 2246822519u + 115277) % STATIONS.size()]; }
+
   // For a new trip. Without the ones that look alike, and without vowels so that it never spells anything.
   static Seed any() {
     static constexpr std::string_view FROM = "BCDFGHJKLMNPQRSTVWXZ23456789";

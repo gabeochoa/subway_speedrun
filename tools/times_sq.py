@@ -1,0 +1,944 @@
+# Times Sq-42 St. times_sq_map.py has the traced platforms and halls, textures_times_sq.py paints everything with a
+# ts_ name, and this builds every platform, track, stair, exit, train and honest stair sign in that map. It borrows
+# kit functions without changing Union Sq or the engine.
+#   blender -b --python tools/times_sq.py -- TEXTURE_DIR OUT_DIR [0 for the plan alone, -1 for flat rooms, samples for light]
+import os, sys; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+from station_kit import *
+import times_sq_map as S
+A = sys.argv[sys.argv.index('--') + 1:]; TEX, OUT = os.path.abspath(A[0]), A[1]; SPP = int(A[2]) if len(A) > 2 else 0
+at = lambda p: S.place(*p)
+mid = lambda a, b: ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+RING = {n: clockwise([at(p) for p in o]) for n, (o, _, _) in S.ROOMS.items()}
+HIGH = {n: (lambda x, d, h=h: float(h(S.U0 + x * S.PX, S.V0 - d * S.PX))) for n, (_, h, _) in S.ROOMS.items()}
+for _, ((a, b, c, e, lo, hi), _, _) in S.EXITS.items(): HIGH[hi] = lambda x, d: S.STREET
+for n, (_, _, s) in S.ROOMS.items(): PLAN.zone(n, s)
+
+STAIR, EXIT = {}, {}
+for n, (a, b, c, e, lo, hi) in S.STAIRS.items():
+    a, b, c, e = map(at, (a, b, c, e)); STAIR[n] = Stair(n, a, b, c, e, HIGH[lo](*mid(a, b)), HIGH[hi](*mid(c, e)), lo, hi); PLAN.zone(n)
+for n, ((a, b, c, e, lo, hi), label, busy) in S.EXITS.items():
+    a, b, c, e = map(at, (a, b, c, e)); STAIR[n] = Stair(n, a, b, c, e, HIGH[lo](*mid(a, b)), S.STREET, lo, hi); EXIT[n] = label, busy; PLAN.zone(n); PLAN.zone(hi)
+NEXT = [(n, st.lower) for n, st in STAIR.items()] + [(n, st.upper) for n, st in STAIR.items()]
+NEXT += [('hall42_w', 'hall42'), ('hall42', 'north_ent'), ('hall42', 'upper_bway'), ('hall42', 'upper_7ave'),
+    ('upper_7ave', 'upper_41'), ('upper_41', 'upper_bway'), ('lower', 'pa_ramp'), ('pa_ramp', 'pa_passage'), ('shuttle', 'bryant')]
+
+UPPER_ROOMS, LOWER_ROOMS = ('hall42_w', 'hall42', 'north_ent', 'upper_bway', 'upper_41', 'upper_7ave'), ('lower', 'pa_ramp', 'pa_passage')
+PIECE_OF = {**{n: 'ts_upper' for n in UPPER_ROOMS}, **{n: 'ts_lower' for n in LOWER_ROOMS}, 'irt_40': 'ts_40', 'bmt_40': 'ts_40',
+    'shuttle': 'ts_shuttle', 'bryant': 'ts_shuttle', 'irt_down': 'ts_irt', 'irt_up': 'ts_irt', 'bmt_down': 'ts_bmt', 'bmt_up': 'ts_bmt', 'seven': 'ts_seven'}
+for n, st in STAIR.items(): PIECE_OF[n] = 'ts_' + st.upper if n in EXIT else PIECE_OF[st.lower]
+for n in EXIT: PIECE_OF[STAIR[n].upper] = 'ts_' + STAIR[n].upper
+ROOMS = {n: Room(.32) for n in sorted(set(PIECE_OF.values()))}
+room_of = lambda n: ROOMS[PIECE_OF[n]]
+CLEAR = {n: 3.2 for n in RING}; CLEAR.update(seven=3., hall42_w=2.80, hall42=3.08, north_ent=3.62, upper_bway=2.86, upper_41=2.76, upper_7ave=2.68, lower=2.62, pa_ramp=2.78, pa_passage=2.72, bryant=3.00, irt_40=2.96, bmt_40=2.84)
+# A stair only needs a hole where somebody on it would hit the slab. That is the mouth open_stairs works out in the
+# kit, so the floor over the bottom of a flight stays floor, and the hole is exactly as wide as the shaft walls.
+# The shuttle's two short flights rise 1.2 m in the open hall, so only its platform floor is cut, by the traced
+# diagonal itself, and no ceiling is.
+def mouth(st): return min(st.ln - 1., max(.2, (CLEAR[st.lower] - 1.98) / st.k))
+OPENING = {n: (0., st.ln) if n.startswith('shuttle_') else (mouth(st), st.ln) for n, st in STAIR.items()}
+stair_ring = lambda n, grow=0.: STAIR[n].p.area(STAIR[n].x0 - grow, STAIR[n].x1 + grow, OPENING[n][0], OPENING[n][1])
+MAP_HOLES = {n: [[at(p) for p in h] for h in S.HOLES.get(n, [])] for n in RING}
+FLOOR_HOLES = {n: MAP_HOLES[n] + [stair_ring(k) for k, st in STAIR.items() if st.upper == n] for n in RING}
+LID_HOLES = {n: [stair_ring(k) for k, st in STAIR.items() if st.lower == n and not k.startswith('shuttle_')] for n in RING}
+near_stair = lambda n, x, d, room=0.: any(st.x0 - room < q[0] < st.x1 + room and -room < q[1] < st.ln + room for st in STAIR.values() if n in (st.lower, st.upper) for q in [st.p.back(x, d)])
+def beside(zone, x, d):
+    """Is there floor of this level at a spot? Halls on a sheet meet, but a platform is only itself."""
+    if zone in S.PLATFORMS or zone == 'shuttle': return inside((x, d), RING[zone])
+    return any(inside((x, d), RING[o]) for o in RING if PLAN.sheet[o] == PLAN.sheet[zone] and o not in S.PLATFORMS)
+def plugs(n, a, b):
+    """Would this piece of hall wall stand across somebody on the stairs? The surveyed rings run down the side of
+    a stair slot and over the bottom of a flight as well as across its mouth, and only the last kind may go."""
+    for k, st in STAIR.items():
+        if n not in (st.lower, st.upper): continue
+        lo, hi = (0., st.ln) if n == st.lower else (OPENING[k][0], st.ln)
+        for t in (0., .25, .5, .75, 1.):
+            q = st.p.back(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+            if st.x0 + .18 < q[0] < st.x1 - .18 and lo < q[1] < hi: return True
+    return False
+HALL_WALLS, COLUMNS = {}, []
+
+# What each part is made of, from the footage: floor, wall, ceiling, columns. No two halls share a face now. The
+# rebuilt shuttle end is dark and clean with round charcoal columns, Broadway keeps its teal rosettes, 41 St is
+# glass block, the 7 Avenue side keeps the old IRT work, and the passages each have their own stripe.
+LOOK = {'hall42_w': ('ts_hall_floor', 'ts_main_wall', 'ts_ceiling_old', 'ts_cream'),
+    'hall42': ('ts_shuttle_floor', 'ts_new_wall', 'ts_ceiling_new', 'ts_charcoal'),
+    'north_ent': ('ts_hall_floor', 'ts_entry_wall', 'ts_ceiling_new', 'ts_charcoal'),
+    'upper_bway': ('ts_hall_floor', 'ts_bway_hall', 'ts_ceiling_old', 'ts_cream'),
+    'upper_41': ('ts_hall_floor', 'ts_41_wall', 'ts_ceiling_old', 'ts_cream'),
+    'upper_7ave': ('ts_hall_floor', 'ts_irt_hall', 'ts_ceiling_old', 'ts_cream'),
+    'irt_40': ('ts_hall_floor', 'ts_irt_hall', 'ts_ceiling_old', 'ts_green'),
+    'bmt_40': ('ts_hall_floor', 'ts_bway_hall', 'ts_ceiling_old', 'ts_cream'),
+    'lower': ('ts_floor', 'ts_passage_wall', 'ts_dark_ceiling', 'ts_green'),
+    'pa_ramp': ('ts_passage_floor', 'ts_pa_wall', 'ts_ceiling_old', 'ts_green'),
+    'pa_passage': ('ts_passage_floor', 'ts_pa_wall', 'ts_ceiling_old', 'ts_green'),
+    'bryant': ('ts_shuttle_floor', 'ts_bryant_wall', 'ts_dark_ceiling', 'ts_charcoal'),
+    'shuttle': ('ts_shuttle_floor', 'ts_shuttle_wall', 'ts_shuttle_ceiling', 'ts_charcoal'),
+    'seven': ('ts_floor', 'ts_seven_wall', 'ts_dark_ceiling', 'ts_green'),
+    **{n: ('ts_floor', 'ts_irt_wall', 'ts_ceiling', 'ts_green') for n in ('irt_down', 'irt_up')},
+    **{n: ('ts_floor', 'ts_bmt_wall', 'ts_ceiling', 'ts_green') for n in ('bmt_down', 'bmt_up')}}
+TABLET = {'irt_down': 2, 'irt_up': 3, 'bmt_down': 0, 'bmt_up': 0, 'seven': 1, 'shuttle': 0}
+# Ceiling height, which way its steel runs, what its columns are, how wide they are, how deep the low beams hang,
+# the bay they repeat on, and what the steel is painted. Manhattan's grid runs 29 degrees east of north here and
+# Broadway only 13, so a Broadway hall's columns and beams visibly refuse to line up with the halls beside it.
+# Heights are from the footage: the old mezzanines are oppressively low, the rebuilt end breathes a little, and
+# the north entrance is the one tall room in the station.
+FACE = {'hall42_w': (2.80, -29, 'cream', .17, .34, 4.8, 'ts_cream'), 'hall42': (3.08, -29, 'round', .17, .30, 5.6, 'ts_gray'),
+    'north_ent': (3.62, -29, 'round', .17, .34, 5.6, 'ts_charcoal'), 'upper_bway': (2.86, -13, 'cream', .20, .42, 4.57, 'ts_cream'),
+    'upper_41': (2.76, -29, 'cream', .15, .32, 4.8, 'ts_cream'), 'upper_7ave': (2.68, -29, 'cream', .17, .36, 4.57, 'ts_cream'),
+    'lower': (2.62, -29, 'green', .18, .36, 4.57, 'ts_green'), 'pa_ramp': (2.78, -29, None, .15, .28, 4.57, 'ts_cream'),
+    'pa_passage': (2.72, -29, None, .15, .28, 4.57, 'ts_cream'), 'bryant': (3.00, -29, None, .15, .42, 4.57, 'ts_charcoal'),
+    'irt_40': (2.96, -29, 'green', .17, .34, 4.57, 'ts_green'), 'bmt_40': (2.84, -13, 'cream', .19, .38, 4.57, 'ts_cream')}
+HALLS = [n for n in RING if n not in S.PLATFORMS and n != 'shuttle']
+
+# Every drawn piece of hall wall, worked out before anything is drawn, because a shop opening has to be cut out
+# of its wall and a mosaic has to know where the shops went. A segment is its ring edge and how far along it runs,
+# which is also what keeps the tile running along a wall instead of starting again every 1.2 m.
+WALLS = {}
+for n in HALLS:
+    WALLS[n] = []
+    for a, b in pairs(RING[n]):
+        ln = math.dist(a, b)
+        if ln < .02: continue
+        u = ((b[0] - a[0]) / ln, (b[1] - a[1]) / ln); out = (-u[1], u[0])
+        for s, t in cuts(0, ln, 1.2):
+            p = (a[0] + u[0] * s, a[1] + u[1] * s); q = (a[0] + u[0] * t, a[1] + u[1] * t); m = mid(p, q)
+            if any(inside((m[0] + out[0] * .35, m[1] + out[1] * .35), RING[o]) for o in RING if o != n and PLAN.sheet[o] == PLAN.sheet[n] and o not in S.PLATFORMS): continue
+            if plugs(n, p, q): continue
+            WALLS[n].append((a, b, s, t))
+    HALL_WALLS[n] = [(a, b, (a[0] + (b[0] - a[0]) * s / math.dist(a, b), a[1] + (b[1] - a[1]) * s / math.dist(a, b)),
+        (a[0] + (b[0] - a[0]) * t / math.dist(a, b), a[1] + (b[1] - a[1]) * t / math.dist(a, b))) for a, b, s, t in WALLS[n]]
+def stretches_of(n):
+    """Whole stretches of drawn wall: where one starts, which way it runs, and how far along its edge it goes."""
+    out = []
+    for a, b, s, t in WALLS[n]:
+        ln = math.dist(a, b); u = ((b[0] - a[0]) / ln, (b[1] - a[1]) / ln)
+        if out and out[-1][:2] == (a, u) and s - out[-1][3] < .02: out[-1] = (a, u, out[-1][2], t)
+        else: out.append((a, u, s, t))
+    return out
+STRETCHES = {n: stretches_of(n) for n in HALLS}
+along_wall = lambda a, u, s, off=0.: (a[0] + u[0] * s + u[1] * off, a[1] + u[1] * s - u[0] * off)   # off is into the hall
+
+# Shops. The mural, the glass and the mosaic already own a few walls, so those spots are spoken for first. A shop
+# then wants a long stretch with real floor in front of it, nothing behind it for the depth of the recess, and no
+# stair anywhere near either end. Nobody scanned these spots; the kinds are the ones in the footage.
+SPOKEN = []
+for n, a, b in (('hall42', (3021, 885), (3302, 1064)), ('hall42', (4142, 1030), (4291, 1321)), ('hall42', (4291, 1321), (4455, 1535)), ('bryant', (5750, 2468), (6273, 2752))):
+    a, b = at(a), at(b); SPOKEN.append((n, mid(a, b), math.dist(a, b) / 2))
+SHOP_WIDE = (6.4, 5.6, 6.0, 5.2, 4.6)   # news, records, coffee, books, shuttered
+SHOPS = []
+for n, kinds in {'hall42_w': (0, 1, 4), 'hall42': (3, 0, 2), 'north_ent': (0,), 'upper_bway': (1, 4), 'upper_41': (0, 3, 2),
+        'upper_7ave': (4,), 'irt_40': (4,), 'bmt_40': (0,)}.items():
+    for kind in kinds:
+        w = SHOP_WIDE[kind]; best = None
+        for a, u, s, t in STRETCHES[n]:
+            if t - s < w + 2.4: continue
+            for c in np.arange(s + w / 2 + 1.2, t - w / 2 - 1.1, 2.2):
+                q = along_wall(a, u, c); ends = [along_wall(a, u, c + k) for k in (-w / 2, 0, w / 2)]
+                if any(near_stair(n, *e, 1.6) for e in ends) or any(math.dist(q, m) < r + w / 2 + 1 for z, m, r in SPOKEN if z == n): continue
+                if any(math.dist(q, along_wall(sa, su, (s0 + s1) / 2)) < 13 for _, sa, su, s0, s1, _ in SHOPS): continue
+                front = [along_wall(a, u, c + k, o) for k in (-w / 2 + .4, 0, w / 2 - .4) for o in (.9, 2.2)]
+                if not all(inside(e, RING[n]) and not any(inside(e, h) for h in FLOOR_HOLES[n]) for e in front): continue
+                back = [along_wall(a, u, c + k, -o) for k in (-w / 2, 0, w / 2) for o in (1.0, 2.8)]
+                if any(inside(e, RING[o]) for e in back for o in RING if PLAN.sheet[o] == PLAN.sheet[n]): continue
+                if any(st.x0 - .6 < st.p.back(*e)[0] < st.x1 + .6 and -.6 < st.p.back(*e)[1] < st.ln + .6 for e in back for st in STAIR.values()): continue
+                score = (t - s) + min([math.dist(q, along_wall(sa, su, (s0 + s1) / 2)) for _, sa, su, s0, s1, _ in SHOPS] + [25], default=25) * .35
+                if best is None or score > best[0]: best = (score, a, u, float(c - w / 2), float(c + w / 2))
+        if best: SHOPS.append((n, best[1], best[2], best[3], best[4], kind))
+print('shops', [(n, k, round(s1 - s0, 1)) for n, _, _, s0, s1, k in SHOPS], flush=True)
+
+def wall_piece(n, room, a, u, s, t, lo, hi):
+    """Hall wall from lo to hi, with the tile's own height and its place along the wall both kept. Over 3.02 m the
+    tile would start again, so a tall hall gets a plain course up there instead."""
+    if t - s < .03 or hi - lo < .02: return
+    if lo < 3.02 < hi: wall_piece(n, room, a, u, s, t, lo, 3.02); wall_piece(n, room, a, u, s, t, 3.02, hi); return
+    p, q = along_wall(a, u, s), along_wall(a, u, t); first = len(room.q)
+    upright(room, p, q, lambda x, d, n=n, lo=lo: HIGH[n](x, d) + lo, lambda x, d, n=n, hi=hi: HIGH[n](x, d) + hi,
+        LOOK[n][1] if lo < 3.02 else 'ts_cream', 28, HIGH[n])
+    for i in range(first, len(room.q)): room.q[i][4][0][0] += s / BAY
+def shop(n, room, a, u, s0, s1, kind):
+    """A real opening: the wall is cut, and behind it there is a recess with a counter and stock, or glass, or a
+    shutter. Local d runs behind the wall, so the hall is at negative d."""
+    w, clear = s1 - s0, CLEAR[n]; top = min(2.48, clear - .16); deep = .34 if kind == 4 else 2.6
+    c = along_wall(a, u, (s0 + s1) / 2); p = Place(room, *c, HIGH[n](*c), math.atan2(u[1], u[0])); X = w / 2
+    wall_piece(n, room, a, u, s0, s1, top, clear)   # the lintel keeps the hall's frieze running over the shop
+    for x in (-X, X): p.box(x - .10, x + .10, -.07, .09, 0, top, 'ts_block' if kind != 4 else 'ts_charcoal', .6, 'h+h-', 20)
+    p.box(-X, X, -.09, .07, top - .42, top, 'ts_charcoal', 1, 'h+h-', 16); p.box(-X, X, -.10, .14, 0, .035, 'steel', 1, 'h-', 12)
+    if kind < 4: p.quad((-X, -.095, top - .42), (w, 0, 0), (0, 0, .42), 'ts_shop_sign', ((0, (kind + 1) / 4), (1, 0), (0, -.25)), 36)
+    p.quad((-X, 0, .012), (w, 0, 0), (0, deep, 0), 'ts_floor', ((0, 0), (w / 4.5, 0), (0, deep / 4.5)), 18)
+    p.quad((-X, deep, top - .02), (w, 0, 0), (0, -deep, 0), 'ts_charcoal', ((0, 0), (w / 3, 0), (0, -deep / 3)), 12)
+    if kind == 4:
+        p.quad((-X + .08, deep, .03), (w - .16, 0, 0), (0, 0, top - .45), 'ts_shutter', ((0, 1), (1, 0), (0, -1)), 30)
+        for x in (-X / 3, X / 3): p.box(x - .035, x + .035, .04, .12, 0, top - .42, 'ts_charcoal', .5, 'h+h-', 14)
+    else:
+        uv = ((kind % 2 / 2, (kind // 2 + 1) / 2), (.5, 0), (0, -.5))
+        p.quad((-X, deep, 0), (w, 0, 0), (0, 0, top - .02), 'ts_shop', uv, 42)
+        p.quad((-X, 0, 0), (0, deep, 0), (0, 0, top - .02), 'ts_shop', uv, 30)
+        p.quad((X, deep, 0), (0, -deep, 0), (0, 0, top - .02), 'ts_shop', uv, 30)
+        for z in (.62, 1.10, 1.58, 2.02):
+            if z < top - .5: p.box(-X + .14, X - .14, deep - .40, deep - .04, z, z + .035, 'steel', .8, 'h-', 14)
+        if kind in (0, 2):   # an open counter, with papers, boxes and a till on it
+            p.box(-X + .22, X - (1.05 if kind == 0 else .25), .52, 1.14, 0, 1.0, 'brushed', .7, 'h-', 20)
+            p.box(-X + .18, X - (1.0 if kind == 0 else .2), .47, 1.19, 1.0, 1.05, 'ts_charcoal', .7, 'h-', 16)
+            for i, x in enumerate(np.arange(-X + .7, X - 1.4, .72)): p.box(x - .20, x + .20, .66, .98, 1.05, 1.12 + (i % 3) * .035, 'ts_cream', .4, 'h-', 12)
+            p.box(X - 1.55, X - 1.15, .78, 1.06, 1.05, 1.30, 'ts_charcoal', .4, 'h-', 12)
+        else:                # glass, mullions and low bins behind it
+            p.quad((-X + .08, .14, .08), (w - .16, 0, 0), (0, 0, top - .50), 'glass', ((0, 1), (1, 0), (0, -1)), 8)
+            for x in np.arange(-X + .08, X, w / 4): p.box(x - .035, x + .035, .06, .16, 0, top - .42, 'ts_charcoal', .5, 'h+h-', 14)
+            p.box(-X, X, .06, .16, 0, .10, 'ts_charcoal', .5, 'h-', 12)
+            for x in np.arange(-X + .55, X - .4, 1.05): p.box(x - .46, x + .46, .55, 1.25, 0, .86, 'ts_charcoal', .7, 'h-', 16); p.box(x - .42, x + .42, .60, 1.20, .86, .92, 'ts_cream', .4, 'h-', 10)
+        lamp(p, 0, 1.25, top - .20, top, True, min(2.6, w - 1.2))
+        for x, d, h in ((-X + .42, 1.75, .44), (-X + .46, 1.72, .86), (X - .40, 1.85, .40)): p.box(x - .26, x + .26, d - .20, d + .20, h - .42, h, 'wood', .5, 'h-', 12)
+    if kind == 4:   # the sides of a shallow shutter recess still need closing
+        p.quad((-X, 0, 0), (0, deep, 0), (0, 0, top), 'ts_charcoal', ((0, 0), (.2, 0), (0, 1)), 12)
+        p.quad((X, deep, 0), (0, -deep, 0), (0, 0, top), 'ts_charcoal', ((0, 0), (.2, 0), (0, 1)), 12)
+
+def runs(ok, lo, hi):
+    """The stretches of a line, sampled every .25 m, where ok(t) holds for at least a metre."""
+    out, start = [], None
+    for t in np.arange(lo, hi + .25, .25):
+        if ok(t) and start is None: start = t
+        if not ok(t) and start is not None: out.append((start, t - .25)); start = None
+    if start is not None: out.append((start, hi))
+    return [(a + .06, b - .06) for a, b in out if b - a > 1.0]
+def frame_of(n, room): return Place(room, 0, 0, 0, math.radians(FACE[n][1]))
+def overhead(n, room, ring, clear, skip):
+    """Low steel over a hall, in that hall's own frame: girders through the column rows, joists across them, and
+    pipes beside them. The ramp only gets joists across it, each at the height the slope has reached there."""
+    _, _, _, _, deep, grid, mat = FACE[n]; f = frame_of(n, room); first = len(room.q)
+    pipe = 'steel' if n in ('hall42', 'north_ent', 'bryant') else 'ts_cream' if n == 'lower' else mat
+    free = lambda x, d: inside((x, d), ring) and not any(inside((x, d), r) for r in skip)
+    at_ = lambda x, d: tuple(f.put(x, d)[:2]); local = [f.back(*q) for q in ring]
+    xs, ds = [q[0] for q in local], [q[1] for q in local]
+    beam_x = lambda a, b, d, h, k: (f.box(a, b, d - .012, d + .012, h - k, h + .02, mat, 1.2, 'h+x+x-', 14),
+        f.box(a, b, d - .13, d + .13, h - k - .025, h - k, mat, 1.2, 'h+x+x-', 14))
+    beam_d = lambda x, a, b, h, k: (f.box(x - .012, x + .012, a, b, h - k, h + .02, mat, 1.2, 'h+d+d-', 14),
+        f.box(x - .11, x + .11, a, b, h - k - .025, h - k, mat, 1.2, 'h+d+d-', 14))
+    if n != 'pa_ramp':
+        for d in np.arange(math.ceil(min(ds) / grid) * grid, max(ds), grid):
+            for a, b in runs(lambda x, d=d: free(*at_(x, d)), min(xs), max(xs)):
+                h = HIGH[n](*at_((a + b) / 2, d)) + clear; beam_x(a, b, d, h, deep)
+                for x in np.arange(math.ceil(a / 2.4) * 2.4, b, 2.4): f.box(x - .012, x + .012, d - .11, d + .11, h - deep, h, mat, .8, 'h+h-', 10)
+            for a, b in runs(lambda x, d=d: free(*at_(x, d + .52)), min(xs), max(xs)):
+                h = HIGH[n](*at_((a + b) / 2, d)) + clear
+                # A fat main, conduits beside it in their own metal rather than the beams' paint, and a tray
+                # with sides. The main hall and the lower mezzanine also get the boxes and sprinkler drops
+                # that make a ceiling read as one, instead of beams with nothing between them.
+                drop = .25 if n == 'lower' else .16
+                for o, r, m in ((.42, .058, pipe), (.56, .034, pipe), (.65, .026, 'steel'), (.72, .020, pipe)): f.tube((a, d + o, h - drop - r), 'x', r, b - a, m, 7, 8)
+                f.box(a, b, d + .84, d + 1.10, h - drop - .07, h - drop - .03, 'ts_charcoal', 1.2, 'h+', 8)
+                for o in (.84, 1.085): f.box(a, b, d + o, d + o + .015, h - drop - .07, h - drop + .02, 'steel', 1.2, 'h+h-', 8)
+                for x in np.arange(a + 2, b - 1, 3.6):
+                    f.tube((x, d + .56, h - drop - .10), 'h', .009, drop + .10, 'steel', 4, 8); f.tube((x, d + .97, h - drop - .07), 'h', .009, drop + .07, 'steel', 4, 8)
+                    if n in ('hall42', 'lower'): f.tube((x + 1.8, d + .42, h - drop - .34), 'h', .012, .24, 'steel', 5, 8); f.box(x + 1.76, x + 1.84, d + .38, d + .46, h - drop - .37, h - drop - .34, 'dark', .4, '', 8)
+                if n in ('hall42', 'lower'):
+                    for x in np.arange(a + 3.5, b - 2, 7.2): f.box(x - .17, x + .17, d + .86, d + 1.08, h - drop - .24, h - drop - .05, 'steel', .7, 'h+', 10); f.tube((x, d + .97, h - drop - .42), 'h', .014, .18, 'dark', 5, 8)
+    for x in np.arange(math.ceil(min(xs) / grid) * grid, max(xs), grid):
+        for a, b in runs(lambda d, x=x: free(*at_(x, d)), min(ds), max(ds)):
+            h = HIGH[n](*at_(x, (a + b) / 2)) + clear; beam_d(x, a, b, h, deep * .72 if n != 'pa_ramp' else deep)
+        if n in ('hall42', 'lower'):
+            # Conduits across the hall too, lower than the ones they cross, the way they have to be.
+            for a, b in runs(lambda d, x=x: free(*at_(x + .52, d)), min(ds), max(ds)):
+                h = HIGH[n](*at_(x, (a + b) / 2)) + clear; drop = .40 if n == 'lower' else .34
+                for o, r, m in ((.44, .042, pipe), (.55, .028, 'steel'), (.63, .022, pipe)): f.tube((x + o, a, h - drop - r), 'd', r, b - a, m, 7, 8)
+                for d in np.arange(a + 2, b - 1, 4.5): f.tube((x + .54, d, h - drop - .08), 'h', .009, drop + .08, 'steel', 4, 8)
+    OVERHEAD.append((room, first, len(room.q)))   # the bake lifts these with the ceiling, or they come out black under it
+def draw_column(p, clear, zone, kind, wide, name=None, notice=None):
+    """A hall's own column: round and charcoal where the station was rebuilt, riveted steel everywhere else."""
+    if kind == 'round':
+        p.tube((0, 0, 0), 'h', wide, clear - .38, 'ts_charcoal', 16, 24); p.tube((0, 0, clear - .38), 'h', wide * .94, .38, 'ts_cream', 16, 20)
+        for z, r, t in ((0, wide + .07, .05), (.05, wide + .035, .10), (clear - .42, wide + .035, .05), (clear - .10, wide + .06, .10)): p.tube((0, 0, z), 'h', r, t, 'steel', 16, 14)
+        zone and block(p, -wide - .02, wide + .02, -wide - .02, wide + .02, zone); return
+    mat = 'ts_green' if kind == 'green' else 'ts_charcoal' if kind == 'charcoal' else 'ts_cream'
+    column(p, 0, 0, clear, zone, m=mat, name=name, wide=wide, notice=notice)
+    if kind in ('cream', 'green'):
+        face = 'ts_rivets_' + kind; up = clear - .30
+        p.quad((-wide, -.133, 0), (2 * wide, 0, 0), (0, 0, up), face, ((0, up / 2.6), (1, 0), (0, -up / 2.6)), 26)
+        p.quad((wide, .133, 0), (-2 * wide, 0, 0), (0, 0, up), face, ((0, up / 2.6), (1, 0), (0, -up / 2.6)), 26)
+
+
+# ---- halls and passages. Surveyed rings on a level meet at zone cuts; drawn slabs keep only the new part,
+# and a wall segment goes missing wherever another hall on that sheet is already outside it or it plugs a stair.
+built = []
+for n in HALLS:
+    room, ring, clear = room_of(n), RING[n], CLEAR[n]; earlier = [RING[m] for m in built if PLAN.sheet[m] == PLAN.sheet[n]]
+    turn = math.radians(FACE[n][1])
+    slab(room, [ring, *earlier, *FLOOR_HOLES[n]], lambda i: i[0] and not any(i[1:]), HIGH[n], LOOK[n][0], turn)
+    slab(room, [ring, *earlier, *LID_HOLES[n]], lambda i: i[0] and not any(i[1:]), lambda x, d, n=n: HIGH[n](x, d) + CLEAR[n], LOOK[n][2], turn, True, 26)
+    overhead(n, room, ring, clear, earlier + LID_HOLES[n])
+    PLAN.floor(n, ring, HIGH[n], holes=FLOOR_HOLES[n])
+    mine = [s for s in SHOPS if s[0] == n]
+    for a, b, s, t in WALLS[n]:
+        ln = math.dist(a, b); u = ((b[0] - a[0]) / ln, (b[1] - a[1]) / ln); parts = [(s, t)]
+        for _, sa, su, s0, s1, _ in mine:
+            if sa == a: parts = [q for p, q_ in parts for q in ((p, min(q_, s0)), (max(p, s1), q_)) if q[1] - q[0] > .03]
+        for p, q in parts: wall_piece(n, room, a, u, p, q, 0, clear)
+    for _, a, u, s0, s1, kind in mine: shop(n, room, a, u, s0, s1, kind)
+    for h in MAP_HOLES[n]:
+        # The Broadway cut is a real well over the tracks: rails round it, then tiled shaft walls all the way down
+        # to the roof of the level below, which is cut by the same ring when the platforms are built. A stretch
+        # that would cross the stair coming up through it is left to that stair's own shaft.
+        for a, b in pairs(h): railing(room, a, b, HIGH[n], (n,))
+        low = S.BMT + CLEAR['bmt_down']
+        for a, b in pairs(clockwise(h)):
+            ln = math.dist(a, b)
+            for s, t in cuts(0, ln, 1.):
+                p = (a[0] + (b[0] - a[0]) * s / ln, a[1] + (b[1] - a[1]) * s / ln); q = (a[0] + (b[0] - a[0]) * t / ln, a[1] + (b[1] - a[1]) * t / ln)
+                plugs(n, p, q) or upright(room, p, q, low, HIGH[n], 'ts_bmt_wall', 24)
+    # Columns where the girders cross the joists, and lamps in the middle of each bay, all in the hall's own frame.
+    # Columns keep out of corridors and stair mouths, where a crowd needs the whole width.
+    _, _, kind, wide, _, grid, _ = FACE[n]; f = frame_of(n, room); local = [f.back(*q) for q in ring]
+    xs, ds = [q[0] for q in local], [q[1] for q in local]; at_ = lambda x, d: tuple(f.put(x, d)[:2])
+    if kind:
+        for lx in np.arange(math.ceil(min(xs) / grid) * grid, max(xs), grid):
+            for ld in np.arange(math.ceil(min(ds) / grid) * grid, max(ds), grid):
+                x, d = at_(lx, ld)
+                if inside((x, d), ring) and not any(inside((x, d), r) for r in earlier) and all(beside(n, *at_(lx + a, ld + b)) for a, b in ((2., 0), (-2., 0), (0, 2.), (0, -2.))) and not any(inside((x, d), h) for h in FLOOR_HOLES[n] + LID_HOLES[n]) and not near_stair(n, x, d, 2.6):
+                    draw_column(Place(room, x, d, HIGH[n](x, d), turn), clear, n, kind, wide, int(abs(lx + ld)) % 2 if kind != 'round' else None,
+                        int(abs(lx * 3 + ld)) % 4 if int(abs(lx + ld * 2)) % 6 == 2 else None); COLUMNS.append((n, float(x), float(d)))
+    if n not in ('pa_ramp', 'pa_passage', 'bryant'):
+        for lx in np.arange((math.floor(min(xs) / grid) + .5) * grid, max(xs), grid):
+            for ld in np.arange((math.floor(min(ds) / grid) + .5) * grid, max(ds), grid):
+                for o in (-grid / 4, grid / 4):
+                    q = at_(lx + o, ld)
+                    if all(inside(at_(lx + o + k, ld), ring) and not any(inside(at_(lx + o + k, ld), r) for r in earlier + LID_HOLES[n]) for k in (-1.0, 0, 1.0)) and not near_stair(n, *q, .1):
+                        drop = .55 if n == 'north_ent' else .22; lamp(Place(room, *q, HIGH[n](*q), turn), 0, 0, clear - drop, clear, True, grid / 2 - .25)
+    built.append(n)
+
+# Where two halls of different heights meet, the taller one looks at a bulkhead, not into the void over the lower
+# ceiling. The owner of a spot is the first ring that covers it, because that is whose ceiling got drawn there, so
+# walking every ring edge and asking who owns each side finds the seams the slabs really made.
+def bulkheads():
+    order, seen = HALLS, []
+    owner = lambda sheet, q: next((n for n in order if PLAN.sheet[n] == sheet and inside(q, RING[n])), None)
+    for n in order:
+        for a, b in pairs(RING[n]):
+            ln = math.dist(a, b)
+            if ln < .1: continue
+            u = ((b[0] - a[0]) / ln, (b[1] - a[1]) / ln); normal = (-u[1], u[0])
+            for s, t in cuts(0, ln, .6):
+                m = (a[0] + u[0] * (s + t) / 2, a[1] + u[1] * (s + t) / 2)
+                o1 = owner(PLAN.sheet[n], (m[0] + normal[0] * .22, m[1] + normal[1] * .22))
+                o2 = owner(PLAN.sheet[n], (m[0] - normal[0] * .22, m[1] - normal[1] * .22))
+                if not o1 or not o2 or o1 == o2 or any(math.dist(m, q) < .28 for q in seen): continue
+                h1, h2 = HIGH[o1](*m) + CLEAR[o1], HIGH[o2](*m) + CLEAR[o2]
+                if abs(h1 - h2) < .04: continue
+                seen.append(m); p, q = (a[0] + u[0] * s, a[1] + u[1] * s), (a[0] + u[0] * t, a[1] + u[1] * t)
+                if plugs(o1, p, q) or plugs(o2, p, q): continue
+                hi, lo, tall = max(h1, h2), min(h1, h2), o1 if h1 > h2 else o2
+                # upright is seen from its right, which is the -normal side of p to q
+                p, q = (q, p) if h1 > h2 else (p, q); room = room_of(tall)
+                upright(room, p, q, lo + .07, hi, FACE[tall][6], 16); upright(room, p, q, lo, lo + .07, 'ts_charcoal', 12)
+bulkheads()
+
+# ---- platform frames, with the shuttle kept on its traced curve
+def curved(room, pts, h):
+    p = np.array(pts, 'f8'); p[1:-1] = (p[:-2] + 2 * p[1:-1] + p[2:]) / 4
+    cum = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))]); total = cum[-1]
+    def centre(s):
+        i = min(len(p) - 2, max(0, int(np.searchsorted(cum, s) - 1))); u = (p[i + 1] - p[i]) / (cum[i + 1] - cum[i]); return p[i] + u * (s - cum[i]), u
+    def f(q):
+        c, u = centre(q[1]); return np.array((c[0] + u[1] * q[0], c[1] - u[0] * q[0], h + q[2]))
+    samples = [(s, *centre(s)) for s in np.arange(-20, total + 20, .5)]
+    def back(x, d):
+        s, c, u = min(samples, key=lambda v: (x - v[1][0]) ** 2 + (d - v[1][1]) ** 2); q = np.array((x, d)) - c
+        return float(q[0] * u[1] - q[1] * u[0]), float(s + q @ u)
+    return Bent(room, f, back, lambda x, d: h), float(total)
+FRAME = {}
+for n, (a, b, w, h, _) in S.PLATFORMS.items():
+    p, ln = toward(room_of(n), at(a), at(b), lambda x, d, h=h: h); FRAME[n] = p, ln, w
+FRAME['shuttle'] = (*curved(ROOMS['ts_shuttle'], [at(p) for p in S.SHUTTLE_LINE], S.SHUTTLE), S.SHUTTLE_WIDE)
+
+def local_box(p, ring):
+    q = [p.back(*c[:2]) for c in ring]; return min(c[0] for c in q), max(c[0] for c in q), min(c[1] for c in q), max(c[1] for c in q)
+def tile_angle(p, a=0., b=10.):
+    u = p.put(0, b)[:2] - p.put(0, a)[:2]; return math.atan2(-u[0], u[1])
+OVAL = MAP_HOLES['upper_bway'][0]
+def track_roof(n, p, lo, hi, a, b, up):
+    """The dark roof over a track, cut by the Broadway well where the well really comes through it."""
+    ob = local_box(p, OVAL) if n.startswith('bmt') else None
+    if not ob or ob[1] <= lo or ob[0] >= hi or ob[3] <= a or ob[2] >= b: over_track(p, lo, hi, a, b, up); return
+    d0, d1 = max(a, ob[2]), min(b, ob[3]); over_track(p, lo, hi, a, d0, up); over_track(p, lo, hi, d1, b, up)
+    h = float(p.put(0, 0)[2]) + up; slab(p.room, [p.area(lo, hi, d0, d1), OVAL], lambda i: i[0] and not i[1], lambda x, d: h, 'iron', tile_angle(p), True, 12)
+    for d in np.arange(d0 + .75, d1, 1.5):
+        if not inside(tuple(p.put((lo + hi) / 2, d)[:2]), OVAL): p.box(lo, hi, d - .06, d + .06, up - .22, up, 'iron', 1, 'h+x+x-', 10)
+def end_wall(n, p, x, d, clear):
+    """A platform end, with a gap only where a stair really runs through it."""
+    spans = [(-x, x)]
+    for st in STAIR.values():
+        if n not in (st.lower, st.upper): continue
+        a, b, c, e = local_box(p, st.p.area(st.x0, st.x1, 0, st.ln))
+        if c - .1 < d < e + .1: spans = [q for s, t in spans for q in ((s, min(t, a)), (max(s, b), t)) if q[1] - q[0] > .05]
+    for a, b in spans: wall(p, *(((a, d), (b, d)) if d else ((b, d), (a, d))), clear + .16, LOOK[n][1])
+INNER = {'irt_down': 1, 'irt_up': -1, 'bmt_down': 1, 'bmt_up': -1}
+for n, (p, ln, w) in FRAME.items():
+    clear, x = CLEAR[n], w / 2; floor_holes = [local_box(p, r) for r in FLOOR_HOLES[n]]; lid_holes = [local_box(p, r) for r in LID_HOLES[n]]
+    if n == 'shuttle':
+        # The west end is cut by the two diagonal flights themselves. A rectangle round either one took most of
+        # the platform with it. The east end runs on to the Bryant Park passage, which started 2.5 m past it.
+        slab(p.room, [p.area(-x + .62, x - .62, 0, 14.), *FLOOR_HOLES[n]], lambda i: i[0] and not any(i[1:]), HIGH[n], LOOK[n][0], tile_angle(p, 0, 14.))
+        plate(p, -x + .62, x - .62, 14., ln, 0, LOOK[n][0]); plate(p, -x, x, ln, ln + 2.8, 0, LOOK[n][0]); walk(p, -x, x, 0, ln + 2.8, n)
+    else:
+        plate(p, -x + .62, x - .62, 0, ln, 0, LOOK[n][0], holes=floor_holes); walk(p, -x, x, 0, ln, n)
+        for a, b in ((-15., 0.), (ln, ln + 15.)):
+            plate(p, -x, x, a, b, -.02, 'dark', den=6)   # the same strip past the ends, where nobody goes, roofed and capped with the tracks
+            h = float(p.put(0, 0)[2]) + clear + .16
+            slab(p.room, [p.area(-x, x, a, b), *(st.p.area(st.x0, st.x1, 0, st.ln) for st in STAIR.values() if n in (st.lower, st.upper))], lambda i: i[0] and not any(i[1:]), lambda x, d: h, 'iron', tile_angle(p), True, 8)
+            d_ = a if a < 0 else b; wall(p, *(((x, d_), (-x, d_)) if d_ < 0 else ((-x, d_), (x, d_))), clear + .16, 'dark', low=-1.15, den=6)
+    for a, b in cuts(0, ln, .93 if n == 'shuttle' else 3.72):
+        for e in (-x, x - .62):
+            q = tuple(p.put(e + .31, (a + b) / 2)[:2])
+            if n == 'shuttle' and any(st.x0 - .05 < c[0] < st.x1 + .05 and 0 < c[1] < st.ln for st in STAIR.values() if st.upper == n for c in [st.p.back(*q)]): continue
+            p.quad((e, a, .004), (.62, 0, 0), (0, b - a, 0), 'tactile', ((0, a / 1.24), (1, 0), (0, (b - a) / 1.24)))
+    for k, st in STAIR.items():
+        if st.upper == n: PLAN.block(n, st.p.area(st.x0, st.x1, OPENING[k][0], max(OPENING[k][0], st.ln - .55)), 0.)
+    # Only a stair leaving a platform cuts its roof. One arriving from below comes up under a ceiling that is
+    # still there. The Broadway well is the other real cut, patched back to its traced ring round the stair in it.
+    ob = local_box(p, OVAL) if n.startswith('bmt') else None; patch = bool(ob and ob[0] < x and ob[1] > -x and ob[2] < ln and ob[3] > 0)
+    hung = len(p.room.q); roof(p, w, 0, ln + 4.5 if n == 'shuttle' else ln, clear, LOOK[n][2], holes=lid_holes + ([ob] if patch else []), lamps=(('edge', 3.9), ('middle', 3.6 if n == 'shuttle' else 2.4)))
+    if n == 'seven':
+        # The 7 is deep and its ceiling is mostly plant: a bundle each side of the middle lamps, a tray
+        # over the columns, sprinkler drops and junction boxes, all stopping where a stair comes through.
+        for sx in (-1, 1):
+            for o, r, m in ((1.45, .062, 'ts_cream'), (1.60, .036, 'steel'), (1.70, .027, 'ts_cream'), (2.35, .045, 'steel'), (2.47, .026, 'ts_cream')):
+                for a, b in cuts(0, ln, 4.5, at=[v for q in lid_holes for v in q[2:]]):
+                    over(sx * o - .1, sx * o + .1, a, b, lid_holes) or p.tube((sx * o, a, clear - .24 - r), 'd', r, b - a, m, 7, 8)
+            for a, b in cuts(0, ln, 4.5, at=[v for q in lid_holes for v in q[2:]]):
+                if over(sx * 1.95 - .16, sx * 1.95 + .16, a, b, lid_holes): continue
+                p.box(*sorted((sx * 1.82, sx * 2.08)), a, b, clear - .32, clear - .28, 'ts_charcoal', 1.2, 'h+', 8)
+                for o in (1.82, 2.065): p.box(*sorted((sx * o, sx * (o + .015))), a, b, clear - .32, clear - .23, 'steel', 1.2, 'h+h-', 8)
+            for d in np.arange(2.2, ln - 1, 3.6):
+                if over(sx * 1.45 - .2, sx * 1.45 + .2, d - .2, d + .2, lid_holes): continue
+                p.tube((sx * 1.58, d, clear - .36), 'h', .009, .36, 'steel', 4, 8); p.tube((sx * 1.45, d + 1.8, clear - .58), 'h', .012, .26, 'steel', 5, 8); p.box(sx * 1.45 - .04, sx * 1.45 + .04, d + 1.76, d + 1.84, clear - .61, clear - .58, 'dark', .4, '', 8)
+            for d in np.arange(5., ln - 3, 9.):
+                over(sx * 1.95 - .2, sx * 1.95 + .2, d - .3, d + .3, lid_holes) or (p.box(sx * 1.95 - .12, sx * 1.95 + .12, d - .20, d + .20, clear - .50, clear - .30, 'steel', .7, 'h+', 10), p.tube((sx * 1.95, d, clear - .68), 'h', .014, .18, 'dark', 5, 8))
+        for d in np.arange(7., ln - 4, 9.14):
+            if not over(-2.6, 2.6, d - .2, d + .2, lid_holes):
+                for o, r in ((0, .040), (.11, .026)): p.tube((-2.6, d + o, clear - .42 - r), 'x', r, 5.2, 'ts_cream' if not o else 'steel', 7, 8)
+    OVERHEAD.append((p.room, hung, len(p.room.q)))
+    if patch:
+        h = float(p.put(0, 0)[2]) + clear
+        slab(p.room, [p.area(max(-x, ob[0]), min(x, ob[1]), max(0., ob[2]), min(ln, ob[3])), OVAL, *[p.area(*r) for r in lid_holes]], lambda i: i[0] and not any(i[1:]), lambda x, d: h, LOOK[n][2], tile_angle(p), True, 34)
+    for sgn in (-1, 1):
+        inner = INNER.get(n) == sgn; far = sgn * (x + (3.3 if n.startswith('irt') and inner else 4.0 if inner else 4.1)); lo, hi = sorted((sgn * x, far))
+        bed(p, lo, hi, sgn * (x + (1.63 if n.startswith('bmt') else 1.46)), -15, ln + 15, sgn, bway=n.startswith('bmt'))
+        track_roof(n, p, lo, hi, -15, ln + 15, clear + .16); lip(p, sgn * x, sgn, 0 if n == 'shuttle' else -15, ln + 2.8 if n == 'shuttle' else ln + 15, clear)
+        inner or track_wall(p, far, sgn, -15, ln + 15, clear + .16, LOOK[n][1], tab=TABLET[n], post=LOOK[n][3])
+        [cap(p, lo, hi, q, way, clear + .16) for q, way in ((ln + 15, 1), (-15, -1))]
+    if n == 'shuttle': plate(p, -x, x, ln + 2.8, ln + 15, -.02, 'dark', den=6)
+    else: end_wall(n, p, x, ln, clear); end_wall(n, p, x, 0., clear)
+    for i, q in enumerate(np.arange(5.7, ln - 3, 4.57)):
+        # A column keeps clear of the whole flight, not just the hole in the roof over the top of it.
+        if not near_stair(n, *p.put(0, q)[:2], 1.2) and all(abs(q - t) > 1.1 for t in [*np.arange(28, ln, 48.), *np.arange(18, ln, 44.)]): draw_column(Place(p.room, *p.put(0, q)[:2], float(p.put(0, q)[2]), math.radians(p.heading(q))), clear, n, 'charcoal' if n == 'shuttle' else 'green', .17 if n == 'shuttle' else .15, i % 2, i % 4 if i % 6 == 2 else None)
+    for i, q in enumerate(np.arange(16., ln - 8, 27.4)):
+        # A bench in the middle of the platform here and there, a bin by it, and seats people can actually use.
+        if near_stair(n, *p.put(0, q)[:2], 2.6): continue
+        prop(p, 'bench', 0, float(q), n, foot=(.65, 2.4)); prop(p, 'bin', .75, float(q + 1.7), n, foot=(.6, .6))
+        for k in (-.9, -.3, .3, .9):
+            for s_ in (-1, 1): PLAN.spot(f'stool {n} @ ' + ' '.join(f'{c:.3f}' for c in (p.put(s_, q)[:2] - p.put(0, q)[:2])), n, *p.put(s_ * .16, q + k)[:2])
+    for q in np.arange(28, ln - 8, 48.): prop(p, 'clock', 0, q, n)
+    name = long_board(3.2, '|', 'Times Sq-42 St', '|')
+    for q in np.arange(18, ln - 8, 44.): sign(p, 0, q, name, name, clear, 2.18, None, 3.2)
+
+# The main hall and the shuttle are one concourse, but their surveyed rings stop a few metres apart round the
+# track ends. The strip between them gets the hall's floor and ceiling, cut by both rings and by both flights.
+p, ln, w = FRAME['shuttle']; strip = [p.area(-9., 9., -11., 7.), RING['hall42'], RING['shuttle'], *(STAIR[k].p.area(STAIR[k].x0 - .1, STAIR[k].x1 + .1, 0, STAIR[k].ln) for k in ('shuttle_w1', 'shuttle_w2'))]
+slab(ROOMS['ts_upper'], strip, lambda i: i[0] and not any(i[1:]), lambda x, d: S.UPPER, LOOK['hall42'][0], tile_angle(p, 0, 14.))
+slab(ROOMS['ts_upper'], strip[:3], lambda i: i[0] and not any(i[1:]), lambda x, d: S.UPPER + CLEAR['hall42'], LOOK['hall42'][2], tile_angle(p, 0, 14.), True, 26)
+
+def aprons(st, room):
+    """A little drawn floor where a flight lands, under the slab if the surveyed ring already has it."""
+    p = st.stand(room)
+    for a, b, h, m in ((-.6, 0., 0., LOOK[st.lower][0]), (st.ln, st.ln + .8, st.up, LOOK[st.upper][0] if st.upper in LOOK else LOOK[st.lower][0])):
+        p.quad((st.x0, a, h - .006), (st.x1 - st.x0, 0, 0), (0, b - a, 0), m, ((0, 0), ((st.x1 - st.x0) / 4.5, 0), (0, (b - a) / 4.5)), 24)
+def well_top(name, st, room):
+    """Where a well or its landing comes up beside the surveyed floor instead of in it: a ceiling over that
+    part, and walls from the floor to it round the stretches where the plan has no floor to rail off. The plan
+    is the test, because a landing that only the climb put there still has people on it."""
+    m, top, end = OPENING[name][0], st.h1 + CLEAR[st.upper], st.ln + .8
+    rings = [RING[st.upper]] if st.upper in S.PLATFORMS else [RING[o] for o in RING if PLAN.sheet[o] == PLAN.sheet[st.upper] and o not in S.PLATFORMS]
+    slab(room, [st.p.area(st.x0 - .12, st.x1 + .12, m, end), *rings], lambda i: i[0] and not any(i[1:]), lambda x, d: top, LOOK[st.upper][2], tile_angle(st.p, 0, st.ln), True, 26)
+    floor_at = lambda q: (math.floor(q[0] / .25), math.floor(q[1] / .25)) in PLAN.on[PLAN.sheet[st.upper]]
+    for x, way, out in ((st.x0, 1, -1), (st.x1, -1, 1)):
+        for a, b in cuts(max(0., m - 1.5), end, .8):
+            if floor_at(st.p.put(x + out * .4, (a + b) / 2)[:2]): continue
+            upright(room, *(st.p.put(x, d)[:2] for d in (a, b)[::way]), st.h1, top, LOOK[st.upper][1], 28)
+    for a, b in cuts(st.x0, st.x1, .6):
+        if not floor_at(st.p.put((a + b) / 2, end + .4)[:2]): upright(room, tuple(st.p.put(a, end)[:2]), tuple(st.p.put(b, end)[:2]), st.h1, top, LOOK[st.upper][1], 28)
+    if not floor_at(st.p.put(0, m - .4)[:2]): upright(room, tuple(st.p.put(st.x1, m)[:2]), tuple(st.p.put(st.x0, m)[:2]), st.h1, top, LOOK[st.upper][1], 28)
+def shaft_lamps(name, st, room):
+    p, top = st.stand(room), st.h1 + CLEAR[st.upper] - st.h0
+    for d in np.arange(OPENING[name][0] + 1.6, st.ln, 4.5): lamp(p, 0, float(d), top - .28, top, True, min(1.9, st.x1 - st.x0 - .4))
+def escalator(name, st):
+    """One of the 7's long banks, in an open well: two 1 m lanes between stainless balustrades, tiled cheeks on
+    the platform, shaft walls and rails where it comes up in the hall. The game runs the steps themselves, so this
+    draws only the combs, the balustrades and the dark truss under them, and the plan carries one steps line and
+    one belt mark per lane, up on the right and down on the left. Both banks rise 11.0 m over 20.0 m."""
+    room = room_of(st.lower); p = st.stand(room); x0, x1, ln, up, m = st.x0, st.x1, st.ln, st.up, OPENING[name][0]
+    guard(st, st.upper, m, ln); beneath(st, st.lower)
+    for a, b in ((x0, -1.11), (-.11, .11), (1.11, x1)): PLAN.block(st.name, st.p.area(a, b, 0., ln), 0.)
+    for a, b, way in ((.11, 1.11, 'up'), (-1.11, -.11, 'down')):
+        q = p.put((a + b) / 2, 0)
+        PLAN.spot(f'steps {up:.2f} {ln:.2f} {way} @ {p.heading(0) % 360:.1f} {st.h0:.2f} {name}', name, q[0], q[1])
+        v = p.spin((0, (1 if way == 'up' else -1) * .5 * ln / math.hypot(ln, up), 0))
+        PLAN.mark('belt', name, st.p.area(a, b, .2, ln - .2), f'{v[0]:.2f} {v[1]:.2f}')
+        for d, z in ((-.85, 0.), (ln, up)): p.quad((a, d, z + .006), (b - a, 0, 0), (0, .85, 0), 'brushed', ((0, 0), (2, 0), (0, 1)), 24)   # comb plates
+        # the dark well under the steps, and the truss under that, so you never see through the bank
+        p.quad((a, -.2, -.38), (b - a, 0, 0), (0, ln + .4, up), 'dark', ((0, 0), (1, 0), (0, (ln + .4) / 3)), 10)
+        p.quad((a, ln + .2, up - .86), (b - a, 0, 0), (0, -ln - .4, -up), 'iron', ((0, 0), (1, 0), (0, -(ln + .4) / 3)), 10)
+        for k in range(1, 8):
+            d, z = ln * k / 8, up * k / 8; p.box(a, b, d - .05, d + .05, z - .86, z - .38, 'iron', .8, 'd+d-', 8)
+    prof = [(-.85, 0.), (0., 0.), (ln, up), (ln + .85, up)]
+    for lo, hi in ((-1.58, -1.11), (-.11, .11), (1.11, 1.58)):
+        for (d, z), (e, w) in zip(prof, prof[1:]):
+            for x, way in ((lo, -1), (hi, 1)):
+                P, U = ((x, d, z - .25), (0, e - d, w - z)) if way > 0 else ((x, e, w - .25), (0, d - e, z - w))
+                p.quad(P, U, (0, 0, 1.12), 'brushed', ((0, 1), ((e - d) / 1.2, 0), (0, -1)), 24)
+            p.quad((lo, d, z + .87), (hi - lo, 0, 0), (0, e - d, w - z), 'brushed', ((0, 0), (.3, 0), (0, (e - d) / 1.2)), 18)
+            for x in (lo + .05, hi - .05) if lo < 0 < hi else ((lo + hi) / 2,): p.rod((x, d, z + .94), (x, e, w + .94), .042, 'prop_rubber', 8, 12)
+        for d, z in (prof[0], prof[-1]): p.tube(((lo + hi) / 2, d, z - .1), 'h', .10, 1.0, 'brushed', 10, 16)
+    ceil, above = st.h0 + CLEAR[st.lower], st.h1; d1 = min(ln - .02, max(m, (CLEAR[st.lower] - .12) / st.k)); a, b = x0 - .12, x1 + .12; at_ = lambda x, d: tuple(p.put(x, d)[:2])
+    for x, way in ((x0, 1), (x1, -1)):
+        run = lambda s, t: [at_(x, d) for d in (s, t)[::way]]
+        upright(room, *run(m, d1), ceil, above, 'cream', 20); upright(room, *run(d1, ln), lambda x, d: st.step(x, d) - .3, above, LOOK[st.lower][1], 32, st.step)
+    for x, way in ((a, -1), (b, 1)):
+        run = lambda s, t: [at_(x, d) for d in (s, t)[::way]]
+        upright(room, *run(0, d1), st.h0, lambda x, d: st.step(x, d) + .12, LOOK[st.lower][1], 32); upright(room, *run(d1, ln + .12), st.h0, ceil, LOOK[st.lower][1], 32)
+    upright(room, at_(b, ln + .12), at_(a, ln + .12), st.h0, ceil, LOOK[st.lower][1], 32); upright(room, at_(x1, m), at_(x0, m), ceil, above, 'cream', 30)
+    for x, out in ((x0 - .06, -1), (x1 + .06, 1)):
+        for s, t in cuts(m, ln, 2.):
+            if beside(st.upper, *p.put(x + out * .35, (s + t) / 2)[:2]): railing(room_of(st.upper), at_(x, s), at_(x, t), lambda x, d: st.h1)
+    if beside(st.upper, *p.put(0, m - .35)[:2]): railing(room_of(st.upper), at_(x0 - .06, m - .06), at_(x1 + .06, m - .06), lambda x, d: st.h1)
+    aprons(st, room); well_top(name, st, room); shaft_lamps(name, st, room)
+def open_flight(name, st):
+    """The kit's open stair: tiled cheeks you can see over on the platform, a brow where the ceiling stops, shaft
+    walls through the void and rails round the hole in the floor above. A walled flight with a sloped roof
+    showed the hall its inside-out roof and nothing else, because the game draws one side of a sheet."""
+    room = room_of(st.lower)
+    open_stairs(room, room_of(st.upper), st, lambda x, d: st.h0, lambda x, d: st.h0 + CLEAR[st.lower], lambda x, d: st.h1, LOOK[st.lower][1], beside=lambda x, d: beside(st.upper, x, d))
+    aprons(st, room); well_top(name, st, room); shaft_lamps(name, st, room)
+def shuttle_flight(name, st):
+    """A short open flight in the main hall, with tiled cheeks and rails round the part of it that is already
+    in the shuttle platform."""
+    room = room_of(st.lower); p = st.stand(room); x0, x1, ln = st.x0, st.x1, st.ln; beneath(st, st.lower); guard(st, st.upper, 0, ln)
+    treads(p, x0, x1, 0, st.n, st.up / st.n, run=ln / st.n); handrails(p, st); up = lambda x, d: st.step(x, d) + .06
+    for x, way in ((x0 - .10, -1), (x1 + .10, 1)):
+        a, b = (tuple(p.put(x, d)[:2]) for d in (0, ln)[::way]); upright(room, a, b, st.h0, up, LOOK[st.lower][1], 32)
+        a, b = (tuple(p.put(x + .10 * way, d)[:2]) for d in (0, ln)[::-way]); upright(room, a, b, lambda x, d: st.step(x, d) - .3, up, 'steel', 24)
+        p.quad((min(x, x + .10 * way), 0, .06), (.10, 0, 0), (0, ln, st.up), 'steel', ((0, 0), (.1, 0), (0, ln)), 20)
+    frame, total, wide = FRAME['shuttle']
+    for x, out in ((x0 - .06, -1), (x1 + .06, 1)):
+        for s, t in cuts(0, ln, 1.5):
+            q = frame.back(*p.put(x + out * .4, (s + t) / 2)[:2])
+            if abs(q[0]) < wide / 2 - .2 and 0 < q[1] < total: railing(ROOMS['ts_shuttle'], tuple(p.put(x, s)[:2]), tuple(p.put(x, t)[:2]), lambda x, d: st.h1)
+    for d in np.arange(2., ln, 4.5): lamp(p, 0, float(d), CLEAR[st.lower] - .28, CLEAR[st.lower], True, 1.9)
+    aprons(st, room)
+def exit_flight(name, st):
+    """To the street the way Union Sq does it: a roof 2.4 m over the steps until it meets the sidewalk, shaft
+    walls inside it, and a tiled box round the whole thing in the hall, so the ceiling hole is a mouth with a
+    brow and not a slot into the sky. Returns where the roof stops and the open top begins."""
+    room = room_of(name); p = st.stand(room); x0, x1, ln, up, head, m = st.x0, st.x1, st.ln, st.up, 2.4, OPENING[name][0]; mouth_ = max(0., (up - head) / st.k); beneath(st, st.lower)
+    treads(p, x0, x1, 0, st.n, up / st.n, run=ln / st.n); handrails(p, st); top = lambda x, d: min(S.STREET, st.step(x, d) + head)
+    for x, way in ((x0, 1), (x1, -1)):
+        a, b = (tuple(p.put(x, d)[:2]) for d in (-.3, ln)[::way]); upright(room, a, b, lambda x, d: st.step(x, d) - .3, lambda x, d: top(x, d) if p.back(x, d)[1] < mouth_ + .01 else S.STREET + .02, LOOK[st.lower][1], 30, st.step, (.3, .3 + m, .3 + mouth_))
+    for x, way in ((x0 - .12, -1), (x1 + .12, 1)):
+        a, b = (tuple(p.put(x, d)[:2]) for d in (-.3, ln)[::way]); upright(room, a, b, st.h0, st.h0 + CLEAR[st.lower], LOOK[st.lower][1], 28)
+    if mouth_ > .05:
+        p.quad((x0, mouth_, up), (x1 - x0, 0, 0), (0, -mouth_ - .3, head - up), LOOK[st.lower][2], ((0, 0), ((x1 - x0) / 3, 0), (0, mouth_ / 3)), 28)
+        p.box(x0, x1, mouth_ - .12, mouth_, up - .36, up + .02, 'iron', 1, 'x+x-', 20)
+        for d in np.arange(1.6, mouth_, 3.6): lamp(p, 0, float(d), st.k * d + head - .22, st.k * d + head, True, min(1.6, x1 - x0 - .4))
+    for x, s, e in ((x0 + .006, mouth_, ln), (x1 - .006, ln, mouth_)): p.quad((x, s, up - .95), (0, e - s, 0), (0, 0, .95), 'dark', ((0, 0), (abs(e - s) / 2, 0), (0, .4)), 24)
+    aprons(st, room); return mouth_
+
+# ---- stairs and streets
+EXIT_MOUTH = {}
+for n, st in STAIR.items():
+    climb(st, n, st.lower, st.upper, HIGH[st.lower], HIGH[st.upper])
+    if n in EXIT: EXIT_MOUTH[n] = exit_flight(n, st)
+    elif n.startswith('seven_esc'): escalator(n, st)
+    elif n.startswith('shuttle_'): shuttle_flight(n, st)
+    else: open_flight(n, st)
+# The streets keep the planes the screens were built for, about 14 m ahead of the stair top and 16 m to each side,
+# and the real corner happens inside that box. Manhattan's grid runs 29 degrees east of north and Broadway only
+# 13, so a Broadway corner is visibly acute and the 42 St exits get the bowtie: Seventh Avenue and 42 St in
+# asphalt, with Broadway's plaza cutting across them on pavers.
+STREETS = {'ex_42_7w': ('av', 'plaza', 1), 'ex_42_north': ('plaza', 'av', -1), 'ex_42_bway': ('plaza', 'av', 1),
+    'ex_41_7': ('av', None, 1), 'ex_41_bway': ('bway', None, -1), 'ex_40_7': ('av', None, -1),
+    'ex_40_bway_w': ('bway', None, 1), 'ex_40_bway_e': ('bway', None, -1)}
+STREET_LAMPS, SHOPFRONTS, VISTAS = [], [], []   # lamps and shops for the check, and (exit, road, metres) for every street that carries on past the towers
+def street(n, st, out):
+    room = ROOMS[PIECE_OF[out]]; q = Place(room, *st.f, S.STREET, math.atan2(-st.u[0], st.u[1])); mouth_, ln = EXIT_MOUTH[n], st.ln
+    seed = sum(n.encode()); main, extra, side = STREETS[n]; laid = [0]; stair_dir = math.degrees(math.atan2(st.u[0], st.u[1]))
+    def road(kind, w):
+        a = math.radians({'av': 29, 'bway': 13, 'plaza': 13, 'cross': 119}[kind] - stair_dir); u = (math.sin(a), math.cos(a))
+        return kind, (side * 9., ln + 11.), u, (u[1], -u[0]), w
+    roads = [road(main, 11.), road('cross', 9.)] + ([road(extra, 8.)] if extra else [])
+    def ring_of(r):
+        _, c, u, v, w = r
+        return [tuple(q.put(c[0] + u[0] * s + v[0] * t, c[1] + u[1] * s + v[1] * t)[:2]) for s, t in ((-48, -w / 2), (48, -w / 2), (48, w / 2), (-48, w / 2))]
+    # Where each road's middle leaves the box of towers. Those are the openings in its faces, and the
+    # vistas below start there, so a road never runs into a shopfront.
+    crossings = []
+    for r in roads:
+        kind, c, u, v, w = r; lo, hi = -1e9, 1e9
+        for at_, by, a, b in ((c[0], u[0], -16.5, 16.5), (c[1], u[1], -5.5, ln + 14.2)):
+            if abs(by) > 1e-6: lo, hi = max(lo, min((a - at_) / by, (b - at_) / by)), min(hi, max((a - at_) / by, (b - at_) / by))
+        crossings.append((r, lo, hi))
+    base, hole = q.area(-16.5, 16.5, -5.5, ln + 14.5), q.area(st.x0, st.x1, mouth_, ln)
+    plaza = [ring_of(r) for r in roads if r[0] == 'plaza']; asphalt = [ring_of(r) for r in roads if r[0] != 'plaza']
+    plate(q, -16.5, 16.5, -5.5, ln + 14.5, -.17, 'dark', holes=[(st.x0, st.x1, mouth_, ln)], den=5)   # under the curbs, where the slabs meet
+    slab(room, [base, hole, *asphalt, *plaza], lambda i: i[0] and not any(i[1:]), lambda x, d: S.STREET, 'sidewalk', math.atan2(q.s, q.c), den=9)
+    slab(room, [base, hole, *plaza, *asphalt], lambda i: i[0] and not any(i[1:1 + len(plaza) + 1]) and any(i[1 + len(plaza) + 1:]), lambda x, d: S.STREET - .14, 'road', den=5)
+    if plaza: slab(room, [base, hole, *plaza], lambda i: i[0] and not i[1] and any(i[2:]), lambda x, d: S.STREET - .02, 'ts_plaza', den=9)
+    def mark(c, u, v, long, wide, m='cream', z=-.115):
+        """A painted mark, long along u, kept inside the box and out of the stair mouth."""
+        if not (-16 < c[0] < 16 and -5 < c[1] < ln + 14) or (st.x0 - 1 < c[0] < st.x1 + 1 and mouth_ - 1 < c[1] < ln + 1): return
+        p = (c[0] - u[0] * long / 2 + v[0] * wide / 2, c[1] - u[1] * long / 2 + v[1] * wide / 2)
+        q.quad((*p, z), (u[0] * long, u[1] * long, 0), (-v[0] * wide, -v[1] * wide, 0), m, ((0, 0), (1, 0), (0, .2)), 6)
+    for kind, c, u, v, w in roads:
+        if kind == 'plaza': continue
+        for t in np.arange(-34, 35, 3.2):   # lane dashes, and a yellow line down the middle
+            if abs(t) > 6.5: mark((c[0] + u[0] * t, c[1] + u[1] * t), u, v, 1.7, .14, 'step_paint')
+            if abs(t) > 6.5:
+                for o in (-w / 4, w / 4): mark((c[0] + u[0] * t + v[0] * o, c[1] + u[1] * t + v[1] * o), u, v, 1.7, .12)
+        toward_stair = 1 if u[0] * -c[0] + u[1] * (ln - c[1]) > 0 else -1
+        for t in (toward_stair * 7.2, -toward_stair * 7.2):   # crosswalks on both sides of the corner
+            for o in np.arange(-w / 2 + .8, w / 2 - .4, 1.05): mark((c[0] + u[0] * t + v[0] * o, c[1] + u[1] * t + v[1] * o), u, v, 2.7, .55)
+    # Towers round the box, their faces where the screens go, with lit windows and shopfronts of their own and a
+    # dark screen bay let into each big face. Heights and faces change from tower to tower and exit to exit. The
+    # screens are ts_screen rather than the indoor ads, so the bake can let a billboard light the street under it
+    # without a lit case in a passage doing the same to the hall.
+    def tower(p, u, w, h, k):
+        room.quad((*p, S.STREET - .15), (u[0] * w, u[1] * w, 0), (0, 0, h + .15), 'ts_tower', ((k % 4 / 4, 1), (.25, 0), (0, -(h + .15) / 40)), 3)
+        room.quad((p[0], p[1], S.STREET + h), (u[0] * w, u[1] * w, 0), (-u[1] * 2.2, u[0] * 2.2, 0), 'dark', ((0, 0), (4, 0), (0, .5)), 3)   # a parapet's worth of roof
+        # One of the five shops, in front of the tower's base with its sides and top returned to it. Stepping by
+        # two through five means no two neighbours match and every street gets the lot, wherever it starts.
+        kind = (seed + 2 * laid[0]) % 5; laid[0] += 1; SHOPFRONTS.append((n, kind)); inn = (u[1], -u[0]); a = (p[0] + inn[0] * .09, p[1] + inn[1] * .09)
+        room.quad((*a, S.STREET - .12), (u[0] * w, u[1] * w, 0), (0, 0, 4.5), 'ts_shopfront', ((0, (kind + 1) / 5), (1, 0), (0, -1 / 5)), 18)
+        room.quad((*a, S.STREET + 4.38), (u[0] * w, u[1] * w, 0), (-inn[0] * .09, -inn[1] * .09, 0), 'dark', ((0, 0), (4, 0), (0, .1)), 6)
+        room.quad((*p, S.STREET - .12), (inn[0] * .09, inn[1] * .09, 0), (0, 0, 4.5), 'dark', ((0, 0), (.1, 0), (0, 1)), 6)
+        b = (a[0] + u[0] * w, a[1] + u[1] * w); room.quad((*b, S.STREET - .12), (-inn[0] * .09, -inn[1] * .09, 0), (0, 0, 4.5), 'dark', ((0, 0), (.1, 0), (0, 1)), 6)
+    def screen(p, u, w, lo, hi, k):
+        room.quad((*p, S.STREET + lo - .18), (u[0] * (w + .36), u[1] * (w + .36), 0), (0, 0, hi - lo + .36), 'dark', ((0, 0), (1, 0), (0, 1)), 4)
+        inn = (u[1], -u[0]); a = (p[0] + u[0] * .18 + inn[0] * .06, p[1] + u[1] * .18 + inn[1] * .06); room.quad((*a, S.STREET + lo), (u[0] * w, u[1] * w, 0), (0, 0, hi - lo), 'ts_screen', ((k % 4 / 4 + .004, k // 4 % 2 / 2 + .494), (.242, 0), (0, -.488)), 4)
+    def face(a, b, towers, screens=True):
+        """One side of the box, from a to b in stair coordinates, seen from inside it, with a hole in it
+        wherever a road goes through. What is left gets towers of its own, so a stub beside an avenue
+        still carries a shop and a screen rather than a slice of the tower that used to be there."""
+        A, B = a, b; ln_ = math.dist(A, B); d = ((B[0] - A[0]) / ln_, (B[1] - A[1]) / ln_); parts = [(0., ln_)]
+        for (kind, c, u, v, w), lo, hi in crossings:
+            for t in (lo, hi):
+                p = (c[0] + u[0] * t, c[1] + u[1] * t); s = (p[0] - A[0]) * d[0] + (p[1] - A[1]) * d[1]
+                if abs((p[0] - A[0]) * d[1] - (p[1] - A[1]) * d[0]) > .3 or not -.1 < s < ln_ + .1: continue
+                half = (w / 2 + 2.8) / max(.32, abs(u[0] * d[1] - u[1] * d[0]))
+                parts = [q_ for x, y in parts for q_ in ((x, min(y, s - half)), (max(x, s + half), y)) if q_[1] - q_[0] > 2.6]
+        a, b = tuple(q.put(*a)[:2]), tuple(q.put(*b)[:2]); u = ((b[0] - a[0]) / ln_, (b[1] - a[1]) / ln_); inn = (u[1], -u[0]); i = 0
+        for x, y in parts:
+            count = max(1, round((y - x) / 11))
+            for k in range(count):
+                s, w = x + (y - x) * k / count, (y - x) / count; h = towers[i % len(towers)][1] + (i * 7 % 5 - 2)
+                p = (a[0] + u[0] * s, a[1] + u[1] * s); tower(p, u, w, h, seed + i * 2 + int(abs(a[0] + a[1])) % 3)
+                if screens and w > 6.5:
+                    for j, (o, sw, lo, hi) in enumerate(((.7, w * .52, 5.2, 13.6), (w * .62, w * .30, 6.4, 11.2)) if i % 2 == 0 and w > 9 else ((w * .18, w * .58, 4.6, 12.8),)):
+                        screen((p[0] + u[0] * o + inn[0] * .22, p[1] + u[1] * o + inn[1] * .22), u, sw, lo, hi, seed + i * 3 + j)
+                i += 1
+    def vista(r, t0, way):
+        """A road past the towers, 46 m of it: pavement and shops at first, then the same street most of
+        the way to sky color, and the next blocks standing in the haze at the end of it. The ground sits a
+        centimetre under the box's own where the two overlap at an angle, so nothing fights there."""
+        kind, c, u, v, w = r; VISTAS.append((n, kind, 46))
+        at_ = lambda t, o: (c[0] + u[0] * t + v[0] * o, c[1] + u[1] * t + v[1] * o)
+        strip = lambda a, b, half, z, m, den: q.quad((*at_(a, half if way > 0 else -half), z), (u[0] * (b - a), u[1] * (b - a), 0), (-v[0] * 2 * half if way > 0 else v[0] * 2 * half, -v[1] * 2 * half if way > 0 else v[1] * 2 * half, 0), m, ((0, 0), (abs(b - a) / 4.5, 0), (0, 2 * half / 4.5)), den)
+        for far0, far1, mats in ((0, 16, ('sidewalk', 'ts_plaza' if kind == 'plaza' else 'road')), (16, 46, ('ts_far_walk', 'ts_far_plaza' if kind == 'plaza' else 'ts_far_road'))):
+            a, b = t0 + way * far0, t0 + way * far1
+            strip(a, b, w / 2 + 2.9, -.01, mats[0], 7); strip(a, b, w / 2, -.03 if kind == 'plaza' else -.15, mats[1], 5)
+            if kind != 'plaza':
+                for t in np.arange(far0 + 2, far1 - 1, 3.2):
+                    for o, m in ((0, 'step_paint'), (-w / 4, 'cream'), (w / 4, 'cream')):
+                        p = at_(t0 + way * t, o); q.quad((p[0] - u[0] * .85 + v[0] * .07, p[1] - u[1] * .85 + v[1] * .07, -.125), (u[0] * 1.7, u[1] * 1.7, 0), (-v[0] * .14, -v[1] * .14, 0), m, ((0, 0), (1, 0), (0, .2)), 5)
+        for side_ in (-1, 1):
+            o = side_ * (w / 2 + 2.9)
+            for j, (far0, far1, m) in enumerate(((0, 9, 'ts_tower'), (9, 17, 'ts_tower'), (17, 31, 'ts_far_tower'), (31, 46, 'ts_far_tower'))):
+                a, b = t0 + way * far0, t0 + way * far1; h = (36, 42, 33, 40)[(j + seed + side_) % 4] if j < 2 else (38, 44)[j - 2]
+                p, e = at_(a, o), at_(b, o)
+                if (way > 0) == (side_ > 0): p, e = e, p   # seen from the road
+                q.quad((*p, -.15), (e[0] - p[0], e[1] - p[1], 0), (0, 0, h + .15), m, (((seed + j * 2 + side_) % 4 / 4, 1), (.25, 0), (0, -(h + .15) / 40)), 3)
+                if j < 2:   # shops and a screen on the part you can still read
+                    inn = (-side_ * v[0], -side_ * v[1]); p2 = (p[0] + inn[0] * .09, p[1] + inn[1] * .09)
+                    q.quad((*p2, -.12), (e[0] - p[0], e[1] - p[1], 0), (0, 0, 4.5), 'ts_shopfront', ((0, ((seed + j * 2 + side_) % 5 + 1) / 5), (1, 0), (0, -1 / 5)), 14)
+                    mid = at_((a + b) / 2, o - side_ * .25); sw = min(5.2, abs(b - a) * .58); dir_ = (-side_ * u[0], -side_ * u[1])
+                    p3 = (mid[0] - dir_[0] * sw / 2, mid[1] - dir_[1] * sw / 2)
+                    q.quad((*p3, 5.4), (dir_[0] * sw, dir_[1] * sw, 0), (0, 0, 7.2), 'ts_screen', (((seed + j + side_) % 4 / 4 + .004, (seed + j) // 4 % 2 / 2 + .494), (.242, 0), (0, -.488)), 4)
+            for t in (6, 15, 25, 36):   # lamps down the street, smaller and paler company as they go
+                p = at_(t0 + way * t, side_ * (w / 2 + .7)); q.tube((*p, 0), 'h', .055, 4.7, 'grass', 8, 8)
+                e = at_(t0 + way * t, side_ * (w / 2 - 1.2)); q.rod((*p, 4.55), (*e, 4.95), .035, 'grass', 6, 8); q.box(e[0] - .16, e[0] + .16, e[1] - .16, e[1] + .16, 4.78, 4.94, 'lamp', .5, '', 8)
+        if kind != 'plaza':
+            for t, o, name in ((10, w / 4, 'car_taxi'), (22, -w / 4, 'car_dark2'), (34, w / 4, 'car_white')):
+                p = at_(t0 + way * t, o * way); prop(q, name, p[0], p[1], out, math.degrees(math.atan2(u[0] * way, u[1] * way)) + (0 if o > 0 else 180))
+        p, e = at_(t0 + way * 46, -(w / 2 + 13)), at_(t0 + way * 46, w / 2 + 13)
+        if way < 0: p, e = e, p
+        q.quad((*p, -.2), (e[0] - p[0], e[1] - p[1], 0), (0, 0, 46), 'ts_haze', ((0, 1), (1, 0), (0, -1)), 2)
+    front = ln + 14.2
+    face((-16.5, front), (16.5, front), [(11, 34), (12, 44), (10, 30)])
+    face((16.5, front), (16.5, -5.5), [(13, 38), (12, 29), (14, 42)])
+    face((16.5, -5.5), (-16.5, -5.5), [(12, 31), (11, 40), (10, 35)], screens=False)
+    face((-16.5, -5.5), (-16.5, front), [(14, 43), (12, 32), (13, 37)])
+    for r, lo, hi in crossings: vista(r, lo, -1); vista(r, hi, 1)
+    # City ground under everything past the box, so a look between two streets never falls into nothing.
+    slab(room, [q.area(-85, 85, -85, ln + 85), base], lambda i: i[0] and not i[1], lambda x, d: S.STREET - .32, 'ts_far_road', math.atan2(q.s, q.c), den=3)
+    # The sky is a long way off now, past the end of every street rather than a metre behind the towers.
+    q.quad((-85, ln + 85, 47), (170, 0, 0), (0, -ln - 170, 0), 'sky', ((0, 1), (1, 0), (0, -1)), 2)
+    for a, b in (((-85, ln + 85), (85, ln + 85)), ((85, ln + 85), (85, -85)), ((85, -85), (-85, -85)), ((-85, -85), (-85, ln + 85))):
+        A, B = tuple(q.put(*a)[:2]), tuple(q.put(*b)[:2]); room.quad((*A, S.STREET - 2), (B[0] - A[0], B[1] - A[1], 0), (0, 0, 49), 'ts_haze', ((0, 1), (4, 0), (0, -1)), 2)   # the rest of the city, in the same haze
+    # Green iron round the mouth, globes on the top corners, and the corner's own furniture and traffic.
+    for sgn in (-1, 1):
+        x = sgn * (st.x1 + .16)
+        q.box(x - .11, x + .11, mouth_ - .1, ln + .1, 0, .13, 'stair', 1, 'h-', 10)
+        for z, t in ((.20, .025), (.86, .02), (1.05, .05)): q.box(x - t, x + t, mouth_, ln, z, z + .05, 'grass', 1, 'd+d-', 10)
+        for d in np.arange(mouth_, ln + .1, .36): q.box(x - .012, x + .012, d - .012, d + .012, .16, 1.05, 'grass', 1, 'h+h-', 6)
+        for d in (mouth_, (mouth_ + ln) / 2, ln): q.box(x - .065, x + .065, d - .065, d + .065, .13, 1.20, 'grass', 1, 'h-', 10)
+        q.tube((x, ln + .1, 1.2), 'h', .04, 1.2, 'grass', 10, 10)
+        for k in range(6):
+            t, r = k / 5, .19 * math.sin(math.pi * (.12 + .76 * k / 5)); q.tube((x, ln + .1, 2.42 + k * .07), 'h', r, .07, 'lamp' if k < 3 else 'grass', 12, 8)
+        PLAN.spot(f'away {out} @', out, *q.put(sgn * 11, ln + 2)[:2])
+    def street_lamp(x, d):
+        """A lamp the bake can see. The prop it replaces only went on the plan, so its head glowed in the game
+        and threw no light at all, which is why the ground round the stairs came out black."""
+        STREET_LAMPS.append((n, x, d)); q.tube((x, d, 0), 'h', .17, .16, 'dark', 12, 10); q.tube((x, d, .10), 'h', .095, .62, 'grass', 12, 10); q.tube((x, d, 0), 'h', .055, 4.58, 'grass', 10, 10)
+        pts = [(x, d, 4.34), (x, d + .42, 4.68), (x, d + 1.02, 4.86), (x, d + 1.72, 4.92)]
+        for a, b in zip(pts, pts[1:]): q.rod(a, b, .038, 'grass', 8, 10)
+        q.box(x - .19, x + .19, d + 1.56, d + 2.52, 4.80, 4.97, 'dark', .5, '', 12)   # the housing, with the lens under it
+        q.box(x - .155, x + .155, d + 1.65, d + 2.43, 4.71, 4.815, 'lamp', 1, 'h+', 10)
+        if d >= ln: block(q, x - .10, x + .10, d - .10, d + .10, out)
+    street_lamp(st.x1 + 1.05, ln - .55)   # beside the top of the stairs, its head out over the apron people step onto
+    for x in (-7., 7.): street_lamp(x, ln + 2.6)
+    cars = 0
+    for kind, c, u, v, w in roads:
+        if kind == 'plaza': continue
+        for t, o, name in ((-13, -w / 4, 'car_taxi'), (-19, w / 4, 'car_suv'), (14, w / 4, 'car_dark2'), (20, -w / 4, 'car_red'), (9.5, -w / 4, 'car_white')):
+            x, d = c[0] + u[0] * t + v[0] * o, c[1] + u[1] * t + v[1] * o
+            if -14 < x < 14 and -3 < d < ln + 12.5 and not (-15.5 < x < 15.5 and ln - 1 < d < ln + 5.2) and cars < 5:
+                prop(q, name, x, d, out, math.degrees(math.atan2(u[0], u[1])) + (0 if o > 0 else 180)); cars += 1
+    for x, d, turn in ((side * 4.6, ln + 4.6, 180), (-side * 6.5, ln + 4.2, 0)): prop(q, 'traffic_light', x, d, out, turn)
+    for name, x, d, turn in (('hydrant', -4.4, ln + 2.7, 0), ('bin', 4.6, ln + 1.2, 0), ('bike_rack', 8.5, ln + 1.2, 90), ('bike', 8.5, ln + 1.2, 90), ('kiosk_street', -9.5, ln + 1.6, 0), ('newspaper_box', -6.2, ln + 1.0, 0), ('planter', -12.5, ln + 3.4, 0), ('planter', 12.5, ln + 3.4, 0), ('bench_park', -12.5, ln + 1.4, 0), ('barrier', side * 12.8, ln + 5.2, 20)): prop(q, name, x, d, out, turn)
+    PLAN.floor(out, q.area(-15, 15, ln, ln + 4.2), lambda x, d: S.STREET)
+for n, (label, busy) in EXIT.items():
+    st, out = STAIR[n], STAIR[n].upper; street(n, st, out)
+    PLAN.after.append((f'goal {n} {busy} spot @ {label.replace(" ", "_")} {out}', n, *map(float, st.p.put(0, st.ln - 1.4)[:2])))
+
+# Closed ends get bars and a plain sign, with no floor promised beyond what is drawn.
+for n, a, b, words in (('pa_passage', (750, 1260), (660, 1400), 'A C E\npassage closed'), ('bryant', (6120, 2640), (6060, 2730), 'Bryant Park\npassage closed')):
+    a, b = at(a), at(b); bars(room_of(n), a, b, HIGH[n], (n,)); m = mid(a, b)
+    sign(Place(room_of(n), *m, HIGH[n](*m), 0.), 0, 0, long_board(2.2, words), None, CLEAR[n], 2.05, None, 2.2)
+
+
+# ---- what is special about the place. Walls are named by two map points in the ring's own order, so the inside is
+# on the right and a panel can never end up facing into the concrete. Nothing here takes floor away.
+PANELS = [(n, along_wall(a, u, (s0 + s1) / 2), (s1 - s0) / 2 + .4) for n, a, u, s0, s1, _ in SHOPS]
+def panel(zone, a, b, z, tall, m, repeat=1, trim=(0., 0.), uv=None, frame='ts_slate'):
+    a, b = V(*at(a)), V(*at(b)); ln = float(np.linalg.norm(b - a)); u = (b - a) / ln; n = V(u[1], -u[0]); a, b = a + u * trim[0], b - u * trim[1]; room, h = room_of(zone), HIGH[zone](*a)
+    if frame: room.quad((* (a - u * .07 + n * .025), h + z - .07), (*(b - a + u * .14), 0), (0, 0, tall + .14), frame, ((0, 0), (2, 0), (0, 1)), 16)
+    room.quad((*(a + n * .04), h + z), (*(b - a), 0), (0, 0, tall), m, uv or ((0, 1), (repeat, 0), (0, -1)), 40); PANELS.append((zone, tuple((a + b) / 2), float(np.linalg.norm(b - a)) / 2))
+    return room
+# Our own enamel mural over the main hall, then the shuttle approach in lit glass and round mosaic, and the mosaic
+# carrying on down the Bryant Park passage to its closed gate.
+panel('hall42', (3021, 885), (3302, 1064), 1.98, 1.08, 'ts_mural', trim=(.8, .8))
+panel('hall42', (4142, 1030), (4291, 1321), .45, 2.15, 'ts_glass', 3, (.5, 11.5))
+panel('hall42', (4291, 1321), (4455, 1535), .45, 2.15, 'ts_mosaic', 4, (1., 1.))
+panel('bryant', (5750, 2468), (6273, 2752), .40, 2.05, 'ts_mosaic', 6, (1.5, 13.))
+def ads(zone, a, b, first=5.):
+    """Lit ad cases along a long blank wall, well apart, from the shared sheet of made-up ads."""
+    ln = math.dist(at(a), at(b))
+    for i, t in enumerate(np.arange(first, ln - 3, 8.5)):
+        A, B = at(a), at(b); q = (A[0] + (B[0] - A[0]) * (t + .9) / ln, A[1] + (B[1] - A[1]) * (t + .9) / ln)
+        if any(math.dist(q, m) < r + 1.2 for z, m, r in PANELS if z == zone): continue
+        k = (i * 3 + len(zone)) % 8; u, v = k % 4 / 4, k // 4 / 2
+        panel(zone, a, b, .85, 1.35, 'ads', trim=(t, ln - t - 1.8), uv=((u + .004, v + .494), (.242, 0), (0, -.488)), frame='steel')
+ads('upper_bway', (3346, 2498), (3526, 1672)); ads('north_ent', (3693, 1145), (3772, 825), 3.); ads('upper_41', (2706, 2220), (3255, 2514))
+# The ramp everybody runs down: dark strips across it and a rail down each wall, both following the slope.
+room = room_of('pa_ramp'); south = [V(*at(q)) for q in ((2022, 2125), (1706, 1941))]; north = [V(*at(q)) for q in ((2104, 1983), (1799, 1818))]
+along = lambda e, t: e[0] + (e[1] - e[0]) * t
+for t in np.arange(.05, .98, .065):
+    q = [along(south, t) + (along(north, t) - along(south, t)) * .04, along(north, t) - (along(north, t) - along(south, t)) * .04, along(north, t + .007) - (along(north, t + .007) - along(south, t + .007)) * .04, along(south, t + .007) + (along(north, t + .007) - along(south, t + .007)) * .04]
+    room.face(*[(*v, HIGH['pa_ramp'](*v) + .012) for v in q], 'ts_slate', ((0, 0), (4, 0), (4, .1), (0, .1)), 18)
+for e, other in ((south, north), (north, south)):
+    pts = []
+    for t in np.arange(.02, 1.0, .12):
+        v = along(e, t) + (along(other, t) - along(e, t)) * .025; pts.append(V(*v, HIGH['pa_ramp'](*v)))
+    for v in pts: room.tube(tuple(v), 'h', .021, .92, 'brushed', 7, 12)
+    for a, b in zip(pts, pts[1:]):
+        for z, r in ((.92, .021), (.52, .015)): room.rod(tuple(a + V(0, 0, z)), tuple(b + V(0, 0, z)), r, 'brushed', 7, 12)
+def lamps_along(zone, a, b, every=4., offsets=(0.,)):
+    """Rows of tubes down a corridor. The hall grid is axis-aligned, so a diagonal passage can slip between it."""
+    a, b = V(*a), V(*b); ln = float(np.linalg.norm(b - a)); u = (b - a) / ln; n = V(-u[1], u[0]); clear = CLEAR[zone]
+    for t in np.arange(2., ln - 1, every):
+        for o in offsets:
+            c = a + u * t + n * o
+            if inside(tuple(c), RING[zone]): lamp(Place(room_of(zone), *c, HIGH[zone](*c), math.atan2(-u[0], u[1])), 0, 0, clear - .28, clear, False, 2.4)
+lamps_along('pa_passage', (-80., 24.5), (-145., 62.), 4., (-1.1, 1.1)); lamps_along('pa_ramp', (-56., 14.5), (-77., 25.5), 3.5, (-1.5, 1.5)); lamps_along('bryant', (166., -13.5), (196., -29.5), 3.)
+# Eight small signs over the long passage, read either way, hung from rods clear of everybody's head.
+a, b = V(-82., 26.), V(-128., 52.5); u = (b - a) / np.linalg.norm(b - a); n = V(-u[1], u[0]); room = room_of('pa_passage')
+for i in range(8):
+    c = a + (b - a) * (i + .5) / 8; z = HIGH['pa_passage'](*c) + 2.02
+    for way in (1, -1):
+        P = c - n * .85 * way + u * .025 * way
+        room.quad((*P, z), (*(n * 1.7 * way), 0), (0, 0, .34), 'ts_poem', ((0, (i + 1) / 8), (1, 0), (0, -1 / 8)), 40)
+    for o in (-.65, .65): room.tube((*(c + n * o), z + .34), 'h', .010, CLEAR['pa_passage'] - 2.36, 'steel', 5, 10)
+
+# Mosaic plaques let into the friezes, and the big name tablets where a hall is tall enough to carry one. They go
+# only on drawn wall, clear of shops, art and stairs, and the props below keep off them in turn.
+def wall_quad(n, a, u, c, w, lo, tall, m, uv, off=.035):
+    q = along_wall(a, u, c - w / 2, off); room_of(n).quad((*q, HIGH[n](*q) + lo), (u[0] * w, u[1] * w, 0), (0, 0, tall), m, uv, 42)
+    PANELS.append((n, along_wall(a, u, c), w / 2 + .3))
+def free_wall(n, a, u, c, w):
+    q = along_wall(a, u, c)
+    return not near_stair(n, *q, 1.2) and not any(math.dist(q, m) < r + w / 2 + .5 for z, m, r in PANELS if z == n)
+for n, kind, lo in (('hall42_w', 0, 2.10), ('upper_bway', 1, 2.14), ('upper_7ave', 0, 2.04), ('lower', 3, 1.86),
+        ('irt_40', 0, 2.08), ('bmt_40', 2, 2.12), ('pa_passage', 3, 1.92)):
+    for a, u, s, t in STRETCHES[n]:
+        for c in np.arange(s + 4.5, t - 3, 13.5):
+            if free_wall(n, a, u, c, .66): wall_quad(n, a, u, float(c), .66, lo, .66, 'ts_mosaics', ((kind / 4, 1), (.25, 0), (0, -1)))
+for n, w, lo in (('north_ent', 3.4, 2.72), ('hall42_w', 2.5, 1.72), ('hall42', 2.5, 1.86), ('upper_41', 2.5, 1.78)):
+    # the longest clear stretch gets the name, once per hall
+    spots = [(t - s, a, u, c) for a, u, s, t in STRETCHES[n] if t - s > w + 3 for c in np.arange(s + w / 2 + 1.5, t - w / 2 - 1.4, 2.0) if free_wall(n, a, u, c, w)]
+    if spots:
+        _, a, u, c = max(spots); wall_quad(n, a, u, float(c), w, lo, w * .30, 'ts_tablets', ((0, .5), (1, 0), (0, -.25)))
+
+# ---- what stands in the halls. Times Sq had nineteen clocks and nothing else, which is why every hall read as
+# an empty tiled box. Wall things go only on wall the builder really drew, in whole stretches of it, clear of
+# the mural, the glass, the mosaics and every stair mouth. Nobody scanned these spots, so the kinds and the
+# spacing are the ones in the footage, and the plan says whether there is floor in front of a spot.
+WIDE = {'machine': (.95, .28), 'map_case': (1.25, .07), 'notice_case': (1.65, .07), 'cabinet': (.9, 0), 'ad_0': (1.15, 0), 'ad_1': (1.15, 0), 'ad_2': (1.15, 0), 'ad_wide_0': (2.8, 0), 'ad_wide_1': (2.8, 0), 'shutter': (3.3, .02), 'hoarding': (3.7, .03), 'newsstand': (3.1, .74), 'emergency': (.45, 0), 'plain_door': (1.1, .03), 'glass_case': (1.03, .07), 'red_recess': (.42, 0), 'newspaper_rack': (1.25, .26)}
+KINDS = ('ad_wide_0', 'map_case', 'machine', 'ad_0', 'notice_case', 'hoarding', 'ad_1', 'plain_door', 'ad_wide_1', 'cabinet', 'machine', 'ad_2', 'glass_case', 'map_case', 'ad_0', 'emergency', 'notice_case', 'red_recess')
+QUIET = ('ad_0', 'notice_case', 'plain_door', 'ad_1', 'emergency', 'map_case', 'cabinet')
+on_floor = lambda n, q: (math.floor(q[0] / .25), math.floor(q[1] / .25)) in PLAN.on[PLAN.sheet[n]]
+mouths = lambda n: [tuple(v) for st in STAIR.values() for v in ((st.f,) if st.lower == n else (st.t,) if st.upper == n else ())]
+placed = []
+for n, walls in HALL_WALLS.items():
+    if n in ('bryant', 'pa_ramp'): continue   # mosaic, and a ramp nobody puts a ticket machine on
+    by_edge = {}
+    for a, b, p, q in walls: by_edge.setdefault((a, b), []).append((math.dist(a, p), math.dist(a, q)))
+    stretches = []
+    for (a, b), parts in by_edge.items():
+        ln = math.dist(a, b); u = ((b[0] - a[0]) / ln, (b[1] - a[1]) / ln)
+        for s, t in sorted(parts):
+            if stretches and stretches[-1][:2] == (a, u) and s - stretches[-1][3] < .02: stretches[-1] = (a, u, stretches[-1][2], t)
+            else: stretches.append((a, u, s, t))
+    kinds, k = (QUIET if n in ('pa_passage', 'lower') else KINDS), len(n)
+    for a, u, s, t in stretches:
+        inn = (u[1], -u[0])
+        for at_ in np.arange(s + 1.6, t - 1.2, 5.2 if kinds is KINDS else 8.5):
+            name = kinds[k % len(kinds)]; k += 1; w, off = WIDE[name]
+            if at_ - w / 2 < s + .25 or at_ + w / 2 > t - .25:
+                if t - s < w + .5 or at_ > s + 2: continue
+                at_ = (s + t) / 2
+            q = (a[0] + u[0] * at_, a[1] + u[1] * at_); front = (q[0] + inn[0] * (off + .8), q[1] + inn[1] * (off + .8))
+            if not on_floor(n, front) or near_stair(n, *q, .7) or any(math.dist(q, m) < 3.4 for m in mouths(n)) or any(math.dist(q, c) < r + w / 2 + .6 for z, c, r in PANELS if z == n) or any(math.dist(q, o) < 4.2 for o in placed): continue
+            for o in (0., 1.05, -1.05) if name == 'machine' and s + .8 < at_ - 1.05 and at_ + 1.05 < t - .8 else (0.,):
+                c = (q[0] + u[0] * o, q[1] + u[1] * o); place = Place(room_of(n), c[0] + inn[0] * off, c[1] + inn[1] * off, HIGH[n](*c), math.atan2(inn[0], -inn[1])); prop(place, name, 0, 0, n)
+                if name in ('machine', 'newsstand', 'newspaper_rack'): PLAN.block(n, place.area(-w / 2, w / 2, -.35, .35), .05)
+            placed.append(q)
+for i, (n, x, d) in enumerate(COLUMNS):
+    # Bins and help points stand against columns, cameras hang by them, and a totem only where the hall is wide.
+    room, h = room_of(n), HIGH[n](x, d)
+    if i % 5 == 2: prop(Place(room, x, d, h, 0.), 'dome_cam', .35, 0, n, h=CLEAR[n] - .06)
+    name = 'bin' if i % 4 == 0 else 'help' if i % 17 == 8 else 'info_totem' if i % 23 == 11 else None
+    if name and on_floor(n, (x + .62, d)) and not near_stair(n, x + .62, d, 2.5): prop(Place(room, x, d, h, 0.), name, .62, 0, n, foot=(.6, .6) if name == 'bin' else (.4, .6))
+
+# ---- trains. Fourteen berths, R and W taking turns on the BMT locals, and one sign row shared by both shuttle tracks.
+RED, PURPLE, YELLOW, GRAY, WHITE, BLACK = 'EE352E', 'B933AD', 'F6BC26', '808183', '#FFFFFF', '#000000'
+T = lambda l, c, ink, to, way, row, cars: (l, '#' + c, 'circle', ink, to.replace(' ', '_'), way.replace(' ', '_'), row, cars)
+SERV = {
+    'shuttle/north': [T('S', GRAY, WHITE, 'Grand Central', 'Grand Central', 0, 'r142')],
+    'shuttle/south': [T('S', GRAY, WHITE, 'Grand Central', 'Grand Central', 0, 'r142')],
+    'irt_down/local': [T('1', RED, WHITE, 'South Ferry', 'Downtown', 1, 'r142')],
+    'irt_down/express': [T('2', RED, WHITE, 'Flatbush Av', 'Downtown', 2, 'r142'), T('3', RED, WHITE, 'New Lots Av', 'Downtown', 3, 'r142')],
+    'irt_up/express': [T('2', RED, WHITE, 'Wakefield-241 St', 'Uptown', 4, 'r142'), T('3', RED, WHITE, 'Harlem-148 St', 'Uptown', 5, 'r142')],
+    'irt_up/local': [T('1', RED, WHITE, 'Van Cortlandt Park-242 St', 'Uptown', 6, 'r142')],
+    'seven/queens': [T('7', PURPLE, WHITE, 'Flushing-Main St', 'Queens', 7, 'r142')],
+    'seven/yards': [T('7', PURPLE, WHITE, '34 St-Hudson Yards', 'Hudson Yards', 8, 'r142')],
+    'bmt_down/local': [T('R', YELLOW, BLACK, 'Bay Ridge-95 St', 'Downtown', 9, 'r160')],
+    'bmt_down/w': [T('W', YELLOW, BLACK, 'Whitehall St', 'Downtown', 10, 'r68')],
+    'bmt_down/express': [T('N', YELLOW, BLACK, 'Coney Island', 'Downtown', 11, 'r68'), T('Q', YELLOW, BLACK, 'Coney Island', 'Downtown', 12, 'r68')],
+    'bmt_up/express': [T('N', YELLOW, BLACK, 'Astoria-Ditmars Blvd', 'Uptown', 13, 'r68'), T('Q', YELLOW, BLACK, '96 St', 'Uptown', 14, 'r68')],
+    'bmt_up/local': [T('R', YELLOW, BLACK, 'Forest Hills-71 Av', 'Uptown', 15, 'r160')],
+    'bmt_up/w': [T('W', YELLOW, BLACK, 'Astoria-Ditmars Blvd', 'Uptown', 16, 'r68')],
+}
+BERTHS = [('shuttle/north', -1, 1, 6, 12), ('shuttle/south', 1, 1, 6, 12),
+    ('irt_down/local', -1, -1, 10, 10), ('irt_down/express', 1, -1, 10, 16), ('irt_up/express', -1, 1, 10, 16), ('irt_up/local', 1, 1, 10, 10),
+    ('seven/queens', 1, 1, 10, 16), ('seven/yards', -1, -1, 10, 14),
+    ('bmt_down/local', -1, -1, 10, 8), ('bmt_down/w', -1, -1, 8, 7), ('bmt_down/express', 1, -1, 8, 15),
+    ('bmt_up/express', -1, 1, 8, 15), ('bmt_up/local', 1, 1, 10, 8), ('bmt_up/w', 1, 1, 8, 7)]
+SHARE = {'bmt_down/w': 'bmt_down/local', 'bmt_up/w': 'bmt_up/local'}; cars_room = Room(.2)   # stand-ins, so the light knows a train is in
+for name, edge, drives, cars, busy in BERTHS:
+    stop = name.split('/')[0]; p, ln, w = FRAME[stop]; kind = SERV[name][0][-1]; zone = 'tr_' + name.replace('/', '_'); both = name in SHARE or name in SHARE.values()
+    r = train(p, name, edge * w / 2, -edge, ln, kind, drives, zone, ('Times_Sq-42_St', stop), SERV[name], cars, both, .28 if both else 0.); name in SHARE or lit_train(cars_room, r, kind, cars)
+    doors = sum(text.startswith(f'door {name} ') for text, *_ in PLAN.after)
+    if doors != cars * len(CARS[kind][2]): raise SystemExit(f'{name} kept {doors} doors for {cars} cars on a {ln:.1f} m platform')
+    if both: PLAN.tuck[zone] = PLAN.sheet[stop]
+    if name in SHARE: PLAN.after.append((f'share {name} {SHARE[name]}', stop, 0., 0.))
+    PLAN.after.append((f'goal {name.replace("/", "_")} {busy} train {name}', stop, 0., 0.)); NEXT.append((stop, zone)); PIECE_OF[zone] = PIECE_OF[stop]
+
+# ---- signs over stair feet and tops, plus the few hall choices a transfer needs
+WHAT = {'irt_down': ('(123)', 'Downtown'), 'irt_up': ('(123)', 'Uptown'), 'bmt_down': ('(NQRW)', 'Downtown'),
+    'bmt_up': ('(NQRW)', 'Uptown'), 'seven': ('(7)', 'Flushing &\nHudson Yards'), 'shuttle': ('(S)', 'Grand Central')}
+def hang(n, x, d, angle, board, w=2.8): sign(Place(room_of(n), x, d, HIGH[n](x, d), angle), 0, 0, board, None, CLEAR[n] - .08, min(2.05, CLEAR[n] - .62), n, w)
+def above(st, board):   # an escalator's sign hangs over a lane, not over the balustrade between them
+    q = st.p.put(-.75 if st.name.startswith('seven_esc') else 0, st.ln + .3); hang(st.upper, q[0], q[1], math.atan2(st.u[0], -st.u[1]), board)
+def below(st, board):
+    q = st.p.put(.75 if st.name.startswith('seven_esc') else 0, -.45); hang(st.lower, q[0], q[1], math.atan2(-st.u[0], st.u[1]), board)
+for n, st in STAIR.items():
+    if n in EXIT:
+        below(st, long_board(2.8, '^', 'Exit', EXIT[n][0])); continue
+    if st.lower in WHAT: above(st, long_board(2.8, 'v', *WHAT[st.lower], to=[('v', (st.lower,))]))
+    if st.upper in WHAT and st.lower not in WHAT: below(st, long_board(2.8, '^', *WHAT[st.upper], to=[('^', (st.upper,))]))
+    if st.upper in UPPER_ROOMS and st.lower in WHAT:
+        words, to = (('(123S)', ('irt_down', 'irt_up', 'shuttle')) if st.lower == 'seven' else
+            ('(SNQRW)', ('shuttle', 'bmt_down', 'bmt_up')) if st.lower.startswith('irt') else ('(123S)', ('irt_down', 'irt_up', 'shuttle')))
+        below(st, long_board(3.1, '^', 'Exit', words, to=[('^', to)]))
+    if st.upper == 'lower': below(st, long_board(2.8, '^', '(123)', '7 Avenue', to=[('^', ('irt_down', 'irt_up'))]))
+    if st.lower == 'lower': above(st, long_board(2.8, 'v', '(7)', 'Flushing &\nHudson Yards', to=[('v', ('seven',))]))
+    if st.lower == 'hall42': above(st, long_board(3.2, 'v', 'Exit', '(1237NQRW)', to=[('v', ('irt_down', 'irt_up', 'bmt_down', 'bmt_up', 'seven'))]))
+    if st.upper in ('irt_40', 'bmt_40'): below(st, long_board(2.8, '^', 'Exit', '40 St'))
+    if st.upper == 'pa_passage': below(st, long_board(2.8, '^', 'Port Authority'))
+def hall_sign(n, a, b, board):
+    a, b = at(a), at(b); f = (b[0] - a[0], b[1] - a[1]); hang(n, *a, math.atan2(-f[0], f[1]), board, 3.1)
+hall_sign('hall42', (3400, 1320), (4300, 1500), long_board(3.1, '^', '(S)', 'Grand Central', to=[('^', ('shuttle',))]))
+hall_sign('hall42_w', (2880, 960), (3600, 1300), long_board(3.1, '^', '(S)', 'Grand Central', to=[('^', ('shuttle',))]))
+hall_sign('upper_bway', (3450, 2300), (3550, 1700), long_board(3.1, '^', 'Exit', '(123S)', to=[('^', ('irt_down', 'irt_up', 'shuttle'))]))
+hall_sign('upper_7ave', (2820, 1800), (3100, 1450), long_board(3.1, '^', 'Exit', '(S)', to=[('^', ('shuttle',))]))
+hall_sign('upper_41', (2750, 2350), (3350, 2680), long_board(3.1, '^', '(7NQRW)', to=[('^', ('seven', 'bmt_down', 'bmt_up'))]))
+hall_sign('pa_passage', (1150, 1550), (1900, 1980), long_board(3.1, '^', '(7)', 'Times Sq', to=[('^', ('seven',))]))
+
+# The kit hardcodes a few names (hanging signs, column plates, wall tablets, stair aprons, cream beams). This station
+# owns all of them, so they take ts_ names here rather than the kit changing under Union Sq. The sign sheet holds
+# thirty-two rows where the kit's v expects sixty-four, so v doubles.
+OWN = {'sign_board': 'ts_signs', 'plates': 'ts_plates', 'tablets': 'ts_tablets', 'notice': 'ts_notice', 'floor_tile': 'ts_floor', 'wall_plain': 'ts_hall_wall', 'ceiling_us': 'ts_ceiling', 'ceiling_mezz': 'ts_ceiling', 'cream': 'ts_cream'}
+for r in ROOMS.values():
+    for i, (P, U, W, m, uv, den) in enumerate(r.q):
+        star = m.endswith('*'); base = m.rstrip('*')
+        if base in OWN:
+            if base == 'sign_board': uv = [V(q[0], q[1] * 2) for q in uv]
+            r.q[i] = (P, U, W, OWN[base] + ('*' if star else ''), uv, den)
+
+# ---- write it down
+zones = PLAN.names; link = {z: {z} for z in zones}
+for a, b in NEXT: link[a].add(b); link[b].add(a)
+OPEN = [[z for z in zones if z.startswith(('irt_', 'tr_irt')) and not z.startswith('irt_40')], [z for z in zones if z.startswith(('bmt_', 'tr_bmt')) and not z.startswith('bmt_40')]]
+for z in zones: PLAN.sees.append([z, *sorted(set().union(*(link[y] for y in link[z]), *(o for o in OPEN if z in o)) - {z})])
+PIECES = {n: (r, [z for z in zones if PIECE_OF[z] == n]) for n, r in ROOMS.items()}
+if len(BOARDS) > 64 or len(zones) > 128: raise SystemExit(f'{len(BOARDS)} boards and {len(zones)} zones; the sign sheet holds 64 and the plan 128')
+os.makedirs(OUT, exist_ok=True); PLAN.pack()
+SHINE = [f'shine {n} {h} 2.8 6 6 3 3 1.0 .07' for n, h in (('ts_shuttle', S.SHUTTLE), ('ts_irt', S.IRT), ('ts_bmt', S.BMT), ('ts_seven', 0.), ('ts_upper', S.UPPER), ('ts_lower', S.LOWER), ('ts_40', 7.))]
+PLAN.write(OUT + '/times_sq.plan', SHINE + [f'piece {n} {" ".join(z)}' for n, (_, z) in PIECES.items()] +
+    [f'car {n} {c[0]} {c[1]} ' + ' '.join(map(str, c[2])) for n, c in CARS.items()] +
+    [f'chair {n} {x:.3f} {q:.3f} {a} {b}' for n in CARS for x, q, a, b in chairs(n)] +
+    [f'place {z} {n.replace(" ", "_")}' for n, zs in S.PLACES.items() for z in zs])
+json.dump(BOARDS, open(OUT + '/times_sq_boards.json', 'w'))
+print(len(BOARDS), 'boards,', len(BERTHS), 'trains,', {n: len(r.q) for n, (r, _) in PIECES.items()}, flush=True)
+if SPP > 0: exec(open(HERE + '/times_sq_light.py').read())
+if SPP < 0:
+    # Flat light and a flat people grid, for a quick look. Real samples go through times_sq_light.py.
+    grid_axes = ((1., 2., math.ceil(PLAN.size[0] / 2)), (1., 2., math.ceil(PLAN.size[1] / 2)), (.25, .75, 3))
+    grid = (np.full((grid_axes[0][2] * 6 * grid_axes[1][2] * 3, 3), .52, 'f4'), *grid_axes)
+    for i, (n, (r, _)) in enumerate(PIECES.items()):
+        r.pack(1024); write(f'{OUT}/{n}.room', r, np.full((r.size[1], r.size[0], 3), .52, 'f4'), grid if i == 0 else None)
