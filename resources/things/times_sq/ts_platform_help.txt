@@ -1,0 +1,6 @@
+# Help points against platform columns, away from stairs and benches.
+thing help irt_up -46.5 -24.0 119
+thing help irt_down -58.5 -17.0 119
+thing help bmt_up 24.5 -95.0 103
+thing help bmt_down 9.5 -102.0 103
+thing help seven -82.0 33.0 30
