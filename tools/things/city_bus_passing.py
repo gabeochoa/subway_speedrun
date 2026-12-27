@@ -10,13 +10,31 @@ def build(m):
     m.box(-.85, .85, -2.6, 2.8, 2.92, 3.10, 'cream', scale=.6)          # the air conditioning pod
     for d in (-2.2, -.6, 1.0, 2.4): m.box(-.7, .7, d, d + .5, 3.10, 3.13, 'dark', scale=.3)
     for s in (-1, 1):
-        for d in (-4.15, 3.55):
-            tube(m, (s * 1.16, d, .50), 'x', .50, s * .16 if s > 0 else .16, 'prop_rubber', 22) if s > 0 else tube(m, (-1.32, d, .50), 'x', .50, .16, 'prop_rubber', 22)
-            tube(m, (1.30 if s > 0 else -1.36, d, .50), 'x', .24, .06, 'steel', 16)
-            for k in range(8):
-                a = k * math.pi / 4; tube(m, (1.35 if s > 0 else -1.38, d + .15 * math.cos(a), .50 + .15 * math.sin(a)), 'x', .025, .03, 'dark', 6)
         rod(m, (s * 1.28, -5.95, 2.30), (s * 1.52, -6.25, 2.42), .018, 'dark', 7)   # mirrors
         m.box(s * 1.52 - .035, s * 1.52 + .035, -6.30, -6.20, 2.08, 2.46, 'dark', scale=.2)
+    for s in (-1, 1):
+        for d in (-4.05, 3.55):  # wheel wells with lips; the wheels themselves turn
+            ring_ = [(s * 1.295, d + .62 * math.cos(a), .52 + .62 * math.sin(a)) for a in [i * math.pi / 14 for i in range(29)]]
+            m.capped(ring_, 'dark', (0, 0, 1, 1), up=s > 0)
+            pts = [(s * 1.31, d + .63 * math.cos(a), .52 + .63 * math.sin(a)) for a in [i * math.pi / 14 for i in range(15)]]
+            for a, b in zip(pts, pts[1:]): rod(m, a, b, .022, 'dark', 6)
+        m.box(s * 1.30 - .012, s * 1.30 + .012, -5.95, 5.95, .62, .70, 'dark', scale=.3)   # rub rail
+        for k in range(10): m.box(s * 1.30 - .014, s * 1.30 + .014, -5.4 + k * 1.18, -5.32 + k * 1.18, 1.26, 2.44, 'dark', scale=.2)
+        for d in (-5.7, -2.0, 1.2, 4.8): m.box(s * 1.295 - .008, s * 1.295 + .008, d, d + .025, .34, 1.26, 'dark', scale=.2)
+    for d0 in (-5.55, .55):  # the two doors, on the curb side, glass with a centre post and a step
+        m.box(-1.315, -1.285, d0, d0 + 1.18, .30, 2.38, 'dark', scale=.3)
+        for k in range(2):
+            m.box(-1.33, -1.31, d0 + .06 + k * .58, d0 + .54 + k * .58, .82, 2.30, G, faces={'x-': (.02, .05, .10, .58)})
+            m.box(-1.33, -1.31, d0 + .06 + k * .58, d0 + .54 + k * .58, .36, .76, 'cream', scale=.4)
+        m.box(-1.34, -1.30, d0 + .57, d0 + .62, .30, 2.38, 'steel', scale=.2)
+        m.box(-1.38, -1.24, d0 + .04, d0 + 1.14, .16, .30, 'dark', scale=.3)
+    for s in (-1, 1):  # wipers, parked at the bottom of the screen
+        rod(m, (s * .18, -6.06, 1.34), (s * .78, -6.06, 1.48), .014, 'dark', 6)
+    for k in range(5):  # the bike rack, empty and folded up
+        rod(m, (-.75 + k * .375, -6.22, .45), (-.75 + k * .375, -6.22, 1.05), .020, 'steel', 7)
+    for h in (.45, .75, 1.05): rod(m, (-.78, -6.22, h), (.78, -6.22, h), .020, 'steel', 7)
+    m.front(-6.13, -.18, .18, .72, .90, 'cream', (0, 0, 1, 1), -1)
+    tube(m, (-.85, 6.10, .24), 'd', .055, .16, 'steel', 10)
     for x in (-.92, .92):
         ball(m, (x, -6.04, .92), (.17, .05, .11), G, (.86, .62, 1, .8), 12, 8)
         m.box(x - .16, x + .16, 5.98, 6.06, .95, 1.35, G, faces={'d+': (.72, .62, .86, .85), 'h+': (.72, .62, .86, .7)})
@@ -44,8 +62,8 @@ def paint():
     # windows: warm inside, seats, and people sitting in about half of them
     for i in range(9):
         x = 18 + i * 112
-        e.rectangle((x, 28, x + 94, 300), fill=(196, 176, 146))
-        for y in range(28, 300, 6): e.line((x, y, x + 94, y), fill=(int(198 - (y - 28) * .16), int(178 - (y - 28) * .17), int(148 - (y - 28) * .15)), width=6)
+        e.rectangle((x, 28, x + 94, 300), fill=(92, 86, 78))
+        for y in range(28, 300, 6): e.line((x, y, x + 94, y), fill=(int(104 - (y - 28) * .12), int(96 - (y - 28) * .11), int(84 - (y - 28) * .09)), width=6)
         e.rectangle((x, 28, x + 94, 60), fill=(250, 240, 214))         # the light strip
         for k, dx in enumerate((8, 50)):
             e.rectangle((x + dx, 224, x + dx + 38, 300), fill=(38, 52, 82))   # seats
@@ -60,7 +78,7 @@ def paint():
         e.rectangle((x + 44, 28, x + 50, 300), fill=(40, 42, 46))
         e.rectangle((x, 150, x + 94, 158), fill=(120, 118, 112))
     for i in range(9):
-        x = 18 + i * 112; e.polygon([(x+58,28),(x+94,28),(x+66,300),(x+34,300)], fill=(96,104,112)); e.rectangle((x,28,x+94,44), fill=(240,232,208))
+        x = 18 + i * 112; e.polygon([(x+72,28),(x+88,28),(x+62,300),(x+50,300)], fill=(130,142,152)); e.rectangle((x,28,x+94,44), fill=(240,232,208))
     e.rectangle((0, 0, 1024, 24), fill=(36, 38, 42)); e.rectangle((0, 300, 1024, 318), fill=(36, 38, 42))
     # front and back glass, the route box, lights
     e.rectangle((0, 318, 246, 512), fill=(226, 202, 164)); e.rectangle((112, 318, 132, 512), fill=(36, 38, 42))
@@ -86,3 +104,17 @@ def hear():
     out += np.sin(2 * np.pi * 116 * t) * env * .07
     k = int(48000 * 5.6); out[k:k + 9000] += shaped(r.normal(0, 1, 9000), 1500, 7000) * np.exp(-np.arange(9000) / 2600) * .5   # the air brakes
     return {'city_bus.wav': out * .9}
+
+def wheel(m):
+    tube(m, (-.14, 0, 0), 'x', .51, .28, 'prop_rubber', 30)
+    for s in (-1, 1):
+        ring_ = [(s * .145, .50 * math.cos(a), .50 * math.sin(a)) for a in [i * math.pi / 15 for i in range(31)]]
+        m.capped(ring_, 'prop_rubber', (0, 0, 1, 1), up=s > 0)
+        tube(m, (s * .07, 0, 0), 'x', .285, s * .045, 'steel', 26)
+        tube(m, (s * .10, 0, 0), 'x', .13, s * .06, 'dark', 18)
+        for k in range(10):
+            a = k * math.pi / 5
+            tube(m, (s * .145, .19 * math.cos(a), .19 * math.sin(a)), 'x', .035, s * .03, 'dark', 8)
+            tube(m, (s * .155, .085 * math.cos(a + .3), .085 * math.sin(a + .3)), 'x', .020, s * .025, 'steel', 6)
+    return []
+PIECES = {'bus_wheel': wheel}

@@ -11,7 +11,7 @@ static Idea city_bus_passing({.name = "city_bus_passing",
                               .things =
                                   [](Game &g, const View &, const Zones &seen) {
                                     if (!g.riding()) return;
-                                    g.station->rooms.piece("city_bus_passing").placed.clear();
+                                    g.station->rooms.piece("city_bus_passing").placed.clear(), g.station->rooms.piece("bus_wheel").placed.clear();
                                     for (const BusStreet &s : BUSSTREETS) {
                                       const Game::Place base = g.place(s.zone, s.x, s.d);
                                       if (!seen[base.zone]) continue;
@@ -22,7 +22,15 @@ static Idea city_bus_passing({.name = "city_bus_passing",
                                         const float l = (park ? 11.4f : 6.3f) + static_cast<float>(lane) * 3.1f, go = lane ? -1.0f : 1.0f;
                                         Game::Place at = base;
                                         at.at = {s.x + x * s.ux + l * s.vx, s.y - .16f, -(s.d + x * s.ud + l * s.vd)};
-                                        g.station->rooms.piece("city_bus_passing").placed.push_back(Game::stands(at, std::atan2(go * s.ux, go * s.ud) * 180 / PI_F));
+                                        const Placed q = Game::stands(at, std::atan2(go * s.ux, go * s.ud) * 180 / PI_F);
+                                        g.station->rooms.piece("city_bus_passing").placed.push_back(q);
+                                        for (float wx : {-1.18f, 1.18f})
+                                          for (float d : {-4.05f, 3.55f}) {
+                                            Placed w = q;
+                                            const float c = std::cos(q.turn), sn = std::sin(q.turn);
+                                            w.x += c * wx - sn * d, w.z += -sn * wx - c * d, w.y += .52f, w.lean_x = -x / .51f, w.lean_z = 0;
+                                            g.station->rooms.piece("bus_wheel").placed.push_back(w);
+                                          }
                                         for (float side : {-.92f, .92f}) {
                                           const float px = x + go * 6.15f, pl = l - go * side;
                                           g.sprites.add({s.x + px * s.ux + pl * s.vx, s.y + .76f, -(s.d + px * s.ud + pl * s.vd)}, .42f, {3.4f, 3.1f, 2.4f, .6f, 1}, Sprites::SOFT);
