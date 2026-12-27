@@ -1,0 +1,2 @@
+# Along the corridor wall base.
+thing bait_boxes strip -26.69 85.15 251
