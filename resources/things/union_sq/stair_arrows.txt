@@ -1,0 +1,4 @@
+# The landings where two flights meet and people need telling.
+thing stair_arrows west_landing -45.5 -4.75 90
+thing stair_arrows little_landing 43.25 0.0 0
+thing stair_arrows b1_mid -3.5 5.25 340
