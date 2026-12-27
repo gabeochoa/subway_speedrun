@@ -254,14 +254,18 @@ private:
   }
 };
 
-// Drawing a look, in a picture 1080 tall however big the window is.
+// Drawing a look. The looks are drawn for a wide picture 1080 tall, so a narrow window scales that whole picture
+// down and centres it, rather than cutting the sides off. A look over the real station keeps the station's shape.
 struct Canvas {
   Menu &m;
   const gpu::Target *out;
-  float u, w, h = 1080;
+  float u, w, h, oy;
   bool lens = true;
 
-  Canvas(Menu &menu_, const gpu::Target *target) : m(menu_), out(target), u(static_cast<float>(target->h) / 1080.f), w(static_cast<float>(target->w) / u) {}
+  Canvas(Menu &menu_, const gpu::Target *target)
+      : m(menu_), out(target), u(std::min(static_cast<float>(target->h) / 1080.f, static_cast<float>(target->w) / (menu_.look().station ? 1600.f : 1920.f))),
+        w(static_cast<float>(target->w) / u), h(menu_.look().station ? static_cast<float>(target->h) / u : 1080.f), oy((static_cast<float>(target->h) - h * u) / 2) {}
+  float Y(float y) const { return oy + y * u; }
 
   // Letters are read at about the size they are drawn, so big type stays crisp and small type stays even.
   raylib::Font font(bool bold, float size) {
@@ -281,14 +285,14 @@ struct Canvas {
     if (s.empty() || c.a == 0) return 0;
     const float across = wide(s, size, bold, tracking);
     x -= align == 1 ? across / 2 : align == 2 ? across : 0.f;
-    raylib::DrawTextEx(font(bold, size), s.c_str(), {x * u, y * u}, size * u, tracking * u, c);
+    raylib::DrawTextEx(font(bold, size), s.c_str(), {x * u, Y(y)}, size * u, tracking * u, c);
     if (afterhours::testing::test_input::detail::test_mode) afterhours::testing::VisibleTextRegistry::instance().register_text(s);
     return across;
   }
   void text_turned(const std::string &s, Dot at, float size, Ink c, float turn, bool bold = true, float tracking = 0, int align = 1) {
     if (s.empty() || c.a == 0) return;
     const float across = wide(s, size, bold, tracking), from = align == 1 ? across / 2 : align == 2 ? across : 0.f;
-    raylib::DrawTextPro(font(bold, size), s.c_str(), {at.x * u, at.y * u}, {from * u, size * u / 2}, turn, size * u, tracking * u, c);
+    raylib::DrawTextPro(font(bold, size), s.c_str(), {at.x * u, Y(at.y)}, {from * u, size * u / 2}, turn, size * u, tracking * u, c);
     if (afterhours::testing::test_input::detail::test_mode) afterhours::testing::VisibleTextRegistry::instance().register_text(s);
   }
   float fits(const std::string &s, float size, float room, bool bold = true, float tracking = 0) {
@@ -322,7 +326,7 @@ struct Canvas {
           for (auto [a, b] : {std::pair{0, 0}, {0, 1}, {1, 1}, {1, 0}}) {
             const float s_ = static_cast<float>(i + a) / static_cast<float>(pieces), t = static_cast<float>(b);
             const Dot p = put((l + gw * s_) / tall, (base - top - gh * t) / tall);
-            raylib::rlTexCoord2f((r.x - pad + gw * s_) / tw, (r.y - pad + gh * t) / th), raylib::rlVertex2f(p.x * u, p.y * u);
+            raylib::rlTexCoord2f((r.x - pad + gw * s_) / tw, (r.y - pad + gh * t) / th), raylib::rlVertex2f(p.x * u, Y(p.y));
           }
       x += static_cast<float>(f.glyphs[g].advanceX) + tracking * tall;
     }
@@ -330,16 +334,26 @@ struct Canvas {
     if (afterhours::testing::test_input::detail::test_mode) afterhours::testing::VisibleTextRegistry::instance().register_text(s);
   }
 
-  void rect(float x, float y, float across, float down, Ink c) { raylib::DrawRectangleV({x * u, y * u}, {across * u, down * u}, c); }
-  void frame(float x, float y, float across, float down, float thick, Ink c) { raylib::DrawRectangleLinesEx({x * u, y * u, across * u, down * u}, thick * u, c); }
-  void rounded(float x, float y, float across, float down, float round, Ink c) { raylib::DrawRectangleRounded({x * u, y * u, across * u, down * u}, std::clamp(2 * round / std::min(across, down), 0.f, 1.f), 12, c); }
-  void rounded_frame(float x, float y, float across, float down, float round, float thick, Ink c) { raylib::DrawRectangleRoundedLinesEx({x * u, y * u, across * u, down * u}, std::clamp(2 * round / std::min(across, down), 0.f, 1.f), 12, thick * u, c); }
-  void circle(Dot at, float r, Ink c) { raylib::DrawCircleV({at.x * u, at.y * u}, r * u, c); }
-  void ellipse(Dot at, float rx, float ry, Ink c) { raylib::DrawEllipse(static_cast<int>(at.x * u), static_cast<int>(at.y * u), rx * u, ry * u, c); }
-  void ring(Dot at, float in, float outer, Ink c, float from = 0, float to = 360) { raylib::DrawRing({at.x * u, at.y * u}, in * u, outer * u, from, to, 64, c); }
-  void line(Dot a, Dot b, float thick, Ink c) { raylib::DrawLineEx({a.x * u, a.y * u}, {b.x * u, b.y * u}, std::max(thick * u, .7f), c); }
-  void clip(float x, float y, float across, float down) { raylib::BeginScissorMode(static_cast<int>(x * u), static_cast<int>(y * u), static_cast<int>(across * u), static_cast<int>(down * u)); }
-  void unclip() { raylib::EndScissorMode(); }
+  void rect(float x, float y, float across, float down, Ink c) { raylib::DrawRectangleV({x * u, Y(y)}, {across * u, down * u}, c); }
+  void frame(float x, float y, float across, float down, float thick, Ink c) { raylib::DrawRectangleLinesEx({x * u, Y(y), across * u, down * u}, thick * u, c); }
+  void rounded(float x, float y, float across, float down, float round, Ink c) { raylib::DrawRectangleRounded({x * u, Y(y), across * u, down * u}, std::clamp(2 * round / std::min(across, down), 0.f, 1.f), 12, c); }
+  void rounded_frame(float x, float y, float across, float down, float round, float thick, Ink c) { raylib::DrawRectangleRoundedLinesEx({x * u, Y(y), across * u, down * u}, std::clamp(2 * round / std::min(across, down), 0.f, 1.f), 12, thick * u, c); }
+  void circle(Dot at, float r, Ink c) { raylib::DrawCircleV({at.x * u, Y(at.y)}, r * u, c); }
+  void ellipse(Dot at, float rx, float ry, Ink c) { raylib::DrawEllipse(static_cast<int>(at.x * u), static_cast<int>(Y(at.y)), rx * u, ry * u, c); }
+  void ring(Dot at, float in, float outer, Ink c, float from = 0, float to = 360) { raylib::DrawRing({at.x * u, Y(at.y)}, in * u, outer * u, from, to, 64, c); }
+  void line(Dot a, Dot b, float thick, Ink c) { raylib::DrawLineEx({a.x * u, Y(a.y)}, {b.x * u, Y(b.y)}, std::max(thick * u, .7f), c); }
+  // Clips nest. The bottom one is the menu picture itself, so nothing paints into the bars round it.
+  std::vector<std::array<float, 4>> clips;
+  void apply_clip() {
+    const auto &r = clips.back();
+    raylib::BeginScissorMode(static_cast<int>(r[0] * u), static_cast<int>(Y(r[1])), static_cast<int>(std::max(0.f, r[2] - r[0]) * u), static_cast<int>(std::max(0.f, r[3] - r[1]) * u));
+  }
+  void clip(float x, float y, float across, float down) {
+    std::array<float, 4> r{x, y, x + across, y + down};
+    if (!clips.empty()) for (int i = 0; i < 2; i++) r[i] = std::max(r[i], clips.back()[i]), r[i + 2] = std::min(r[i + 2], clips.back()[i + 2]);
+    clips.push_back(r), apply_clip();
+  }
+  void unclip() { if (clips.size() > 1) clips.pop_back(), apply_clip(); }
   void hit(int at, float x, float y, float across, float down) { m.hits.push_back({at, x, y, across, down}); }
 
   template <class Paint> void shape(const std::vector<Dot> &p, Paint paint) {
@@ -347,7 +361,7 @@ struct Canvas {
     for (size_t i = 1; i + 1 < p.size(); i++)
       for (const Dot &q : {p[0], p[i], p[i + 1]}) {
         const Ink c = paint(q);
-        raylib::rlColor4ub(c.r, c.g, c.b, c.a), raylib::rlVertex2f(q.x * u, q.y * u);
+        raylib::rlColor4ub(c.r, c.g, c.b, c.a), raylib::rlVertex2f(q.x * u, Y(q.y));
       }
     raylib::rlEnd();
   }
@@ -356,7 +370,7 @@ struct Canvas {
   // Colour at each corner of a four cornered shape, the way light falls across a surface.
   void quad(const std::array<Dot, 4> &q, const std::array<Ink, 4> &c) {
     raylib::rlBegin(RL_QUADS);
-    for (int i = 0; i < 4; i++) raylib::rlColor4ub(c[static_cast<size_t>(i)].r, c[static_cast<size_t>(i)].g, c[static_cast<size_t>(i)].b, c[static_cast<size_t>(i)].a), raylib::rlVertex2f(q[static_cast<size_t>(i)].x * u, q[static_cast<size_t>(i)].y * u);
+    for (int i = 0; i < 4; i++) raylib::rlColor4ub(c[static_cast<size_t>(i)].r, c[static_cast<size_t>(i)].g, c[static_cast<size_t>(i)].b, c[static_cast<size_t>(i)].a), raylib::rlVertex2f(q[static_cast<size_t>(i)].x * u, Y(q[static_cast<size_t>(i)].y));
     raylib::rlEnd();
   }
   void shade(float x, float y, float across, float down, Ink top, Ink bottom) { quad({{{x, y}, {x + across, y}, {x + across, y + down}, {x, y + down}}}, {top, top, bottom, bottom}); }
@@ -384,6 +398,7 @@ struct Canvas {
       raylib::BeginTextureMode(it->second);
       raylib::ClearBackground({0, 0, 0, 0});
       glDisable(GL_DEPTH_TEST), glDisable(GL_CULL_FACE), glEnable(GL_BLEND), glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+      clips = {{{0, 0, w, h}}}, apply_clip();
       paint();
       raylib::rlDrawRenderBatchActive();
       raylib::EndTextureMode();
@@ -395,6 +410,9 @@ struct Canvas {
     raylib::RenderTexture2D paper{out->draw, {out->color, out->w, out->h, 1, raylib::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8}, {0, out->w, out->h, 1, 19}};
     raylib::BeginTextureMode(paper);
     glDisable(GL_DEPTH_TEST), glDisable(GL_CULL_FACE), glEnable(GL_BLEND), glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    raylib::EndScissorMode();
+    if (oy > 0) raylib::DrawRectangle(0, 0, out->w, static_cast<int>(oy + 1), {8, 8, 10, 255}), raylib::DrawRectangle(0, static_cast<int>(oy + h * u), out->w, out->h, {8, 8, 10, 255});
+    clips = {{{0, 0, w, h}}}, apply_clip();
   }
 
   // The letter of a train, in its own colour.
@@ -490,6 +508,7 @@ template <class G> void Menu::draw(G &g) {
     c.circle({x + w * ease_in_out(p), 930}, 17, {245, 246, 244, 255});
     c.text("One stop", c.w / 2, 972, 32, {150, 154, 160, 255}, false, 4, 1);
   } else if (look().draw) look().draw(g, *this, c);
+  raylib::EndScissorMode();
   raylib::EndTextureMode();
   glDisable(GL_BLEND);
 }
@@ -616,8 +635,9 @@ template <class G> void Menu::keys(G &g, float dt) {
   const auto raw = afterhours::testing::platform_input::get_mouse_position();
   const float scale_x = g.options.scripted ? 1 : static_cast<float>(g.film.out.w) / static_cast<float>(std::max(1, input::get_render_width()));
   const float scale_y = g.options.scripted ? 1 : static_cast<float>(g.film.out.h) / static_cast<float>(std::max(1, input::get_render_height()));
-  const float u = static_cast<float>(g.film.out.h) / 1080.f;
-  mouse = {raw.x * scale_x / u, raw.y * scale_y / u};
+  const float u = std::min(static_cast<float>(g.film.out.h) / 1080.f, static_cast<float>(g.film.out.w) / (look().station ? 1600.f : 1920.f));
+  const float oy = look().station ? 0 : (static_cast<float>(g.film.out.h) - 1080.f * u) / 2;
+  mouse = {raw.x * scale_x / u, (raw.y * scale_y - oy) / u};
   mouse_moved = std::hypot(mouse.x - mouse_was.x, mouse.y - mouse_was.y) > 2;
   mouse_was = mouse;
   const bool clicked = afterhours::testing::platform_input::is_mouse_button_pressed(MOUSE_BUTTON_LEFT);
