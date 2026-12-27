@@ -1,5 +1,5 @@
 layout(location = 0) in vec4 skin; layout(location = 1) in vec4 place; layout(location = 2) in vec4 act; layout(location = 3) in vec3 slide;
-uniform mat4 vp; uniform usampler2DArray motion; uniform vec3 low[40]; uniform vec3 size[40]; uniform vec3 sit_low[40]; uniform vec3 sit_size[40]; uniform vec3 clips; uniform float drop[40]; uniform int first_point, smooth_moves; uniform float longer, dyed;
+uniform mat4 vp; uniform usampler2DArray motion; uniform vec3 low[40]; uniform vec3 size[40]; uniform vec3 sit_low[40]; uniform vec3 sit_size[40]; uniform vec3 play_low[40]; uniform vec3 play_size[40]; uniform vec3 clips; uniform float drop[40]; uniform int first_point, smooth_moves; uniform float longer, dyed;
 uniform vec3 tones[40]; uniform vec4 plain[40];  // everybody's skin, and how light their top, trousers, shoes and hair were before they were dyed
 out vec2 uv; out vec3 P; out vec3 N; out vec3 E; out float shade; flat out vec4 who; flat out vec3 dye; flat out vec3 cloth; flat out vec3 tone;
 vec3 unfold(uint v) { vec2 f = vec2(float(v & 255u), float(v >> 8)) / 255.0 * 2.0 - 1.0; vec3 n = vec3(f, 1.0 - abs(f.x) - abs(f.y)); float t = max(-n.z, 0.0); n.xy += mix(vec2(t), vec2(-t), vec2(greaterThanEqual(n.xy, vec2(0.0)))); return n; }
@@ -29,7 +29,10 @@ void wear(int k, float luck) {
 void main() {
   int arms = int(skin.w * 64.0 + .5) & 48;  // 16 is the left one, which has no phone in it, and 32 the right one
   int k = int(act.w); float luck = fract(act.w), rest = smooth_moves == 1 ? smoothstep(0.0, 1.0, act.z) : step(.5, act.z); vec3 p = vec3(0), g = vec3(0), p2, g2;
-  if (act.z > 1.5 && act.z < 3.0) {  // sitting down, on a seat that is .46 off the floor
+  if (act.z >= 9.5) {  // playing: two frames a way, five standing and then four sitting
+    int way = int(act.z - 10.0 + .5); pose(k, int(clips.x + clips.y + clips.z) + way * 2, 2.0, act.y, p, g); p = play_low[k] + p / 65535.0 * play_size[k];
+    vec3 seat = way >= 5 ? vec3(0, .46, 0) : vec3(0); p = (p - seat) * (.95 + .1 * luck) + seat;
+  } else if (act.z > 1.5 && act.z < 3.0) {  // sitting down, on a seat that is .46 off the floor
     pose(k, int(clips.x + clips.y), clips.z, mod(act.y, clips.z), p, g); vec3 seat = vec3(0, .46, 0); p = sit_low[k] + p / 65535.0 * sit_size[k];
     if (act.z > 2.25) { pose(k, int(clips.x), clips.y, act.y, p2, g2); p2 = low[k] + p2 / 65535.0 * size[k] - vec3(0, drop[k], 0); float busy = arms == 16 ? smoothstep(.93, 1.03, p2.y) : smoothstep(.58, .74, p2.y); p = mix(p, p2, busy); g = mix(g, g2, busy); }
     p = (p - seat) * (.95 + .1 * luck) + seat;

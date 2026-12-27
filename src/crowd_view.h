@@ -12,6 +12,8 @@ class CrowdView {
 public:
   static constexpr int LODS = 5;
   static constexpr float SITTING = 2, SITTING_WITH_PHONE = 2.5f, BUSY = 3;  // for rest. BUSY and up: the legs walk or stand, the rest of them is on the phone
+  // Playing an instrument (tools/people_playing.py). idle runs 0 to 2, there and back, so a piece puts the hands in time with its music.
+  static constexpr float PLAYING = 10, BOWING = 10, KEYS = 11, SQUEEZING = 12, STRUMMING = 13, FLUTE = 14, BOWING_SITTING = 15, DRUMMING = 16, STRUMMING_SITTING = 17, SAW = 18;
   static constexpr float FAR_EDGE[LODS] = {4.f, 9.f, 18.f, 34.f, 1e9f};
   std::vector<PersonKind> kinds;
   int drawn = 0;
@@ -48,8 +50,8 @@ private:
     float drop = 0;                // how much lower they are when they sit
   };
   std::vector<Model> models;
-  std::vector<float> lows, sizes, sit_lows, sit_sizes, drops, tones, plain;  // tones: skin. plain: how light their top, trousers, shoes and hair are
-  int walk_frames = 24, idle_frames = 24, sit_frames = 8;
+  std::vector<float> lows, sizes, sit_lows, sit_sizes, play_lows, play_sizes, drops, tones, plain;  // tones: skin. plain: how light their top, trousers, shoes and hair are
+  int walk_frames = 24, idle_frames = 24, sit_frames = 8, play_frames = 18;
   GLuint vao = 0, seats = 0, motion = 0, photos = 0, blob_vao = 0;
   gpu::Program solid, hair, blob;
   std::vector<uint8_t> bucket;
@@ -99,10 +101,17 @@ public:
       if (!m.phone.empty()) kinds.back().clothes |= HAS_PHONE;
       m.drop = m.head[static_cast<size_t>(walk_frames)].y - heads[0].y, drops.push_back(m.drop);
       m.head.insert(m.head.end(), heads.begin(), heads.end()), moves.back().data.insert(moves.back().data.end(), more.begin(), more.end());
+      std::ifstream played(std::filesystem::path(path).replace_extension(".playing"), std::ios::binary);
+      gpu::take<uint32_t>(played, 3);
+      auto play_box = gpu::take<float>(played, 6);
+      play_lows.insert(play_lows.end(), &play_box[0], &play_box[0] + 3), play_sizes.insert(play_sizes.end(), &play_box[3], &play_box[3] + 3);
+      auto play_heads = gpu::take<raylib::Vector3>(played, static_cast<size_t>(play_frames));
+      auto play_more = gpu::take<uint16_t>(played, static_cast<size_t>(points) * static_cast<size_t>(play_frames) * 4);
+      m.head.insert(m.head.end(), play_heads.begin(), play_heads.end()), moves.back().data.insert(moves.back().data.end(), play_more.begin(), play_more.end());
       widest = std::max(widest, points);
       models.push_back(std::move(m));
     }
-    int layers = static_cast<int>(models.size()), frames = walk_frames + idle_frames + sit_frames;
+    int layers = static_cast<int>(models.size()), frames = walk_frames + idle_frames + sit_frames + play_frames;
     glGenTextures(1, &motion);
     glBindTexture(GL_TEXTURE_2D_ARRAY, motion);
     glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA16UI, widest, frames, layers, 0, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, nullptr);
@@ -257,6 +266,7 @@ public:
       grid.apply(*p, 2);
       glUniform3fv(p->at("low"), static_cast<GLsizei>(kinds_n), lows.data()), glUniform3fv(p->at("size"), static_cast<GLsizei>(kinds_n), sizes.data());
       glUniform3fv(p->at("sit_low"), static_cast<GLsizei>(kinds_n), sit_lows.data()), glUniform3fv(p->at("sit_size"), static_cast<GLsizei>(kinds_n), sit_sizes.data());
+      glUniform3fv(p->at("play_low"), static_cast<GLsizei>(kinds_n), play_lows.data()), glUniform3fv(p->at("play_size"), static_cast<GLsizei>(kinds_n), play_sizes.data());
       glUniform3fv(p->at("tones"), static_cast<GLsizei>(kinds_n), tones.data()), glUniform1fv(p->at("drop"), static_cast<GLsizei>(kinds_n), drops.data()), glUniform4fv(p->at("plain"), static_cast<GLsizei>(kinds_n), plain.data());
       p->set("dyed", 1.f);
       p->set("clips", static_cast<float>(walk_frames), static_cast<float>(idle_frames), static_cast<float>(sit_frames));
@@ -324,7 +334,7 @@ public:
   // Where their phone is, while they are looking at it.
   std::optional<Hold> phone(const Seat &s) const {
     const std::vector<Hold> &all = models[static_cast<size_t>(s.who)].phone;
-    if (all.empty() || s.rest == SITTING || s.rest < .7f) return {};
+    if (all.empty() || s.rest == SITTING || s.rest < .7f || s.rest >= PLAYING) return {};
     const float down = s.rest == SITTING_WITH_PHONE ? models[static_cast<size_t>(s.who)].drop : 0.f;
     const size_t a = static_cast<size_t>(s.idle) % all.size();
     Hold h = mix(all[a], all[(a + 1) % all.size()], s.idle - std::floor(s.idle));
@@ -342,7 +352,8 @@ public:
       if (d > limit) continue;
       if ((std::sin(s.yaw) * -dx + std::cos(s.yaw) * -dz) < -.66f * d) continue;  // the back of a head has no face
       float luck = s.who - std::floor(s.who);
-      const float frame = s.rest == SITTING ? static_cast<float>(walk_frames + idle_frames) + s.idle : s.rest > .5f ? static_cast<float>(walk_frames) + s.idle : s.walk;
+      const float frame = s.rest >= PLAYING ? static_cast<float>(walk_frames + idle_frames + sit_frames) + (s.rest - PLAYING) * 2 + s.idle
+                          : s.rest == SITTING ? static_cast<float>(walk_frames + idle_frames) + s.idle : s.rest > .5f ? static_cast<float>(walk_frames) + s.idle : s.walk;
       const auto &heads = models[static_cast<size_t>(s.who)].head;
       const auto &h = heads[static_cast<size_t>(frame) % heads.size()];
       float y = h.y + .066f - (s.rest == SITTING_WITH_PHONE ? models[static_cast<size_t>(s.who)].drop : 0.f), f = h.z + .035f, si = std::sin(s.yaw), co = std::cos(s.yaw), k = .95f + .1f * luck;

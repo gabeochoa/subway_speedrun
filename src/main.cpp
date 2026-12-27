@@ -358,9 +358,9 @@ struct Game : Run {
     return q;
   }
   // Somebody there. who: which body, in the order of resources/people, and what comes after the point picks their clothes. rest: 0 walks,
-  // 1 stands, CrowdView::SITTING sits. steps: how many they have taken, if they walk.
+  // 1 stands, CrowdView::SITTING sits, and CrowdView::BOWING and its neighbours play. steps: how many they have taken, if they walk.
   CrowdView::Seat somebody(const Place &p, float faces, float who, float rest = 1, float steps = 0) const {
-    const float luck = who - std::floor(who), beat_ = crowd.time() / view.kinds[static_cast<size_t>(who)].idle_time + luck * 7, idle = rest == CrowdView::SITTING ? std::fmod(crowd.time() * .5f + luck * 8, 8.f) : (beat_ - std::floor(beat_)) * 24;
+    const float luck = who - std::floor(who), beat_ = crowd.time() / view.kinds[static_cast<size_t>(who)].idle_time + luck * 7, idle = rest >= CrowdView::PLAYING ? std::fmod(crowd.time() * .8f + luck * 2, 2.f) : rest == CrowdView::SITTING ? std::fmod(crowd.time() * .5f + luck * 8, 8.f) : (beat_ - std::floor(beat_)) * 24;
     return {p.at.x - p.to.x, p.at.y, p.at.z - p.to.z, PI_F - faces * DEG2RAD, (steps / 2 - std::floor(steps / 2)) * 24, idle, rest, who, p.to.x, p.to.z};
   }
 
