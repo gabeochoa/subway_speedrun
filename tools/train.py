@@ -222,9 +222,16 @@ def front(kind):
     half = CARS[kind][1]; r, m, k = Room(1.0), 'front_r62' if kind.startswith('r62') else 'front_' + kind, half / 1.5; roof = [(-1.5, 2.08), (-1.485, 2.25), (-1.425, 2.41), (-1.31, 2.54), (-1.10, 2.64), (-.78, 2.71), (-.38, 2.74), (0, 2.75), (.38, 2.74), (.78, 2.71), (1.10, 2.64), (1.31, 2.54), (1.425, 2.41), (1.485, 2.25), (1.5, 2.08)]
     def depth(x): return -.30 + .28 * max(0, (abs(x) - 1.05) / .45) ** 1.6
     xs = np.linspace(-1.5, 1.5, 97)  # fine enough that the roof reads as a curve, not steps
+    glass_at = {'r160': (.52, 1.26, 1.02, 1.84), 'r68': (.50, 1.28, 1.04, 1.92), 'r142': (.56, 1.24, 1.06, 1.94), 'r211': (.50, 1.34, .92, 2.02), 'r179': (.50, 1.30, .96, 1.98)}.get(kind, (.56, 1.22, 1.08, 1.92))
     for a, b in zip(xs, xs[1:]):
-        top = min(np.interp(a, *zip(*roof)), np.interp(b, *zip(*roof))); d0, d1 = depth(a), depth(b)
-        Q(r, (a * k, d0, -.5), ((b - a) * k, d1 - d0, 0), (0, 0, top + .5), (0, -1, 0), m, (((a + 1.5) / 3, (2.75 + .5) / 3.3), ((b - a) / 3, 0), (0, -(top + .5) / 3.3)), 30); Q(r, (a * k, d0, top), ((b - a) * k, d1 - d0, 0), (0, .32 - (d0 + d1) / 2, .0), (0, 0, 1), 'car_roof', ((0, 0), (.2, 0), (0, .3)), 10)
+        top = min(np.interp(a, *zip(*roof)), np.interp(b, *zip(*roof))); d0, d1 = depth(a), depth(b); mid = (a + b) / 2
+        # the cab windows are holes with glass in them, so the operator is really behind them
+        win = glass_at[0] < abs(mid) < glass_at[1] and not (kind.startswith('r62') and mid > 0)
+        holes = [(-.5, glass_at[2]), (glass_at[3], top)] if win else [(-.5, top)]
+        for lo, hi in holes: Q(r, (a * k, d0, lo), ((b - a) * k, d1 - d0, 0), (0, 0, hi - lo), (0, -1, 0), m, (((a + 1.5) / 3, (2.75 - lo) / 3.3), ((b - a) / 3, 0), (0, -(hi - lo) / 3.3)), 30)
+        if win:
+            for nn in (-1, 1): Q(r, (a * k, d0 + .012, glass_at[2]), ((b - a) * k, d1 - d0, 0), (0, 0, glass_at[3] - glass_at[2]), (0, nn, 0), 'glass', ((0, 0), (1, 0), (0, 1)), 1)
+        Q(r, (a * k, d0, top), ((b - a) * k, d1 - d0, 0), (0, .32 - (d0 + d1) / 2, .0), (0, 0, 1), 'car_roof', ((0, 0), (.2, 0), (0, .3)), 10)
     decal_end(r, -.312, .52, 1.26, 1.13, 1.87, -1, 'ring', 60) if kind.startswith('r62') else decal_end(r, -.312, (.74 - .17) if kind == 'r68' else -.155, (.74 + .17) if kind == 'r68' else .155, 1.30 if kind == 'r68' else 2.12, 1.64 if kind == 'r68' else 2.43, -1, 'ring', 60)
     r.box(-.42 * k, .42 * k, -.36, -.30, -.12, -.02, 'steel', 1, 'd+', 14); r.box(-1.2 * k, 1.2 * k, -.36, -.28, -.42, -.28, 'car_dark', 1, 'd+', 10); lamps = {}
     for name in ('headlight', 'taillight'):
