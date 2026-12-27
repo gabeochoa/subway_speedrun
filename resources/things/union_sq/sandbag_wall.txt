@@ -1,0 +1,2 @@
+thing sandbag_wall l -78.08 -1.20 90
+thing sandbag_wall lex_up 143.00 -79.00 327
