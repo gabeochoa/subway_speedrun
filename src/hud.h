@@ -14,7 +14,10 @@ class Hud {
   static std::string left(float t) { return std::format("{}:{:02}", static_cast<int>(std::ceil(t)) / 60, static_cast<int>(std::ceil(t)) % 60); }
 
   float wide(const raylib::Font &f, const std::string &s, float size) const { return raylib::MeasureTextEx(f, s.c_str(), size * u, 0).x / u; }
-  void write(const raylib::Font &f, const std::string &s, float x, float y, float size, raylib::Color c) const { raylib::DrawTextEx(f, s.c_str(), {x * u, y * u}, size * u, 0, c); }
+  void write(const raylib::Font &f, const std::string &s, float x, float y, float size, raylib::Color c) const {
+    raylib::DrawTextEx(f, s.c_str(), {x * u, y * u}, size * u, 0, c);
+    if (afterhours::testing::test_input::detail::test_mode) afterhours::testing::VisibleTextRegistry::instance().register_text(s);
+  }
   void box(float x, float y, float w, float h, raylib::Color c) const { raylib::DrawRectangleV({x * u, y * u}, {w * u, h * u}, c); }
 
   void bullet(const Service &s, float x, float y, float r) const { badge(bold, s, x * u, y * u, r * u); }
@@ -49,7 +52,7 @@ class Hud {
   static std::string behind(float off) { return std::format("{:+.1f}", off); }
 
   // The clock with your splits under it. The ones still to come are the best run's, until you go some other way.
-  void race(const Trip &trip, const FloorPlan &plan, unsigned seed, const Splits &mine, const Splits &best, float w) const {
+  void race(const Trip &trip, const FloorPlan &plan, const std::string &seed, const Splits &mine, const Splits &best, float w) const {
     static constexpr float WIDE = 460, ROW = 42, SIZE = 28;
     const float x = w - 36 - WIDE, edge = w - 54, top = w < 1500 ? 214 : 36;  // under the sign when the picture is narrow
     const std::vector<Splits::Gate> ahead = best.ahead_of(mine);
@@ -91,7 +94,7 @@ class Hud {
   Card fare;
 
   // How you did, on a card. It is drawn twice as big as you see it, so its edges come out smooth.
-  raylib::Texture2D ticket(const Trip &trip, const FloorPlan &plan, unsigned seed, float before, const char *watching, const Service &from, const Service &to) {
+  raylib::Texture2D ticket(const Trip &trip, const FloorPlan &plan, const std::string &seed, float before, const char *watching, const Service &from, const Service &to) {
     static constexpr const char *NAME[] = {"No medal", "Bronze", "Silver", "Gold", "Top time"};
     static constexpr raylib::Color COLOR[] = {{0, 0, 0, 0}, {196, 116, 60, 255}, {186, 196, 204, 255}, {246, 190, 40, 255}, {28, 160, 98, 255}};
     const bool made = trip.state == Trip::MADE_IT, known = trip.perfect > 0, out_to = trip.boards < 0;
@@ -126,7 +129,10 @@ class Hud {
       while (wide(plain, then, small) + wide(bold, race, small) > Card::W - 96) small -= .5f;
       write(plain, then, 34, Card::TOP + 97 - small * .5f, small, SOFT), write(bold, race, Card::W - 34 - wide(bold, race, small), Card::TOP + 97 - small * .5f, small, CHALK);
       const std::string which = std::format("Seed {}", seed);
-      write(bold, "R  again  /  N  new trip", 206, Card::END + 6, 34, CHALK), write(bold, which, Card::W - 30 - wide(bold, which, 34), Card::END + 6, 34, CHALK);
+      const std::string keys = "R  again   N  new trip   T  type a seed";
+      float fits = 34;
+      while (wide(bold, keys, fits) + wide(bold, which, fits) > Card::W - 270) fits -= .5f;
+      write(bold, keys, 206, Card::END + 23 - fits * .5f, fits, CHALK), write(bold, which, Card::W - 30 - wide(bold, which, fits), Card::END + 23 - fits * .5f, fits, CHALK);
     });
     u = was;
     return done;
@@ -164,7 +170,24 @@ public:
 
   Hud() : bold(read("LiberationSans-Bold.ttf")), plain(read("LiberationSans-Regular.ttf")) {}
 
-  void draw(const gpu::Target &t, const Trip &trip, const FloorPlan &plan, unsigned seed, float before, float best, bool at_gate, const char *watching, const Splits &mine, const Splits &to_beat) {
+  // Instead of everything else, while you type a seed.
+  void ask(const gpu::Target &t, const std::string &typed) {
+    u = static_cast<float>(std::min(t.w, t.h)) / 1080.f;
+    const float w = static_cast<float>(t.w) / u, h = static_cast<float>(t.h) / u, x = w / 2 - 330, y = h * .36f;
+    raylib::RenderTexture2D paper{t.draw, {t.color, t.w, t.h, 1, raylib::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8}, {0, t.w, t.h, 1, 19}};
+    raylib::BeginTextureMode(paper);
+    glDisable(GL_DEPTH_TEST), glDisable(GL_CULL_FACE), glEnable(GL_BLEND), glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    box(0, 0, w, h, {0, 0, 0, 150}), box(x, y, 660, 268, BOARD), box(x, y + 10, 660, 4, CHALK);
+    write(plain, "Type a seed", x + 30, y + 32, 44, SOFT);
+    write(bold, typed, x + 30, y + 88, 100, CHALK), box(x + 34 + (typed.empty() ? 0.f : wide(bold, typed, 100)), y + 98, 5, 80, CHALK);
+    write(plain, "Letters and numbers, up to 8", x + 30, y + 206, 32, FAR);
+    const std::string go = "Enter  start    Esc  back";
+    write(plain, go, x + 630 - wide(plain, go, 32), y + 42, 32, SOFT);
+    raylib::EndTextureMode();
+    glDisable(GL_BLEND);
+  }
+
+  void draw(const gpu::Target &t, const Trip &trip, const FloorPlan &plan, const std::string &seed, float before, float best, bool at_gate, const char *watching, const Splits &mine, const Splits &to_beat) {
     u = static_cast<float>(std::min(t.w, t.h)) / 1080.f;
     const float w = static_cast<float>(t.w) / u, h = static_cast<float>(t.h) / u;
     const bool out_to = trip.boards < 0;

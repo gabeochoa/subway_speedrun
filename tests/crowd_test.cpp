@@ -1,5 +1,6 @@
 // Checks the crowd without drawing anything. Seeds, ghosts and the daily all depend on the first check.
 #include "crowd.h"
+#include <bit>
 #include <cstdio>
 
 static FloorPlan hall() {
@@ -17,7 +18,7 @@ static Crowd run(const FloorPlan &plan, int cores, int people, unsigned seed, in
   Crowd c;
   c.plan = &plan;
   c.kinds.assign(8, {1.1f, 20.f, 1.4f});
-  c.rng.seed(seed);
+  c.seed = seed;
   c.add(people);
   for (int i = 0; i < steps; i++) {
     c.player = {45.f + static_cast<float>(i) * .02f, -30.f, .6f, 0, true};
@@ -49,6 +50,20 @@ int main() {
   Crowd one = run(plan, 1, 6000, 7, 300), many = run(plan, 8, 6000, 7, 300), other = run(plan, 8, 6000, 8, 300);
   check(one.x == many.x && one.z == many.z && one.yaw == many.yaw && one.phase == many.phase, "same seed, same crowd, on one core or eight");
   check(one.x != other.x, "another seed, another crowd");
+
+  // A build that rounds in its own way ends up with another crowd, and a seed has to be the same for everybody. If you changed
+  // how people walk this number changes, and so does every best run there is.
+  const Crowd here = run(plan, 8, 1200, 7, 600);
+  uint32_t all = 0;
+  for (size_t i = 0; i < here.x.size(); i++) all += Crowd::scramble(std::bit_cast<uint32_t>(here.x[i]) ^ Crowd::scramble(std::bit_cast<uint32_t>(here.z[i]) + here.dice[i]));
+  std::printf("      the crowd after 20 seconds: %08x\n", all);
+  check(all == 0x04502212, "and the same crowd on every computer");
+  double off = 0;
+  for (int k = -4000; k <= 4000; k++) {
+    const double a = k * .0137;
+    off = std::max({off, std::fabs(exact::sin(a) - std::sin(a)), std::fabs(exact::cos(a) - std::cos(a)), std::fabs(exact::atan2(std::sin(a) * k, std::cos(a) * k) - std::atan2(std::sin(a) * k, std::cos(a) * k)), std::fabs(exact::exp(-std::fabs(a)) - std::exp(-std::fabs(a)))});
+  }
+  check(off < 2e-7, "our own sine and the rest are as good as the system's");
 
   Crowd copy = one;
   Workers w(7);

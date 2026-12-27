@@ -40,13 +40,13 @@ struct Player {
   enum Sound : uint8_t { BEEP = 1, NO = 2, CLUNK = 4 };
   uint8_t heard = 0;            // what the gates did since anyone last asked
 
-  static float wobble(float t, float s) { return std::sin(t * 1.3f + s) * .5f + std::sin(t * 2.9f + s * 2.1f) * .3f + std::sin(t * 5.3f + s * 3.7f) * .2f; }
+  static float wobble(float t, float s) { return exact::sin(t * 1.3f + s) * .5f + exact::sin(t * 2.9f + s * 2.1f) * .3f + exact::sin(t * 5.3f + s * 3.7f) * .2f; }
 
   // Two steps, which get longer the faster you go.
-  float stride() const { return .9f + .42f * std::hypot(vx, vz); }
+  float stride() const { return .9f + .42f * exact::hypot(vx, vz); }
 
   // A hit stops you nearly dead, and you are not quite yourself for a while after.
-  float legs() const { return (1 - .8f * std::exp(-since_hit * 2.6f)) * (1 - .16f * shaken); }
+  float legs() const { return (1 - .8f * exact::exp(-since_hit * 2.6f)) * (1 - .16f * shaken); }
 
   void step(Crowd &c, float between) {
     time += STEP, since_hit += STEP, shaken = std::max(0.f, shaken - STEP / 6);
@@ -57,9 +57,9 @@ struct Player {
     else drive(c);
     move(c, between);
     float room = ARM - .03f;
-    while (room > 0 && !c.walkable(x - std::sin(yaw) * (room + .12f), z - std::cos(yaw) * (room + .12f))) room -= .05f;
+    while (room > 0 && !c.walkable(x - exact::sin(yaw) * (room + .12f), z - exact::cos(yaw) * (room + .12f))) room -= .05f;
     back += (std::max(room, 0.f) - back) * std::min(1.f, STEP * 8);
-    stopped = std::clamp(stopped + (std::hypot(vx, vz) < .5f ? STEP : -STEP) / .25f, 0.f, 1.f);
+    stopped = std::clamp(stopped + (exact::hypot(vx, vz) < .5f ? STEP : -STEP) / .25f, 0.f, 1.f);
   }
 
   void notice(const Crowd &c, float reach) {
@@ -78,18 +78,18 @@ struct Player {
   View eyes(float aspect, float between, const FloorPlan &f, Spot where, float higher = 0, float turned = 0) const {
     const float facing = yaw + turned;
     float px = last_x + (x - last_x) * between, pz = last_z + (z - last_z) * between, st = (last_steps + (steps - last_steps) * between) * PI_F;
-    float speed = std::min(1.f, std::hypot(vx, vz) / 1.6f), loose = 1 + 1.3f * shaken, bob = (std::sin(st) * .032f + std::fabs(std::sin(st * .5f)) * .014f) * speed, sway = std::sin(st * .5f) * .028f * speed;
-    float across = std::cos(yaw) * vx - std::sin(yaw) * vz, kick = since_hit < 2 ? std::exp(-since_hit * 4.2f) * std::cos(since_hit * 10) : 0;
+    float speed = std::min(1.f, exact::hypot(vx, vz) / 1.6f), loose = 1 + 1.3f * shaken, bob = (exact::sin(st) * .032f + std::fabs(exact::sin(st * .5f)) * .014f) * speed, sway = exact::sin(st * .5f) * .028f * speed;
+    float across = exact::cos(yaw) * vx - exact::sin(yaw) * vz, kick = since_hit < 2 ? exact::exp(-since_hit * 4.2f) * exact::cos(since_hit * 10) : 0;
     bool tall = aspect < 1;
-    float a = facing + wobble(time, 1) * .026f * loose + std::sin(st * .5f) * .014f * speed + hit_side * kick * .26f;
-    float up = pitch - (tall ? .40f : .20f) + std::sin(st + .8f) * .015f * speed + wobble(time * .8f, 5) * .013f * loose - kick * .16f;
-    float roll = std::sin(st * .5f + .4f) * .020f * speed + across * .03f + wobble(time, 9) * .010f * loose + hit_side * kick * .24f, ahead = std::max(tall ? .13f : 0.f, ARM - back);
+    float a = facing + wobble(time, 1) * .026f * loose + exact::sin(st * .5f) * .014f * speed + hit_side * kick * .26f;
+    float up = pitch - (tall ? .40f : .20f) + exact::sin(st + .8f) * .015f * speed + wobble(time * .8f, 5) * .013f * loose - kick * .16f;
+    float roll = exact::sin(st * .5f + .4f) * .020f * speed + across * .03f + wobble(time, 9) * .010f * loose + hit_side * kick * .24f, ahead = std::max(tall ? .13f : 0.f, ARM - back);
     View v;
     v.aspect = aspect;
-    raylib::Vector3 look{std::sin(a) * std::cos(up), std::sin(up), std::cos(a) * std::cos(up)}, side = afterhours::vector3_normalize({-look.z, 0, look.x});
-    v.cam.position = {px + where.x + side.x * sway + std::sin(facing) * ahead, f.height(px, pz) + higher + HEIGHT + bob - std::fabs(kick) * .05f, pz + side.z * sway + std::cos(facing) * ahead + where.z};
+    raylib::Vector3 look{exact::sin(a) * exact::cos(up), exact::sin(up), exact::cos(a) * exact::cos(up)}, side = afterhours::vector3_normalize({-look.z, 0, look.x});
+    v.cam.position = {px + where.x + side.x * sway + exact::sin(facing) * ahead, f.height(px, pz) + higher + HEIGHT + bob - std::fabs(kick) * .05f, pz + side.z * sway + exact::cos(facing) * ahead + where.z};
     v.cam.target = afterhours::vector3_add(v.cam.position, look);
-    v.cam.up = {side.x * std::sin(roll), std::cos(roll), side.z * std::sin(roll)};
+    v.cam.up = {side.x * exact::sin(roll), exact::cos(roll), side.z * exact::sin(roll)};
     v.cam.fovy = tall ? 110 : 86;
     v.vp = afterhours::matrix_multiply(afterhours::matrix_look_at(v.cam.position, v.cam.target, v.cam.up), afterhours::matrix_perspective(v.cam.fovy * DEG2RAD, aspect, View::NEAR, View::FAR));
     return v;
@@ -103,10 +103,10 @@ private:
   void look_around(const Crowd &c) {
     seen.clear();
     for (const Near &i : close) {
-      float ax = c.x[i.who] + i.x - x, az = c.z[i.who] + i.z - z, far = std::hypot(ax, az);
+      float ax = c.x[i.who] + i.x - x, az = c.z[i.who] + i.z - z, far = exact::hypot(ax, az);
       bool hidden = false;
       for (const Near &j : close) {
-        float bx = c.x[j.who] + j.x - x, bz = c.z[j.who] + j.z - z, near = std::hypot(bx, bz);
+        float bx = c.x[j.who] + j.x - x, bz = c.z[j.who] + j.z - z, near = exact::hypot(bx, bz);
         hidden |= near < far - .45f && near > .3f && ax * bx + az * bz > 0 && std::fabs(ax * bz - az * bx) < .20f * far;
       }
       if (!hidden) seen.push_back(i);
@@ -129,22 +129,22 @@ private:
       if (left < 6 && !in && (f.car[f.zone[here]] < 0 || f.door[here])) {  // wait for it, but not in the way of everyone else's
         const float a = static_cast<float>(f.way(static_cast<size_t>(goal) * f.tastes, here)) / 254.f * 2 * PI_F, back = left < 5.5f ? -1.f : 0.f;
         waited = 0;
-        return void((vx += (std::sin(a) * back - vx) * .1f, vz += (std::cos(a) * back - vz) * .1f));
+        return void((vx += (exact::sin(a) * back - vx) * .1f, vz += (exact::cos(a) * back - vz) * .1f));
       }
     }
     float to = static_cast<float>(f.way(static_cast<size_t>(goal) * f.tastes, here)) / 254.f * 2 * PI_F, best = 1e9f, take = to, pace = 0;
-    float now = std::atan2(vx, vz), snug = 1;
+    float now = exact::atan2(vx, vz), snug = 1;
     // Coming up to the ticket gates: pick a lane on the right with nobody in it, and line up with it.
     float least = 1e9f;
     for (const FloorPlan::Gate &g : f.gates) {
-      const float gap = g.past(x, z), on = g.out.x * std::sin(to) + g.out.z * std::cos(to) > 0 ? 1.f : -1.f, off = g.aside(x, z);  // on: out or in
+      const float gap = g.past(x, z), on = g.out.x * exact::sin(to) + g.out.z * exact::cos(to) > 0 ? 1.f : -1.f, off = g.aside(x, z);  // on: out or in
       if (std::fabs(off) > 7 || std::fabs(gap) > 4 || (gap * on > 0 && std::fabs(gap) > .9f)) continue;
       const float nearer = f.left(static_cast<size_t>(goal) * f.tastes, here) - f.left(static_cast<size_t>(goal) * f.tastes, static_cast<size_t>(f.cell(g.x, g.z)));
-      if (nearer < -1.5f || nearer > std::hypot(off, gap) * 1.5f + 1) continue;  // just the other side of a wall, or not on the way
+      if (nearer < -1.5f || nearer > exact::hypot(off, gap) * 1.5f + 1) continue;  // just the other side of a wall, or not on the way
       float busy = 0;
       for (const Near &i : close) busy += std::fabs(g.aside(c.x[i.who] + i.x, c.z[i.who] + i.z)) < .5f && std::fabs(g.past(c.x[i.who] + i.x, c.z[i.who] + i.z)) < 2.2f;
       const float cost = std::fabs(off) + busy * .8f + (c.wrong_half(static_cast<size_t>(f.cell(g.x, g.z)), g.out.x * on, g.out.z * on) ? 4.f : 0.f);
-      if (cost < least) least = cost, to = std::atan2(g.x + g.out.x * on * 1.1f - x, g.z + g.out.z * on * 1.1f - z), snug = std::fabs(gap) < 2 ? .1f : 1.f;
+      if (cost < least) least = cost, to = exact::atan2(g.x + g.out.x * on * 1.1f - x, g.z + g.out.z * on * 1.1f - z), snug = std::fabs(gap) < 2 ? .1f : 1.f;
     }
     if (const float left = f.left(static_cast<size_t>(goal) * f.tastes, here); std::fabs(left - was_left) > .5f) was_left = left, waited = 0;
     waited += STEP;
@@ -152,25 +152,25 @@ private:
     best = 1e9f, take = to;
     for (int k = -9; k <= 9; k++)
       for (float speed : {WALK, WALK * .65f, WALK * .3f}) {
-        float a = to + static_cast<float>(k) * .16f, hx = std::sin(a) * speed, hz = std::cos(a) * speed;
+        float a = to + static_cast<float>(k) * .16f, hx = exact::sin(a) * speed, hz = exact::cos(a) * speed;
         float cost = std::fabs(static_cast<float>(k)) * .10f + std::fabs(std::remainder(a - now, 2 * PI_F)) * .28f + (1 - speed / WALK) * 1.7f;
         for (float t : {.3f, .7f, 1.2f}) {
           float px = x + hx * t, pz = z + hz * t;
           if (edge && !c.walkable(px, pz)) px += f.hops[edge].x, pz += f.hops[edge].z;  // over the edge ahead
           const size_t there = static_cast<size_t>(f.cell(px, pz));
-          cost += !c.walkable(px, pz) ? 5.f : std::max(0.f, .55f - f.wall[there]) * 3 * snug + std::max(0.f, -f.right_side(there, std::sin(to), std::cos(to))) * .25f;
+          cost += !c.walkable(px, pz) ? 5.f : std::max(0.f, .55f - f.wall[there]) * 3 * snug + std::max(0.f, -f.right_side(there, exact::sin(to), exact::cos(to))) * .25f;
         }
         for (const Near &i : seen) {
           size_t j = i.who;
-          float dx = c.x[j] + i.x - x, dz = c.z[j] + i.z - z, wx = hx - c.vx[j], wz = hz - c.vz[j], t = std::clamp((dx * wx + dz * wz) / (wx * wx + wz * wz + .03f), 0.f, 2.6f), miss = std::hypot(dx - wx * t, dz - wz * t);
+          float dx = c.x[j] + i.x - x, dz = c.z[j] + i.z - z, wx = hx - c.vx[j], wz = hz - c.vz[j], t = std::clamp((dx * wx + dz * wz) / (wx * wx + wz * wz + .03f), 0.f, 2.6f), miss = exact::hypot(dx - wx * t, dz - wz * t);
           if (miss < .72f) cost += (.72f - miss) * manners * (1.f - t / 3.2f);
         }
         if (cost < best) best = cost, take = a, pace = speed;
       }
     float k = std::min(1.f, STEP * 5);
     pace *= legs() * (f.steep[here] ? .72f : 1.f);
-    vx += (std::sin(take) * pace - vx) * k, vz += (std::cos(take) * pace - vz) * k;
-    if (std::hypot(vx, vz) > .15f) yaw += std::remainder(std::atan2(vx, vz) - yaw, 2 * PI_F) * std::min(1.f, STEP * 2.2f);
+    vx += (exact::sin(take) * pace - vx) * k, vz += (exact::cos(take) * pace - vz) * k;
+    if (exact::hypot(vx, vz) > .15f) yaw += std::remainder(exact::atan2(vx, vz) - yaw, 2 * PI_F) * std::min(1.f, STEP * 2.2f);
   }
 
   // Plays to win, on the same keys, legs and breath as you.
@@ -178,7 +178,7 @@ private:
     const Style &s = STYLES[moves[std::min(moves.size() - 1, static_cast<size_t>(moved / STYLE_FOR))]];
     if (moved++ % 4 == 0) decide(c, s);
     yaw += std::remainder(take - yaw, 2 * PI_F) * std::min(1.f, STEP * 7);
-    keys.forward = std::cos(take - yaw) * push, keys.right = -std::sin(take - yaw) * push;
+    keys.forward = exact::cos(take - yaw) * push, keys.right = -exact::sin(take - yaw) * push;
     drive(c);
   }
   float take = 0, push = 0, boxed = 0;  // which way it is going, how hard, and how many seconds it has been hemmed in
@@ -191,14 +191,14 @@ private:
     push = 0;
     if (bound >= 0 && f.car[f.zone[here]] != bound && f.left(route, here) < 4.7f && (c.doors.shut[static_cast<size_t>(bound)] || c.doors.showing[static_cast<size_t>(bound)] != want)) return;
     keys.hurry = f.steep[here] || !s.save_breath;
-    boxed = std::hypot(vx, vz) < .6f ? boxed + 4 * STEP : 0.f;
+    boxed = exact::hypot(vx, vz) < .6f ? boxed + 4 * STEP : 0.f;
     const float care = 7 / (1 + 2 * boxed);  // nobody waits for ever
-    const float to = static_cast<float>(f.way(route, here)) / 254 * 2 * PI_F, now = std::atan2(vx, vz), climb = f.steep[here] ? .85f : 1.f, top = (keys.hurry && !winded && breath > .03f ? HURRY : WALK) * legs() * climb;
+    const float to = static_cast<float>(f.way(route, here)) / 254 * 2 * PI_F, now = exact::atan2(vx, vz), climb = f.steep[here] ? .85f : 1.f, top = (keys.hurry && !winded && breath > .03f ? HURRY : WALK) * legs() * climb;
     const Spot carry = f.belts[f.belt[here]];
     float best = 1e9f;
     for (int k = -13; k <= 13; k++)
       for (float share : {1.f, .5f}) {
-        const float a = to + static_cast<float>(k) * .13f, ux = std::sin(a) * top * share, uz = std::cos(a) * top * share;
+        const float a = to + static_cast<float>(k) * .13f, ux = exact::sin(a) * top * share, uz = exact::cos(a) * top * share;
         float px = x, pz = z, cost = std::fabs(std::remainder(a - now, 2 * PI_F)) * .12f + (share < 1 ? .1f : 0.f);
         const int steps = 1 + static_cast<int>(top * share * s.ahead / .2f);  // short enough not to step over a wall
         for (int i = 0; i < steps; i++) {
@@ -209,7 +209,7 @@ private:
         }
         cost += f.left_from(route, px, pz) + std::max(0.f, .30f - f.wall[static_cast<size_t>(f.cell(px, pz))]) * 1.5f;
         for (const Near &i : close) {
-          const float dx = c.x[i.who] + i.x - x, dz = c.z[i.who] + i.z - z, wx = ux - c.vx[i.who], wz = uz - c.vz[i.who], fast = wx * wx + wz * wz, t = std::clamp((dx * wx + dz * wz) / (fast + .03f), 0.f, s.ahead + .3f), miss = std::hypot(dx - wx * t, dz - wz * t), soon = 1 - t / (s.ahead + 1);
+          const float dx = c.x[i.who] + i.x - x, dz = c.z[i.who] + i.z - z, wx = ux - c.vx[i.who], wz = uz - c.vz[i.who], fast = wx * wx + wz * wz, t = std::clamp((dx * wx + dz * wz) / (fast + .03f), 0.f, s.ahead + .3f), miss = exact::hypot(dx - wx * t, dz - wz * t), soon = 1 - t / (s.ahead + 1);
           if (miss < s.room) cost += (s.room - miss) * care * soon;
           if (miss < .43f && fast > 2) cost += care * .3f * soon;  // that would be a stumble
         }
@@ -222,7 +222,7 @@ private:
     winded = breath <= 0 || (winded && breath < .3f);  // out of puff: no more until some of it is back
     const bool burst = keys.hurry && !winded && (keys.forward != 0 || keys.right != 0);
     breath = std::clamp(breath + (burst ? -STEP / PUFF : STEP / REST), 0.f, 1.f);
-    float len = std::max(1.f, std::hypot(keys.forward, keys.right)), speed = (burst ? HURRY : WALK) * legs() * climb, s = std::sin(yaw), co = std::cos(yaw), k = std::min(1.f, STEP * 8);
+    float len = std::max(1.f, exact::hypot(keys.forward, keys.right)), speed = (burst ? HURRY : WALK) * legs() * climb, s = exact::sin(yaw), co = exact::cos(yaw), k = std::min(1.f, STEP * 8);
     vx += ((s * keys.forward - co * keys.right) / len * speed - vx) * k, vz += ((co * keys.forward + s * keys.right) / len * speed - vz) * k;
   }
 
@@ -258,7 +258,7 @@ private:
   void squeeze_out(const Crowd &c, float &nx, float &nz) {
     for (float r = FloorPlan::CELL; r < 1.2f; r += FloorPlan::CELL)
       for (int k = 0; k < 8; k++) {
-        float a = static_cast<float>(k) * PI_F / 4, dx = std::sin(a), dz = std::cos(a);
+        float a = static_cast<float>(k) * PI_F / 4, dx = exact::sin(a), dz = exact::cos(a);
         if (!c.walkable(x + dx * r, z + dz * r)) continue;
         x += dx * 2 * STEP, z += dz * 2 * STEP, nx = x, nz = z;
         return;
@@ -271,13 +271,13 @@ private:
     float nx = x + (vx + carry.x) * STEP, nz = z + (vz + carry.z) * STEP;
     for (const Near &i : close) {
       size_t j = i.who;
-      float dx = nx - i.x - (c.last_x[j] + (c.x[j] - c.last_x[j]) * between), dz = nz - i.z - (c.last_z[j] + (c.z[j] - c.last_z[j]) * between), d = std::hypot(dx, dz);
+      float dx = nx - i.x - (c.last_x[j] + (c.x[j] - c.last_x[j]) * between), dz = nz - i.z - (c.last_z[j] + (c.z[j] - c.last_z[j]) * between), d = exact::hypot(dx, dz);
       if (d > .5f || d < 1e-4f || held) continue;  // nobody shoves you before it has started
       dx /= d, dz /= d;
-      float rx = vx - c.vx[j], rz = vz - c.vz[j], fast = std::hypot(rx, rz);
+      float rx = vx - c.vx[j], rz = vz - c.vz[j], fast = exact::hypot(rx, rz);
       if (d < .41f && fast > 1.5f && since_hit > .9f && rx * dx + rz * dz < .2f) {
         hits++, since_hit = 0, shaken = 1;
-        hit_side = dx * std::cos(yaw) - dz * std::sin(yaw) > 0 ? 1.f : -1.f;
+        hit_side = dx * exact::cos(yaw) - dz * exact::sin(yaw) > 0 ? 1.f : -1.f;
         c.bump(j, -dx * .9f + vx * .2f, -dz * .9f + vz * .2f);
         vx = vx * .2f + dx * .55f, vz = vz * .2f + dz * .55f;
       }
@@ -288,11 +288,11 @@ private:
     if (!f.gates.empty()) gates(f, nx, nz);
     if (!c.walkable(x, z)) squeeze_out(c, nx, nz);
     // Straight on if there is room, or along whatever is in the way.
-    const float dx = nx - x, dz = nz - z, step = std::hypot(dx, dz);
+    const float dx = nx - x, dz = nz - z, step = exact::hypot(dx, dz);
     if (step > 1e-6f) {
       bool free = false;
       for (float turn : {0.f, .35f, -.35f, .7f, -.7f, 1.05f, -1.05f, 1.35f, -1.35f}) {
-        const float co = std::cos(turn), si = std::sin(turn), ux = (dx * co + dz * si) / step, uz = (dz * co - dx * si) / step, rx = ux * step * co, rz = uz * step * co;
+        const float co = exact::cos(turn), si = exact::sin(turn), ux = (dx * co + dz * si) / step, uz = (dz * co - dx * si) / step, rx = ux * step * co, rz = uz * step * co;
         if (!c.walkable(x + rx, z + rz) || !c.walkable(x + rx + ux * GIRTH, z + rz + uz * GIRTH)) continue;
         if (const float along = vx * ux + vz * uz; turn != 0) vx = ux * along, vz = uz * along;
         x += rx, z += rz, free = true;
@@ -304,6 +304,6 @@ private:
     if (east != west) x += (east ? .8f : -.8f) * STEP;  // brushing along a wall eases you off it
     if (south != north) z += (south ? .8f : -.8f) * STEP;
     if (uint8_t k = f.hop_at(static_cast<size_t>(f.cell(x, z)), c.doors)) x += f.hops[k].x, z += f.hops[k].z, last_x += f.hops[k].x, last_z += f.hops[k].z;
-    steps += std::hypot(vx, vz) * STEP / stride() * 2;
+    steps += exact::hypot(vx, vz) * STEP / stride() * 2;
   }
 };

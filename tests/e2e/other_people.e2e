@@ -1,0 +1,22 @@
+# You can only change the people you get in the way of. Everybody else does what they were always going to do.
+key T
+type 14
+key ENTER
+until 2
+hold_key W
+until 4
+release_key W
+until 40
+remember 14_stood_there
+until 75
+remember 14_still_there
+
+# the same seed, but walking all the way this time
+key R
+key P
+until 40
+expect_other 14_stood_there
+expect_people 14_stood_there 100
+expect_in_place 14_stood_there 90
+until 75
+expect_people 14_still_there 99

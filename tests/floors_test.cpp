@@ -83,7 +83,7 @@ goal high 1 spot 50 28
     Crowd c;
     c.plan = &plan;
     c.kinds.assign(8, {1.1f, 20.f, 1.4f});
-    c.rng.seed(4);
+    c.seed = 4;
     c.add(260);
     for (int i = 0; i < steps; i++) {
       c.step(w);
@@ -116,7 +116,7 @@ goal high 1 spot 50 28
   // And you, on your own.
   Workers w(0);
   Crowd none;
-  none.plan = &plan, none.kinds.assign(8, {1.1f, 20.f, 1.4f}), none.rng.seed(1), none.add(1);
+  none.plan = &plan, none.kinds.assign(8, {1.1f, 20.f, 1.4f}), none.seed = 1, none.add(1);
   Player you;
   you.x = you.last_x = 10, you.z = you.last_z = -4, you.goal = 1;
   float highest = 0, jump = 0;

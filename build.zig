@@ -3,7 +3,8 @@ const builtin = @import("builtin");
 
 // zig build            build output/subway
 // zig build run        play. Anything after -- goes to the game: zig build run -- --seed 48
-// zig build test       check the crowd, whole trips, every sign, and the maps
+// zig build test       check the crowd, whole trips, every sign, and the maps, and then all of zig build e2e
+// zig build e2e        play the real game from the scripts in tests/e2e, twice, and see that it is the same game
 // zig build bench      how fast it is as the crowd grows
 //
 // Works with Zig 0.16 and 0.17. Zig keeps track of what changed. On a Mac the compiling is done by the system clang,
@@ -14,7 +15,8 @@ const Run = std.Build.Step.Run;
 const flags = [_][]const u8{
     "-std=c++23",
     "-O3",
-    "-ffast-math",
+    "-ffp-contract=off",
+    "-fno-math-errno",
     "-g",
     "-Wall",
     "-Wextra",
@@ -44,6 +46,14 @@ pub fn build(b: *std.Build) void {
         checks.dependOn(&launch(b, program(b, cxx, raylib, name, b.fmt("tests/{s}.cpp", .{name})), &.{}).step);
     checks.dependOn(&script(b, ".", "map/check_map.py").step);
     checks.dependOn(&script(b, "map/nyc", "check.py").step);
+
+    // The second game has one core and draws at another rate, and it has to end up with every person in the same place as the first.
+    const scripts = [_][]const u8{ "--headless", "--test-script-dir", "tests/e2e", "--timeout", "0", "--size", "640", "360", "--notes", "output/e2e" };
+    const once = launch(b, game, &scripts);
+    const twice = launch(b, game, &(scripts ++ [_][]const u8{ "--check", "--cores", "1", "--fps", "144" }));
+    twice.step.dependOn(&once.step);
+    b.step("e2e", "Play the real game from the scripts in tests/e2e, twice").dependOn(&twice.step);
+    checks.dependOn(&twice.step);
 
     const hall = launch(b, game, &.{ "--bench", "--room", "hall" });
     const station = launch(b, game, &.{"--bench"});

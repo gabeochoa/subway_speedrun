@@ -5,6 +5,7 @@
 // own sheet, set side by side, and each zone knows how far its sheet was moved. Sheets meet along an edge: step over it
 // and you hop to the same spot on the other one. People near an edge are also felt on the far side of it, so nobody
 // walks through anybody there.
+#include "exact.h"
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -50,7 +51,7 @@ struct Car {  // one kind of subway car
 struct Frame {  // where something stands and which way it is turned, the way the rooms turn things
   float x, z, turn;
   Spot at(float right, float ahead) const {
-    const float s = std::sin(turn), c = std::cos(turn);
+    const float s = exact::sin(turn), c = exact::cos(turn);
     return {x + c * right - s * ahead, z - s * right - c * ahead};
   }
 };
@@ -80,7 +81,7 @@ struct Berth {  // where trains stop
     const float t = k - static_cast<float>(i);
     auto way = [&](size_t j) {
       const Knot &a = path[j ? j - 1 : 0], &b = path[std::min(j + 1, last)];
-      return std::atan2(a.x - b.x, a.z - b.z);
+      return exact::atan2(a.x - b.x, a.z - b.z);
     };
     const Knot &a = path[i], &b = path[i + 1];
     const float from = way(i);
@@ -90,7 +91,7 @@ struct Berth {  // where trains stop
   Stand car_at(int k, const Car &c, float gone = 0) const {
     const float ln = c.pitch - BETWEEN, s = static_cast<float>(k) * c.pitch + ln / 2 + gone;
     const Stand a = track(s - WHEELS), b = track(s + WHEELS);
-    const Frame mid{(a.at.x + b.at.x) / 2, (a.at.z + b.at.z) / 2, std::atan2(a.at.x - b.at.x, a.at.z - b.at.z)};
+    const Frame mid{(a.at.x + b.at.x) / 2, (a.at.z + b.at.z) / 2, exact::atan2(a.at.x - b.at.x, a.at.z - b.at.z)};
     const Spot back = mid.at(0, -ln / 2);
     const float tilt = (b.y - a.y) / (2 * WHEELS);
     return {{back.x, back.z, mid.turn}, (a.y + b.y) / 2 - tilt * ln / 2, tilt};
@@ -106,7 +107,7 @@ struct Berth {  // where trains stop
   }
   Spot out(Spot p) const {  // which way the platform is from here, straight across
     const float a = track(how_far(p)).at.turn;
-    return {std::cos(a) * side, -std::sin(a) * side};
+    return {exact::cos(a) * side, -exact::sin(a) * side};
   }
   // Where somebody inside is by now, who would be at p if the train were at its stop.
   struct Moved { Spot at; float up = 0, turn = 0; };
@@ -115,7 +116,7 @@ struct Berth {  // where trains stop
     if (std::fabs(gone) > 400) return {{p.x + 1e6f, p.z}};
     const float s = how_far(p);
     const Stand a = track(s), b = track(s + gone);
-    const float turn = b.at.turn - a.at.turn, co = std::cos(turn), si = std::sin(turn), dx = p.x - a.at.x, dz = p.z - a.at.z;
+    const float turn = b.at.turn - a.at.turn, co = exact::cos(turn), si = exact::sin(turn), dx = p.x - a.at.x, dz = p.z - a.at.z;
     return {{b.at.x + co * dx + si * dz, b.at.z - si * dx + co * dz}, b.y - a.y, turn};
   }
 };
@@ -229,7 +230,7 @@ struct FloorPlan {
     const uint8_t to = way(route, c);
     if (to == STUCK) return LOST;
     const float a = static_cast<float>(to) / 254 * 6.2831853f, mx = x0 + (static_cast<float>(c % static_cast<size_t>(w)) + .5f) * CELL, mz = z0 + (static_cast<float>(c / static_cast<size_t>(w)) + .5f) * CELL;
-    return left(route, c) - ((x - mx) * std::sin(a) + (z - mz) * std::cos(a)) * (steep[c] && !belt[c] ? 1 / STAIRS : 1.f);
+    return left(route, c) - ((x - mx) * exact::sin(a) + (z - mz) * exact::cos(a)) * (steep[c] && !belt[c] ? 1 / STAIRS : 1.f);
   }
 
   // Is somebody heading this way on their own right-hand side of the stairs? Above zero if so, and zero where there is no telling.
@@ -442,7 +443,7 @@ private:
             float s = (d[i] - d[n]) / static_cast<float>(a * a + b * b);
             gx += s * static_cast<float>(a), gz += s * static_cast<float>(b);
           }
-        const float len = std::hypot(gx, gz) + 1e-9f;
+        const float len = exact::hypot(gx, gz) + 1e-9f;
         const int sx = static_cast<int>(std::lround(gx / len)), sz = static_cast<int>(std::lround(gz / len));
         auto free = [&](int a, int b) { return open[static_cast<size_t>(at(x + a, z + b))] && open[static_cast<size_t>(at(x + a, z))] && open[static_cast<size_t>(at(x, z + b))]; };
         if (!free(sx, sz)) {  // it runs into a wall, so the best single step instead
@@ -451,7 +452,7 @@ private:
             for (int a = -1; a <= 1; a++)
               if (const float there = d[static_cast<size_t>(at(x + a, z + b))]; there < best && free(a, b)) best = there, gx = static_cast<float>(a), gz = static_cast<float>(b);
         }
-        float a = std::atan2(gx, gz) / 6.2831853f;
+        float a = exact::atan2(gx, gz) / 6.2831853f;
         size_t to = static_cast<size_t>(slot[i]);
         dir[to] = static_cast<uint8_t>(std::lround((a - std::floor(a)) * 254) % 254), far[to] = static_cast<uint16_t>(d[i] / FINE);
       }

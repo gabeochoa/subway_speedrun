@@ -1,0 +1,56 @@
+# Small letters count as capitals, and anything that is not a letter or a number is left out.
+key T
+expect_text "Type a seed"
+type union-sq!
+expect_text UNIONSQ
+key ENTER
+expect_no_text "Type a seed"
+expect_text "Seed UNIONSQ"
+
+# Eight at the most, and a slip can be taken back.
+key T
+type abcdefghijkl
+expect_text ABCDEFGH
+key BACKSPACE
+key BACKSPACE
+expect_text ABCDEF
+key ENTER
+expect_text "Seed ABCDEF"
+
+# Nothing typed is no seed, and Esc leaves the trip you are on exactly as it was.
+until 6
+keep the_trip
+key T
+key ENTER
+expect_text "Type a seed"
+type 99
+key ESC
+expect_no_text "Type a seed"
+expect_same the_trip
+expect_text "Seed ABCDEF"
+
+# Numbers still are the seeds they always were: 48 is off the L and onto a downtown W.
+key T
+type 0048
+key ENTER
+expect_text "Seed 48"
+expect_text "Make it to the 7:05"
+expect_text "Whitehall St"
+remember 48
+
+# Whatever seed N comes up with, typing it gives you that trip.
+key N
+expect_other 48
+expect_no_text "Seed 48"
+keep a_new_trip
+key T
+type 48
+key ENTER
+expect_same 48
+key N
+keep another
+expect_other a_new_trip
+key T
+type_its_seed
+key ENTER
+expect_same another
