@@ -1,0 +1,5 @@
+# Four old signs the tile still remembers.
+thing ghost_sign_a north -41.77 149.73 245.7
+thing ghost_sign_b strip -45.5 115.24 70.5
+thing ghost_sign_a hall -10.45 61.27 245.7
+thing ghost_sign_b main 64.79 23.86 197.8
