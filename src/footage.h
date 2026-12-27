@@ -18,6 +18,7 @@ class Footage {
 public:
   gpu::Target scene, out;
   bool on = true;
+  float exposure = 1;  // for eyes that need a moment
   std::vector<Rolling> rolling;
   std::vector<std::string> looks;  // shaders the finished picture goes through before anything is written on it, for this one picture
   CrowdView::Seat you_before{};
@@ -94,6 +95,7 @@ private:
   }
 
   void common(const gpu::Program &p, const View &v, float time) const {
+    p.set("exposure", exposure);
     gpu::bind(0, GL_TEXTURE_2D, scene.color), gpu::bind(1, GL_TEXTURE_2D, soft[1].color), gpu::bind(2, GL_TEXTURE_2D, scene.depth);
     p.set("picture", 0), p.set("glare", 1), p.set("depth", 2), p.set("aspect", v.aspect), p.set("time", time), p.set("lens", bend1, bend2, zoom);
   }
