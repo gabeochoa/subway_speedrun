@@ -6,11 +6,13 @@
 #include <memory>
 
 struct Station {
+  std::string name;
   Rooms rooms;
   std::unique_ptr<FloorPlan> plan;
   LightGrid light;
   Spot start{};
-  std::vector<Placed> escalators;
+  struct Moving { Placed at; Escalator shape; float way; };  // way: 1 goes up, -1 comes down
+  std::vector<Moving> escalators;
   struct Voice { std::string name; float x, y, z; size_t zone; float reach, volume, every; };  // something to hear: all the time, or every so many seconds
   std::vector<Voice> voices;
 
@@ -64,6 +66,7 @@ inline raylib::Vector3 to_world(const Placed &p, float x, float d) {
 // A wide hall with a way out every few bays. Columns change colour as you cross it, so you can tell where you are.
 inline std::unique_ptr<Station> big_hall(int across, int deep) {
   auto s = std::make_unique<Station>();
+  s->name = "hall";
   static constexpr float DYE[][3] = {{.95f, .33f, .05f}, {.93f, .60f, .04f}, {.16f, .55f, .20f}, {.03f, .47f, .62f}, {.10f, .20f, .72f}, {.44f, .13f, .62f}, {.86f, .12f, .38f}, {.78f, .06f, .07f}};
   float w = static_cast<float>(across) * BAY, l = static_cast<float>(deep) * BAY;
   Piece &mid = s->rooms.load("hall_mid"), &wall = s->rooms.load("hall_wall"), &door = s->rooms.load("hall_door");
@@ -115,23 +118,17 @@ inline std::unique_ptr<Station> big_hall(int across, int deep) {
   return s;
 }
 
-// 14 St-Union Sq: the L, Broadway, Lexington, and everything between them.
-inline std::unique_ptr<Station> union_sq() {
+// A real station: what it is made of, where everything stands, and the lamps that shiny floors and tiles reflect.
+inline std::unique_ptr<Station> real_station(const std::string &name) {
   auto s = std::make_unique<Station>();
-  const std::string file = "resources/rooms/union_sq.plan";
+  s->name = name;
+  const std::string file = "resources/rooms/" + name + ".plan";
   s->plan = std::make_unique<FloorPlan>(FloorPlan::read(file));
-  // The lamps that shiny floors and tiles reflect: a row along each platform edge, and rows down the mezzanine.
-  // A shine line in the plan puts them where they really are.
-  Shine l, broadway, lexington, mezzanine;
-  l.x0 = -1000, l.x1 = 1000, l.ceiling = 2.94f, l.bay_x = 4.5f, l.bay_d = 1000;
-  l.lamps = {{0, 0, .62f, .07f}, {0, 996.45f, 2.f, .07f}, {0, 3.55f, 2.f, .07f}};
-  broadway = l, broadway.level = 4.94f, broadway.ceiling = 2.5f, broadway.bay_x = 12.79f, broadway.bay_d = 4.5f, broadway.lamps = {{3.975f, 3.75f, .07f, .62f}, {1.58f, 3.75f, .07f, 2.f}, {6.37f, 3.75f, .07f, 2.f}};
-  lexington = broadway, lexington.level = 4.55f, lexington.ceiling = 2.49f, lexington.bay_x = 14.5f, lexington.lamps = {{7.25f, .25f, .07f, .62f}, {4.f, .25f, .07f, 2.f}, {10.5f, .25f, .07f, 2.f}};
-  mezzanine = broadway, mezzanine.level = 8.05f, mezzanine.ceiling = 2.84f, mezzanine.bay_x = 3.918f, mezzanine.lamps = {{3.344f, .75f, .07f, 1.25f}};
-  Shine train = l;  // rows of lamps on both sides
-  train.bay_x = 1000, train.bay_d = 4.5f, train.lamps = {{2.1f, 2.25f, .07f, 2.f}, {997.9f, 2.25f, .07f, 2.f}}, train.x0 = -9, train.x1 = 9, train.inner = 1.40f;
-  s->rooms.shines = {l, broadway, lexington, mezzanine, train};
-  const auto shine_of = [](const std::string &piece) { return piece == "us_l" ? 0 : piece == "us_bway" ? 1 : piece == "us_lex" ? 2 : 3; };
+  s->rooms.own = name == "times_sq" ? "ts_" : "";
+  Shine plain;
+  plain.x0 = -1000, plain.x1 = 1000;
+  std::map<std::string, int> shine_of;  // most pieces have lamps of their own. The stairs to the street share the highest ones
+  int highest = 0;
   std::ifstream f(file);
   for (std::string line; std::getline(f, line);) {
     std::istringstream in(line);
@@ -147,32 +144,48 @@ inline std::unique_ptr<Station> union_sq() {
       Placed q{x + to.x, level + up, -d + to.z, turn * DEG2RAD};
       q.sx = to.x, q.floor = level, q.sz = to.z, q.own = static_cast<float>(z + 1);
       s->rooms.piece(name).placed.push_back(q);
-      if (name == "escalator_long") s->escalators.push_back(q);
+      if (name == "escalator_long") s->escalators.push_back({q, {}, 1});
+    }
+    if (word == "steps") {  // only the moving steps: how high they climb and how far they get, up or down, then where the climb starts and which way it looks
+      float run, x, d, turn, level;
+      std::string way, zone;
+      in >> run >> way >> x >> d >> turn >> level >> zone;
+      const size_t z = static_cast<size_t>(std::ranges::find(s->plan->zones, zone) - s->plan->zones.begin());
+      const Spot to = s->plan->shift[z];
+      Placed q{x + to.x, level, -d + to.z, turn * DEG2RAD};
+      q.sx = to.x, q.floor = level, q.sz = to.z, q.own = static_cast<float>(z + 1);
+      s->escalators.push_back({q, {std::stof(name), run}, way == "down" ? -1.f : 1.f});
     }
     if (word == "shine") {  // floor, lamps over it, how often the pattern repeats across and along, then each lamp: where, and half its size
-      Shine &m = s->rooms.shines[static_cast<size_t>(shine_of(name))];
-      in >> m.level >> m.ceiling >> m.bay_x >> m.bay_d, m.lamps.clear();
-      for (decltype(m.lamps)::value_type q{}; in >> q.x >> q.d >> q.half_w >> q.half_l;) m.lamps.push_back(q);
+      const auto [it, first] = shine_of.try_emplace(name, static_cast<int>(shine_of.size()));
+      if (first) s->rooms.shines.resize(shine_of.size(), plain), s->rooms.shines.back() = plain;
+      Shine &m = s->rooms.shines[static_cast<size_t>(it->second)];
+      in >> m.level >> m.ceiling >> m.bay_x >> m.bay_d;
+      for (Lamp q{}; in >> q.x >> q.d >> q.half_w >> q.half_l;) m.lamps.push_back(q);
+      if (m.level > s->rooms.shines[static_cast<size_t>(highest)].level) highest = it->second;
     }
     if (word == "lie") {  // which way the bays of a piece run, clockwise from uptown, and how the floor climbs going east and uptown
-      Shine &m = s->rooms.shines[static_cast<size_t>(shine_of(name))];
+      Shine &m = s->rooms.shines[static_cast<size_t>(shine_of.at(name))];
       in >> m.turn >> m.lean_x >> m.lean_z, m.turn *= DEG2RAD, m.lean_z = -m.lean_z;
     }
     if (word != "piece") continue;
     Piece &p = s->rooms.load(name);
-    p.placed = {{0, 0, 0, 0}}, p.zones.reset(), p.shine = shine_of(name);
+    p.placed = {{0, 0, 0, 0}}, p.zones.reset(), p.shine = shine_of.contains(name) ? shine_of.at(name) : highest;
     if (p.grid.axis[0]) s->light = p.grid;
     for (std::string z; in >> z;)
       for (size_t i = 0; i < s->plan->zones.size(); i++)
         if (s->plan->zones[i] == z) p.zones.set(i);
   }
+  Shine train = plain;  // rows of lamps on both sides
+  train.ceiling = 2.94f, train.bay_x = 1000, train.bay_d = 4.5f, train.lamps = {{2.1f, 2.25f, .07f, 2.f}, {997.9f, 2.25f, .07f, 2.f}}, train.x0 = -9, train.x1 = 9, train.inner = 1.40f;
+  s->rooms.shines.push_back(train);
   for (const Car &c : s->plan->cars) {
     for (const char *part : {"", "_leaf", "_front", "_headlight", "_taillight"}) {
       Piece &p = s->rooms.load(c.name + part);
-      p.reach = *part ? 2 : c.pitch + 1, p.shine = 4;
+      p.reach = *part ? 2 : c.pitch + 1, p.shine = static_cast<int>(s->rooms.shines.size()) - 1;
     }
   }
   s->rooms.piece("escalator_step");
-  s->add_things("resources/things/union_sq");
+  s->add_things("resources/things/" + s->name);
   return s;
 }

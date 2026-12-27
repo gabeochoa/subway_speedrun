@@ -89,7 +89,7 @@ static int play_scripts(Game &g, int argc, char **argv) {
   Sounds sounds(true);
   Reel reel;
   std::string filming;
-  auto afresh = [&] { dt = 1 / static_cast<float>(g.options.fps), g.typing.reset(), g.terminal.open = false, g.speed = 1, g.options.seed = Seed(), g.options.people = 0, g.you.alone = false, g.enter("union_sq"), halt(); };
+  auto afresh = [&] { dt = 1 / static_cast<float>(g.options.fps), g.typing.reset(), g.terminal.open = false, g.speed = 1, g.options.seed = Seed(), g.options.people = 0, g.you.alone = false, g.enter(), halt(); };
 
   auto app = E2EApp::create(argc, argv, [&](SystemManager &sm) {
     auto note = [&](PendingE2ECommand &cmd, const std::string &name) -> const Snapshot * {

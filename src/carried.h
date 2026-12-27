@@ -55,7 +55,7 @@ inline void let_the_rats_out(const Run &r, unsigned seed, const Zones &seen, Roo
   }
 }
 
-// What gets dropped on the tracks. Most of it lands beside the platform, and the 4 5 6 is the worst.
+// What gets dropped on the tracks. Most of it lands beside the platform, and the numbered lines are the worst.
 inline void drop_litter(const FloorPlan &f, unsigned seed, Rooms &rooms) {
   struct Kind { const char *name; float share; };
   static constexpr Kind KINDS[] = {{"scrap", .62f}, {"cup", .16f}, {"sheet", .22f}};
@@ -65,7 +65,7 @@ inline void drop_litter(const FloorPlan &f, unsigned seed, Rooms &rooms) {
   for (size_t t = 0; t < f.trains.size(); t++) {
     const Berth &b = f.trains[t];
     if (b.shares >= 0 && static_cast<size_t>(b.shares) < t) continue;
-    const float ln = static_cast<float>(b.cars) * f.cars[static_cast<size_t>(b.car)].pitch, apart = b.name.starts_with("lex") ? .28f : 1.1f;
+    const float ln = static_cast<float>(b.cars) * f.cars[static_cast<size_t>(b.car)].pitch, apart = b.name.starts_with("lex") || b.name.starts_with("irt") ? .28f : 1.1f;
     const Spot shift = f.shift[static_cast<size_t>(b.zone)];
     for (int i = 0; static_cast<float>(i) * apart < ln; i++) {
       const uint32_t dice = Crowd::scramble(seed * 131 + static_cast<uint32_t>(t) * 8191 + static_cast<uint32_t>(i));

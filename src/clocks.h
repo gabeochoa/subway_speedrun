@@ -8,13 +8,16 @@ class Clocks {
   static constexpr int WIDE = 704, TALL = 120;
   raylib::RenderTexture2D sheet;
   raylib::Font font;
-  std::vector<std::string> platforms;
+  std::vector<std::string> platforms, lines;  // a line has a platform each way
   int shown = -1;
 
 public:
   explicit Clocks(const FloorPlan &f) : sheet(raylib::LoadRenderTexture(WIDE, TALL * Rooms::SCREENS)), font(Hud::read("LiberationSans-Bold.ttf")) {
     for (const Berth &b : f.trains)
-      if (std::string p = Trip::platform(b); std::find(platforms.begin(), platforms.end(), p) == platforms.end()) platforms.push_back(p);
+      if (std::string p = Trip::platform(b); std::ranges::find(platforms, p) == platforms.end()) {
+        platforms.push_back(p);
+        if (const std::string line = p.substr(0, p.find('_')); line != p && std::ranges::find(lines, line) == lines.end()) lines.push_back(line);
+      }
   }
   Clocks(const Clocks &) = delete;
   ~Clocks() { raylib::UnloadRenderTexture(sheet), raylib::UnloadFont(font); }
@@ -24,7 +27,7 @@ public:
     const auto p = std::find(platforms.begin(), platforms.end(), zone);
     if (p != platforms.end()) return static_cast<int>(p - platforms.begin());
     static const std::set<std::string> BROADWAY{"north_out", "north", "strip", "head", "ramp", "hall", "link"};
-    return static_cast<int>(platforms.size()) + (BROADWAY.contains(zone) ? 0 : 1);  // off the platforms: all of Broadway, or all of Lexington
+    return static_cast<int>(platforms.size()) + (BROADWAY.contains(zone) ? 0 : 1);  // off the platforms: both ways of one line
   }
 
   void update(const FloorPlan &f, const Trip &trip) {
@@ -38,8 +41,8 @@ public:
     raylib::ClearBackground({4, 5, 4, 255});
     auto wide = [&](const std::string &s, float size) { return raylib::MeasureTextEx(font, s.c_str(), size, 0).x; };
     auto write = [&](const std::string &s, float x, float y, float size, raylib::Color c) { raylib::DrawTextEx(font, s.c_str(), {x, y}, size, 0, c); };
-    for (size_t p = 0; p < platforms.size() + 2 && p < Rooms::SCREENS; p++) {
-      auto shows = [&](const std::string &name) { return p < platforms.size() ? name == platforms[p] : name.starts_with(p == platforms.size() ? "bway" : "lex"); };
+    for (size_t p = 0; p < platforms.size() + lines.size() && p < Rooms::SCREENS; p++) {
+      auto shows = [&](const std::string &name) { return p < platforms.size() ? name == platforms[p] : name.starts_with(lines[p - platforms.size()] + "_"); };
       std::vector<Next> next;
       for (size_t t = 0; t < f.trains.size(); t++)
         if (shows(Trip::platform(f.trains[t])))

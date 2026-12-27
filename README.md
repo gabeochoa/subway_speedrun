@@ -4,7 +4,7 @@ You are dropped in the New York subway and told which train to catch. Read the s
 
 ![Tool-assisted perfect run: off the 6 at one end and up to the street at the other](concept_art/engine_test/trip.webp)
 
-This is early. You can play one station, 14 St-Union Sq, laid out from a scan of the real one, with every platform, staircase and line of turnstiles in its place and all twelve ways up to the street. The L is at the bottom, the N Q R W and the 4 5 6 are above it, and the mezzanine is on top. The trains are modeled on the ones that really stop there. The seed picks which train you step off, or which street you come in from, and where you have to be.
+This is early. You can play two stations, 14 St-Union Sq and Times Sq-42 St, laid out from scans of the real ones, with every platform and staircase in its place. Union Sq has the L at the bottom, the N Q R W and the 4 5 6 above it, and the mezzanine on top. Times Sq has the 7 deep down, the 1 2 3 and the N Q R W next to each other, the shuttle, and long halls between them. The trains are modeled on the ones that really stop there. The seed picks the station, which train you step off, or which street you come in from, and where you have to be.
 
 ## Play it
 
@@ -27,7 +27,7 @@ Play a seed again and you race your best run on it. Every time you come into ano
 | R | Start again, same people in the same places |
 | N | A new trip |
 | T | Type a seed |
-| / | Type a command, to try things out: `route l-brooklyn w-downtown` starts a trip between those two, `go hall` puts you there. `help` lists them all, and Tab finishes a word |
+| / | Type a command, to try things out: `station times-sq` goes there, `route l-brooklyn w-downtown` starts a trip between those two, `go hall` puts you there. `help` lists them all, and Tab finishes a word |
 | V | Watch the tool-assisted perfect run |
 | B | Watch the best human run on this trip, which is yours until somebody beats it |
 | H | One giant hall with thousands of people |
@@ -45,7 +45,7 @@ Play a seed again and you race your best run on it. Every time you come into ano
 - [map/nyc](map/nyc/README.md): the real subway, all 445 stations of it, built from public data. [Here is the picture](map/nyc/map.png)
 - [research](research/research.md): real subways, what makes them hard to walk, what to take from [Trackmania](research/trackmania.md), and [how competitive walkers walk](research/competitive_walking.md)
 - `src`: the game. `run.h` is one run, `trip.h` is the goal and the clock, `splits.h` is how you are doing against your best run, `perfect.h` is how the computer finds the best run, `persona.h` is who is in the crowd, `crowd.h` is how they move, `player.h` is you, `rooms.h` draws the station, `footage.h` is the camera
-- `resources/rooms/union_sq.plan`: where people can walk, written by `tools/union_sq.py`
+- `resources/rooms/union_sq.plan` and `times_sq.plan`: where people can walk, written by `tools/union_sq.py` and `tools/times_sq.py`
 - `src/more`: one file for each idea that the game can do without. `src/more.h` says how they work, and each has a setting with its name, so `--set NAME=0` turns one off
 - `tools/things`: one file for each thing that stands or hangs somewhere, built by `tools/things.py`. `resources/things/union_sq` says where they go
 - `tools/build_assets.sh`: rebuilds the art

@@ -58,8 +58,9 @@ class Rooms {
 
   GLuint picture(const std::string &n) {
     auto [it, fresh] = pictures.try_emplace(n, 0);
-    if (fresh) it->second = gpu::upload(gpu::read_picture("resources/tex/" + n + ".tex"));
-    return it->second;
+    if (!fresh) return it->second;
+    const std::string here = "resources/tex/" + own + n + ".tex";
+    return it->second = gpu::upload(gpu::read_picture(!own.empty() && std::filesystem::exists(here) ? here : "resources/tex/" + n + ".tex"));
   }
 
   static Surface look(const std::string &m) {
@@ -67,6 +68,13 @@ class Rooms {
     static const std::map<std::string, Surface> KINDS{{"flat_", {.4f, .04f, 0, 0, 0}},   {"glow_", {.18f, .05f, 1.1f, 0, 0}}, {"steel_", {.32f, .06f, 0, 0, .6f}}, {"wood_", {.5f, .03f, 0, 0, 0}},
                                                       {"soft_", {.8f, .015f, 0, 0, 0}}, {"decal_", {.6f, .025f, 0, 0, 0}},  {"wet_", {.04f, .10f, 0, 0, 0}},   {"shiny_", {.12f, .06f, 0, 0, 0}}};
     if (const auto kind = KINDS.find(m.substr(0, m.find('_') + 1)); kind != KINDS.end()) return kind->second;
+    if (m.starts_with("ts_")) {  // Times Sq says it the other way round, hall_wall
+      if (m.ends_with("_wall")) return look("wall_l");
+      if (m.ends_with("floor")) return look("floor_mezz");
+      if (m.ends_with("ceiling")) return look("ceiling_l");
+      if (m == "ts_glass" || m == "ts_mural") return {.14f, .05f, m == "ts_glass" ? .9f : .12f, 0, 0};
+      return look(m == "ts_mosaic" ? "hall_wall" : m == "ts_poem" ? "notice" : m.substr(3));
+    }
     if (m == "wall_bway") return {.22f, .05f, 0, 0, 0, .7f};
     if (m.starts_with("wall_")) return {.28f, .045f, 0, .75f, 0, .7f};
     if (m == "floor_mezz" || m == "floor_edge") return {.66f, .03f, 0, .45f, 0, 1};
@@ -161,6 +169,7 @@ class Rooms {
 public:
   std::map<std::string, Piece> pieces;
   std::vector<Shine> shines{1};
+  std::string own;  // how this station's own pictures start. They come before the ones every station has
 
   Rooms() : program("room.vs", "room.fs", "light.glsl") {
     glGenBuffers(1, &instances), glGenTextures(1, &blank);

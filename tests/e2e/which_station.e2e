@@ -1,0 +1,42 @@
+# The seed says which station you are in, and going there and back leaves nothing behind.
+key T
+type 48
+key ENTER
+expect_text "Whitehall St"
+keep at_union_sq
+key T
+type timessq
+key ENTER
+expect_other at_union_sq
+expect_text "Seed TIMESSQ"
+until 14
+keep a_while
+key T
+type 48
+key ENTER
+expect_same at_union_sq
+key T
+type timessq
+key ENTER
+until 14
+expect_same a_while
+
+# Any trip in the other one, by name.
+key /
+type "station union"
+key TAB
+expect_terminal_input "station union-sq "
+key ENTER
+expect_terminal_output_contains "14 St-Union Sq"
+type "station times-sq"
+key ENTER
+expect_terminal_output_contains "Times Sq-42 St"
+type "route s-grand-central 7-queens"
+key ENTER
+expect_terminal_output_contains "off the S to Grand Central, onto the 7 to Flushing-Main St"
+type "station grand-central"
+key ENTER
+expect_terminal_output_contains "There is no grand-central yet"
+type "station either"
+key ENTER
+key ESC

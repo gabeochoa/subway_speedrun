@@ -27,7 +27,7 @@
 #include <vector>
 
 struct Spot { float x, z; };
-using Zones = std::bitset<128>;  // some of the parts of the station
+using Zones = std::bitset<256>;  // some of the parts of the station
 
 // Somewhere people are headed: a way out to the street, or a place inside a train.
 struct Goal {

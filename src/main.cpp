@@ -1,6 +1,6 @@
 // Subway Speedrun. Walk with W A S D and the mouse, hold shift to hurry, space to tap in at a turnstile.
 //   / type a command   R start again   N new trip   T type a seed   V watch the tool-assisted run   B watch the best human run   P let it walk by itself   [ ] fewer or more people   C camera effects   H one giant hall   Esc quit
-//   --room union_sq|hall  --people N  --seed N  --size W H  --mute
+//   --room union_sq|times_sq|hall  --people N  --seed N  --size W H  --mute     without a room, the seed says which station
 //   --bench                      how long a frame takes as the crowd grows
 //   --shot out.png --at 5        one picture
 //   --keys FILE                  a saved run plays instead of you
@@ -50,7 +50,7 @@ using Clock = std::chrono::steady_clock;
 static double since(Clock::time_point t) { return std::chrono::duration<double, std::milli>(Clock::now() - t).count(); }
 
 struct Options {
-  std::string room = "union_sq", record, shot, keys;
+  std::string room, record, shot, keys;
   int frames = 0, people = 0, width = 1920, height = 1080, fps = 60, samples = 4;
   Seed seed;
   int cores = static_cast<int>(std::thread::hardware_concurrency()) - 2;
@@ -137,7 +137,7 @@ struct Game : Run {
   explicit Game(const Options &o) : cores(std::max(0, o.cores - 1)), film(o.width, o.height, o.scale, o.samples), options(o) {
     film.on = !o.clean;
     if (!o.keys.empty()) script = Tape::load(o.keys);
-    enter(o.room);
+    enter();
   }
   ~Game() { forget(); }
 
@@ -160,7 +160,7 @@ struct Game : Run {
     perfect = {}, best = {}, to_beat = {}, legs = {};
   }
   bool halted() const { return typing || terminal.open; }
-  bool counts() const { return riding() && options.people == 0; }  // with as many people as there are for everybody else
+  bool counts() const { return riding() && options.people == 0 && station->name == options.seed.station(); }  // the way it is for everybody else
   void learn(bool wait) {
     if (proof.valid() && (wait || !window || proof.wait_for(std::chrono::seconds(0)) == std::future_status::ready)) {
       Proof p = proof.get();
@@ -183,11 +183,11 @@ struct Game : Run {
     watching = "Best human run", you.alone = false;
   }
 
-  void enter(const std::string &room) {
+  std::string room() const { return options.room.empty() ? options.seed.station() : options.room; }
+  void enter() {
     forget();
-    if (!station || options.room != room) station = room == "hall" ? big_hall(16, 8) : union_sq();
-    options.room = room;
     clocks.reset();
+    if (!station || station->name != room()) station = room() == "hall" ? big_hall(16, 8) : real_station(room());
     if (!station->plan->trains.empty()) hang_clocks();
     people(options.people);
   }
@@ -203,6 +203,7 @@ struct Game : Run {
   void people(int n) {
     forget();
     options.people = std::clamp(n, 0, 100000);
+    if (station->name != room()) return enter();
     const int crowd_size = n > 0 ? options.people : 900 + static_cast<int>(options.seed.number() * 2654435761u >> 22) % 601;  // how packed it is depends on the trip
     if (watching) you.alone = false;
     begin(*station->plan, view.kinds, options.seed.number(), crowd_size, station->start, cores);
@@ -277,7 +278,7 @@ struct Game : Run {
       const float open = trip.trains[t].doors(trip.clock) * .63f;
       const float row = static_cast<float>(b.services[static_cast<size_t>(crowd.doors.showing[t])].row);
       // The steel shows the platform's columns, so it has to know what color they are and where, even while it moves.
-      const raylib::Vector3 paint = b.name[0] == 'l' && b.name[1] == '/' ? raylib::Vector3{1.f, .62f, .10f} : b.name[0] == 'b' ? raylib::Vector3{.16f, .42f, .22f} : raylib::Vector3{.10f, .16f, .30f};
+      const raylib::Vector3 paint = b.name.starts_with("shuttle") ? raylib::Vector3{.12f, .13f, .15f} : b.name.starts_with("irt") || b.name.starts_with("seven") ? raylib::Vector3{.10f, .30f, .20f} : b.name[0] == 'l' && b.name[1] == '/' ? raylib::Vector3{1.f, .62f, .10f} : b.name[0] == 'b' ? raylib::Vector3{.16f, .42f, .22f} : raylib::Vector3{.10f, .16f, .30f};
       const float start = (157.85f - static_cast<float>(b.cars) * car.pitch) / 2 + gone[t];
       auto put = [&](int k, const char *part, float right, float ahead, float turn, float looks_out = 0) {
         const Stand c = b.car_at(k, car, gone[t]);
@@ -305,12 +306,12 @@ struct Game : Run {
     if (station->escalators.empty()) return;
     Piece &step = station->rooms.piece("escalator_step");
     step.placed.clear();
-    for (const Placed &e : station->escalators)
-      for (int i = 0; i < Escalator::STEPS; i++) {
-        const EscalatorPoint at = Escalator::step_at(crowd.time() * Escalator::SPEED + static_cast<float>(i) * Escalator::PITCH);
-        const raylib::Vector3 p = to_world(e, 0, at.d);
-        Placed q = e;
-        q.x = p.x, q.y = e.y + at.h, q.z = p.z, q.floor = q.y;
+    for (const Station::Moving &e : station->escalators)
+      for (int i = 0; i < e.shape.steps(); i++) {
+        const EscalatorPoint at = e.shape.step_at(crowd.time() * Escalator::SPEED * e.way + static_cast<float>(i) * Escalator::PITCH);
+        const raylib::Vector3 p = to_world(e.at, 0, at.d);
+        Placed q = e.at;
+        q.x = p.x, q.y = e.at.y + at.h, q.z = p.z, q.floor = q.y;
         step.placed.push_back(q);
       }
   }
@@ -344,10 +345,12 @@ struct Game : Run {
     return m;
   }
 
-  // A real place in the station, the way --stand says it: which part, metres east, and metres uptown.
+  // A real place in the station, the way --stand says it: which part, metres east, and metres uptown. What is not in this station is
+  // never seen or heard.
   struct Place { size_t zone = 0; raylib::Vector3 at{0, 0, 0}; Spot to{0, 0}; };
   Place place(std::string_view zone, float x, float d) const {
-    const size_t z = std::min(static_cast<size_t>(std::ranges::find(floor->zones, zone) - floor->zones.begin()), floor->zones.size() - 1);
+    const size_t z = static_cast<size_t>(std::ranges::find(floor->zones, zone) - floor->zones.begin());
+    if (z == floor->zones.size()) return {z, {x, 0, -d}, {0, 0}};
     const Spot to = floor->shift[z];
     return {z, {x, floor->height(x - to.x, -d - to.z), -d}, to};
   }
@@ -369,7 +372,7 @@ struct Game : Run {
   Ear ear(float x, float z, size_t zone, float reach) const {
     const Berth::Moved m = where();
     const float dx = x - you.x - m.at.x, dz = z - you.z - m.at.z, off = std::hypot(dx, dz), side = off > .5f ? (dx * std::cos(you.yaw + m.turn) - dz * std::sin(you.yaw + m.turn)) / off : 0.f;
-    if (off > reach * 6) return {0, .5f};
+    if (off > reach * 6 || zone >= floor->zones.size()) return {0, .5f};
     const size_t here = floor->zone[this->here()];
     return {(here == zone ? 1.f : floor->sees[here][zone] ? .7f : .22f) / (1 + off * off / (reach * reach)) * std::min(1.f, 6 - off / reach), std::clamp(.5f + side * .34f * std::min(1.f, off / 3), .1f, .9f)};
   }
@@ -484,7 +487,7 @@ static void where_it_goes(Game &g) {
 }
 
 static void bench(Game &g) {
-  std::printf("%s, %d x %d\n%8s %9s %12s %8s %8s %8s %10s %10s\n", g.options.room.c_str(), g.film.out.w, g.film.out.h, "people", "on screen", "triangles", "ms", "worst", "fps", "crowd ms", "sort ms");
+  std::printf("%s, %d x %d\n%8s %9s %12s %8s %8s %8s %10s %10s\n", g.station->name.c_str(), g.film.out.w, g.film.out.h, "people", "on screen", "triangles", "ms", "worst", "fps", "crowd ms", "sort ms");
   for (int n : g.riding() ? std::vector{1000, 1700, 3000, 6000} : std::vector{1000, 3000, 6000, 10000, 15000, 20000}) {
     g.people(n);
     for (int i = 0; i < 30; i++) g.tick(1 / 60.f), g.draw(), g.wait();
@@ -603,7 +606,7 @@ static void use_keys(Game &g, float dt) {
     g.typing = "";
   }
   if (graphics::is_key_pressed(raylib::KEY_TAB)) g.hud.pages.now++;
-  if (graphics::is_key_pressed(raylib::KEY_H)) g.options.people = g.riding() ? 6000 : 0, g.enter(g.riding() ? "hall" : "union_sq");
+  if (graphics::is_key_pressed(raylib::KEY_H)) g.options.room = g.riding() ? "hall" : "", g.people(g.riding() ? 6000 : 0);
   if (graphics::is_key_pressed(raylib::KEY_RIGHT_BRACKET)) g.people(g.crowd.count() * 3 / 2);
   if (graphics::is_key_pressed(raylib::KEY_LEFT_BRACKET)) g.people(g.crowd.count() * 2 / 3);
 }
