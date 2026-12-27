@@ -1,0 +1,2 @@
+thing boom_box_dancer up_16 -66.0 186.0 180
+block up_16 -66.0 186.0 0.6
