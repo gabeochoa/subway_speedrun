@@ -1,0 +1,13 @@
+# Conduit bundles along both edges of the long mezzanine ceiling.
+thing strip_conduits_a strip -44.03 114.55 70 2.38
+thing strip_conduits_b strip -38.75 116.44 70 2.38
+thing strip_conduits_b strip -41.33 107.01 70 2.38
+thing strip_conduits_a strip -36.05 108.90 70 2.38
+thing strip_conduits_a strip -38.63 99.47 70 2.38
+thing strip_conduits_b strip -33.35 101.36 70 2.38
+thing strip_conduits_b strip -35.93 91.93 70 2.38
+thing strip_conduits_a strip -30.65 93.82 70 2.38
+thing strip_conduits_a strip -33.22 84.39 70 2.38
+thing strip_conduits_b strip -27.95 86.28 70 2.38
+thing strip_conduits_b strip -30.52 76.85 70 2.38
+thing strip_conduits_a strip -25.24 78.74 70 2.38
