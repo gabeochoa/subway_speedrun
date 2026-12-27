@@ -1,0 +1,2 @@
+# Plaza tables.
+thing plaza_tables up_40_bway_e 44.85 -132.80 135 18.15
