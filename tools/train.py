@@ -58,9 +58,9 @@ def decal(r, x, d0, d1, h0, h1, n, name, den=14, flip=False): a, b, va, vb = uv_
 def decal_end(r, d, x0, x1, h0, h1, n, name, den=14): a, b, va, vb = uv_of(name); end(r, d, x0, x1, h0, h1, n, on(name), b if n > 0 else a, a if n > 0 else b, va, vb, den)
 
 def build(kind):
-    pitch, half, doors, _ = CARS[kind]; L = pitch - BETWEEN; R = Room(1.0); out, inn = half, half - WALL; new = kind not in ('r68', 'r62'); body = 'car_steel' if new else 'car_steel_' + kind; wall = 'car_white' if new else 'car_wall_r62' if kind == 'r62' else 'car_wall'; H0, H1, RAD = .84, 1.70, .15; gaps = bays(kind)
-    wide = 1.74 if kind != 'r68' else 1.62; wins = [(q - .40, q + .40) for a, b in gaps for q in ((a + b) / 2 - .62, (a + b) / 2 + .62)] if kind == 'r62' else [((a + b) / 2 - wide / 2, (a + b) / 2 + wide / 2) for a, b in gaps] if new else [w for a, b in gaps for w in ((a + 1.40, a + 1.40 + wide),)]
-    ends = {'r160': (), 'r68': ((.42, 1.00), (L - 1.00, L - .42)), 'r142': ((.30, .86), (L - .86, L - .30)), 'r62': ((.30, .86), (L - .86, L - .30))}[kind]; signs = {'r160': (0, 2), 'r68': (0, 2), 'r142': (0, 1), 'r62': (1, 2)}[kind]
+    pitch, half, doors, _ = CARS[kind]; L = pitch - BETWEEN; R = Room(1.0); out, inn = half, half - WALL; new = kind not in ('r68', 'r62', 'r62s'); body = 'car_steel' if new else 'car_steel_r62' if kind.startswith('r62') else 'car_steel_' + kind; wall = 'car_white' if new else 'car_wall_r62' if kind.startswith('r62') else 'car_wall'; H0, H1, RAD = .84, 1.70, .15; gaps = bays(kind)
+    wide = 1.74 if kind != 'r68' else 1.62; wins = [(q - .40, q + .40) for a, b in gaps for q in ((a + b) / 2 - .62, (a + b) / 2 + .62)] if kind.startswith('r62') else [((a + b) / 2 - wide / 2, (a + b) / 2 + wide / 2) for a, b in gaps] if new else [w for a, b in gaps for w in ((a + 1.40, a + 1.40 + wide),)]
+    ends = {'r160': (), 'r68': ((.42, 1.00), (L - 1.00, L - .42)), 'r142': ((.30, .86), (L - .86, L - .30)), 'r62': ((.30, .86), (L - .86, L - .30)), 'r62s': ((.30, .86), (L - .86, L - .30))}[kind]; signs = {'r160': (0, 2), 'r68': (0, 2), 'r142': (0, 1), 'r62': (1, 2), 'r62s': (1, 2)}[kind]
     for s in (1, -1):
         holes = sorted([(c - .65, c + .65, 0., 1.98, 'door') for c in doors] + [(a, b, H0, H1, 'win') for a, b in wins] + [(a, b, H0 - .02, H1 - .02, 'end') for a, b in ends]); at = 0.
         for x, n, m, uv, lo, hi in ((s * out, s, body, OUTSIDE, -.12, FLOOR_TO_ROOF), (s * inn, -s, wall, INSIDE, 0., 1.74)):
@@ -126,8 +126,8 @@ def build(kind):
             for a, b, c in benches(kind): bench(a, b, 'car_seat', c)
             for d, way in pairs(kind): across(d, way)
             for c in doors:
-                for q in (-.74, .74): bx(R, s, inn - .44, inn, c + q - .012, c + q + .012, .02, 1.12, 'glass' if kind == 'r62' else 'brushed', .6, '', 14); pole(inn - .45, c + q)
-            for a, b in gaps if kind == 'r62' else []:   # a framed system map beside one door, rules beside the next
+                for q in (-.74, .74): bx(R, s, inn - .44, inn, c + q - .012, c + q + .012, .02, 1.12, 'glass' if kind.startswith('r62') else 'brushed', .6, '', 14); pole(inn - .45, c + q)
+            for a, b in gaps if kind.startswith('r62') else []:   # a framed system map beside one door, rules beside the next
                 d = a + .10; bx(R, s, inn - .018, inn, d, d + .62, .98, 1.62, 'car_dark', .5, 'x+' if s > 0 else 'x-', 14); decal(R, s * (inn - .021), d + .035, d + .585, 1.02, 1.58, -s, 'map', 30)
             for a, b in gaps if kind == 'r68' else []:   # ads in brown frames beside the doors
                 for d in (a + .72,): bx(R, s, inn - .022, inn, d, d + .60, .96, 1.62, 'wood', 1, 'x+' if s > 0 else 'x-', 14); Q(R, (s * (inn - .024), d + .07 if s < 0 else d + .53, 1.03), (0, .46 if s < 0 else -.46, 0), (0, 0, .52), (-s, 0, 0), 'poster_0', ((0, 1), (1, 0), (0, -1)), 26)
@@ -140,9 +140,9 @@ def build(kind):
     # poles down the middle, with the yellow loops, and the signs that hang from the ceiling
     for i, (a, b) in enumerate(gaps):
         m = (a + b) / 2
-        if kind in ('r142', 'r62'):
+        if kind == 'r142' or kind.startswith('r62'):
             R.tube((0, m, 0), 'h', .019, 2.15, 'brushed', 8, 12)
-            if kind == 'r62': [R.tube((0, m + q, 0), 'h', .017, 2.15, 'brushed', 8, 12) for q in (-1.35, 1.35)]
+            if kind.startswith('r62'): [R.tube((0, m + q, 0), 'h', .017, 2.15, 'brushed', 8, 12) for q in (-1.35, 1.35)]
         else:
             for h0, h1 in ((0, .92), (1.74, 2.15)): R.tube((0, m, h0), 'h', .019, h1 - h0, 'brushed', 8, 12)
             p = [(0, .92)] + [(.085 * math.sin(math.radians(t)), 1.00 + .085 * (1 - math.cos(math.radians(t))) - .06) for t in (30, 60, 90)] + [(.085, 1.60)] + [(.085 * math.cos(math.radians(t)), 1.60 + .10 * math.sin(math.radians(t))) for t in (30, 60, 90)] + [(0, 1.74)]
@@ -199,7 +199,7 @@ def build(kind):
 
 def leaf(kind=''):
     """One door leaf.  Both faces are steel, so turning it round still looks right."""
-    r = Room(1.0); a, b, lo, hi = (.155, .495, .94, 1.70) if kind == 'r62' else (.115, .535, .90, 1.70); p = outline(a, b, lo, hi, .13); mid = ((a + b) / 2, (lo + hi) / 2)
+    r = Room(1.0); a, b, lo, hi = (.155, .495, .94, 1.70) if kind.startswith('r62') else (.115, .535, .90, 1.70); p = outline(a, b, lo, hi, .13); mid = ((a + b) / 2, (lo + hi) / 2)
     for s in (1, -1):
         for d0, d1, h0, h1 in ((0, a, 0, 1.98), (b, .65, 0, 1.98), (a, b, 0, lo), (a, b, hi, 1.98)): skin(r, s * .0175, s, 'car_door', LEAF, d0, d1, h0, h1, 44)
         fill_corners(r, s * .0175, s, 'car_door', LEAF, a, b, lo, hi, .13); pane(r, s * .0175, s, a, b, lo, hi, 'frame_door', .045, .004); decal(r, s * .0215, a - .01, b + .01, .795, .845, s, 'lean', 40)
@@ -207,18 +207,18 @@ def leaf(kind=''):
 
 def front(kind):
     """The face of a train, looking toward -d.  Its lamps are two more pieces: white ahead, red behind."""
-    half = CARS[kind][1]; r, m, k = Room(1.0), 'front_' + kind, half / 1.5; roof = [(-1.5, 2.08), (-1.485, 2.25), (-1.425, 2.41), (-1.31, 2.54), (-1.10, 2.64), (-.78, 2.71), (-.38, 2.74), (0, 2.75), (.38, 2.74), (.78, 2.71), (1.10, 2.64), (1.31, 2.54), (1.425, 2.41), (1.485, 2.25), (1.5, 2.08)]
+    half = CARS[kind][1]; r, m, k = Room(1.0), 'front_r62' if kind.startswith('r62') else 'front_' + kind, half / 1.5; roof = [(-1.5, 2.08), (-1.485, 2.25), (-1.425, 2.41), (-1.31, 2.54), (-1.10, 2.64), (-.78, 2.71), (-.38, 2.74), (0, 2.75), (.38, 2.74), (.78, 2.71), (1.10, 2.64), (1.31, 2.54), (1.425, 2.41), (1.485, 2.25), (1.5, 2.08)]
     def depth(x): return -.30 + .28 * max(0, (abs(x) - 1.05) / .45) ** 1.6
     xs = np.linspace(-1.5, 1.5, 97)  # fine enough that the roof reads as a curve, not steps
     for a, b in zip(xs, xs[1:]):
         top = min(np.interp(a, *zip(*roof)), np.interp(b, *zip(*roof))); d0, d1 = depth(a), depth(b)
         Q(r, (a * k, d0, -.5), ((b - a) * k, d1 - d0, 0), (0, 0, top + .5), (0, -1, 0), m, (((a + 1.5) / 3, (2.75 + .5) / 3.3), ((b - a) / 3, 0), (0, -(top + .5) / 3.3)), 30); Q(r, (a * k, d0, top), ((b - a) * k, d1 - d0, 0), (0, .32 - (d0 + d1) / 2, .0), (0, 0, 1), 'car_roof', ((0, 0), (.2, 0), (0, .3)), 10)
-    decal_end(r, -.312, .52, 1.26, 1.13, 1.87, -1, 'ring', 60) if kind == 'r62' else decal_end(r, -.312, (.74 - .17) if kind == 'r68' else -.155, (.74 + .17) if kind == 'r68' else .155, 1.30 if kind == 'r68' else 2.12, 1.64 if kind == 'r68' else 2.43, -1, 'ring', 60)
+    decal_end(r, -.312, .52, 1.26, 1.13, 1.87, -1, 'ring', 60) if kind.startswith('r62') else decal_end(r, -.312, (.74 - .17) if kind == 'r68' else -.155, (.74 + .17) if kind == 'r68' else .155, 1.30 if kind == 'r68' else 2.12, 1.64 if kind == 'r68' else 2.43, -1, 'ring', 60)
     r.box(-.42 * k, .42 * k, -.36, -.30, -.12, -.02, 'steel', 1, 'd+', 14); r.box(-1.2 * k, 1.2 * k, -.36, -.28, -.42, -.28, 'car_dark', 1, 'd+', 10); lamps = {}
     for name in ('headlight', 'taillight'):
         q = Room(1.0); lamps[name] = q
         for s in (-1, 1):
-            for x, h, w in {'r160': ((.80, .78, .075), (1.10, .78, .06)), 'r68': ((.84, .74, .07), (1.04, .74, .07)), 'r142': ((.93, .68, .085), (.93, .48, .07)), 'r62': ((.94, .455, .10), (1.30, .885, .055))}[kind][(0 if name == 'headlight' else 1) if kind != 'r68' else 0:][:2 if name == 'headlight' and kind == 'r68' else 1]:
+            for x, h, w in {'r160': ((.80, .78, .075), (1.10, .78, .06)), 'r68': ((.84, .74, .07), (1.04, .74, .07)), 'r142': ((.93, .68, .085), (.93, .48, .07)), 'r62': ((.94, .455, .10), (1.30, .885, .055)), 'r62s': ((.94, .455, .10), (1.30, .885, .055))}[kind][(0 if name == 'headlight' else 1) if kind != 'r68' else 0:][:2 if name == 'headlight' and kind == 'r68' else 1]:
                 c = (s * x * k, -.325, h)
                 for i in range(9): a, b = (-1 + 2 * i / 9) * w, (-1 + 2 * (i + 1) / 9) * w; m_ = (a + b) / 2; y = math.sqrt(w * w - m_ * m_); Q(q, (c[0] - y, c[1], c[2] + a), (2 * y, 0, 0), (0, 0, b - a), (0, -1, 0), name, ((0, 0), (1, 0), (0, .2)), 8)
     return r, lamps
