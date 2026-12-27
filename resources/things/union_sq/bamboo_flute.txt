@@ -1,0 +1,2 @@
+thing bamboo_flute lex_up 142.0 -77.8 329
+block lex_up 142.0 -77.8 0.6
