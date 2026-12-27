@@ -1,0 +1,4 @@
+# E-bikes chained to a pole beside the stairs.
+thing delivery_bikes up_sw -11.98 -8.14 109 11.30
+thing delivery_bikes up_zk 116.80 14.37 110 12.10
+thing delivery_bikes up_16w -73.94 158.36 209 16.10
