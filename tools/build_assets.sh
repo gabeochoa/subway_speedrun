@@ -19,6 +19,7 @@ python3 "$GAME/tools/get_people.py"
 "$BLENDER" -b --python "$GAME/tools/people_sitting.py" -- $(cat dl/people.txt) | grep SITTING
 for f in data/people/*.bin; do n=$(basename "$f" .bin); ./pack_people "$f" "dl/av/$n" "$GAME/resources/people" "data/sitting/$n.sit"; done
 python3 "$GAME/tools/people_clothes.py" dl/av "$GAME/resources/people" $(cat dl/people.txt)
+"$BLENDER" -b --python "$GAME/tools/people_playing.py" -- "$GAME/resources/people" $(cat dl/people.txt) | grep PLAYING
 python3 "$GAME/tools/textures_platform.py"
 python3 "$GAME/tools/textures_train.py" "$TEX"
 python3 "$GAME/tools/textures_hall.py" "$TEX"
