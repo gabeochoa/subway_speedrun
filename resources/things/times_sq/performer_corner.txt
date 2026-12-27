@@ -1,0 +1,3 @@
+# In the passage.
+thing performer_corner pa_passage -122.00 46.50 28
+block pa_passage -122.00 46.50 0.45
