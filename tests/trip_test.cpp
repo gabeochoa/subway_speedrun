@@ -215,6 +215,18 @@ int main() {
   auto t = std::chrono::steady_clock::now();
   FloorPlan plan = FloorPlan::read(file);
   std::printf("      %d x %d cells, %zu zones, read in %.1f s\n", plan.w, plan.h, plan.zones.size(), std::chrono::duration<double>(std::chrono::steady_clock::now() - t).count());
+  {
+    t = std::chrono::steady_clock::now();
+    const FloorPlan kept = FloorPlan::read(file);
+    const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - t).count();
+    FloorPlan::remember = false;
+    const FloorPlan found = FloorPlan::read(file);
+    FloorPlan::remember = true;
+    bool same = true;
+    for (size_t r = 0; r < found.goals.size() * found.tastes; r++)
+      for (size_t c = 0; c < found.cells(); c++) same &= kept.way(r, c) == found.way(r, c) && kept.left(r, c) == found.left(r, c);
+    check(same, std::format("the ways that were kept are the ways it finds, and they are there in {:.2f} s", took));
+  }
   const std::vector<PersonKind> kinds(8, {1.1f, 20.f, 1.4f});
   Workers seven(7), none(0);
   auto start = [&](unsigned seed, Workers &w) {
