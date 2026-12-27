@@ -1,0 +1,5 @@
+# Boarding boards along the shuttle curve. Both tracks go to Grand Central, so the words hold either way.
+thing ts_shuttle_signs shuttle 99.0 28.0 125 2.25
+thing ts_shuttle_signs shuttle 115.0 15.5 120 2.25
+thing ts_shuttle_signs shuttle 132.0 5.0 120 2.25
+thing ts_shuttle_signs shuttle 149.0 -5.0 120 2.25
