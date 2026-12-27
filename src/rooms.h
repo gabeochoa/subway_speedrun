@@ -30,16 +30,57 @@ struct LightGrid {
 };
 
 struct Piece {
-  struct Part { GLsizei count; size_t first; Surface look; GLuint color, bumps; std::string name; };
-  GLuint vao = 0, light = 0, hue = 0;  // light: how bright. hue: what color, for the ones that keep it apart
+  enum Layer { SOLID, HOLES, DECALS, GLASS };  // in the order they are drawn
+  struct Part {
+    GLsizei count; size_t first; Surface look; GLuint color, bumps; std::string name;
+    // What the shader has to know about it, worked out once.
+    Layer layer = name == "glass" ? GLASS : name.starts_with("decal_") || name.starts_with("wet_") ? DECALS : name.starts_with("frame_") ? HOLES : SOLID;
+    bool lamp = name == "lamp", yellow = name == "tactile", water = name.starts_with("wet_");
+    float tinted = name == "band" || name == "cloth" ? 1.f : name == "enamel" ? .22f : 0.f;
+    float rows = name == "car_sign" || name == "car_led" ? 18.f : name == "screens" ? 8.f : 1.f, next = name == "signs" ? 1 / 16.f : name == "screens" ? -1 / rows : rows > 1 ? 1 / rows : 0.f;
+  };
+  GLuint vao = 0, copies = 0, light = 0, hue = 0;  // light: how bright. hue: what color, for the ones that keep it apart
   float brightest = 0;
   std::vector<Part> parts;
-  std::vector<Placed> placed, shown;
+  std::vector<Placed> placed, shown, sent;  // everywhere it stands, the ones in sight, and the ones the graphics card has in copies
   LightGrid grid;
-  float reach = 6;  // rough radius, for skipping pieces behind us
+  raylib::Vector3 middle{0, 0, 0};
+  float round = 0, reach = 0;  // it fits in a ball this big, round its middle. reach: or this big, if somebody says so
   Zones zones = Zones{}.set();  // the parts of the station this piece belongs to
   int shine = 0;
   bool spins = false;  // a wheel, turned round its axle by lean.x
+};
+
+// What is in the picture: inside its four sides, and bigger than a dot.
+struct Sight {
+  static constexpr float DOT = .0012f;
+  struct Side { float x, y, z, off; };
+  raylib::Vector3 eye;
+  std::array<Side, 4> sides;
+  explicit Sight(const View &v) : eye(v.cam.position) {
+    const raylib::Matrix &m = v.vp;
+    const Side w{m.m3, m.m7, m.m11, m.m15}, across{m.m0, m.m4, m.m8, m.m12}, up{m.m1, m.m5, m.m9, m.m13};
+    auto side = [&](const Side &a, float s) {
+      const Side q{w.x + a.x * s, w.y + a.y * s, w.z + a.z * s, w.off + a.off * s};
+      const float n = 1 / std::sqrt(q.x * q.x + q.y * q.y + q.z * q.z);
+      return Side{q.x * n, q.y * n, q.z * n, q.off * n};
+    };
+    sides = {side(across, 1), side(across, -1), side(up, 1), side(up, -1)};
+  }
+  bool has(const Piece &p, const Placed &q) const {
+    raylib::Vector3 m = p.middle;
+    float big = std::max(p.round, p.reach);
+    if (p.spins) big += std::sqrt(m.x * m.x + m.y * m.y + m.z * m.z), m = {0, 0, 0};  // wherever it has turned to
+    if (m.x != 0 || m.z != 0) {
+      const float s = std::sin(q.turn), c = std::cos(q.turn);
+      m = {c * m.x + s * m.z, m.y, c * m.z - s * m.x}, m.y += q.lean_x * m.x + q.lean_z * m.z;
+    }
+    m = {m.x + q.x, m.y + q.y, m.z + q.z};
+    for (const Side &a : sides)
+      if (a.x * m.x + a.y * m.y + a.z * m.z + a.off < -big) return false;
+    const float x = m.x - eye.x, y = m.y - eye.y, z = m.z - eye.z;
+    return big * big > DOT * DOT * (x * x + y * y + z * z);
+  }
 };
 
 struct Lamp { float x, d, half_w, half_l; };
@@ -54,8 +95,21 @@ struct Shine {  // what a glossy surface sees: one bay of lamps, repeated
 
 class Rooms {
   std::map<std::string, GLuint> pictures;
-  gpu::Program program;
-  GLuint instances = 0, blank = 0;
+  GLuint blank = 0;
+  std::array<GLuint, 7> bound{};  // which picture is where
+  // A number in the shader. Looking one up and sending it again is most of the work of drawing something small, so it is only sent when it is another one.
+  struct Dial {
+    GLint at;
+    std::array<float, 4> now{};
+    bool fresh = true;
+    bool turned(std::array<float, 4> to) { return (fresh || to != now) && (now = to, fresh = false, true); }
+  };
+  struct Brush {
+    gpu::Program program;
+    Dial look{program.at("look")}, metal{program.at("metal")}, dirt{program.at("dirt")}, yellow{program.at("yellow")}, sheet{program.at("sheet")}, tinted{program.at("tinted")}, is_lamp{program.at("is_lamp")}, see_through{program.at("see_through")}, water{program.at("water")}, spins{program.at("spins")}, use_grid{program.at("use_grid")}, brightest{program.at("brightest")};
+    int shine = -1;  // whose lamps it knows
+  };
+  Brush plain{{"room.vs", "room.fs", "light.glsl"}}, holes{{"room.vs", "room.fs", "light.glsl", "HOLES"}}, *brush = &plain;
 
   GLuint picture(const std::string &n) {
     auto [it, fresh] = pictures.try_emplace(n, 0);
@@ -173,8 +227,8 @@ public:
   std::vector<Shine> shines{1};
   std::string own;  // how this station's own pictures start. They come before the ones every station has
 
-  Rooms() : program("room.vs", "room.fs", "light.glsl") {
-    glGenBuffers(1, &instances), glGenTextures(1, &blank);
+  Rooms() {
+    glGenTextures(1, &blank);
     uint8_t dot[4] = {128, 128, 255, 255};
     glBindTexture(GL_TEXTURE_2D, blank);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, dot);
@@ -304,80 +358,72 @@ public:
     std::vector<uint8_t> raw(pts.size() * sizeof(Point));
     std::memcpy(raw.data(), pts.data(), raw.size());
     finish(p, raw, order);
-    p.reach = 1.5f;
     return pieces["boards"] = std::move(p);
   }
 
-  enum Layer { SOLID, DECALS, GLASS };
-  static Layer layer(const std::string &m) { return m == "glass" ? GLASS : m.starts_with("decal_") || m.starts_with("wet_") ? DECALS : SOLID; }
-
   void draw(const View &v, const LightGrid &grid, const Zones &seen) {
-    begin(v, grid);
-    raylib::Vector3 f = {v.cam.target.x - v.cam.position.x, 0, v.cam.target.z - v.cam.position.z};
-    float fl = std::hypot(f.x, f.z);
-    int polish = -1;
+    begin(plain, v, grid);
+    const Sight sight(v);
     for (auto &[name, p] : pieces) {
       p.shown.clear();
       if ((p.zones & seen).none()) continue;
-      for (const Placed &q : p.placed) {
-        if (q.own > 0 && !seen[static_cast<size_t>(q.own) - 1]) continue;
-        float dx = q.x - v.cam.position.x, dz = q.z - v.cam.position.z, ahead = (dx * f.x + dz * f.z) / fl, side = std::fabs(dx * f.z - dz * f.x) / fl;
-        if (p.placed.size() == 1 || (ahead > -p.reach && side < std::max(ahead, 0.f) * 1.6f + p.reach * 1.9f)) p.shown.push_back(q);
-      }
-      if (!p.shown.empty()) draw_piece(p, polish, SOLID);
+      for (const Placed &q : p.placed)
+        if ((q.own <= 0 || seen[static_cast<size_t>(q.own) - 1]) && sight.has(p, q)) p.shown.push_back(q);
+      if (!p.shown.empty()) draw_piece(p, Piece::SOLID);
     }
+    begin(holes, v, grid), glEnable(GL_SAMPLE_ALPHA_TO_COVERAGE), draw_layer(Piece::HOLES), glDisable(GL_SAMPLE_ALPHA_TO_COVERAGE);
+    begin(plain, v, grid);
     glEnable(GL_BLEND), glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA), glDepthMask(GL_FALSE), glEnable(GL_POLYGON_OFFSET_FILL), glPolygonOffset(-1, -4);
-    draw_layer(polish, DECALS);
+    draw_layer(Piece::DECALS);
     glDisable(GL_BLEND), glDepthMask(GL_TRUE), glDisable(GL_POLYGON_OFFSET_FILL);
     glBindVertexArray(0);
   }
 
   // Windows go on last, over whatever is behind them.  Only pieces the last draw() showed have any.
   void draw_glass(const View &v, const LightGrid &grid) {
-    begin(v, grid);
-    program.set("is_glass", 1);
+    begin(plain, v, grid);
+    plain.program.set("is_glass", 1);
     glEnable(GL_BLEND), glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA), glDepthMask(GL_FALSE);
-    int polish = -1;
-    draw_layer(polish, GLASS);
+    draw_layer(Piece::GLASS);
     glDisable(GL_BLEND), glDepthMask(GL_TRUE);
-    program.set("is_glass", 0);
+    plain.program.set("is_glass", 0);
     glBindVertexArray(0);
   }
 
 private:
-  void begin(const View &v, const LightGrid &grid) const {
-    program.use();
-    program.set("vp", v.vp), program.set("cam", v.cam.position);
-    program.set("color", 0), program.set("bumps", 1), program.set("baked", 2), program.set("hue", 6);
-    grid.apply(program, 3);
+  void begin(Brush &b, const View &v, const LightGrid &grid) {
+    brush = &b, b.shine = -1, bound = {}, b.program.use();
+    b.program.set("vp", v.vp), b.program.set("cam", v.cam.position);
+    b.program.set("color", 0), b.program.set("bumps", 1), b.program.set("baked", 2), b.program.set("hue", 6);
+    grid.apply(b.program, 3);
   }
 
-  void draw_layer(int &polish, Layer which) const {
-    for (const auto &[name, p] : pieces)
-      if (!p.shown.empty() && std::ranges::any_of(p.parts, [&](const Piece::Part &q) { return layer(q.name) == which; })) draw_piece(p, polish, which);
+  void show(int unit, GLuint t) {
+    if (bound[static_cast<size_t>(unit)] != t) gpu::bind(unit, GL_TEXTURE_2D, bound[static_cast<size_t>(unit)] = t);
   }
-  void draw_piece(const Piece &p, int &polish, Layer which) const {
-    if (p.shine != polish) set_shine(shines[static_cast<size_t>(polish = p.shine)]);
+  static void turn(Dial &d, float v) { if (d.turned({v})) glUniform1f(d.at, v); }
+  static void turn(Dial &d, int v) { if (d.turned({static_cast<float>(v)})) glUniform1i(d.at, v); }
+  static void turn(Dial &d, float a, float b) { if (d.turned({a, b})) glUniform2f(d.at, a, b); }
+
+  void draw_layer(Piece::Layer which) {
+    for (auto &[name, p] : pieces)
+      if (!p.shown.empty() && std::ranges::any_of(p.parts, [&](const Piece::Part &q) { return q.layer == which; })) draw_piece(p, which);
+  }
+  void draw_piece(Piece &p, Piece::Layer which) {
+    Brush &b = *brush;
+    if (p.shine != b.shine) set_shine(shines[static_cast<size_t>(b.shine = p.shine)]);
     glBindVertexArray(p.vao);
-    glBindBuffer(GL_ARRAY_BUFFER, instances);
-    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(p.shown.size() * sizeof(Placed)), p.shown.data(), GL_STREAM_DRAW);
-    for (GLuint a : {4u, 5u, 6u, 7u}) glEnableVertexAttribArray(a), glVertexAttribPointer(a, a == 7 ? 2 : 4, GL_FLOAT, GL_FALSE, sizeof(Placed), reinterpret_cast<void *>(static_cast<size_t>(a - 4) * 16)), glVertexAttribDivisor(a, 1);
-    gpu::bind(2, GL_TEXTURE_2D, p.light ? p.light : blank), gpu::bind(6, GL_TEXTURE_2D, p.hue ? p.hue : blank);
-    program.set("use_grid", p.light ? 0 : 1), program.set("brightest", p.brightest), program.set("spins", p.spins ? 1 : 0);
-    for (const auto &q : p.parts) {
-      if (layer(q.name) != which) continue;
-      gpu::bind(0, GL_TEXTURE_2D, q.color), gpu::bind(1, GL_TEXTURE_2D, q.bumps);
-      glUniform4f(program.at("look"), q.look.rough, q.look.shine, q.look.glow, q.look.bump);
-      program.set("metal", q.look.metal), program.set("dirt", q.look.dirt), program.set("yellow", q.name == "tactile" ? 1 : 0);
-      const float rows = q.name == "car_sign" || q.name == "car_led" ? 18 : q.name == "screens" ? SCREENS : 1;
-      program.set("sheet", 1 / rows, q.name == "signs" ? 1 / 16.f : q.name == "screens" ? -1 / rows : rows > 1 ? 1 / rows : 0.f);
-      program.set("tinted", q.name == "band" || q.name == "cloth" ? 1.f : q.name == "enamel" ? .22f : 0.f);
-      program.set("is_lamp", q.name == "lamp" ? 1 : 0), program.set("water", q.name.starts_with("wet_") ? 1 : 0);
-      const bool holes = q.name.starts_with("frame_");  // smooth edges round what is left out
-      program.set("holes", which == DECALS ? 2 : holes ? 1 : 0);
-      if (holes) glEnable(GL_SAMPLE_ALPHA_TO_COVERAGE);
+    if (p.shown.size() != p.sent.size() || std::memcmp(p.shown.data(), p.sent.data(), p.shown.size() * sizeof(Placed)) != 0) {
+      p.sent = p.shown;
+      glBindBuffer(GL_ARRAY_BUFFER, p.copies), glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(p.sent.size() * sizeof(Placed)), p.sent.data(), GL_DYNAMIC_DRAW);
+    }
+    show(2, p.light ? p.light : blank), show(6, p.hue ? p.hue : blank), turn(b.use_grid, p.light ? 0 : 1), turn(b.brightest, p.brightest), turn(b.spins, p.spins ? 1 : 0);
+    for (const Piece::Part &q : p.parts) {
+      if (q.layer != which) continue;
+      show(0, q.color), show(1, q.bumps);
+      if (b.look.turned({q.look.rough, q.look.shine, q.look.glow, q.look.bump})) glUniform4fv(b.look.at, 1, b.look.now.data());
+      turn(b.metal, q.look.metal), turn(b.dirt, q.look.dirt), turn(b.yellow, q.yellow ? 1 : 0), turn(b.sheet, 1 / q.rows, q.next), turn(b.tinted, q.tinted), turn(b.is_lamp, q.lamp ? 1 : 0), turn(b.see_through, which == Piece::DECALS ? 1 : 0), turn(b.water, q.water ? 1 : 0);
       glDrawElementsInstanced(GL_TRIANGLES, q.count, GL_UNSIGNED_INT, reinterpret_cast<void *>(q.first), static_cast<GLsizei>(p.shown.size()));
-      if (holes) glDisable(GL_SAMPLE_ALPHA_TO_COVERAGE);
     }
   }
 
@@ -406,6 +452,7 @@ private:
   }
 
   void set_shine(const Shine &s) const {
+    const gpu::Program &program = brush->program;
     program.set("bay", s.bay_x, s.bay_d), program.set("ceiling", s.ceiling), program.set("level", s.level);
     glUniform4f(program.at("walls"), s.x0, s.x1, s.z0, s.z1);
     program.set("floor_c", s.floor), program.set("wall_c", s.wall), program.set("roof_c", s.roof), program.set("lamp_c", s.lamp);
@@ -416,14 +463,24 @@ private:
   }
 
   void finish(Piece &p, const std::vector<uint8_t> &points, const std::vector<uint32_t> &order) {
+    // The ball it fits in. Most things stand on their own middle, and those need no turning to find it.
+    auto at = [&](size_t i) { raylib::Vector3 v; return std::memcpy(&v, &points[i], sizeof v), v; };
+    raylib::Vector3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f};
+    for (size_t i = 0; i < points.size(); i += 28) { const raylib::Vector3 v = at(i); lo = {std::min(lo.x, v.x), std::min(lo.y, v.y), std::min(lo.z, v.z)}, hi = {std::max(hi.x, v.x), std::max(hi.y, v.y), std::max(hi.z, v.z)}; }
+    auto round = [&](raylib::Vector3 m) { float r = 0; for (size_t i = 0; i < points.size(); i += 28) { const raylib::Vector3 v = at(i); r = std::max(r, std::hypot(v.x - m.x, v.y - m.y, v.z - m.z)); } return r; };
+    const raylib::Vector3 tight{(lo.x + hi.x) / 2, (lo.y + hi.y) / 2, (lo.z + hi.z) / 2}, straight{0, tight.y, 0};
+    const float small = round(tight), plain = round(straight);
+    p.middle = plain < small * 1.4f ? straight : tight, p.round = (plain < small * 1.4f ? plain : small) * 1.05f;
     GLuint b[2];
-    glGenVertexArrays(1, &p.vao), glGenBuffers(2, b);
+    glGenVertexArrays(1, &p.vao), glGenBuffers(2, b), glGenBuffers(1, &p.copies);
     glBindVertexArray(p.vao);
     glBindBuffer(GL_ARRAY_BUFFER, b[0]);
     glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(points.size()), points.data(), GL_STATIC_DRAW);
     point_attributes();
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(order.size() * 4), order.data(), GL_STATIC_DRAW);
+    glBindBuffer(GL_ARRAY_BUFFER, p.copies);
+    for (GLuint a : {4u, 5u, 6u, 7u}) glEnableVertexAttribArray(a), glVertexAttribPointer(a, a == 7 ? 2 : 4, GL_FLOAT, GL_FALSE, sizeof(Placed), reinterpret_cast<void *>(static_cast<size_t>(a - 4) * 16)), glVertexAttribDivisor(a, 1);
     glBindVertexArray(0);
   }
 };
