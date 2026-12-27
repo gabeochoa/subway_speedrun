@@ -1,0 +1,2 @@
+thing accordion strip -38.7 118.5 251
+block strip -38.7 118.5 0.6
