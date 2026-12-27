@@ -13,7 +13,10 @@ class Footage {
   GLuint nothing = 0, face_vao = 0, face_buffer = 0;
   std::vector<Face> faces;
   std::map<std::string, gpu::Program> more;
-  gpu::Target spare;
+  gpu::Target spare, meter[2]{gpu::Target(1, 1, 1, false, GL_RGBA16F), gpu::Target(1, 1, 1, false, GL_RGBA16F)};
+  gpu::Program measure{"screen.vs", "meter.fs"};
+  float measured = 0;
+  bool as_phone = false;
 
 public:
   gpu::Target scene, out;
@@ -23,6 +26,8 @@ public:
   std::vector<std::string> looks;  // shaders the finished picture goes through before anything is written on it, for this one picture
   CrowdView::Seat you_before{};
   float bend1 = .30f, bend2 = .10f, zoom = .74f, shutter = .55f;
+  bool phone = false;  // for this one picture: as a phone films it, and not a camera with a wide round lens
+  bool cut = true;     // nothing in this picture carries on from the last one
 
   Footage(int w, int h, float scale, int samples)
       : soft{gpu::Target(w / 4, h / 4, 1, false, GL_R11F_G11F_B10F), gpu::Target(w / 4, h / 4, 1, false, GL_R11F_G11F_B10F)},
@@ -35,6 +40,9 @@ public:
   }
 
   void develop(const View &v, const raylib::Matrix &before, const CrowdView &crowd, float time) {
+    const bool was_phone = std::exchange(as_phone, std::exchange(phone, false) && on);
+    if (as_phone) bend1 = .02f, bend2 = 0, zoom = .83f;  // a phone straightens its lines, and stretches whoever stands at the edge
+    else if (was_phone) bend1 = .30f, bend2 = .10f, zoom = .74f;
     scene.resolve();
     glDisable(GL_DEPTH_TEST), glDepthMask(GL_FALSE), glDisable(GL_CULL_FACE);
     glBindVertexArray(nothing);
@@ -49,6 +57,7 @@ public:
       };
       pass(soft[1], scene.color, .25f / w, .25f / h, 1.1f), pass(soft[0], soft[1].color, 1.36f / w, 0, 0), pass(soft[1], soft[0].color, 0, 1.36f / h, 0);
     }
+    if (as_phone) read_the_light(time);
     out.begin();
     const gpu::Program &p = on ? film : plain;
     p.use(), common(p, v, time);
@@ -58,12 +67,26 @@ public:
     you_before = crowd.you;
     if (on) blur_faces(v, crowd, time);
     for (const std::string &name : std::exchange(looks, {})) look(name, v, time);
+    if (as_phone) look("phone", v, time);
+    cut = false;
     glBindVertexArray(0);
     glEnable(GL_DEPTH_TEST), glDepthMask(GL_TRUE);
     glActiveTexture(GL_TEXTURE0);
   }
 
 private:
+  // A phone sets its exposure by what it sees, and takes a moment over it: darker at once, brighter slowly.
+  void read_the_light(float time) {
+    const float took = cut ? 9.f : std::clamp(time - measured, 0.f, .1f);
+    measured = time;
+    if (took <= 0) return;
+    meter[1].begin(), measure.use();
+    gpu::bind(0, GL_TEXTURE_2D, scene.color), gpu::bind(1, GL_TEXTURE_2D, meter[0].color);
+    measure.set("picture", 0), measure.set("last", 1), measure.set("took", took), measure.set("lens", bend1, bend2, zoom);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    std::swap(meter[0], meter[1]);
+  }
+
   // One more go over the picture. The shader is resources/shaders/NAME.fs. It gets uv, picture, aspect, time and size, and says what each dot is.
   void look(const std::string &name, const View &v, float time) {
     auto [it, fresh] = more.try_emplace(name);
@@ -95,7 +118,7 @@ private:
   }
 
   void common(const gpu::Program &p, const View &v, float time) const {
-    p.set("exposure", exposure);
+    p.set("exposure", exposure), p.set("phone", as_phone), p.set("light", 3), gpu::bind(3, GL_TEXTURE_2D, meter[0].color);
     gpu::bind(0, GL_TEXTURE_2D, scene.color), gpu::bind(1, GL_TEXTURE_2D, soft[1].color), gpu::bind(2, GL_TEXTURE_2D, scene.depth);
     p.set("picture", 0), p.set("glare", 1), p.set("depth", 2), p.set("aspect", v.aspect), p.set("time", time), p.set("lens", bend1, bend2, zoom);
   }

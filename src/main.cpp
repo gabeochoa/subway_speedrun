@@ -432,7 +432,7 @@ struct Game : Run {
     view.longer = you.stride() / view.kinds[static_cast<size_t>(view.you_kind)].stride - 1;
     const CrowdView::Footing on = CrowdView::footing(*floor, bx, bz, you.yaw);
     view.you = {bx, (menu.open ? -200.f : on.y + real.up), bz, you.yaw + real.turn, (steps * .5f - std::floor(steps * .5f)) * 24, std::fmod(you.time, 8.f) * 3, you.stopped, static_cast<float>(view.you_kind) + .45f, real.at.x, real.at.z, on.slope};
-    if (cut) film.you_before = view.you;
+    if (cut) film.you_before = view.you, film.cut = true;
     if (riding()) take_seats(*this, options.seed.number(), view.kinds, v.cam.position, seen, view.sitters);
     else view.sitters.clear();
     Idea::each(&More::people, *this, view.sitters);
