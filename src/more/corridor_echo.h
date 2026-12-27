@@ -11,6 +11,7 @@ inline Idea idea{{.name = "corridor_echo", .about = "echo in the corridors", .st
   const float room = zone == "strip" || zone == "north" ? 1.f : zone.starts_with("west") || zone.starts_with("link") || zone.starts_with("gallery") ? .8f : zone == "hall" || zone == "main" || zone == "cut" ? .45f : 0.f;
   if (room == 0) return;
   const float fast = std::hypot(g.you.vx, g.you.vz);
-  s.once(std::format("corridor_echo{}", played++ % 3), room * std::clamp(.22f + .15f * fast, 0.f, .8f), .97f + .06f * Crowd::share(Crowd::scramble(g.crowd.seed), static_cast<uint32_t>(played)), .5f);
+  const float pitch = .97f + .06f * Crowd::share(Crowd::scramble(g.crowd.seed), static_cast<uint32_t>(played));
+  s.once(std::format("corridor_echo{}", played++ % 3), room * std::clamp(.22f + .15f * fast, 0.f, .8f), pitch, .5f);
 }}};
 }

@@ -35,7 +35,7 @@ static Idea city_bus_passing({.name = "city_bus_passing",
                                 for (const BusStreet &s : BUSSTREETS) {
                                   for (int lane = 0; lane < 2; lane++) {
                                     const float x = city_bus_at(g.crowd.time(), lane), was = city_bus_at(g.crowd.time() - dt, lane);
-                                    if (std::abs(x) > 30 || (x < -14) == (was < -14) && (x > 14) == (was > 14)) continue;
+                                    if (std::abs(x) > 30 || ((x < -14) == (was < -14) && (x > 14) == (was > 14))) continue;
                                     const Game::Ear ear = g.ear(s.x, -s.d, g.place(s.zone, s.x, s.d).zone, 10);
                                     if (ear.volume > .02f) snd.once("city_bus", .9f * ear.volume, 1, ear.pan);
                                   }
