@@ -1,0 +1,144 @@
+#pragma once
+// Plays the real game from a script, for the tests in tests/e2e. Afterhours reads the scripts and presses the keys, and this
+// adds what only this game has. The clock stands still unless a script says how far to run it, so a key always goes down at
+// the same moment, whatever the frame rate.
+//   until SECONDS         let the station run until the clock says this
+//   until_done            or until the trip is over
+//   fps N                 frames a second from here on
+//   type_its_seed         types the seed of the trip you are on
+//   keep NAME             writes down everything: the trip, the trains, you, and everybody in the station
+//   remember NAME         the same, and with --check it also has to be what an earlier game wrote down under that name in --notes
+//   expect_same NAME      it is all exactly the way it was then
+//   expect_other NAME     it is not
+//   expect_people NAME N  at least N% of the people are the same ones as then, wherever they have got to
+//   expect_in_place NAME N   and at least N% are within a metre of where they were
+#include <bit>
+#include <map>
+
+// The numbers as they are in memory, so nothing gets rounded on the way.
+struct Snapshot {
+  std::vector<uint32_t> run, people;
+  static constexpr size_t EACH = 5;  // numbers for one person: who they are, where they stand, which way they look, and what they are up to
+  bool operator==(const Snapshot &) const = default;
+
+  explicit Snapshot(const Game &g) {
+    auto number = [&](auto v) { run.push_back(std::bit_cast<uint32_t>(v)); };
+    for (char c : g.options.seed.name) number(static_cast<int>(c));
+    for (int v : {static_cast<int>(g.trip.from), static_cast<int>(g.trip.to), g.trip.want, g.trip.rode, static_cast<int>(g.trip.state), g.you.hits, static_cast<int>(g.beat)}) number(v);
+    for (float v : {g.trip.clock, g.trip.leaves, g.trip.best, g.trip.time, g.trip.state >= Trip::MADE_IT ? g.trip.perfect : 0.f, g.you.x, g.you.z, g.you.yaw, g.you.breath, g.you.shaken}) number(v);
+    for (float v : g.gone) number(v);
+    for (const Train &t : g.trip.trains)
+      for (const Train::Visit &v : t.visits) number(v.due), number(v.leaves), number(v.service);
+    const Crowd &c = g.crowd;
+    std::vector<size_t> order(c.x.size());
+    for (size_t i = 0; i < order.size(); i++) order[i] = i;
+    std::ranges::sort(order, {}, [&](size_t i) { return c.luck[i]; });
+    for (size_t i : order) {
+      for (float v : {c.luck[i], c.x[i], c.z[i], c.yaw[i]}) people.push_back(std::bit_cast<uint32_t>(v));
+      people.push_back(c.kind[i] | static_cast<uint32_t>(c.who[i]) << 8 | static_cast<uint32_t>(c.from[i]) << 16 | static_cast<uint32_t>(c.goal[i]) << 24);
+    }
+  }
+  explicit Snapshot(const std::filesystem::path &path) {
+    std::ifstream f(path, std::ios::binary);
+    for (auto *v : {&run, &people}) {
+      uint32_t n = 0;
+      if (f.read(reinterpret_cast<char *>(&n), 4)) v->resize(n), f.read(reinterpret_cast<char *>(v->data()), static_cast<std::streamsize>(n) * 4);
+    }
+  }
+  void save(const std::filesystem::path &path) const {
+    std::filesystem::create_directories(path.parent_path());
+    std::ofstream f(path, std::ios::binary);
+    for (const auto *v : {&run, &people}) {
+      const uint32_t n = static_cast<uint32_t>(v->size());
+      f.write(reinterpret_cast<const char *>(&n), 4), f.write(reinterpret_cast<const char *>(v->data()), static_cast<std::streamsize>(n) * 4);
+    }
+  }
+
+  // How many people are in both, and how many of those are within this far of where they were.
+  struct Shared { size_t of = 0, both = 0, near = 0; };
+  Shared with(const Snapshot &other, float reach) const {
+    std::map<uint32_t, size_t> at;
+    for (size_t i = 0; i < other.people.size(); i += EACH) at[other.people[i]] = i;
+    Shared s;
+    for (size_t i = 0; i < people.size(); i += EACH) {
+      s.of++;
+      const auto it = at.find(people[i]);
+      if (it == at.end()) continue;
+      auto apart = [&](size_t k) { return std::bit_cast<float>(people[i + k]) - std::bit_cast<float>(other.people[it->second + k]); };
+      s.both++, s.near += std::hypot(apart(1), apart(2)) <= reach;
+    }
+    return s;
+  }
+  std::string against(const Snapshot &then) const {
+    const Shared s = with(then, 0);
+    return std::format("{}, and {} of {} people are the same ones in the same place", run == then.run ? "the trip, the trains and you are the same" : "the trip, the trains or you are different", s.near, s.of);
+  }
+};
+
+static int play_scripts(Game &g, int argc, char **argv) {
+  using namespace testing;
+  std::map<std::string, Snapshot> notes;
+  const std::filesystem::path folder = g.options.notes;
+  auto halt = [&] { g.stop = [] { return true; }; };
+  bool running = false;  // on the way to somewhere, so only some of the pictures are worth drawing
+  float dt = 0;
+  auto afresh = [&] { dt = 1 / static_cast<float>(g.options.fps), g.typing.reset(), g.options.seed = Seed(), g.options.people = 0, g.you.alone = false, g.enter("union_sq"), halt(); };
+
+  auto app = E2EApp::create(argc, argv, [&](SystemManager &sm) {
+    auto note = [&](PendingE2ECommand &cmd, const std::string &name) -> const Snapshot * {
+      const auto it = notes.find(name);
+      if (it == notes.end()) cmd.fail(std::format("nothing was kept under {}", name));
+      return it == notes.end() ? nullptr : &it->second;
+    };
+    auto run_until = [&](PendingE2ECommand &cmd, std::function<bool()> there) {
+      if (cmd.start_running(0)) g.stop = there, running = true;
+      if (there()) halt(), running = false, cmd.consume();
+    };
+    register_command<float>(sm, "until", [&, run_until](PendingE2ECommand &cmd, float t) { run_until(cmd, [&g, t] { return g.trip.clock >= t; }); });
+    register_command(sm, "until_done", [&, run_until](PendingE2ECommand &cmd) { run_until(cmd, [&g] { return g.trip.state >= Trip::MADE_IT || g.trip.clock > 400; }); });
+    register_command<float>(sm, "fps", [&](PendingE2ECommand &cmd, float n) { dt = 1 / n, cmd.consume(); });
+    register_command(sm, "type_its_seed", [&](PendingE2ECommand &cmd) { test_input::push_text(g.options.seed.name), cmd.consume(); });
+    register_command<std::string>(sm, "keep", [&](PendingE2ECommand &cmd, std::string name) { notes.insert_or_assign(name, Snapshot(g)), cmd.consume(); });
+    register_command<std::string>(sm, "remember", [&](PendingE2ECommand &cmd, std::string name) {
+      const Snapshot &now = notes.insert_or_assign(name, Snapshot(g)).first->second;
+      if (folder.empty()) return cmd.consume();
+      if (!g.options.check) return now.save(folder / name), cmd.consume();
+      const Snapshot then(folder / name);
+      cmd.expect(now == then, "an earlier game with the same seed and keys was not like this one: " + now.against(then));
+    });
+    register_command<std::string>(sm, "expect_same", [&, note](PendingE2ECommand &cmd, std::string name) {
+      if (const Snapshot *then = note(cmd, name)) cmd.expect(Snapshot(g) == *then, Snapshot(g).against(*then));
+    });
+    register_command<std::string>(sm, "expect_other", [&, note](PendingE2ECommand &cmd, std::string name) {
+      if (const Snapshot *then = note(cmd, name)) cmd.expect(Snapshot(g) != *then, "nothing is different");
+    });
+    register_command<std::string, float>(sm, "expect_people", [&, note](PendingE2ECommand &cmd, std::string name, float least) {
+      if (const Snapshot *then = note(cmd, name)) {
+        const auto s = Snapshot(g).with(*then, 0);
+        cmd.expect(static_cast<float>(s.both) >= least / 100 * static_cast<float>(s.of), std::format("only {} of {} people are the same ones", s.both, s.of));
+      }
+    });
+    register_command<std::string, float>(sm, "expect_in_place", [&, note](PendingE2ECommand &cmd, std::string name, float least) {
+      if (const Snapshot *then = note(cmd, name)) {
+        const auto s = Snapshot(g).with(*then, 1);
+        cmd.expect(static_cast<float>(s.near) >= least / 100 * static_cast<float>(s.of), std::format("only {} of {} people are where they were", s.near, s.of));
+      }
+    });
+  }, "output/e2e");
+  if (!app) return 1;
+  app->runner.set_reset_callback(afresh);
+  afresh();
+  for (unsigned frame = 0; !app->finished(); frame++) {
+    app->tick(dt), EntityHelper::cleanup();
+    use_keys(g, dt), g.tick(dt);
+    if (running && frame % 8) continue;
+    VisibleTextRegistry::instance().clear();
+    g.draw();
+    if (app->pending_screenshot.empty()) continue;
+    const std::string path = screenshot_path(app->args, std::exchange(app->pending_screenshot, ""), app->default_screenshot_dir);
+    std::filesystem::create_directories(std::filesystem::path(path).parent_path());
+    auto px = g.read();
+    raylib::ExportImage({px.data(), g.film.out.w, g.film.out.h, 1, raylib::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8}, path.c_str());
+  }
+  return app->finish();
+}

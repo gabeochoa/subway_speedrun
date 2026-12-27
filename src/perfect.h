@@ -57,7 +57,7 @@ inline Perfect find_perfect(Run start, int helpers, std::stop_token stop = {}) {
     std::stable_sort(next.begin(), next.end(), [](const Try &a, const Try &b) { return a.still < b.still; });
     kept.clear();
     for (Try &t : next) {  // two that did the same thing are one
-      const bool twin = std::ranges::any_of(kept, [&](const Try &k) { return std::hypot(k.run.you.x - t.run.you.x, k.run.you.z - t.run.you.z) < .1f && std::fabs(k.run.you.breath - t.run.you.breath) < .05f; });
+      const bool twin = std::ranges::any_of(kept, [&](const Try &k) { return exact::hypot(k.run.you.x - t.run.you.x, k.run.you.z - t.run.you.z) < .1f && std::fabs(k.run.you.breath - t.run.you.breath) < .05f; });
       if (!twin && kept.size() < KEEP) kept.push_back(std::move(t));
     }
   }

@@ -1,0 +1,35 @@
+# A slow computer and a fast one get the same run out of the same keys.
+fps 60
+key T
+type 8
+key ENTER
+hold_key W
+until 6
+hold_key LEFT_SHIFT
+until 9
+release_key LEFT_SHIFT
+until 15
+release_key W
+remember 8_at_60
+
+fps 24
+key R
+hold_key W
+until 6
+hold_key LEFT_SHIFT
+until 9
+release_key LEFT_SHIFT
+until 15
+release_key W
+expect_same 8_at_60
+
+fps 144
+key R
+hold_key W
+until 6
+hold_key LEFT_SHIFT
+until 9
+release_key LEFT_SHIFT
+until 15
+release_key W
+expect_same 8_at_60

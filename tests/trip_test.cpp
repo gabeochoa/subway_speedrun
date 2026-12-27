@@ -8,6 +8,7 @@
 #include "src/plugins/math3d.h"
 
 #include "perfect.h"
+#include "seed.h"
 #include "tape.h"
 #include <chrono>
 #include <map>
@@ -241,6 +242,28 @@ int main() {
   Trip first;
   first.plan(plan, 48);
   check(plan.goals[first.from].name == "l_east" && plan.goals[first.to].name == "bway_down_w", "seed 48 still takes you off the L and onto a downtown W");
+
+  // Seeds you can type.
+  std::map<unsigned, int> drawn;
+  bool tidy = true;
+  for (int i = 0; i < 2000; i++) {
+    const Seed s = Seed::any();
+    drawn[s.number()]++, tidy &= s.name.size() <= 6 && Seed(s.name) == s;
+  }
+  check(Seed("0048").number() == 48 && Seed("48").name == "48" && Seed("union sq!").name == "UNIONSQ" && Seed("abcdefghijk").name == "ABCDEFGH" && Seed("").name == "1" && Seed("000").number() == 0, "a number is the seed it always was, and letters are capitals, eight at the most");
+  check(tidy && drawn.size() > 1995 && Seed("UNIONSQ").number() != Seed("UNIONSO").number() && Seed("A").number() > 99999999, "every new trip gets a seed of its own");
+
+  // With nobody in anybody's way, two crowds of one seed never part, whatever you do and however many trains have come in.
+  Run left = start(14, seven), right = left;
+  const auto elsewhere = [&](Run &r, float far, float fast) {
+    const auto was = r.crowd.doors.showing;
+    r.doors();
+    for (size_t t = 0; t < plan.trains.size(); t++)
+      if (was[t] < 0 && r.crowd.doors.showing[t] >= 0) r.crowd.arrive(static_cast<int>(t), 1 + static_cast<int>(r.trip.trains[t].visit(r.trip.clock) - r.trip.trains[t].visits.data()));
+    r.crowd.player = {far, far, fast, fast, true}, r.crowd.step(seven), r.trip.clock += Crowd::TICK;
+  };
+  while (left.trip.clock < 100) elsewhere(left, -9000, 0), elsewhere(right, 9000, 3);
+  check(left.crowd.x == right.crowd.x && left.crowd.z == right.crowd.z && left.crowd.dice == right.crowd.dice, "you change nothing for people you never come near");
 
   int made = 0, hits = 0;
   float slowest = 0;

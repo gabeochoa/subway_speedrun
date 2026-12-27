@@ -1,0 +1,62 @@
+# The same seed and the same keys are the same run, however you got to the seed.
+key T
+type k7mpxr
+key ENTER
+remember k7_starts
+mouse_move 600 400
+
+hold_key W
+until 2
+mouse_move 760 380
+until 4
+hold_key LEFT_SHIFT
+hold_key D
+until 5
+release_key D
+mouse_move 600 400
+until 12
+release_key LEFT_SHIFT
+release_key W
+remember k7_walked
+expect_other k7_starts
+
+# starting again
+key R
+expect_same k7_starts
+hold_key W
+until 2
+mouse_move 760 380
+until 4
+hold_key LEFT_SHIFT
+hold_key D
+until 5
+release_key D
+mouse_move 600 400
+until 12
+release_key LEFT_SHIFT
+release_key W
+expect_same k7_walked
+
+# after another trip, a while in it, and the hall
+key N
+until 9
+key H
+key H
+expect_other k7_starts
+key T
+type K7MPXR
+key ENTER
+expect_same k7_starts
+hold_key W
+until 2
+mouse_move 760 380
+until 4
+hold_key LEFT_SHIFT
+hold_key D
+until 5
+release_key D
+mouse_move 600 400
+until 12
+release_key LEFT_SHIFT
+release_key W
+expect_same k7_walked

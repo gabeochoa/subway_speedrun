@@ -136,7 +136,7 @@ Notes on the real places are in [research](research/research.md), and what makes
 
 ## Seeds (decided)
 
-- A seed is a short code of letters and numbers, printed on a train ticket.
+- A seed is a short code of up to eight letters and numbers. Press T and type one in to play it.
 - It sets everything: where you start, where you go, how busy it is, and what is wrong today. Closed tunnels, broken escalators, stairs shut halfway through, mopped floors, the time of day, a crowd from an event, a train unloading in front of you.
 - A new seed every time you play.
 - One daily seed that everybody gets. Only your first try counts, but you can keep playing it.
@@ -178,7 +178,7 @@ Footage, picked from six styles. This is the game running in Afterhours, not a s
 
 Measured on a 2021 MacBook Pro (M1 Pro) that was busy with other work, so expect some wobble between rows. 4K is drawn with a little less smoothing. The first test managed 156 fps with 800 people.
 
-The same seed and the same keys give exactly the same run every time, which ghosts, restarts and the daily all need. `zig build test` checks that.
+The same seed and the same keys give exactly the same run every time and on every computer, which ghosts, restarts and the daily all need. Everything about a person comes out of their own dice, so what you do only changes the people you get in the way of. `zig build test` checks all that, with a second game that has to end up like the first.
 
 Still to solve:
 

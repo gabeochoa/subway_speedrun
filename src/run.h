@@ -34,7 +34,7 @@ struct Run {
     }
     you.x = you.last_x = start.x, you.z = you.last_z = start.z;
     doors();
-    crowd.rng.seed(seed);
+    crowd.seed = seed;
     crowd.clear();
     crowd.player = {you.x, you.z, 0, 0, true};
     crowd.add(people);
@@ -65,7 +65,7 @@ struct Run {
       const auto was = crowd.doors.showing;
       doors();
       for (size_t t = 0; t < floor->trains.size(); t++)
-        if (was[t] < 0 && crowd.doors.showing[t] >= 0 && static_cast<int>(t) != inside()) crowd.arrive(static_cast<int>(t));
+        if (was[t] < 0 && crowd.doors.showing[t] >= 0 && static_cast<int>(t) != inside()) crowd.arrive(static_cast<int>(t), 1 + static_cast<int>(trip.trains[t].visit(trip.clock) - trip.trains[t].visits.data()));
       you.held = trip.state != Trip::WALKING;
       if (trip.state >= Trip::MADE_IT) look_back();
     }
@@ -81,7 +81,7 @@ struct Run {
   // Facing out of a train's doors.
   float to_platform(int train) const {
     const Spot out = floor->trains[static_cast<size_t>(train)].out({you.x, you.z});
-    return std::atan2(out.x, out.z);
+    return exact::atan2(out.x, out.z);
   }
   // The way out you have just walked up, or -1.
   int in_the_street() const {

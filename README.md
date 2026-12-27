@@ -15,7 +15,7 @@ On a Mac with Homebrew:
     cd subway_speedrun
     zig build run
 
-Every trip has a seed, shown beside the clock. The same seed is the same trip with the same people, so you can race somebody on it: `zig build run -- --seed 48`.
+Every trip has a seed, up to eight letters and numbers, shown beside the clock. The same seed is the same trip with the same people on any computer, so you can race somebody on it. Press T and type it in, or start with it: `zig build run -- --seed UNIONSQ`.
 
 Play a seed again and you race your best run on it. Every time you come into another part of the station you see how far ahead or behind you are, and it works whichever way you go.
 
@@ -26,6 +26,7 @@ Play a seed again and you race your best run on it. Every time you come into ano
 | Space or click | Tap in at a turnstile, in the last couple of steps before the bar. Going out is free |
 | R | Start again, same people in the same places |
 | N | A new trip |
+| T | Type a seed |
 | V | Watch the tool-assisted perfect run |
 | B | Watch the best human run on this trip, which is yours until somebody beats it |
 | H | One giant hall with thousands of people |
@@ -34,7 +35,7 @@ Play a seed again and you race your best run on it. Every time you come into ano
 | C | Camera effects on or off |
 | Esc | Quit |
 
-`zig build bench` shows how the frame rate holds up as the crowd grows. `zig build test` checks the crowd, plays whole trips, and checks the map. `make` still works and does the same things.
+`zig build bench` shows how the frame rate holds up as the crowd grows. `zig build test` checks the crowd, plays whole trips, checks the map, and plays the real game from the scripts in [tests/e2e](tests/e2e). `zig build e2e` does only the scripts. `make` still works and does the same things.
 
 ## Where things are
 

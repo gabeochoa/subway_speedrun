@@ -37,7 +37,7 @@ struct Tape {
     return run.trip.state == Trip::MADE_IT && (std::fabs(off) < .01f || (run.trip.came < 0 && std::fabs(off - Trip::GO) < .01f)) ? run.trip.time : 0;
   }
 
-  static std::filesystem::path shelf(unsigned seed) {
+  static std::filesystem::path shelf(const std::string &seed) {
     const char *home = std::getenv("HOME");
 #ifdef __APPLE__
     const char *folder = "Library/Application Support/Subway Speedrun/best";

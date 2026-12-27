@@ -1,0 +1,32 @@
+# Whole trips from beginning to end, twice each: off a train and onto another, up to the street, and in from it.
+key T
+type unionsq
+key ENTER
+key P
+until_done
+remember unionsq_done
+expect_text "Seed UNIONSQ"
+expect_text "R  again   N  new trip   T  type a seed"
+fps 100
+key R
+until_done
+expect_same unionsq_done
+
+fps 60
+key T
+type 8
+key ENTER
+until_done
+remember 8_done
+key R
+until_done
+expect_same 8_done
+
+key T
+type 1
+key ENTER
+until_done
+remember 1_done
+key R
+until_done
+expect_same 1_done
