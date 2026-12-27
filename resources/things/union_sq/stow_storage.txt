@@ -1,0 +1,1 @@
+thing stow_storage hall -11.96 51.79 250
