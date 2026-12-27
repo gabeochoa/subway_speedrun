@@ -695,7 +695,7 @@ if want('ts_car_sign'):
     for s in SERVICE:
         if int(s['row']) and any(q['row'] == s['row'] and q is not s for q in SERVICE[:SERVICE.index(s)]): continue
         A = Image.new('RGB', (SIGN_W, SIGN_H), (150, 146, 138)); d = ImageDraw.Draw(A); to = s['toward'].replace('_', ' '); kind = s['cars']; rnd = np.random.default_rng(int(s['row']) + 50); L = s['letter']
-        number = str({'r160': rnd.integers(8400, 9900), 'r68': rnd.integers(5001, 5200), 'r142': rnd.integers(6301, 7180), 'r62': rnd.integers(1301, 2466)}[kind]); x, y, w, h = SIGNS['side']
+        number = str(rnd.integers(7211, 7937)) if L == '7' else str({'r160': rnd.integers(8400, 9900), 'r68': rnd.integers(5001, 5200), 'r142': rnd.integers(6301, 7180), 'r62': rnd.integers(1301, 2466)}[kind]); x, y, w, h = SIGNS['side']
         if kind in ('r68', 'r62'):
             d.rectangle((x, y, x + w, y + h), fill=(16, 16, 17)); f = 74
             while font(f).getlength(to) > w - 190: f -= 2
@@ -710,7 +710,7 @@ if want('ts_car_sign'):
             if kind == 'r62': A.paste(Image.blend(A.crop((x, y, x + w, y + h)), Image.new('RGB', (w, h), (120, 10, 8)), .18) if L in '13' else A.crop((x, y, x + w, y + h)), (x, y))  # the real bullet is a deep red, not pink in the light
         else:
             c, r = (x + w / 2, y + h / 2), w * .43; m = Image.new('1', (26, 26), 0); q = ImageDraw.Draw(m); q.fontmode = '1'; q.text((13, 13), L, font=ImageFont.truetype(HV, 22, index=1), fill=1, anchor='mm')
-            for a, b in [(c[0] + r * math.cos(a), c[1] + r * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 40)[:-1]] + [(c[0] + (xx - 12.5) * 4.6, c[1] + (yy - 12.5) * 4.6) for yy, xx in np.argwhere(np.asarray(m))]: d.ellipse((a - 3.4, b - 3.4, a + 3.4, b + 3.4), fill=(255, 40, 60))
+            for a, b in [(c[0] + r * math.cos(a), c[1] + r * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 40)[:-1]] + [(c[0] + (xx - 12.5) * 4.6, c[1] + (yy - 12.5) * 4.6) for yy, xx in np.argwhere(np.asarray(m))]: d.ellipse((a - 3.4, b - 3.4, a + 3.4, b + 3.4), fill=(196, 60, 190) if L == '7' else (255, 40, 60))
         x, y, w, h = SIGNS['disc']; d.ellipse((x + 2, y + 2, x + w - 2, y + h - 2), fill=(214, 212, 204)); d.ellipse((x + 62, y + 24, x + 138, y + 100), fill=(34, 62, 128)); d.text((x + 100, y + 62), 'NYC', font=font(34), fill=(240, 240, 236), anchor='mm'); [d.text((x + 100, y + 122 + 30 * i), t, font=font(27), fill=(34, 62, 128), anchor='mm') for i, t in enumerate(('New York City', 'Subway'))]
         x, y, w, h = SIGNS['map']; d.rectangle((x, y, x + w, y + h), fill=(238, 236, 228)); A.paste(wall_map.crop((200, 500, 1700, 500 + int(1500 * (h - 14) / (w - 14)))).resize((w - 14, h - 14), Image.LANCZOS), (x + 7, y + 7))
         x, y, w, h = SIGNS['rules']; d.rectangle((x, y, x + w, y + h), fill=(240, 238, 230)); d.rectangle((x, y, x + w, y + 40), fill=(28, 28, 32)); d.text((x + 16, y + 6), 'Riding with us', font=font(27), fill='white'); [d.text((x + 18, y + 48 + i * 29), t, font=font(23, 0), fill=(34, 34, 38)) for i, t in enumerate(('Offer your seat', 'Keep bags off seats', 'No smoking', 'Hold the rail'))]
@@ -720,10 +720,10 @@ if want('ts_car_sign'):
             cx = a + gap * i; r = 11 if i == 0 else 7; d.ellipse((cx - r, y + 24 - r, cx + r, y + 24 + r), fill=(255, 196, 40) if i == 0 else (236, 236, 230)); f = 22
             while font(f).getlength(t) > min(gap * .8, 2 * (x + w - 6 - cx)) and f > 11: f -= 1
             d.text((cx, y + 56), t, font=font(f), fill=(255, 196, 40) if i == 0 else (222, 222, 216), anchor='mm')
-        led(d, SIGNS['hang'], f'{L}  TO {to.upper()}', (255, 52, 40), None, 3.0)
+        led(d, SIGNS['hang'], f'{L}  TO {to.upper()}', (214, 80, 205) if L == '7' else (255, 52, 40), None, 3.0)
         x, y, w, h = SIGNS['stripe']; d.rectangle((x, y, x + w, y + h), fill=(150, 146, 138))
         for xx in range(0, w, 6):
-            for yy in range(0, h, 6): r = 4.4 * (1 - xx / w) ** .7; d.ellipse((x + xx + 3 - r, y + yy + 3 - r, x + xx + 3 + r, y + yy + 3 + r), fill=(108, 30, 34))
+            for yy in range(0, h, 6): r = 4.4 * (1 - xx / w) ** .7; d.ellipse((x + xx + 3 - r, y + yy + 3 - r, x + xx + 3 + r, y + yy + 3 + r), fill=(128, 34, 122) if L == '7' else (108, 30, 34))
         S.paste(A.resize((768, SIGN_H * 3 // 4), Image.LANCZOS), (0, SIGN_H * 3 // 4 * int(s['row'])))
     flat_normal('ts_car_sign'); save('ts_car_sign', np.asarray(S).astype('f4') / 255)
 print('ok')
