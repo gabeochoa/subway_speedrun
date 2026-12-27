@@ -1,0 +1,1 @@
+thing intermission_show pa_passage -112.86 40.10 30
