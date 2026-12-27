@@ -1,0 +1,3 @@
+# Bucket drums.
+thing street_performers up_42_bway 77.53 74.03 28 18.15
+sound plaza_drums up_42_bway 77.53 74.03 8 0.9
