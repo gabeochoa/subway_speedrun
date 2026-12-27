@@ -1,0 +1,25 @@
+# Hoarding bays on the shed walls at both ends of every street.
+thing shed_post_no_bills up_pw -46.17 46.45 250 12.20
+thing shed_post_no_bills up_pw -37.19 22.05 250 12.20
+thing shed_post_no_bills up_pk 26.87 65.24 1 12.85
+thing shed_post_no_bills up_pk 0.87 65.53 1 12.85
+thing shed_post_no_bills up_16w -82.18 158.76 189 16.10
+thing shed_post_no_bills up_16w -56.52 154.61 189 16.10
+thing shed_post_no_bills up_16 -53.25 182.99 7 16.40
+thing shed_post_no_bills up_16 -79.06 186.10 7 16.40
+thing shed_post_no_bills up_lw -41.44 -1.59 269 11.30
+thing shed_post_no_bills up_lw -41.12 -27.58 269 11.30
+thing shed_post_no_bills up_sw -10.60 -26.31 89 11.30
+thing shed_post_no_bills up_sw -11.25 -0.32 89 11.30
+thing shed_post_no_bills up_4w 51.40 4.44 270 11.40
+thing shed_post_no_bills up_4w 51.54 -21.56 270 11.40
+thing shed_post_no_bills up_4e 65.42 -21.59 90 11.40
+thing shed_post_no_bills up_4e 65.40 4.41 90 11.40
+thing shed_post_no_bills up_se 111.19 2.13 269 11.40
+thing shed_post_no_bills up_se 111.83 -23.86 269 11.40
+thing shed_post_no_bills up_see 123.79 -23.60 90 11.40
+thing shed_post_no_bills up_see 123.78 2.40 90 11.40
+thing shed_post_no_bills up_zk 117.66 5.98 90 12.10
+thing shed_post_no_bills up_zk 117.52 31.98 90 12.10
+thing shed_post_no_bills up_15 69.38 81.34 326 13.70
+thing shed_post_no_bills up_15 47.81 66.82 326 13.70
