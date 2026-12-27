@@ -1,0 +1,3 @@
+# By the turnstiles, where you would have called from.
+thing pay_phone_shell out_pw -30.77 36.19 340
+thing pay_phone_shell north_out -54.90 172.73 160
