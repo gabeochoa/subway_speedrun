@@ -1,0 +1,3 @@
+# A stretch of the north corridor wall.
+thing retiling north -38.80 141.90 249
+block north -39.35 141.70 0.85
