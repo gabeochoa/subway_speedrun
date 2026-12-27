@@ -10,12 +10,19 @@ import math
 FULL = (0, 0, 1, 1)
 def grid(m, rows, mat, r=FULL, both=True):
     # rows of points top to bottom, each the same length. The picture runs across and down them.
+    P = [[V3(q) for q in row] for row in rows]; N = [[np.zeros(3) for _ in row] for row in rows]
+    for i in range(len(rows) - 1):      # one normal a point, averaged, so cloth is cloth and not facets
+        for j in range(len(rows[0]) - 1):
+            fn = normal_of([P[i][j], P[i][j + 1], P[i + 1][j + 1], P[i + 1][j]])
+            for a, b in ((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)): N[a][b] = N[a][b] + fn
+    N = [[q / max(np.linalg.norm(q), 1e-9) for q in row] for row in N]
     for i in range(len(rows) - 1):
         for j in range(len(rows[0]) - 1):
             a = [rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j]]
+            ns = [N[i][j], N[i][j + 1], N[i + 1][j + 1], N[i + 1][j]]
             u = lambda k, q: (r[0] + (r[2] - r[0]) * k / (len(rows[0]) - 1), r[1] + (r[3] - r[1]) * q / (len(rows) - 1))
-            uv = [u(j, i), u(j + 1, i), u(j + 1, i + 1), u(j, i + 1)]; m.poly(a, mat, uv)
-            if both: m.poly(a[::-1], mat, uv[::-1])
+            uv = [u(j, i), u(j + 1, i), u(j + 1, i + 1), u(j, i + 1)]; m.poly(a, mat, uv, ns)
+            if both: m.poly(a[::-1], mat, uv[::-1], [-q for q in ns[::-1]])
 def shell(m, levels, a0, a1, mat, r=FULL, n=14, fold=0.):
     # A piece of clothing round the body. levels are (height, half width, front or back, middle)
     # in the body's own axes, where z is in front of him; the angle is 0 in front and pi behind.
@@ -85,8 +92,8 @@ def headdress(m):
         k = i / 32; side = (k - .5) * 2                       # -1 to 1 across the fan
         for rank, (back, ln, up) in enumerate(((.10, .94, 1.0), (.17, .72, .80))):
             if rank and i % 2: continue
-            a = side * (.80 if rank == 0 else .62) + r.uniform(-.03, .03)
-            ln = ln * (1 - .26 * abs(side) ** 1.6) * r.uniform(.94, 1.05)
+            a = side * (.80 if rank == 0 else .62) + .22 + r.uniform(-.03, .03)   # the fan leans out to his left as well as up
+            ln = ln * (1 - .26 * abs(side - .22) ** 1.6) * r.uniform(.94, 1.05)
             root = V3((side * .075, .055 + back * .3, 1.76 - .05 * abs(side)))
             # out of the cap, then bending back and down at the tip
             way = V3((math.sin(a) * .88, .72 + .34 * rank, math.cos(a) * up)); way = way / np.linalg.norm(way)
@@ -194,7 +201,6 @@ def table(m):
         ball(m, (x, .035 + .02 * (i % 2), h + .045), (.045, .028, .038), 'soft_pan_goods', (i % 4 / 4, (i // 2) % 4 / 4, (i % 4 + 1) / 4, ((i // 2) % 4 + 1) / 4), 10, 7, wobble=.08, seed=i)
         rod(m, (x - .03, .04, h + .075), (x, .045, h + .115), .004, 'soft_pan_leather', 4); rod(m, (x, .045, h + .115), (x + .03, .04, h + .075), .004, 'soft_pan_leather', 4)
     pipes(m, -1.02, .13, h + .30, .20, .27, 11)          # a set standing up where people can see it
-    pipes(m, -.86, .02, h + .20, .14, .18, 9)
     # the rack at the back with earrings and tassels hanging off it, the brightest thing he has
     for x in (-1.24, -.78): rod(m, (x, .44, h), (x, .44, 1.34), .007, 'car_dark', 6)
     rod(m, (-1.27, .44, 1.34), (-.75, .44, 1.34), .006, 'car_dark', 6); rod(m, (-1.27, .44, 1.16), (-.75, .44, 1.16), .005, 'car_dark', 6)
@@ -206,7 +212,7 @@ def table(m):
             rod(m, (x, .435, top), (x, .43, top - .035), .0022, 'car_dark', 4)
             ball(m, (x, .428, top - .035 - ln / 2), (.016, .009, ln / 2), 'soft_pan_goods', ((i + (top < 1.2)) % 4 / 4, i % 4 / 4, ((i + (top < 1.2)) % 4 + 1) / 4, (i % 4 + 1) / 4), 8, 6, wobble=.15, seed=i + 30)
     # tall flutes and a rain stick leaning on the front of the cloth
-    flute_up(m, -.58, -.135, 1.02, -.04); flute_up(m, -.47, -.125, .92, .03); flute_up(m, -1.42, -.13, 1.12, .06)
+    flute_up(m, -.56, -.135, 1.02, -.04); flute_up(m, -.46, -.125, .92, .03)   # only the two he leans there
     rod(m, (-1.30, -.14, .01), (-1.24, -.09, 1.18), .026, 'wood_pan_bamboo', 12, r2=.023)
     for t in np.linspace(.08, .94, 9): rod(m, (-1.30 + .06 * t, -.14 + .05 * t, 1.18 * t), (-1.30 + .06 * (t + .018), -.14 + .05 * (t + .018), 1.18 * (t + .018)), .028, 'soft_pan_leather', 12)
     m.box(-.66, -.46, .18, .36, h + .02, h + .085, 'flat_pan_kit', r=(.52, .52, .98, .78))   # a little amplifier on the table
