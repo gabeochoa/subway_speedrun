@@ -1,0 +1,2 @@
+# In the corners by the north entrance.
+thing confetti_left north_ent 48.12 68.90 0
