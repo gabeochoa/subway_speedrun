@@ -1,0 +1,4 @@
+# The countdown board over the iron fence at 14 St and 4 Av, where people
+# coming in can see the next 4 5 6 before they even tap. It is the same
+# live board the platforms have, so its trains and minutes are real.
+thing clock out_se 99.94 -2.05 59
