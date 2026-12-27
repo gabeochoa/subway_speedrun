@@ -604,8 +604,8 @@ if want('ts_poem'):
 # ---- signs. The service colors come from the plan, so a sign can never disagree with a train.
 PLAN = [l.split() for l in open(WHERE + '/times_sq.plan')]; SERVICE = [dict(zip(('train', 'letter', 'color', 'ring', 'ink', 'toward', 'bound', 'row', 'cars'), l[1:])) for l in PLAN if l and l[0] == 'service']
 FACE = {s['letter']: (s['color'], s['ink']) for s in SERVICE}; FACE.update(A=('#0039A6', '#FFFFFF'), C=('#0039A6', '#FFFFFF'), E=('#0039A6', '#FFFFFF'))
-def bullet(d, x, y, r, letter):
-    c, ink = FACE[letter]; d.ellipse((x - r, y - r, x + r, y + r), fill=c); d.text((x, y + r * .02), letter, font=font(r * 1.42), fill=ink, anchor='mm')
+def bullet(d, x, y, r, letter, diamond=False):
+    c, ink = FACE[letter]; d.polygon([(x, y - r * 1.2), (x + r * 1.2, y), (x, y + r * 1.2), (x - r * 1.2, y)], fill=c) if diamond else d.ellipse((x - r, y - r, x + r, y + r), fill=c); d.text((x, y + r * .02), letter, font=font(r * 1.42), fill=ink, anchor='mm')
 def arrow(d, x, y, r, way):
     a = {'up': 0, 'right': 90, 'down': 180, 'left': 270, 'up right': 45, 'up left': -45, 'down right': 135, 'down left': 225}[way] * math.pi / 180; c, s = math.cos(a), math.sin(a); t = lambda px, py: (x + (px * c - py * s) * r, y + (px * s + py * c) * r); d.line([t(0, 1), t(0, -.8)], fill='white', width=int(r * .26)); d.line([t(-.72, -.18), t(0, -.92), t(.72, -.18)], fill='white', width=int(r * .26), joint='curve')
 def long_board(w, items):
@@ -673,9 +673,9 @@ if want('ts_notice'):
 # ---- what the trains say, eighteen rows so the engine's 18-row split still works when the game points at this sheet
 from cars import SIGNS, SIGN_W, SIGN_H
 NYC = json.load(open(HERE + '/../map/nyc/subway.json')); STOP = {p['stop_id']: p['name'] for st in NYC['stations'] for p in st['parts']}
-def led(d, box, text, color, letter=None, pitch=4.6):
+def led(d, box, text, color, letter=None, pitch=4.6, blank=False):  # blank keeps the letter's room without drawing it, for a diamond
     x0, y0, w, h = box; d.rectangle((x0, y0, x0 + w, y0 + h), fill=(9, 9, 8)); W2, H2 = int(w / pitch) - 2, int(h / pitch) - 2; m = Image.new('1', (W2, H2), 0); q = ImageDraw.Draw(m); q.fontmode = '1'; at = 1
-    if letter: f = ImageFont.truetype(HV, int(H2 * 1.02), index=1); q.text((1, H2 / 2), letter, font=f, fill=1, anchor='lm'); at = int(f.getlength(letter)) + 5
+    if letter: f = ImageFont.truetype(HV, int(H2 * 1.02), index=1); blank or q.text((1, H2 / 2), letter, font=f, fill=1, anchor='lm'); at = int(f.getlength(letter)) + 5
     s = int(H2 * (.64 if letter else .98)); face = lambda s: ImageFont.truetype(HV, s, index=4)
     while face(s).getlength(text) > W2 - at - 1 and s > 8: s -= 1
     q.text((at + (W2 - at - face(s).getlength(text)) / 2, H2 / 2), text, font=face(s), fill=1, anchor='lm'); r = pitch * .43
@@ -700,10 +700,9 @@ if want('ts_car_sign'):
             d.rectangle((x, y, x + w, y + h), fill=(16, 16, 17)); f = 74
             while font(f).getlength(to) > w - 190: f -= 2
             d.text((x + (w - 160) / 2, y + h / 2), to, font=font(f), fill=(236, 235, 228), anchor='mm'); d.line((x + w - 164, y + 8, x + w - 164, y + h - 8), fill=(120, 118, 112), width=8); bullet(d, x + w - 80, y + h / 2, 60, L)
-        else: led(d, SIGNS['side'], to.upper(), (255, 178, 30) if kind == 'r160' else (214, 236, 40), L)
+        else: led(d, SIGNS['side'], to.upper(), (255, 178, 30) if kind == 'r160' else (214, 236, 40), L, blank=s['ring'] == 'diamond')
         if s['ring'] == 'diamond':  # a purple diamond where the circle would be
             x, y, w, h = SIGNS['side']; d.polygon([(x + 62, y + 8), (x + 124, y + h / 2), (x + 62, y + h - 8), (x + 4, y + h / 2)], fill=(150, 40, 145)); d.text((x + 64, y + h / 2), '7', font=font(92), fill='white', anchor='mm')
-            x, y, w, h = SIGNS['ring']; d.rectangle((x, y, x + w, y + h), fill=(12, 12, 13)); d.polygon([(x + w / 2, y + 6), (x + w - 6, y + h / 2), (x + w / 2, y + h - 6), (x + 6, y + h / 2)], fill=(150, 40, 145)); d.text((x + w / 2, y + h / 2), '7', font=font(96), fill='white', anchor='mm')
         x, y, w, h = SIGNS['num']; d.rectangle((x, y, x + w, y + h), fill=(14, 14, 15)); d.text((x + w / 2, y + h / 2 + 4), number, font=font(148), fill=(240, 240, 234), anchor='mm')
         for n, t in (('hold', 'Do not hold doors'), ('lean', 'Do not lean on door')): x, y, w, h = SIGNS[n]; d.rectangle((x, y, x + w, y + h), fill=(16, 16, 17)); d.rectangle((x + 6, y + 8, x + 38, y + h - 8), fill=(176, 26, 22)); d.text((x + 48, y + h / 2), t, font=font(27 if n == 'hold' else 26), fill=(238, 238, 232), anchor='lm')
         x, y, w, h = SIGNS['flag']; [d.rectangle((x, y + h * i / 13, x + w, y + h * (i + 1) / 13), fill=(178, 28, 44) if i % 2 == 0 else (240, 240, 236)) for i in range(13)]; d.rectangle((x, y, x + w * .42, y + h * 7 / 13), fill=(38, 48, 104))
@@ -718,12 +717,12 @@ if want('ts_car_sign'):
         x, y, w, h = SIGNS['map']; d.rectangle((x, y, x + w, y + h), fill=(238, 236, 228)); A.paste(wall_map.crop((200, 500, 1700, 500 + int(1500 * (h - 14) / (w - 14)))).resize((w - 14, h - 14), Image.LANCZOS), (x + 7, y + 7))
         x, y, w, h = SIGNS['rules']; d.rectangle((x, y, x + w, y + h), fill=(240, 238, 230)); d.rectangle((x, y, x + w, y + 40), fill=(28, 28, 32)); d.text((x + 16, y + 6), 'Riding with us', font=font(27), fill='white'); [d.text((x + 18, y + 48 + i * 29), t, font=font(23, 0), fill=(34, 34, 38)) for i, t in enumerate(('Offer your seat', 'Keep bags off seats', 'No smoking', 'Hold the rail'))]
         x, y, w, h = SIGNS['call']; d.rectangle((x, y, x + w, y + h), fill=(176, 26, 22)); d.text((x + w / 2, y + h / 2), 'HELP', font=font(26), fill='white', anchor='mm')
-        x, y, w, h = SIGNS['strip']; d.rectangle((x, y, x + w, y + h), fill=(9, 9, 10)); bullet(d, x + 40, y + h / 2, 28, L); nxt = stops(s)[:4] or [to]; a, b = x + 150, x + w - 90; gap = (b - a) / max(1, len(nxt)); d.line((a, y + 24, b, y + 24), fill=FACE[L][0], width=7)
+        x, y, w, h = SIGNS['strip']; d.rectangle((x, y, x + w, y + h), fill=(9, 9, 10)); bullet(d, x + 40, y + h / 2, 28, L, s['ring'] == 'diamond'); nxt = stops(s)[:4] or [to]; a, b = x + 150, x + w - 90; gap = (b - a) / max(1, len(nxt)); d.line((a, y + 24, b, y + 24), fill=FACE[L][0], width=7)
         for i, t in enumerate(['Times Sq-42 St', *nxt]):
             cx = a + gap * i; r = 11 if i == 0 else 7; d.ellipse((cx - r, y + 24 - r, cx + r, y + 24 + r), fill=(255, 196, 40) if i == 0 else (236, 236, 230)); f = 22
             while font(f).getlength(t) > min(gap * .8, 2 * (x + w - 6 - cx)) and f > 11: f -= 1
             d.text((cx, y + 56), t, font=font(f), fill=(255, 196, 40) if i == 0 else (222, 222, 216), anchor='mm')
-        led(d, SIGNS['hang'], f'{L}  TO {to.upper()}', (214, 80, 205) if L == '7' else (255, 52, 40), None, 3.0)
+        led(d, SIGNS['hang'], f"{'<7>' if s['ring'] == 'diamond' else L}  TO {to.upper()}", (214, 80, 205) if L == '7' else (255, 52, 40), None, 3.0)
         x, y, w, h = SIGNS['stripe']; d.rectangle((x, y, x + w, y + h), fill=(150, 146, 138))
         for xx in range(0, w, 6):
             for yy in range(0, h, 6): r = 4.4 * (1 - xx / w) ** .7; d.ellipse((x + xx + 3 - r, y + yy + 3 - r, x + xx + 3 + r, y + yy + 3 + r), fill=(128, 34, 122) if L == '7' else (108, 30, 34))
