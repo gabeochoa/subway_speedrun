@@ -1,0 +1,3 @@
+# Bus shelters at the curb, backs to the sidewalk.
+thing bus_shelter up_4e 68.09 -2.09 90 0.00
+thing bus_shelter up_16w -63.92 152.68 189 0.00
