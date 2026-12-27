@@ -1,0 +1,11 @@
+# Coffee, dropped and walked through.
+thing coffee_spill_a north -53.25 163.75 35
+thing coffee_spill_b main 60.75 9.75 250
+thing coffee_spill_c hall -9.25 40.0 115
+thing coffee_spill_d link_e 24.25 50.25 0
+thing coffee_spill_a out_se 107.5 14.25 35
+thing coffee_spill_b strip -34.75 99.25 35
+thing coffee_spill_c link 4.0 51.25 0
+thing coffee_spill_d west -24.0 -0.75 70
+thing coffee_spill_a strip -40.25 116.25 115
+thing coffee_spill_b link_e 36.25 43.75 205
