@@ -1,0 +1,2 @@
+thing police_post hall42 48 59.3 0
+block hall42 48 59.3 1.0
