@@ -43,6 +43,7 @@ struct Goal {
 struct Service {  // what a sign says about a train
   std::string letter, color, ring, ink, toward, bound;
   int row = 0;        // its line on the sheet of train signs
+  int car = -1;       // the kind of car this service runs, when a track has more than one
 };
 
 struct Chair { float x, z, to_x, to_z; };  // and which way you look from it
@@ -619,7 +620,9 @@ inline FloorPlan FloorPlan::read(const std::string &path) {
       b.before = num(l[2]);
       for (size_t i = 3; i + 2 < l.size(); i += 3) b.path.push_back({num(l[i]), num(l[i + 2]), -num(l[i + 1])});
     } else if (l[0] == "service") {
-      p.trains[train_of(l[1])].services.push_back({l[2], l[3], l[4], l[5], plain(l[6]), plain(l[7]), std::stoi(l[8])});
+      Service v{l[2], l[3], l[4], l[5], plain(l[6]), plain(l[7]), std::stoi(l[8])};
+      if (l.size() > 9) { v.car = 0; while (v.car + 1 < static_cast<int>(p.cars.size()) && p.cars[static_cast<size_t>(v.car)].name != l[9]) v.car++; }
+      p.trains[train_of(l[1])].services.push_back(v);
     } else if (l[0] == "stool") {
       p.stools.push_back({zone_of(l[1]), {num(l[2]), -num(l[3]), num(l[4]), -num(l[5])}});
     } else if (l[0] == "gate") {

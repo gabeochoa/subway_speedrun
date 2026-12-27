@@ -272,9 +272,10 @@ struct Game : Run {
       for (const char *part : {"", "_leaf", "_front", "_headlight", "_taillight"}) rooms.piece(c.name + part).placed.clear();
     for (size_t t = 0; t < floor->trains.size(); t++) {
       const Berth &b = floor->trains[t];
-      const Car &car = floor->cars[static_cast<size_t>(b.car)];
-      const Spot s = floor->shift[static_cast<size_t>(b.zone)];
       if (std::fabs(gone[t]) > 400 || !seen[static_cast<size_t>(b.zone)] || crowd.doors.showing[t] < 0) continue;
+      const int kind = b.services[static_cast<size_t>(crowd.doors.showing[t])].car;
+      const Car &car = floor->cars[static_cast<size_t>(kind >= 0 ? kind : b.car)];
+      const Spot s = floor->shift[static_cast<size_t>(b.zone)];
       const float open = trip.trains[t].doors(trip.clock) * .63f;
       const float row = static_cast<float>(b.services[static_cast<size_t>(crowd.doors.showing[t])].row);
       // The steel shows the platform's columns, so it has to know what color they are and where, even while it moves.

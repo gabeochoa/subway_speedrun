@@ -848,12 +848,12 @@ for i, (n, x, d) in enumerate(COLUMNS):
 RED, PURPLE, YELLOW, GRAY, WHITE, BLACK = 'EE352E', 'B933AD', 'F6BC26', '808183', '#FFFFFF', '#000000'
 T = lambda l, c, ink, to, way, row, cars: (l, '#' + c, 'circle', ink, to.replace(' ', '_'), way.replace(' ', '_'), row, cars)
 SERV = {
-    'shuttle/north': [T('S', GRAY, WHITE, 'Grand Central', 'Grand Central', 0, 'r142')],
-    'shuttle/south': [T('S', GRAY, WHITE, 'Grand Central', 'Grand Central', 0, 'r142')],
-    'irt_down/local': [T('1', RED, WHITE, 'South Ferry', 'Downtown', 1, 'r142')],
-    'irt_down/express': [T('2', RED, WHITE, 'Flatbush Av', 'Downtown', 2, 'r142'), T('3', RED, WHITE, 'New Lots Av', 'Downtown', 3, 'r142')],
-    'irt_up/express': [T('2', RED, WHITE, 'Wakefield-241 St', 'Uptown', 4, 'r142'), T('3', RED, WHITE, 'Harlem-148 St', 'Uptown', 5, 'r142')],
-    'irt_up/local': [T('1', RED, WHITE, 'Van Cortlandt Park-242 St', 'Uptown', 6, 'r142')],
+    'shuttle/north': [T('S', GRAY, WHITE, 'Grand Central', 'Grand Central', 0, 'r62')],
+    'shuttle/south': [T('S', GRAY, WHITE, 'Grand Central', 'Grand Central', 0, 'r62')],
+    'irt_down/local': [T('1', RED, WHITE, 'South Ferry', 'Downtown', 1, 'r62')],
+    'irt_down/express': [T('2', RED, WHITE, 'Flatbush Av', 'Downtown', 2, 'r142'), T('3', RED, WHITE, 'New Lots Av', 'Downtown', 3, 'r62')],
+    'irt_up/express': [T('2', RED, WHITE, 'Wakefield-241 St', 'Uptown', 4, 'r142'), T('3', RED, WHITE, 'Harlem-148 St', 'Uptown', 5, 'r62')],
+    'irt_up/local': [T('1', RED, WHITE, 'Van Cortlandt Park-242 St', 'Uptown', 6, 'r62')],
     'seven/queens': [T('7', PURPLE, WHITE, 'Flushing-Main St', 'Queens', 7, 'r142')],
     'seven/yards': [T('7', PURPLE, WHITE, '34 St-Hudson Yards', 'Hudson Yards', 8, 'r142')],
     'bmt_down/local': [T('R', YELLOW, BLACK, 'Bay Ridge-95 St', 'Downtown', 9, 'r160')],

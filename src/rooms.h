@@ -106,7 +106,7 @@ class Rooms {
     static const std::set<std::string> FLAT{"taxi", "police", "old_exit", "info_totem", "tablet14", "lintel", "pier_face", "step_paint", "housing", "white_paint", "pipe_paint"};  // printed or painted
     if (m.starts_with("stand_clear") || FLAT.contains(m)) return {.4f, .04f, 0, 0, 0};
     if (m == "strip" || m == "tactile") return {.5f, .03f, 0, .8f, 0, .9f};
-    if (m == "car_steel" || m == "car_steel_r68") return {.28f, .06f, 0, .45f, .90f};
+    if (m == "car_steel" || m.starts_with("car_steel_")) return {.28f, .06f, 0, .45f, .90f};
     if (m == "car_led") return {.20f, .04f, 1.1f, 0, 0};
     if (m == "car_white") return {.26f, .045f, 0, 0, 0};
     if (m == "car_bench") return {.16f, .06f, 0, 0, 0};

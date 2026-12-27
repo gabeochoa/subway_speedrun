@@ -21,6 +21,51 @@ piece ts_up_42_7w ex_42_7w up_42_7w
 piece ts_up_42_bway ex_42_bway up_42_bway
 piece ts_up_42_north ex_42_north up_42_north
 piece ts_upper hall42_w hall42 north_ent upper_bway upper_41 upper_7ave shuttle_w1 shuttle_w2
+car r62 15.6 1.33 2.55 7.625 12.7
+chair r62 0.910 3.576 -1 0
+chair r62 0.910 4.008 -1 0
+chair r62 0.910 4.440 -1 0
+chair r62 0.910 4.872 -1 0
+chair r62 0.910 5.303 -1 0
+chair r62 0.910 5.735 -1 0
+chair r62 0.910 6.167 -1 0
+chair r62 0.910 6.599 -1 0
+chair r62 0.910 8.651 -1 0
+chair r62 0.910 9.083 -1 0
+chair r62 0.910 9.515 -1 0
+chair r62 0.910 9.947 -1 0
+chair r62 0.910 10.378 -1 0
+chair r62 0.910 10.810 -1 0
+chair r62 0.910 11.242 -1 0
+chair r62 0.910 11.674 -1 0
+chair r62 0.910 0.407 -1 0
+chair r62 0.910 0.940 -1 0
+chair r62 0.910 1.473 -1 0
+chair r62 0.910 13.777 -1 0
+chair r62 0.910 14.310 -1 0
+chair r62 0.910 14.843 -1 0
+chair r62 -0.910 3.576 1 0
+chair r62 -0.910 4.008 1 0
+chair r62 -0.910 4.440 1 0
+chair r62 -0.910 4.872 1 0
+chair r62 -0.910 5.303 1 0
+chair r62 -0.910 5.735 1 0
+chair r62 -0.910 6.167 1 0
+chair r62 -0.910 6.599 1 0
+chair r62 -0.910 8.651 1 0
+chair r62 -0.910 9.083 1 0
+chair r62 -0.910 9.515 1 0
+chair r62 -0.910 9.947 1 0
+chair r62 -0.910 10.378 1 0
+chair r62 -0.910 10.810 1 0
+chair r62 -0.910 11.242 1 0
+chair r62 -0.910 11.674 1 0
+chair r62 -0.910 0.407 1 0
+chair r62 -0.910 0.940 1 0
+chair r62 -0.910 1.473 1 0
+chair r62 -0.910 13.777 1 0
+chair r62 -0.910 14.310 1 0
+chair r62 -0.910 14.843 1 0
 car r160 18.75 1.5 2.3 6.9 11.5 16.1
 car r68 22.95 1.5 2.85 8.48 14.12 19.75
 car r142 15.6 1.33 2.55 7.625 12.7
@@ -27018,8 +27063,8 @@ prop bin 281.432 420.968 0.0 7.00 0.00 bmt_40
 prop help 282.801 406.582 0.0 7.00 0.00 bmt_40
 prop dome_cam 285.615 419.940 0.0 7.00 2.78 bmt_40
 prop bin 291.707 404.526 0.0 7.00 0.00 bmt_40
-train shuttle/north 1 6 1 tr_shuttle_north Times_Sq-42_St r142
-service shuttle/north S #808183 circle #FFFFFF Grand_Central Grand_Central 0 r142
+train shuttle/north 1 6 1 tr_shuttle_north Times_Sq-42_St r62
+service shuttle/north S #808183 circle #FFFFFF Grand_Central Grand_Central 0 r62
 seat shuttle/north 10.339 548.960
 seat shuttle/north 13.735 546.730
 seat shuttle/north 17.977 543.944
@@ -27063,8 +27108,8 @@ door shuttle/north 74.980 503.537
 door shuttle/north 79.468 501.168
 door shuttle/north 83.955 498.798
 goal shuttle_north 12 train shuttle/north
-train shuttle/south -1 6 1 tr_shuttle_south Times_Sq-42_St r142
-service shuttle/south S #808183 circle #FFFFFF Grand_Central Grand_Central 0 r142
+train shuttle/south -1 6 1 tr_shuttle_south Times_Sq-42_St r62
+service shuttle/south S #808183 circle #FFFFFF Grand_Central Grand_Central 0 r62
 seat shuttle/south 5.839 539.024
 seat shuttle/south 9.051 536.537
 seat shuttle/south 13.064 533.430
@@ -27108,8 +27153,8 @@ door shuttle/south 70.205 496.162
 door shuttle/south 74.686 493.780
 door shuttle/south 79.167 491.398
 goal shuttle_south 12 train shuttle/south
-train irt_down/local 1 10 -1 tr_irt_down_local Times_Sq-42_St r142
-service irt_down/local 1 #EE352E circle #FFFFFF South_Ferry Downtown 1 r142
+train irt_down/local 1 10 -1 tr_irt_down_local Times_Sq-42_St r62
+service irt_down/local 1 #EE352E circle #FFFFFF South_Ferry Downtown 1 r62
 seat irt_down/local 4.139 240.116
 seat irt_down/local 6.108 243.670
 seat irt_down/local 8.568 248.108
@@ -27183,7 +27228,7 @@ door irt_down/local 79.062 372.461
 goal irt_down_local 10 train irt_down/local
 train irt_down/express -1 10 -1 tr_irt_down_express Times_Sq-42_St r142
 service irt_down/express 2 #EE352E circle #FFFFFF Flatbush_Av Downtown 2 r142
-service irt_down/express 3 #EE352E circle #FFFFFF New_Lots_Av Downtown 3 r142
+service irt_down/express 3 #EE352E circle #FFFFFF New_Lots_Av Downtown 3 r62
 seat irt_down/express 12.990 235.211
 seat irt_down/express 14.959 238.764
 seat irt_down/express 17.419 243.203
@@ -27257,7 +27302,7 @@ door irt_down/express 85.500 368.894
 goal irt_down_express 16 train irt_down/express
 train irt_up/express 1 10 1 tr_irt_up_express Times_Sq-42_St r142
 service irt_up/express 2 #EE352E circle #FFFFFF Wakefield-241_St Uptown 4 r142
-service irt_up/express 3 #EE352E circle #FFFFFF Harlem-148_St Uptown 5 r142
+service irt_up/express 3 #EE352E circle #FFFFFF Harlem-148_St Uptown 5 r62
 seat irt_up/express 16.422 233.033
 seat irt_up/express 18.364 236.602
 seat irt_up/express 20.790 241.059
@@ -27329,8 +27374,8 @@ door irt_up/express 85.471 357.037
 door irt_up/express 87.897 361.494
 door irt_up/express 90.323 365.952
 goal irt_up_express 16 train irt_up/express
-train irt_up/local -1 10 1 tr_irt_up_local Times_Sq-42_St r142
-service irt_up/local 1 #EE352E circle #FFFFFF Van_Cortlandt_Park-242_St Uptown 6 r142
+train irt_up/local -1 10 1 tr_irt_up_local Times_Sq-42_St r62
+service irt_up/local 1 #EE352E circle #FFFFFF Van_Cortlandt_Park-242_St Uptown 6 r62
 seat irt_up/local 24.697 228.531
 seat irt_up/local 26.638 232.099
 seat irt_up/local 29.064 236.557

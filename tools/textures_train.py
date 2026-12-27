@@ -38,6 +38,7 @@ def steel(name, seed, ribs):
     save(name, scuffs(np.asarray(im).astype('f4') / 255, 220, .5, 1.0, .16, seed)); normal(name, blur(h, 1), 1.5)
 if want('car_steel'): steel('car_steel', 1, (.36,))
 if want('car_steel_r68'): steel('car_steel_r68', 21, (.30, .39, .48, .57, .80))
+if want('car_steel_r62'): steel('car_steel_r62', 31, ())  # plain stainless, no ribs and no stripe
 
 # ---- inside walls, 2.3 m wide, h 0 to 2.12: white in the newer cars, cream in the R68
 def lining(name, base, seed, kick):
@@ -137,11 +138,21 @@ def front(kind):
     elif kind == 'r142':
         box(-1.5, 1.5, .92, 2.75, (24, 25, 29))
         for s in (-1, 1): glass(min(s * .56, s * 1.24), max(s * .56, s * 1.24), 1.06, 1.94, (142, 142, 138)); box(min(s * .54, s * 1.34), max(s * .54, s * 1.34), .28, .90, (126, 18, 24), .05); box(min(s * .72, s * 1.14), max(s * .72, s * 1.14), .38, .80, (18, 16, 18), .06)
+    elif kind == 'r62':
+        # a flat stainless face: a cab window each side of the middle door, the right one carrying the bullet,
+        # paired headlights low down, marker lamps, and the black anti-climber
+        glass(-1.22, -.56, 1.08, 1.92, (112, 110, 104)); box(.50, 1.28, 1.02, 1.98, (14, 14, 15), .05)
+        for s in (-1, 1):
+            box(min(s * .66, s * 1.24), max(s * .66, s * 1.24), .30, .62, (34, 33, 32), .04)
+            for x in (.80, 1.08): d.ellipse((X(s * x - .085), Y(.54), X(s * x + .085), Y(.37)), fill=(18, 18, 18), outline=(150, 146, 138), width=4)
+            d.ellipse((X(s * 1.30 - .055), Y(.94), X(s * 1.30 + .055), Y(.83)), fill=(90, 14, 14), outline=(40, 38, 36), width=3)
+            box(min(s * 1.28, s * 1.36), max(s * 1.28, s * 1.36), .35, 1.45, (58, 56, 52), .02)  # grab iron
+        for q in (.10, .16, .22): d.line((X(-1.5), Y(q), X(1.5), Y(q)), fill=(28, 27, 26), width=5)
     else:
         for s in (-1, 1): glass(min(s * .50, s * 1.28), max(s * .50, s * 1.28), 1.04, 1.92, (120, 118, 112)); box(min(s * .72, s * 1.16), max(s * .72, s * 1.16), .62, .86, (60, 58, 56), .06)
         for q in (.34, .42, .50): d.line((X(-1.5), Y(q), X(1.5), Y(q)), fill=(122, 117, 108), width=3)
     box(-.40, .40, -.02, 2.0, (150, 144, 134), .03); d.rounded_rectangle((X(-.40), Y(2.0), X(.40), Y(-.02)), 6, outline=(62, 60, 57), width=4); glass(-.24, .24, 1.05, 1.74, (118, 114, 106)); d.line((X(.31), Y(.95), X(.31), Y(1.25)), fill=(40, 40, 40), width=6)
     for a in range(3): d.arc((X(-.44), Y(1.0 - .2 * a), X(.44), Y(.60 - .2 * a)), 10, 170, fill=(38, 38, 38), width=4)   # the chains across the door
     d.rectangle((0, Y(-.06), W, H), fill=(20, 20, 20)); d.rectangle((0, Y(-.02), W, Y(-.10)), fill=(96, 92, 86)); save('front_' + kind, np.asarray(im).astype('f4') / 255 * (.9 + .12 * n[..., None]))
-for k in ('r160', 'r68', 'r142'):
+for k in ('r160', 'r68', 'r142', 'r62'):
     if want('front_' + k): front(k)
