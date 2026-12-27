@@ -1,0 +1,23 @@
+# Cracks and spalls, on the platforms and the mezzanine alike.
+thing floor_crack_a bway_down -22.5 55.5 115
+thing floor_crack_b main 70.75 14.75 160
+thing floor_crack_c lex_up 139.0 -72.5 160
+thing floor_crack_d l -23.75 2.25 330
+thing floor_crack_a lex_down 42.75 70.25 35
+thing floor_crack_b bway_up -54.5 176.0 35
+thing floor_crack_c north -45.75 142.75 295
+thing floor_crack_d hall -12.25 38.5 35
+thing floor_crack_a out_se 106.5 17.75 70
+thing floor_crack_b strip -28.25 84.25 115
+thing floor_crack_c lex_down 46.25 59.75 160
+thing floor_crack_d hall -16.25 50.5 70
+thing floor_crack_a bway_up -49.0 168.5 35
+thing floor_crack_b bway_down -32.0 73.5 160
+thing floor_crack_c strip -36.25 106.75 35
+thing floor_crack_d l -66.25 0.75 295
+thing floor_crack_a main 66.75 8.25 160
+thing floor_crack_b lex_up 115.0 -35.0 115
+thing floor_crack_c north -48.75 149.75 70
+thing floor_crack_d out_se 106.5 -3.75 0
+thing floor_crack_a lex_down 62.25 22.25 115
+thing floor_crack_b north -57.75 153.75 295
