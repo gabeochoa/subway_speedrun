@@ -1,0 +1,2 @@
+# The tower and the ball.
+thing ball_pole up_42_north 58.43 109.66 196 18.15
