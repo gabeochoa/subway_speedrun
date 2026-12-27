@@ -1,0 +1,10 @@
+# Under the railings, mostly.
+thing pigeon_marks_a up_sw -8.5 -11.25 330
+thing pigeon_marks_b up_zk 119.0 13.5 35
+thing pigeon_marks_c up_lw -43.5 -19.5 115
+thing pigeon_marks_d up_4e 66.5 -8.5 115
+thing pigeon_marks_a up_se 109.0 -4.0 205
+thing pigeon_marks_b up_15 58.0 76.25 330
+thing pigeon_marks_c up_pw -46.5 43.5 70
+thing pigeon_marks_d up_pk 25.5 67.25 205
+thing pigeon_marks_a up_pw -42.5 33.0 330
