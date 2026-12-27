@@ -1,0 +1,3 @@
+# Newspaper boxes beside the railings.
+thing newspaper_boxes up_4w 52.16 -2.66 270 11.40
+thing newspaper_boxes up_16 -60.58 183.15 7 16.40
