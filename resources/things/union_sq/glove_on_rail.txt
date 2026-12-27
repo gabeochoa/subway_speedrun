@@ -1,0 +1,2 @@
+# On the stair railing.
+thing glove_on_rail main 73.50 1.15 180
