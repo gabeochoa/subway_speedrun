@@ -1,0 +1,2 @@
+# At the blind turn in the cut.
+thing convex_mirror cut 48.49 21.13 61
