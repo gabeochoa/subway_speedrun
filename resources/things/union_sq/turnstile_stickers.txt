@@ -1,0 +1,9 @@
+thing turnstile_stickers north_out -59.73 163.26 336
+thing turnstile_stickers north_out -58.86 163.64 336
+thing turnstile_stickers north_out -57.99 164.03 336
+thing turnstile_stickers north_out -57.13 164.42 336
+thing turnstile_stickers north_out -56.26 164.81 336
+thing turnstile_stickers out_lw -24.16 -6.36 181
+thing turnstile_stickers out_lw -25.12 -6.35 181
+thing turnstile_stickers out_lw -26.06 -6.34 181
+thing turnstile_stickers out_lw -27.02 -6.32 181
