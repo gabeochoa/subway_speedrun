@@ -1,0 +1,4 @@
+# On the wall at the east end of the hall.
+thing cash_machine main 91.28 -2.20 56
+thing cash_machine_paper main 91.28 -2.20 56
+block main 91.55 -2.02 0.55
