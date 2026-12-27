@@ -1,0 +1,3 @@
+# In the passage.
+thing souvenir_stall pa_passage -90.00 29.50 28
+block pa_passage -90.00 29.50 0.60
