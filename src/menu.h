@@ -231,11 +231,8 @@ private:
       if (e.path().extension() == ".run") files.push_back({e.last_write_time(failed), e.path()});
     std::ranges::sort(files, std::greater{});
     for (const auto &[when, path] : files) {
-      std::ifstream f(path, std::ios::binary);
-      uint32_t mark = 0, n = 0;
-      float seconds = 0;
-      f.read(reinterpret_cast<char *>(&mark), 4), f.read(reinterpret_cast<char *>(&n), 4), f.read(reinterpret_cast<char *>(&seconds), 4);
-      if (!f || mark != Tape::MARK || seconds <= 0 || choices.size() >= 40) continue;
+      const float seconds = Tape::took(path);
+      if (seconds <= 0 || choices.size() >= 40) continue;
       const std::string seed = path.stem().string();
       std::string medal = "No medal", where, c_station;
       c_station = station_short(Seed(seed).station());

@@ -26,6 +26,20 @@ inline float atan2(double y, double x) {
   if (x < 0) a = 3.141592653589793 - a;
   return static_cast<float>(y < 0 ? -a : a);
 }
+// Four at once, the same to the last digit.
+using Four = double __attribute__((ext_vector_type(4)));
+inline Four atan2(Four y, Four x) {
+  const Four u = __builtin_elementwise_abs(x), v = __builtin_elementwise_abs(y), most = u > v ? u : v, least = u > v ? v : u;
+  Four t = least / (most == 0 ? Four(1) : most);
+  const auto over = t > .41421356237;
+  t = over ? (t - 1) / (t + 1) : t;
+  const Four turn = over ? Four(.7853981633974483) : Four(0), q = t * t;
+  Four a = turn + t * (1 - q * (1. / 3 - q * (1. / 5 - q * (1. / 7 - q * (1. / 9 - q * (1. / 11 - q * (1. / 13 - q * (1. / 15 - q / 17))))))));
+  a = v > u ? 1.5707963267948966 - a : a;
+  a = x < 0 ? 3.141592653589793 - a : a;
+  a = y < 0 ? -a : a;
+  return most == 0 ? Four(0) : a;
+}
 inline float exp(double a) {
   const double n = std::floor(a * 1.4426950408889634 + .5), r = a - n * .6931471805599453;
   return static_cast<float>(std::ldexp(1 + r * (1 + r * (1. / 2 + r * (1. / 6 + r * (1. / 24 + r * (1. / 120 + r * (1. / 720 + r / 5040)))))), static_cast<int>(n)));
