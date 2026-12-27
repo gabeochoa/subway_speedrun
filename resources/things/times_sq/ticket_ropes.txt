@@ -1,0 +1,2 @@
+# In the hall.
+thing ticket_ropes hall42 38.50 59.50 180
