@@ -1,0 +1,4 @@
+# Flocks in the park, and one on a sidewalk.
+thing park_pigeons up_pk 17.43 70.63 21 12.85
+thing park_pigeons up_pw -45.41 29.68 270 12.20
+thing park_pigeons up_sw -13.80 -7.38 109 11.30
