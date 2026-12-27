@@ -10,21 +10,25 @@ void pose(int k, int base, float n, float f, out vec3 p, out vec3 g) {
   uvec4 q = texelFetch(motion, ivec3(i, base + a, k), 0); p = vec3(q.xyz); g = unfold(q.w);
   if (smooth_moves == 1) { uvec4 r = texelFetch(motion, ivec3(i, base + b, k), 0); p = mix(p, vec3(r.xyz), m); g = mix(g, unfold(r.w), m); }
 }
-// What New Yorkers wear, counted off the footage: a lot of black, plain colors, blue jeans, white sneakers.
-const vec3 TOPS[20] = vec3[](vec3(.016), vec3(.016, .016, .018), vec3(.018), vec3(.022), vec3(.05, .05, .055), vec3(.60, .59, .56), vec3(.55, .54, .52), vec3(.31, .31, .32), vec3(.018, .028, .075), vec3(.03, .08, .42),
-  vec3(.19, .24, .14), vec3(.07, .075, .035), vec3(.48, .42, .31), vec3(.58, .43, .11), vec3(.56, .28, .30), vec3(.36, .03, .03), vec3(.11, .015, .025), vec3(.26, .36, .52), vec3(.03, .09, .05), vec3(.31, .22, .13));
-const vec3 TROUSERS[12] = vec3[](vec3(.016), vec3(.018), vec3(.022), vec3(.05, .05, .055), vec3(.03, .045, .09), vec3(.05, .075, .14), vec3(.11, .16, .26), vec3(.25, .33, .44), vec3(.29, .23, .14), vec3(.19, .19, .20), vec3(.46, .43, .36), vec3(.07, .07, .04));
-const vec3 FEET[12] = vec3[](vec3(.62), vec3(.60, .60, .57), vec3(.62, .61, .60), vec3(.58, .57, .54), vec3(.015), vec3(.018), vec3(.02), vec3(.05), vec3(.22), vec3(.12, .07, .035), vec3(.03, .045, .09), vec3(.33, .045, .045));
+// What New Yorkers wear in December, counted off fifty people in the winter walking videos:
+// tops 24 black or charcoal, 7 camel or brown, 5 gray, 4 navy, 4 cream, 2 olive, 2 denim, 2 strong; 42 of the 50 in a coat or puffer.
+// trousers 20 black, 15 jeans, 6 gray, 4 brown, 3 cream, 2 other. shoes 22 black, 18 white, 10 brown or gray. These rows are those shares.
+// ten frames of real winter crowds, a hundred coats: 38 black, 14 charcoal, 8 navy, 4 olive, 10 camel, 8 gray, 5 denim, 3 white, 10 bright
+const vec3 TOPS[20] = vec3[](vec3(.010), vec3(.012, .012, .014), vec3(.014), vec3(.016), vec3(.018), vec3(.022), vec3(.026), vec3(.035, .035, .04), vec3(.05, .05, .055), vec3(.07, .07, .075),
+  vec3(.012, .02, .055), vec3(.02, .035, .085), vec3(.04, .05, .028), vec3(.20, .13, .07), vec3(.30, .22, .13), vec3(.10, .10, .11), vec3(.18, .18, .19), vec3(.06, .09, .15), vec3(.16, .03, .04), vec3(.03, .07, .16));
+const vec3 TROUSERS[12] = vec3[](vec3(.012), vec3(.016), vec3(.02), vec3(.028), vec3(.04, .04, .045), vec3(.025, .04, .08), vec3(.04, .065, .12), vec3(.07, .11, .18), vec3(.13, .18, .27), vec3(.14, .14, .15), vec3(.16, .11, .065), vec3(.20, .18, .15));
+const vec3 FEET[12] = vec3[](vec3(.012), vec3(.016), vec3(.02), vec3(.03), vec3(.05), vec3(.42, .41, .39), vec3(.48, .47, .45), vec3(.38, .37, .36), vec3(.44), vec3(.10, .06, .03), vec3(.18, .11, .06), vec3(.16, .16, .17));
 const vec3 SUITS[7] = vec3[](vec3(.012, .016, .036), vec3(.04, .04, .045), vec3(.010), vec3(.014), vec3(.09, .09, .095), vec3(.02, .035, .08), vec3(.055, .042, .028));
 const vec3 HAIR[16] = vec3[](vec3(.011, .010, .009), vec3(.012, .010, .009), vec3(.010, .009, .009), vec3(.014, .011, .009), vec3(.012, .010, .010), vec3(.016, .012, .010), vec3(.024, .015, .010), vec3(.028, .017, .010),
   vec3(.034, .020, .012), vec3(.055, .030, .016), vec3(.080, .046, .022), vec3(.22, .14, .065), vec3(.30, .29, .27), vec3(.17, .17, .17), vec3(.17, .035, .014), vec3(.10, .03, .17));
 float dice(float luck, float n) { return fract(sin(luck * 91.7 + n * 7.13) * 43758.5453); }
-void wear(int k, float luck) {
+void wear(int k, float luck, float high) {
   int part = int(skin.w * 64.0 + .5), what = part & 7; dye = vec3(0); cloth = vec3(0, 1, 0); tone = tones[k];
+  bool forced = what == 0 && skin.x < .6667; if (forced) what = high < .92 ? 2 : 1;  // short sleeves, shorts and bare legs: long sleeves and trousers in December, same bodies and same seeds
   if (what == 0 || dyed == 0.0) return;
-  float n = what == 4 ? 1.0 : float(what), d = dice(luck, n), keep = what == 1 ? .22 : what == 2 ? .35 : what == 5 ? .45 : .30; if (dice(luck, n + 10.0) < keep) return;
+  float n = what == 4 ? 1.0 : float(what), d = dice(luck, n), keep = what == 1 ? .05 : what == 2 ? .10 : what == 5 ? .45 : what == 3 ? .12 : .30; if (dice(luck, n + 10.0) < keep) return;
   dye = (what == 1 ? TOPS[int(d * 20.0)] : what == 2 ? TROUSERS[int(d * 12.0)] : what == 3 ? FEET[int(d * 12.0)] : what == 5 ? HAIR[int(d * 16.0)] : SUITS[int(d * 7.0)]) * (.8 + .4 * dice(luck, n + 20.0));
-  cloth = vec3(1, plain[k][what == 4 ? 0 : what == 5 ? 3 : what - 1], (part & 8) > 0 ? 1 : 0);
+  cloth = vec3(1, plain[k][what == 4 ? 0 : what == 5 ? 3 : what - 1], forced ? 2 : 0);
 }
 void main() {
   int arms = int(skin.w * 64.0 + .5) & 48;  // 16 is the left one, which has no phone in it, and 32 the right one
@@ -48,7 +52,7 @@ void main() {
     p.y += slide.z * p.z * smoothstep(1.0, .2, p.y);  // on stairs, the foot in front lands higher or lower than the one behind
   }
   float s = sin(place.w), c = cos(place.w); mat3 turn = mat3(c, 0, -s, 0, 1, 0, s, 0, c);
-  P = turn * p + place.xyz + vec3(slide.x, 0, slide.y); N = normalize(turn * g); uv = skin.xy; shade = clamp(.18 + skin.z * 1.05, 0.0, 1.0); who = vec4(k, luck, 0, 0); wear(k, luck);
+  P = turn * p + place.xyz + vec3(slide.x, 0, slide.y); N = normalize(turn * g); uv = skin.xy; shade = clamp(.18 + skin.z * 1.05, 0.0, 1.0); who = vec4(k, luck, 0, 0); wear(k, luck, p.y);
   E = grid_light(P - vec3(slide.x, place.y, slide.y), N) * shade;  // light is measured from the floor, and inside a train it travels along
   gl_Position = vp * vec4(P, 1);
 }

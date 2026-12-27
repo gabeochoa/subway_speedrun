@@ -6,7 +6,9 @@ vec3 dress(vec3 a) {
   float g = dot(a, vec3(.3333)), r = (g + .02) / (cloth.y + .02); if (uv.x > .6667) return dye * pow(clamp((g + .01) / (cloth.y + .01), .3, 3.0), .8);  // hair
   float much = 1.0 - smoothstep(3.0, 5.0, r); if (cloth.y > .18) much *= smoothstep(.12, .35, r);
   if (cloth.z > 0.0) much *= 1.0 - smoothstep(.95, .98, dot(normalize(a + 1e-5), normalize(tone))) * smoothstep(.18, .4, g / dot(tone, vec3(.3333)));
-  return mix(a, dye * pow(clamp(r, .25, 2.2), .8), much);
+  if (cloth.z > 1.5) much = 1.0;
+  float weave = .90 + .14 * fract(sin(dot(floor(uv * 420.0), vec2(127.1, 311.7))) * 43758.5453);  // cloth, not plastic
+  return mix(a, dye * weave * pow(clamp(r, .25, 2.2), .8), much);
 }
 void main() {
   if (cut > 0.0 && (uv.x > .6667 || distance(P, cam) < cut)) discard;
