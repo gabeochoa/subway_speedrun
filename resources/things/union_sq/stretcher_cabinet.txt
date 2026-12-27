@@ -1,0 +1,3 @@
+# By the stairs, flat against casings and walls.
+thing stretcher_cabinet l 78.05 1.60 270
+thing stretcher_cabinet lex_up 141.50 -77.00 327
