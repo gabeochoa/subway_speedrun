@@ -1,0 +1,13 @@
+# Plates where something used to hang, with the rust running down from their bolts.
+thing rust_anchor_a main 74.09 -6.4 328.0
+thing rust_anchor_c out_se 95.72 10.02 56.0
+thing rust_anchor_b strip -46.57 118.26 70.5
+thing rust_anchor_d north -60.35 153.72 69.2
+thing rust_anchor_a hall 3.02 33.99 342.2
+thing rust_anchor_c link_e 24.45 52.24 194.3
+thing rust_anchor_b head -13.37 66.91 340.3
+thing rust_anchor_d west -32.55 1.09 179.1
+thing rust_anchor_a north -41.68 149.55 245.7
+thing rust_anchor_b out_se 114.09 -8.99 27.6
+thing rust_anchor_a link_e 36.68 40.94 11.3
+thing rust_anchor_c strip -40.37 100.72 70.5
