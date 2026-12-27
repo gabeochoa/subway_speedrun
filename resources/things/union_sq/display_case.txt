@@ -1,0 +1,3 @@
+# Against the corridor wall.
+thing display_case link_e 20.80 45.18 14
+block link_e 20.80 45.18 0.65
