@@ -5,6 +5,8 @@
 //   until SECONDS         let the station run until the clock says this
 //   until_done            or until the trip is over
 //   fps N                 frames a second from here on
+//   film NAME             everything from here on goes into NAME.mp4 beside the screenshots, with its sound
+//   cut                   that is the end of the film
 //   type_its_seed         types the seed of the trip you are on
 //   keep NAME             writes down everything: the trip, the trains, you, and everybody in the station
 //   remember NAME         the same, and with --check it also has to be what an earlier game wrote down under that name in --notes
@@ -82,6 +84,9 @@ static int play_scripts(Game &g, int argc, char **argv) {
   auto halt = [&] { g.stop = [] { return true; }; };
   bool running = false;  // on the way to somewhere, so only some of the pictures are worth drawing
   float dt = 0;
+  Sounds sounds(true);
+  Reel reel;
+  std::string filming;
   auto afresh = [&] { dt = 1 / static_cast<float>(g.options.fps), g.typing.reset(), g.options.seed = Seed(), g.options.people = 0, g.you.alone = false, g.enter("union_sq"), halt(); };
 
   auto app = E2EApp::create(argc, argv, [&](SystemManager &sm) {
@@ -97,6 +102,8 @@ static int play_scripts(Game &g, int argc, char **argv) {
     register_command<float>(sm, "until", [&, run_until](PendingE2ECommand &cmd, float t) { run_until(cmd, [&g, t] { return g.trip.clock >= t; }); });
     register_command(sm, "until_done", [&, run_until](PendingE2ECommand &cmd) { run_until(cmd, [&g] { return g.trip.state >= Trip::MADE_IT || g.trip.clock > 400; }); });
     register_command<float>(sm, "fps", [&](PendingE2ECommand &cmd, float n) { dt = 1 / n, cmd.consume(); });
+    register_command<std::string>(sm, "film", [&](PendingE2ECommand &cmd, std::string name) { filming = name, cmd.consume(); });
+    register_command(sm, "cut", [&](PendingE2ECommand &cmd) { reel.finish(), cmd.consume(); });
     register_command(sm, "type_its_seed", [&](PendingE2ECommand &cmd) { test_input::push_text(g.options.seed.name), cmd.consume(); });
     register_command<std::string>(sm, "keep", [&](PendingE2ECommand &cmd, std::string name) { notes.insert_or_assign(name, Snapshot(g)), cmd.consume(); });
     register_command<std::string>(sm, "remember", [&](PendingE2ECommand &cmd, std::string name) {
@@ -130,10 +137,13 @@ static int play_scripts(Game &g, int argc, char **argv) {
   afresh();
   for (unsigned frame = 0; !app->finished(); frame++) {
     app->tick(dt), EntityHelper::cleanup();
-    use_keys(g, dt), g.tick(dt);
-    if (running && frame % 8) continue;
+    use_keys(g, dt), g.tick(dt), sounds.play(g.typing ? Sounds::Moment{.dt = dt} : g.listen(dt));
+    if (!reel) sounds.hush();
+    if (!filming.empty()) reel = Reel(std::filesystem::path(screenshot_path(app->args, std::exchange(filming, ""), app->default_screenshot_dir)).replace_extension(".mp4").string(), g.film.out.w, g.film.out.h, static_cast<int>(std::lround(1 / dt)));
+    if (running && frame % 8 && !reel) continue;
     VisibleTextRegistry::instance().clear();
     g.draw();
+    if (reel) reel.add(g.read(), sounds.mixed(dt));
     if (app->pending_screenshot.empty()) continue;
     const std::string path = screenshot_path(app->args, std::exchange(app->pending_screenshot, ""), app->default_screenshot_dir);
     std::filesystem::create_directories(std::filesystem::path(path).parent_path());
