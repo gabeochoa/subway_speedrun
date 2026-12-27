@@ -2,7 +2,7 @@
 #   blender -b --python people_playing.py -- PEOPLE_DIR NAME...     after pack_people, in the folder that has dl/.  Writes PEOPLE_DIR/NAME.playing
 # Each way of playing has two frames, there and back, so the game can move the hands in time with whatever it is playing.
 # The points are matched back to NAME.person, so one body has one set of triangles whatever it is doing.
-import bpy, math, os, struct, sys
+import bpy, glob, math, os, struct, sys
 from types import SimpleNamespace
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
@@ -25,17 +25,11 @@ def ways(t):
 # instrument has to be in that pair of hands. It gets the same two frames: arm(side, wrist, pole, fingers) puts a
 # hand somewhere, spin(bone, axis, degrees) turns a bone where it stands, aim(bone, child, way) points one bone
 # at the next, and shift(bone, by) moves it. All in the game's axes, and absolute: no lift for the shoulders.
-def wooden_flute(t, p):
-    # The flute player over Broadway: a wooden flute held out and down from his mouth, left hand high on it and
-    # right hand low, elbows hanging. He sways a little from the waist and breathes with the phrase. The flute
-    # itself is in tools/things/pan_flute_player.py, from his mouth at (0, 1.605, .125) to (.03, 1.215, .365),
-    # and it is moved the same (.018, .006) he is, so his mouth and hands stay on it.
-    sway = .018 * t
-    p.spin('Bip01 Spine1', (0, 0, 1), 1.6 * t); p.spin('Bip01 Spine2', (1, 0, 0), 2.5 + t)
-    p.spin('Bip01 Head', (1, 0, 0), 7 - 1.5 * t); p.spin('Bip01 Head', (0, 1, 0), -5 + 2 * t)
-    p.arm('L', (.075 + sway, 1.44 + .006 * t, .185), (1, -1, -.25), (-.8, .15, .3))
-    p.arm('R', (-.065 + sway, 1.325 + .006 * t, .245), (-1, -1, -.25), (.8, .1, .3))
-OWN = {('Male_Adult_07', 4): wooden_flute}
+# Each of them has a file of their own in tools/playing, which puts its ways in OWN, so that adding one person
+# never gets in the way of another.
+OWN = {}
+for _path in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'playing', '*.py'))):
+    with open(_path) as _f: exec(compile(_f.read(), _path, 'exec'), {'OWN': OWN, 'math': math, 'np': np, 'Vector': Vector})
 def load(path): had = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=path); return [o for o in bpy.data.objects if o not in had]
 def octahedral(n):
     n = n / (np.abs(n).sum(-1, keepdims=True) + 1e-9); x, y = n[..., 0].copy(), n[..., 1].copy(); under = n[..., 2] < 0
