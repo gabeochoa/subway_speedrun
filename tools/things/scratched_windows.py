@@ -27,24 +27,24 @@ def paint():
     for which in range(4):
         im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im); r = np.random.default_rng(700 + which)
         # the film itself, hazed where hands and bags have rubbed it
-        haze = np.clip(noise(H, W, [(120, 1), (26, .6)], 40 + which) - .42, 0, 1) * .09
+        haze = np.clip(noise(H, W, [(120, 1), (26, .6)], 40 + which) - .42, 0, 1) * .035
         base = np.zeros((H, W, 4), 'f4'); base[..., :3] = .82; base[..., 3] = haze
         im = Image.fromarray((base * 255).astype('u1')); d = ImageDraw.Draw(im)
         hand = lambda s: ImageFont.truetype('/System/Library/Fonts/MarkerFelt.ttc', int(s))
-        for j, text in enumerate(tags[which]):
+        for j, text in enumerate(tags[which][:1] if which == 0 else []):
             x, y = 36 + j * 250 + (which * 31) % 60, 58 + ((which + j * 2) % 3) * 52
-            for k in range(7):  # gone over again and again with something hard
-                d.text((x + r.normal(0, 1.6), y + r.normal(0, 1.6)), text, font=hand(46 - j * 10), fill=(225, 232, 236, 26))
-        for _ in range(150):  # fine scratches, mostly low where people sit against it
+            for k in range(2):  # gone over again and again with something hard
+                d.text((x + r.normal(0, 1.6), y + r.normal(0, 1.6)), text, font=hand(46 - j * 10), fill=(225, 232, 236, 18))
+        for _ in range(38):  # fine scratches, mostly low where people sit against it
             x, y = r.uniform(0, W), H * (0.35 + 0.65 * r.random()); a = r.normal(0, .35); long = r.uniform(8, 130)
-            d.line((x, y, x + long * np.cos(a), y + long * np.sin(a)), fill=(228, 234, 238, int(r.uniform(14, 62))), width=1)
-        for _ in range(18):
-            x, y = r.uniform(0, W), r.uniform(H * .4, H); d.arc((x - 30, y - 18, x + 30, y + 18), r.uniform(0, 180), r.uniform(200, 360), fill=(228, 234, 238, 42), width=1)
-        if which % 2 == 0:  # a peeling corner
+            d.line((x, y, x + long * np.cos(a), y + long * np.sin(a)), fill=(228, 234, 238, int(r.uniform(7, 26))), width=1)
+        for _ in range(4):
+            x, y = r.uniform(0, W), r.uniform(H * .4, H); d.arc((x - 30, y - 18, x + 30, y + 18), r.uniform(0, 180), r.uniform(200, 360), fill=(228, 234, 238, 18), width=1)
+        if which == 9:  # a peeling corner
             d.polygon([(W, H), (W - 92, H), (W, H - 64)], fill=(206, 214, 218, 95))
             d.polygon([(W, H), (W - 92, H), (W - 30, H - 22)], fill=(238, 242, 244, 125))
             d.line((W - 92, H, W, H - 64), fill=(120, 128, 134, 180), width=2)
-        for _ in range(900):
-            x, y = r.integers(0, W), r.integers(0, H); d.point((x, y), fill=(230, 236, 240, int(r.uniform(20, 90))))
+        for _ in range(180):
+            x, y = r.integers(0, W), r.integers(0, H); d.point((x, y), fill=(230, 236, 240, int(r.uniform(8, 35))))
         out[(which // 2) * H:(which // 2 + 1) * H, (which % 2) * W:(which % 2 + 1) * W] = np.asarray(im).astype('f4') / 255
     return {'decal_scratched_windows': out}
