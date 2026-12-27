@@ -145,7 +145,7 @@ Notes on the real places are in [research](research/research.md), and what makes
 
 ## Borrowed from Trackmania (proposed)
 
-The longer notes are in [research/trackmania.md](research/trackmania.md).
+The longer notes are in [research/trackmania.md](research/trackmania.md), and [research/speedrun_games.md](research/speedrun_games.md) is about what people like and hate in all of them.
 
 - **Restart in an instant.** One button, same trip, same people in the same places.
 - **Medals for every seed.** The computer plays every trip itself, as well as it can, and the medals are measured against that run.
