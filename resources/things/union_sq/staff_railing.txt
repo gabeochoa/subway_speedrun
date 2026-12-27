@@ -1,0 +1,1 @@
+thing staff_railing lex_up 139.00 -73.50 147
