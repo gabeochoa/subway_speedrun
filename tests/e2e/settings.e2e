@@ -29,6 +29,8 @@ expect_text "50%"
 expect_text "How fast you look"
 expect_text "150%"
 expect_text "Camera effects"
+expect_text "Camera moves with your steps"
+expect_text "As much as now"
 expect_text "The menu itself"
 expect_text "Keys on your first trip"
 expect_text "Ride on after you make it"
@@ -51,10 +53,34 @@ key LEFT
 key LEFT
 expect_text "100%"
 
-# The camera, then a switch that Enter flips. The terminal over the menu says it really changed.
+# The camera, then how much of the walking is in it. Four named amounts, no further at the ends, and
+# Enter walks on to the next one.
 key DOWN
 key LEFT
 key RIGHT
+key DOWN
+key LEFT
+expect_text "A little"
+key LEFT
+expect_text "None"
+key LEFT
+expect_text "None"
+key RIGHT
+key RIGHT
+expect_text "As much as now"
+key ENTER
+expect_text "More"
+key /
+type "set steps_in_camera"
+key ENTER
+expect_terminal_output_contains "steps_in_camera is 2"
+type "set steps_in_camera 1"
+key ENTER
+expect_terminal_output_contains "steps_in_camera is 1"
+key ESC
+expect_text "As much as now"
+
+# Then a switch that Enter flips. The terminal over the menu says it really changed.
 key DOWN
 key DOWN
 key ENTER

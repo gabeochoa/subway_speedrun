@@ -416,7 +416,7 @@ struct Game : Run {
     float part = behind / Player::STEP, steps = you.last_steps + (you.steps - you.last_steps) * part;
     const Berth::Moved real = where();
     Zones seen = floor->sees[floor->zone[here()]];
-    View v = you.eyes(static_cast<float>(film.out.w) / static_cast<float>(film.out.h), part, *floor, real.at, real.up, real.turn);
+    View v = you.eyes(static_cast<float>(film.out.w) / static_cast<float>(film.out.h), part, *floor, real.at, real.up, real.turn, menu::steps_in_camera_setting);
     view.whole = false;
     Idea::each(&More::camera, *this, v, seen);
     if (menu.open && menu.look().camera) menu.look().camera(*this, menu, v, seen);
@@ -599,7 +599,15 @@ static void type_seed(Game &g) {
 }
 
 static void use_keys(Game &g, float dt) {
-  if (g.terminal.open) return g.terminal.type();  // Esc closes the terminal first, wherever it is open
+  if (g.terminal.open) {  // Esc closes the terminal first, wherever it is open
+    g.terminal.type();
+    if (!g.terminal.open && g.menu.open) {  // and the menu reads whatever was set in there
+      const int keep = g.menu.at;
+      g.menu.rebuild(g), g.menu.at = std::min(keep, static_cast<int>(g.menu.choices.size()) - 1);
+      g.menu.pos = g.menu.ring = g.menu.ring_to = static_cast<float>(g.menu.at);
+    }
+    return;
+  }
   if (graphics::is_key_pressed(raylib::KEY_SLASH) && !g.typing) return g.terminal.show();
   if (g.menu.open) return g.menu.keys(g, dt);
   if (g.typing) return type_seed(g);

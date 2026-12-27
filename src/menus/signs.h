@@ -14,11 +14,15 @@ void sign_box(Canvas &c, float x, float y, float w, float h, bool hung = false) 
 
 const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .station = true, .station_sound = .8f, .stiff = 260, .damp = 31,
   .camera = [](Game &g, Menu &m, View &v, Zones &seen) {
-    const float sway = std::sin(m.time * .13f) * 1.6f + std::sin(m.time * .041f) * 2.2f;
+    // The same amount as the steps, so the row changes the station behind the menu at once: at None this
+    // camera holds still while the trains come and go, and at More it drifts twice as far. Moving the
+    // picking still pans it, because that is the player asking.
+    const float moves = steps_in_camera_setting;
+    const float sway = (std::sin(m.time * .13f) * 1.6f + std::sin(m.time * .041f) * 2.2f) * moves;
     if (g.station && g.station->name == "times_sq")
-      stand(g, v, seen, "irt_up", -38 + std::sin(m.time * .07f) * .35f, -18 - std::cos(m.time * .05f) * .5f, 24 + sway + (m.pos - 2.5f) * .55f, -.07f + std::sin(m.time * .09f) * .008f, 1.66f, 84);
+      stand(g, v, seen, "irt_up", -38 + std::sin(m.time * .07f) * .35f * moves, -18 - std::cos(m.time * .05f) * .5f * moves, 24 + sway + (m.pos - 2.5f) * .55f, -.07f + std::sin(m.time * .09f) * .008f * moves, 1.66f, 84);
     else
-      stand(g, v, seen, "bway_up", -48.6f + std::sin(m.time * .07f) * .35f, 164.6f - std::cos(m.time * .05f) * .5f, 342 + sway + (m.pos - 2.5f) * .55f, -.07f + std::sin(m.time * .09f) * .008f, 1.66f, 84);
+      stand(g, v, seen, "bway_up", -48.6f + std::sin(m.time * .07f) * .35f * moves, 164.6f - std::cos(m.time * .05f) * .5f * moves, 342 + sway + (m.pos - 2.5f) * .55f, -.07f + std::sin(m.time * .09f) * .008f * moves, 1.66f, 84);
   },
   .draw = [](Game &g, Menu &m, Canvas &c) {
     const Ink white{244, 244, 242, 255}, soft{178, 180, 178, 255}, far{126, 128, 126, 255}, black{12, 12, 14, 255}, yellow{252, 204, 10, 255};
@@ -45,7 +49,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
     c.text("7:05", tx + 292, 92, 72, white, true, -1, 2);
 
     const bool list = m.page != Menu::SeedPage;
-    const float w = m.page == Menu::Best ? 850 : m.page == Menu::Main ? 700 : 900;  // every settings page is the wide sign
+    const float w = m.page == Menu::Best ? 850 : m.page == Menu::Main ? 700 : 960;  // every settings page is the wide sign
     if (!list) {
       sign_box(c, x, 310, 806, 356);
       c.rect(x + 34, 338, 738, 6, white);
@@ -62,8 +66,8 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
         c.hit(i, x, y, 430, 76);
       }
     } else {
-      const int showing = m.page == Menu::Main ? 7 : 9;  // the settings fit whole, and a group is nearly whole
-      const float row = m.page == Menu::Main ? 86 : 60, top = m.page == Menu::Main ? 306.f : 368.f, first = m.scroll(showing);
+      const int showing = m.page == Menu::Main ? 7 : 10;  // the settings fit whole, Back and all
+      const float row = m.page == Menu::Main ? 86 : 54, top = m.page == Menu::Main ? 306.f : 368.f, first = m.scroll(showing);
       const float tall = std::min(static_cast<float>(showing), static_cast<float>(m.choices.size())) * row;
       if (m.page != Menu::Main) {
         sign_box(c, x, top - 82, w, 70);
@@ -87,7 +91,8 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
           c.circle({label_x + 13, y + row / 2}, 13, medal), c.circle({label_x + 13, y + row / 2}, 7, alpha(Ink{255, 255, 255, 255}, .35f));
           label_x += 48;
         }
-        const float size = c.fits(ch.label, m.page == Menu::Main ? 52 : 42, w - (label_x - x) - 270);
+        // Room for what the row actually says on the right, arrows and all. A long amount must not sit on its label.
+        const float size = c.fits(ch.label, m.page == Menu::Main ? 52 : 42, w - (label_x - x) - std::max(270.f, ch.turns() ? c.wide(ch.value, 38) + 140 : 0.f));
         c.text(ch.label, label_x, y + row / 2 - size * .58f, size, ink, true, -.5f);
         if (!ch.station.empty()) c.text(ch.station, label_x + c.wide(ch.label, size, true, -.5f) + 20, y + row / 2 - 15, 27, dim, false);
         if (ch.turns()) {
