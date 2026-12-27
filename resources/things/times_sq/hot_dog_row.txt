@@ -1,0 +1,3 @@
+# Hot dog carts along the sidewalk.
+thing hot_dog_row up_42_bway 74.89 68.98 28 0.00
+thing hot_dog_row up_41_7 -54.57 -0.20 214 0.00
