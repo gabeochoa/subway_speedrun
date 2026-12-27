@@ -1,0 +1,1 @@
+thing book_left_open bway_up 1.73 21.45 338 0.50
