@@ -71,7 +71,8 @@ pub fn build(b: *std.Build) void {
 }
 
 fn exists(b: *std.Build, path: []const u8) bool {
-    std.Io.Dir.accessAbsolute(b.graph.io, b.pathFromRoot(path), .{}) catch return false;
+    const there = if (@hasDecl(std.Build, "pathFromRoot")) b.pathFromRoot(path) else path; // 0.17 runs this where build.zig is
+    std.Io.Dir.cwd().access(b.graph.io, there, .{}) catch return false;
     return true;
 }
 
