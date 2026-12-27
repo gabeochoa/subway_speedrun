@@ -1,0 +1,4 @@
+# Machinery covers beside the moving platform plates on the curved downtown island. One cover for each stretch of plates that has open tile beside it.
+thing gap_hatch lex_down 52.61 42.23 336
+thing gap_hatch lex_down 46.54 57.22 341
+thing gap_hatch lex_down 41.19 62.70 344
