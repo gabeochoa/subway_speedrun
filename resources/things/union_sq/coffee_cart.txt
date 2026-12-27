@@ -1,0 +1,3 @@
+# Coffee carts beside the stairs.
+thing coffee_cart up_se 112.51 -6.04 269 11.40
+thing coffee_cart up_16w -64.24 156.99 189 16.10
