@@ -27,6 +27,7 @@ Play a seed again and you race your best run on it. Every time you come into ano
 | R | Start again, same people in the same places |
 | N | A new trip |
 | T | Type a seed |
+| / | Type a command, to try things out: `route l-brooklyn w-downtown` starts a trip between those two, `go hall` puts you there. `help` lists them all, and Tab finishes a word |
 | V | Watch the tool-assisted perfect run |
 | B | Watch the best human run on this trip, which is yours until somebody beats it |
 | H | One giant hall with thousands of people |
