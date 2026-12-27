@@ -1,0 +1,1 @@
+thing tile_border_corridor strip -40.89 102.18 71
