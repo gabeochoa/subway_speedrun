@@ -1,0 +1,2 @@
+# Along the mural.
+thing mural_lamp_row hall42 11.50 78.62 212
