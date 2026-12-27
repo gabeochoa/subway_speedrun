@@ -1,0 +1,2 @@
+# On the passage wall.
+thing poster_wall pa_passage -134.50 53.00 30
