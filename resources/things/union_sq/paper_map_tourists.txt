@@ -1,0 +1,2 @@
+thing paper_map_tourists hall -7.55 31.45 337
+block hall -7.55 31.45 0.55
