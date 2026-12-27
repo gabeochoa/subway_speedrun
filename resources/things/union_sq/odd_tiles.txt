@@ -1,0 +1,14 @@
+# Repairs done with whatever was on the truck.
+thing odd_tiles_a north -60.46 154.0 69.2
+thing odd_tiles_b out_se 106.65 -5.1 27.6
+thing odd_tiles_c strip -36.97 91.1 70.5
+thing odd_tiles_d main 43.37 -2.42 358.7
+thing odd_tiles_a hall -22.8 33.84 73.0
+thing odd_tiles_b link_e 26.49 51.72 194.3
+thing odd_tiles_c out_sw 58.67 -9.32 359.7
+thing odd_tiles_d head -13.02 68.68 251.4
+thing odd_tiles_b strip -33.92 106.62 251.1
+thing odd_tiles_c north -52.72 141.7 68.6
+thing odd_tiles_d main 94.3 -6.62 55.7
+thing odd_tiles_a hall -11.7 51.08 250.1
+thing odd_tiles_b link_e 35.74 49.2 196.6
