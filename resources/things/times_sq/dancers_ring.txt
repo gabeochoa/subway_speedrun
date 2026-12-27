@@ -1,0 +1,2 @@
+thing dancers_ring hall42 22 64 0
+block hall42 22 64 1.55
