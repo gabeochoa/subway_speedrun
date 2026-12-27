@@ -1,0 +1,2 @@
+thing cello_player gallery_d 42.5 69.0 180
+block gallery_d 42.5 69.0 0.6
