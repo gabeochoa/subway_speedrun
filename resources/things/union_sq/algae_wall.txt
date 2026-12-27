@@ -1,0 +1,4 @@
+# The corners that are always wet.
+thing algae_wall_a hall -9.26 53.55 340.3
+thing algae_wall_b west -37.35 -6.21 0.7
+thing algae_wall_a hall -23.85 37.28 73.0
