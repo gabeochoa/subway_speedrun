@@ -1,0 +1,2 @@
+# On the lower hall wall.
+thing mosaic_ball lower -10.28 0.69 208
