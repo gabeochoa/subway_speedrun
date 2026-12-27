@@ -1,0 +1,21 @@
+# Every can in the station, and what has leaked out of it.
+thing bin_stains_a bway_down -52.25 133.41 0
+thing bin_stains_b bway_down -38.53 94.87 53
+thing bin_stains_c bway_down -28.67 68.87 106
+thing bin_stains_d bway_up -25.58 99.11 159
+thing bin_stains_a bway_up -16.26 73.42 212
+thing bin_stains_b bway_down -11.27 20.69 265
+thing bin_stains_c bway_up 2.4 19.53 318
+thing bin_stains_d lex_down 38.5 98.65 11
+thing bin_stains_a lex_down 52.02 38.28 64
+thing bin_stains_b main 66.13 10.87 117
+thing bin_stains_c out_se 108.71 -1.57 170
+thing bin_stains_d north -52.5 153.18 223
+thing bin_stains_a bway_up -39.99 141.27 276
+thing bin_stains_b link_e 17.58 47.77 329
+thing bin_stains_c lex_down 53.37 44.85 22
+thing bin_stains_d lex_down 60.17 22.46 75
+thing bin_stains_a lex_up 60.54 52.9 128
+thing bin_stains_b l -29.96 0.08 181
+thing bin_stains_c l -64.67 -0.11 234
+thing bin_stains_d link_e 29.58 45.52 287
