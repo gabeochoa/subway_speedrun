@@ -1,0 +1,1 @@
+thing guitar_lessons west_n -24.01 25.16 91
