@@ -1,0 +1,19 @@
+# Mosaic people walking the long passage, spaced the way the real ones are and clear of doors and cases.
+thing ts_person_a pa_passage -119.30 48.80 212
+thing ts_person_b pa_passage -125.26 52.48 212
+thing ts_person_c pa_passage -129.94 55.37 212
+thing ts_person_d pa_passage -143.90 58.42 31
+thing ts_person_a pa_passage -136.60 54.07 31
+thing ts_person_b pa_passage -131.87 51.26 31
+thing ts_person_c pa_passage -127.15 48.45 31
+thing ts_person_d pa_passage -121.13 44.87 31
+thing ts_person_a pa_passage -112.25 39.70 29
+thing ts_person_b pa_passage -107.43 37.05 29
+thing ts_person_c pa_passage -99.99 32.95 29
+thing ts_person_d pa_passage -95.17 30.30 29
+thing ts_person_a pa_passage -90.35 27.65 29
+thing ts_person_b pa_passage -85.53 24.99 29
+thing ts_person_c pa_passage -80.71 22.34 29
+thing ts_person_d pa_passage -77.63 28.19 209
+thing ts_person_a pa_passage -82.45 30.83 209
+thing ts_person_b pa_passage -87.28 33.47 209
