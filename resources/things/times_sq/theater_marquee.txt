@@ -1,0 +1,4 @@
+# Theaters on the side streets, fronts across the road.
+thing theater_marquee up_42_7w -53.13 101.75 146 18.15
+thing theater_marquee up_41_bway 11.13 -56.94 18 18.15
+thing theater_marquee up_40_bway_w -23.29 -92.01 135 18.15
