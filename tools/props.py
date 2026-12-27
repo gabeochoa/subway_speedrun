@@ -431,6 +431,9 @@ def barrier():
         tube(m, (s * X, 0, 1.08), 'h', .027, .045, 'car_dark', 10)
         ball(m, (s * X + .03 * s, .05, .065), (.20, .13, .070), 'prop_bags', reg(0, 0, 512, 256, (512, 512)), 12, 6, wobble=.08, seed=20 + s, flat=.6)
         for h in (.16, .52, .94): m.box(s * X - .032, s * X + .032, -.032, .032, h, h + .022, 'car_dark', scale=.2)
+        tube(m,(s*X,0,.72),'h',.026,.12,'cream',10)  # reflective collar
+        for d in (-.13,.13): rod(m,(s*X,0,.28),(s*X,d,.02),.010,'steel',6)
+    for x in (-.6,0,.6): m.box(x-.09,x+.09,-.035,-.018,.86-.075*(1-x*x),.98-.075*(1-x*x),'cream',scale=.2)  # reflective tabs on the mesh
     return m
 
 def wet_floor():
@@ -824,15 +827,16 @@ def high_turnstile():
     m.front(-.866, .335, .485, .90, 1.14, 'prop_screens', SCR['reader'], -1)
     return m
 
+
 def shutter():
-    """A shuttered shop, 3.2 m wide: grey roller shutter behind dark mullions and a blank
-    sign band over it. Its back is at d 0."""
-    m = Mesh()
-    m.box(-1.60, 1.60, -.07, 0, 2.24, 2.62, 'car_dark', scale=.8)
-    m.box(-1.60, 1.60, -.10, -.02, 2.16, 2.26, 'brushed', scale=.6)
-    m.front(-.035, -1.50, 1.50, .04, 2.18, 'prop_hardware', HARD['shutter'], -1)
-    for x in (-1.56, -.52, .52, 1.56): m.box(x - .045, x + .045, -.09, 0, 0, 2.24, 'car_dark', scale=.5)
-    m.box(-1.60, 1.60, -.12, .02, 0, .045, 'steel', scale=.6)
+    m=Mesh(); m.box(-1.60,1.60,-.07,0,2.24,2.62,'car_dark',scale=.8)
+    tube(m,(0,-.09,2.22),'x',.11,1.58,'brushed',14); tube(m,(0,-.09,2.22),'x',.11,-1.58,'brushed',14)
+    for h in np.arange(.14,2.16,.08): m.box(-1.50,1.50,-.062,-.030,h,h+.018,'steel',scale=.5)  # interlocked slat lips over a closed sheet
+    m.front(-.030,-1.50,1.50,.04,2.18,'prop_hardware',HARD['shutter'],-1)
+    for x in (-1.56,-.52,.52,1.56): m.box(x-.045,x+.045,-.10,0,0,2.24,'car_dark',scale=.5)
+    m.box(-1.58,1.58,-.11,-.02,.02,.13,'steel',scale=.4)
+    m.box(-.10,.10,-.14,-.10,.08,.20,'car_dark',scale=.2); m.box(-.035,.035,-.17,-.13,.0,.09,'steel',scale=.1)
+    for x in (-1.3,1.3): m.box(x-.16,x+.16,-.09,-.07,.45,.75,'cream',scale=.2)
     return m
 
 def storefront():
@@ -884,14 +888,19 @@ def service_door(which):
     tube(m, (.38, -.09, .96), 'h', .011, .24, 'brushed', 8); m.box(-.55, .55, -.10, .02, 0, .025, 'steel', scale=.5)
     return m
 
+
 def cabinet():
-    """An electrical cabinet with conduit leaving the top, the way the 4 5 6 columns carry them."""
-    m = Mesh()
-    m.box(-.42, .42, -.18, 0, .38, 1.92, 'steel', scale=.7)
-    m.front(-.186, -.40, .40, .40, 1.90, 'prop_hardware', HARD['cabinet'], -1)
-    m.box(-.45, .45, -.20, .01, 1.92, 1.97, 'steel', scale=.5)
-    for x in (-.28, -.16, .22): tube(m, (x, -.07, 1.95), 'h', .020 if x < 0 else .013, 1.54, 'steel', 8)
-    rod(m, (.22, -.07, 2.55), (.55, -.07, 2.72), .013, 'steel', 7)
+    m=Mesh(); m.box(-.42,.42,-.16,0,.38,1.92,'steel',scale=.7)
+    m.box(-.40,.40,-.190,-.165,.42,1.88,'steel',scale=.5); m.front(-.194,-.36,.36,.48,1.82,'prop_hardware',HARD['cabinet'],-1)
+    for a,b,h0,h1 in ((-.42,-.395,.38,1.92),(.395,.42,.38,1.92),(-.42,.42,1.885,1.92),(-.42,.42,.38,.415)): m.box(a,b,-.20,-.16,h0,h1,'brushed',scale=.2)
+    for h in (.60,1.15,1.70): tube(m,(-.425,-.18,h),'h',.014,.12,'steel',8)
+    m.box(.31,.39,-.22,-.19,1.08,1.22,'steel',scale=.1); rod(m,(.35,-.23,1.08),(.35,-.23,.94),.010,'brushed',7)
+    m.box(-.45,.45,-.20,.01,1.92,1.97,'steel',scale=.5)
+    for x,r in ((-.28,.022),(-.16,.017),(.22,.014)):
+        tube(m,(x,-.07,1.94),'h',r+.012,.05,'brushed',6)
+        pts=[(x,-.07,1.95),(x,-.07,2.65)]+[(x,-.07+.18*math.sin(a),2.65+.18*(1-math.cos(a))) for a in (.3,.7,1.1,1.57)]+[(x,.14,2.83)]
+        for a,b in zip(pts,pts[1:]): rod(m,a,b,r,'steel',9)
+    for k in range(10): m.box(-.30+k*.065,-.27+k*.065,-.195,-.18,.46,.52,'car_dark',scale=.1)
     return m
 
 def cctv():
@@ -902,11 +911,17 @@ def cctv():
     ball(m, (.035, -.075, -.005), (.035, .020, .035), 'prop_hardware', HARD['glass'], 10, 6)
     return m, [(-1.5, 1.5, -1.5, 1.5, -2.6)]
 
+
 def emergency():
-    """The yellow emergency telephone box. Back at d 0."""
-    m = Mesh(); m.box(-.18, .18, -.11, 0, 1.18, 1.64, 'prop_paint', r=reg(30, 290, 40, 40))
-    m.front(-.116, -.17, .17, 1.19, 1.63, 'prop_hardware', HARD['emergency'], -1)
-    tube(m, (.12, -.04, 1.64), 'h', .011, 1.2, 'steel', 7); return m
+    m=Mesh(); m.box(-.18,.18,-.09,0,1.18,1.64,'prop_paint',r=reg(30,290,40,40))
+    m.box(-.165,.165,-.122,-.095,1.20,1.62,'prop_paint',r=reg(30,290,40,40)); m.front(-.126,-.14,.14,1.34,1.60,'prop_hardware',HARD['emergency'],-1)
+    for h in (1.24,1.52): tube(m,(-.175,-.11,h),'h',.011,.09,'steel',8)
+    m.box(.11,.16,-.145,-.12,1.36,1.46,'steel',scale=.1)
+    tube(m,(0,-.13,1.27),'d',.035,-.025,'car_dark',12)
+    for k in range(5): m.box(-.08+k*.04,-.06+k*.04,-.128,-.12,1.21,1.25,'car_dark',scale=.1)
+    rod(m,(.12,-.04,1.64),(.12,-.04,2.65),.011,'steel',7); tube(m,(.12,-.04,1.64),'h',.020,.04,'brushed',6)
+    m.box(-.10,.10,-.08,-.02,1.72,1.82,'prop_glow',r=GLOWS['blue'])
+    return m
 
 def boarding():
     """The blue Boarding Area sign, both faces, rods to a platform ceiling at h 3.49."""
@@ -1192,10 +1207,15 @@ def sprinkler_case():
         rod(m, (x, -.17, .73), (x, -.10, .73), .018, 'steel', 6); [rod(m, (x, -.17, .73), (x + .10 * math.cos(a), -.17, .73 + .10 * math.sin(a)), .009, 'red_steel', 4) for a in (.5, 2.6, 4.7)]
     return m
 
+
 def bar_gate():
     m=Mesh()
-    for k in range(20): x=-1.15+k*.12; m.box(x-.025,x+.025,-.025,.025,0,2.1,'car_dark',scale=.5)
-    for h in (.08,1.05,2.02): m.box(-1.15,1.15,-.04,.04,h,h+.07,'car_dark',scale=.5)
+    for s in (-1,1): m.box(s*1.15-.04,s*1.15+.04,-.05,.05,0,2.16,'car_dark',scale=.4); ball(m,(s*1.15,0,2.19),(.05,.05,.05),'car_dark',(0,0,1,1),10,6)
+    for k in range(19): x=-1.08+k*.12; tube(m,(x,0,.06),'h',.013,2.02,'car_dark',8); ball(m,(x,0,2.10),(.018,.018,.018),'car_dark',(0,0,1,1),7,5)
+    for h in (.08,1.02,2.02): m.box(-1.15,1.15,-.032,.032,h,h+.065,'car_dark',scale=.4)
+    for h in (.35,1.15,1.85): tube(m,(-1.16,0,h),'h',.028,.16,'steel',9)
+    m.box(.92,1.13,-.07,-.035,.92,1.22,'steel',scale=.2); tube(m,(1.02,-.09,1.07),'d',.035,-.03,'brushed',12)
+    tube(m,(.98,-.04,.055),'d',.055,.08,'prop_rubber',12); m.box(.94,1.02,-.02,.02,.07,.17,'car_dark',scale=.2)
     return m
 
 def dome_cam():
