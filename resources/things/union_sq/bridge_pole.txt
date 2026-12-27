@@ -1,0 +1,3 @@
+# The thin pole in front of the cut fence on the north crossing.
+thing bridge_pole bridge_n 48.04 44.02 0
+block bridge_n 48.04 44.02 0.18
