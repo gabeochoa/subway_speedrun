@@ -1,0 +1,193 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "Cartographer Three.js animal builder (GLTFExporter r187)"
+  },
+  "scenes": [
+    {
+      "name": "bird_pigeon_perched",
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "scene": 0,
+  "nodes": [
+    {
+      "name": "bird_pigeon_perched",
+      "mesh": 0
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 23472,
+      "target": 34962,
+      "byteStride": 12
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 23472,
+      "byteLength": 15648,
+      "target": 34962,
+      "byteStride": 8
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 39120,
+      "byteLength": 23472,
+      "target": 34962,
+      "byteStride": 12
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 62592,
+      "byteLength": 7824,
+      "target": 34962,
+      "byteStride": 4
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 70416,
+      "byteLength": 3912,
+      "target": 34963
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 74328,
+      "uri": "bird_pigeon_perched.bin"
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 1956,
+      "max": [
+        0.058800000697374344,
+        0.19530731439590454,
+        0.15019451081752777
+      ],
+      "min": [
+        -0.058800000697374344,
+        0,
+        -0.15019451081752777
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 1956,
+      "max": [
+        0.99609375,
+        0.99609375
+      ],
+      "min": [
+        0.00390625,
+        0.00390625
+      ],
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 1956,
+      "max": [
+        1,
+        0.9927278161048889,
+        0.9999120831489563
+      ],
+      "min": [
+        -1,
+        -0.9989859461784363,
+        -0.9999120831489563
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5121,
+      "count": 1956,
+      "max": [
+        255,
+        255,
+        242,
+        255
+      ],
+      "min": [
+        255,
+        255,
+        242,
+        255
+      ],
+      "type": "VEC4",
+      "normalized": true
+    },
+    {
+      "bufferView": 4,
+      "componentType": 5123,
+      "count": 1956,
+      "max": [
+        1955
+      ],
+      "min": [
+        0
+      ],
+      "type": "SCALAR"
+    }
+  ],
+  "materials": [
+    {
+      "pbrMetallicRoughness": {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.85,
+        "baseColorTexture": {
+          "index": 0
+        }
+      },
+      "doubleSided": true,
+      "name": "psx_animal"
+    }
+  ],
+  "meshes": [
+    {
+      "primitives": [
+        {
+          "mode": 4,
+          "attributes": {
+            "POSITION": 0,
+            "TEXCOORD_0": 1,
+            "NORMAL": 2,
+            "COLOR_0": 3
+          },
+          "indices": 4,
+          "material": 0
+        }
+      ]
+    }
+  ],
+  "images": [
+    {
+      "mimeType": "image/png",
+      "name": "bird_pigeon_psx",
+      "uri": "bird_pigeon_psx.png"
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9728,
+      "minFilter": 9728,
+      "wrapS": 33071,
+      "wrapT": 33071
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "source": 0
+    }
+  ]
+}
