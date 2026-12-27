@@ -1,0 +1,9 @@
+# Planters flanking the building entrances and the park paths.
+thing evergreen_planters up_zk 116.56 22.37 90 12.10
+thing evergreen_planters up_zk 116.59 15.57 90 12.10
+thing evergreen_planters up_15 56.34 71.33 326 13.70
+thing evergreen_planters up_15 61.98 75.13 326 13.70
+thing evergreen_planters up_pk 10.46 64.40 1 12.85
+thing evergreen_planters up_pk 17.26 64.33 1 12.85
+thing evergreen_planters up_pw -39.55 31.41 250 12.20
+thing evergreen_planters up_pw -41.90 37.79 250 12.20
