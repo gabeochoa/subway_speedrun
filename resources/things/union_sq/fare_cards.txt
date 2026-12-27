@@ -1,0 +1,13 @@
+# Used cards where people get rid of them: in front of the machines, and past the turnstiles.
+thing fare_cards_a out_pw -28.1 43.61 110
+thing fare_cards_b out_pw -27.71 42.55 147
+thing fare_cards_c out_pk 15.5 58.37 355
+thing fare_cards_a north_out -68.03 170.41 194
+thing fare_cards_b north_out -68.16 169.24 231
+thing fare_cards_c out_lw -22.7 -9.81 96
+thing fare_cards_a out_lw -22.67 -11.23 133
+thing fare_cards_b out_15 71.34 58.33 113
+thing fare_cards_c out_pw -20.99 45.41 237
+thing fare_cards_a out_sw 62.28 -5.13 243
+thing fare_cards_b out_se 95.0 4.01 131
+thing fare_cards_c out_se 96.49 1.58 168
