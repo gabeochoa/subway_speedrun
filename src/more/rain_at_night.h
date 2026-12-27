@@ -27,31 +27,49 @@ static Idea rain_at_night_idea{{
             g.film.looks.push_back("rain_at_night");
 
           const raylib::Vector3 eye = v.cam.position;
-          for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) for (int k = 0; k < 5; k++) {
+          struct Lit { raylib::Vector3 at; float r, g, b; };
+          std::vector<Lit> lamps;
+          for (const auto &t : rain_at_night::LAMPS) {
+            const Game::Place q = g.place(t.zone, t.x, t.d);
+            if (seen[q.zone]) lamps.push_back({q.at, t.r, t.g, t.b});
+          }
+          for (int x = -9; x <= 9; x++) for (int z = -9; z <= 9; z++) for (int k = 0; k < 5; k++) {
             const int cx = static_cast<int>(std::floor(eye.x)) + x, cz = static_cast<int>(std::floor(eye.z)) + z;
             const auto dice = Crowd::scramble(static_cast<uint32_t>(cx * 73856093 ^ cz * 19349663 ^ k * 83492791));
             const float fall = std::fmod(Crowd::share(dice, 2) * 4 - g.you.time * (7.5f + Crowd::share(dice, 5) * 3) + 400, 4.f);
             const raylib::Vector3 at{cx + Crowd::share(dice, 1) + fall * .16f, eye.y - 1.3f + fall, cz + Crowd::share(dice, 3)};
             const float far = std::hypot(at.x - eye.x, at.z - eye.z);
-            if (far > .6f && far < 8.5f) g.sprites.add(at, .0016f, {.95f, 1.02f, 1.2f, .50f * std::clamp(1.2f - far / 8.5f, 0.f, 1.f), 1}, Sprites::SOFT, 34, .08f);
+            if (far <= .5f || far >= 10) continue;
+            // Rain is only as bright as what it falls through: a cone under each lamp, almost nothing between.
+            float r = .10f, gr = .13f, b = .22f;
+            for (const Lit &l : lamps) {
+              const float d = std::hypot(at.x - l.at.x, at.z - l.at.z), lit = std::exp(-d * d / 14) * std::clamp(1.3f - (at.y - l.at.y) / 5, .25f, 1.f);
+              r += l.r * lit, gr += l.g * lit, b += l.b * lit;
+            }
+            const float focus = far < 1.4f ? .35f : 1.f;  // too close to be sharp
+            g.sprites.add(at, far < 1.4f ? .0032f : .0015f, {r, gr, b, .62f * focus * std::clamp(1.25f - far / 10, 0.f, 1.f), 1}, Sprites::SOFT, 30 + 18 * Crowd::share(dice, 7), .10f);
           }
           }
 
           if (street) {
             const raylib::Vector3 eye = v.cam.position;
             const float ground = g.floor->height(g.you.x, g.you.z) + g.where().up + .035f;
-            for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) for (int k = 0; k < 1; k++) {
+            for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) for (int k = 0; k < 2; k++) {
               const int cx = static_cast<int>(std::floor(eye.x)) + x, cz = static_cast<int>(std::floor(eye.z)) + z;
               const auto dice = Crowd::scramble(static_cast<uint32_t>(cx * 73856093 ^ cz * 19349663 ^ k * 83492791) + 733);
               const float age = std::fmod(g.you.time * (1.4f + Crowd::share(dice, 5)) + Crowd::share(dice, 2) * 7, 1.f);
               const raylib::Vector3 at{cx + Crowd::share(dice, 1), ground, cz + Crowd::share(dice, 3)};
               const float far = std::hypot(at.x - eye.x, at.z - eye.z);
               if (far < .8f || far > 8) continue;
-              const float r = .012f + age * .065f;
+              const float r = .008f + age * .045f;
               for (int seg = 0; seg < 10; seg++) {
                 const float a0 = seg * .6283f, a1 = a0 + .6283f;
                 auto pt = [&](float a, float q) { return raylib::Vector3{at.x + std::cos(a) * q, at.y, at.z + std::sin(a) * q}; };
-                g.sprites.quad({pt(a0, r), pt(a1, r), pt(a1, r + .008f), pt(a0, r + .008f)}, {1.5f, 1.6f, 2.f, .62f * (1 - age) * (1 - age), 1}, Sprites::SQUARE);
+                g.sprites.quad({pt(a0, r), pt(a1, r), pt(a1, r + .008f), pt(a0, r + .008f)}, {1.2f, 1.35f, 1.7f, .16f * (1 - age) * (1 - age), 1}, Sprites::SQUARE);
+              }
+              for (int i = 0; i < 3 && age < .22f; i++) {  // and a few drops bounce back up, centimetres only
+                const float way = static_cast<float>(dice % 17) + static_cast<float>(i) * 2.2f, s = age * .7f;
+                g.sprites.add({at.x + std::sin(way) * s * .18f, at.y + .42f * s - 4.9f * s * s, at.z + std::cos(way) * s * .18f}, .0022f, {1.2f, 1.35f, 1.7f, .7f * (1 - age / .22f), 1}, Sprites::SOFT, 1.6f);
               }
             }
           }
@@ -60,8 +78,15 @@ static Idea rain_at_night_idea{{
             const float dx = v.cam.position.x - p.at.x, dz = v.cam.position.z - p.at.z, far = std::hypot(dx, dz);
             if (!seen[p.zone] || far > 44 || far < .4f) continue;
             const float ux = dx / far, uz = dz / far;
-            auto corner = [&](float a, float s) { return raylib::Vector3{p.at.x + ux * a - uz * s, p.at.y + .03f, p.at.z + uz * a + ux * s}; };
-            g.sprites.quad({corner(-2.4f, -1.7f), corner(3.4f, -2.2f), corner(3.4f, 2.2f), corner(-2.4f, 1.7f)}, {.008f, .008f, .014f, .68f, 0}, Sprites::SOFT);
+            auto corner = [&](float a, float s) { return raylib::Vector3{p.at.x + ux * a - uz * s, p.at.y + .035f, p.at.z + uz * a + ux * s}; };
+            // A lamp on wet asphalt is a long broken streak toward you, never a pool.
+            for (int i = 0; i < 16; i++) {
+              const float a = .25f + static_cast<float>(i) * .48f, wide = .035f + .016f * static_cast<float>(i) + .025f * Crowd::share(Crowd::scramble(static_cast<uint32_t>(i * 977 + t.x * 13)), 1);
+              const float sway = std::sin(static_cast<float>(i) * 2.7f + g.you.time * 3) * .035f * static_cast<float>(i);
+              if (a > far - .4f) break;
+              g.sprites.quad({corner(a, sway - wide), corner(a + .42f, sway - wide * 1.1f), corner(a + .42f, sway + wide * 1.1f), corner(a, sway + wide)},
+                              {t.r * .55f, t.g * .55f, t.b * .55f, .13f * std::exp(-a / 4.5f) * (i % 3 == 2 ? .35f : 1.f), 1}, Sprites::SOFT);
+            }
           }
           for (const auto &t : rain_at_night::TRAILS) {
             const Game::Place a = g.place(t.zone, t.x, t.d), b = g.place(t.zone, t.to_x, t.to_d);
