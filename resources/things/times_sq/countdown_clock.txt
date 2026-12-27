@@ -1,0 +1,2 @@
+# On the passage wall.
+thing countdown_clock pa_passage -89.76 27.92 28
