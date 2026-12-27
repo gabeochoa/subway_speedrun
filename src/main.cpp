@@ -267,7 +267,7 @@ struct Game : Run {
     if (options.scripted || trip.state != Trip::MADE_IT || !by_hand || watching || !counts() || tape.steps.size() != beat) return;
     if (best.time > 0 && best.time <= trip.time) return;
     if (proof.valid()) proof.wait(), proof = {};
-    best = std::move(tape), best.time = trip.time, best.save(Tape::shelf(options.seed.name)), to_beat = splits;
+    best = std::move(tape), best.time = trip.time, best.seed = options.seed.name, best.save(Tape::shelf(options.seed.name)), to_beat = splits;
   }
 
   // From the plan to where you really are, plus however far the train has taken you.

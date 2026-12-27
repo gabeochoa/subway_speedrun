@@ -400,9 +400,18 @@ int main() {
     tape.write(hand.you), hand.step(seven);
   }
   const std::filesystem::path shelf = std::filesystem::temp_directory_path() / "subway_speedrun_test.run";
-  tape.time = 12.5f, tape.save(shelf);
+  tape.time = 12.5f, tape.seed = "9", tape.name = "somebody", tape.save(shelf);
   const Tape same_tape = Tape::load(shelf);
+  const double small = static_cast<double>(std::filesystem::file_size(shelf)) / static_cast<double>(tape.steps.size() * sizeof(Tape::Step));
+  {  // and one the way they were written down at first
+    std::ofstream f(shelf, std::ios::binary);
+    const uint32_t mark = Tape::PLAIN, n = static_cast<uint32_t>(tape.steps.size());
+    f.write(reinterpret_cast<const char *>(&mark), 4), f.write(reinterpret_cast<const char *>(&n), 4), f.write(reinterpret_cast<const char *>(&tape.time), 4), f.write(reinterpret_cast<const char *>(tape.steps.data()), static_cast<std::streamsize>(n * sizeof(Tape::Step)));
+  }
+  const Tape first_kind = Tape::load(shelf);
   std::filesystem::remove(shelf);
+  check(small < .2 && same_tape.seed == "9" && same_tape.name == "somebody" && Tape::load(shelf).steps.empty(), std::format("a saved run takes {:.0f}% of the room it would in full, and says whose it is", small * 100));
+  check(first_kind.time == 12.5f && first_kind.steps.size() == tape.steps.size() && std::memcmp(first_kind.steps.data(), tape.steps.data(), tape.steps.size() * sizeof(Tape::Step)) == 0, "runs from before that can still be read");
   while (replay.beat < same_tape.steps.size()) same_tape.press(replay.you, replay.beat), replay.step(none);
   check(same_tape.time == 12.5f && hand.you.x == replay.you.x && hand.you.z == replay.you.z && hand.you.breath == replay.you.breath && hand.crowd.x == replay.crowd.x, std::format("a run played back from its keys is the same run, {:.0f} m from where it began", std::hypot(hand.you.x - start(9, none).you.x, hand.you.z - start(9, none).you.z)));
 
