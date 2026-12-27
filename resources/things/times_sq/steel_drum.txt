@@ -1,0 +1,1 @@
+thing steel_drum lower -38.1 24.2 310
