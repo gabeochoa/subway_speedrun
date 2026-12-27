@@ -1,0 +1,5 @@
+thing half_changed_ads strip -30.75 97.37 251.1 0.030
+thing half_up_poster strip -31.14 98.51 251.1
+thing torn_layers_poster strip -31.53 99.65 251.1 -0.030
+thing poster_roll strip -31.14 98.51 251.1
+block strip -31.28 98.11 0.24
