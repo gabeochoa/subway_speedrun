@@ -10,11 +10,11 @@ inline Idea idea{{.name = "brake_air", .about = "air after a train stops", .soun
     if (here != static_cast<size_t>(b.zone) && !g.floor->sees[here][static_cast<size_t>(b.zone)]) continue;
     Game::Ear best{0, .5f};
     const Spot shift = g.floor->shift[static_cast<size_t>(b.zone)];
-    for (int k = 0; k <= 8; k++) {
-      const Frame at = b.track(g.gone[i] + static_cast<float>(b.cars) * g.floor->cars[static_cast<size_t>(b.car)].pitch * static_cast<float>(k) / 8).at;
+    for (int k = 0; k <= 24; k++) {
+      const Frame at = b.track(g.gone[i] + static_cast<float>(b.cars) * g.floor->cars[static_cast<size_t>(b.car)].pitch * static_cast<float>(k) / 24).at;
       const Game::Ear e = g.ear(at.x + shift.x, at.z + shift.z, static_cast<size_t>(b.zone), 24);
       if (e.volume > best.volume) best = e;
-    }    s.once("brake_air", .95f * best.volume * (g.inside() == static_cast<int>(i) ? .5f : 1.f), 1, best.pan);
+    }    s.once("brake_air", .50f * best.volume * (g.inside() == static_cast<int>(i) ? .5f : 1.f), 1, best.pan);
   }
 }}};
 }

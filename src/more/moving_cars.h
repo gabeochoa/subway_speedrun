@@ -47,7 +47,9 @@ static Idea moving_cars({.name = "moving_cars",
                          .sound = [](Game &g, Sounds &snd, float) {
                            if (!g.riding()) return;
                            for (const CarStreet &s : CARSTREETS) {
-                             const Game::Ear ear = g.ear(s.x, -s.d, g.place(s.zone, s.x, s.d).zone, 9);
-                             if (ear.volume > .01f) snd.loop("traffic_pass", .30f * ear.volume, ear.pan);
+                             const size_t zone = g.place(s.zone, s.x, s.d).zone, here = g.floor->zone[g.here()];
+                             if (here != zone && !g.floor->sees[here][zone]) continue;
+                             const Game::Ear ear = g.ear(s.x, -s.d, zone, 9);
+                             if (ear.volume > .01f) snd.loop("traffic_pass", .45f * ear.volume, ear.pan);
                            }
                          }});

@@ -15,14 +15,18 @@ static Idea traction_whine({.name = "traction_whine",
                                 if (a > 1e5f || was > 1e5f) continue;
                                 const float fast = std::fabs(a - was) / std::max(dt, .001f);
                                 const bool mine = g.inside() == static_cast<int>(t);
-                                // How near the train is, taken at the track beside you rather than at its ends.
+                                if (!mine && !g.floor->sees[g.floor->zone[g.here()]][static_cast<size_t>(b.zone)]) continue;  // unseen motors are rumble, not whine
+                                // By the closest car, through the same walls and floors as everything else. Taking
+                                // it from the plan put one level's motors on another wherever the sheets lined up.
+                                Game::Ear best{mine ? 1.f : 0.f, .5f};
                                 const Spot shift = g.floor->shift[static_cast<size_t>(b.zone)];
-                                const float near = std::clamp(b.how_far({g.you.x - shift.x, g.you.z - shift.z}), g.gone[t], g.gone[t] + static_cast<float>(b.cars) * g.floor->cars[static_cast<size_t>(b.car)].pitch);
-                                const Frame at = b.track(near).at;
-                                const float off = std::hypot(at.x + shift.x - g.you.x, at.z + shift.z - g.you.z);
-                                const float hear = mine ? 1.f : off < 42 ? std::pow(1 - off / 42, 1.6f) : 0.f;
-                                if (hear <= 0) continue;
-                                if (g.trip.clock >= v->leaves && g.trip.clock - dt < v->leaves) s.once("brake_release", .65f * hear);
-                                if (fast > .35f) s.loop("traction_whine", std::min(1.f, fast / 5) * (mine ? .30f : .38f) * hear, .5f, .42f + .95f * std::sqrt(std::min(fast, 15.f) / 15));
+                                for (int k = 0; k <= 24 && !mine; k++) {
+                                  const Frame at = b.track(g.gone[t] + static_cast<float>(b.cars) * g.floor->cars[static_cast<size_t>(b.car)].pitch * static_cast<float>(k) / 24).at;
+                                  const Game::Ear e = g.ear(at.x + shift.x, at.z + shift.z, static_cast<size_t>(b.zone), 18);
+                                  if (e.volume > best.volume) best = e;
+                                }
+                                if (best.volume <= .01f) continue;
+                                if (g.trip.clock >= v->leaves && g.trip.clock - dt < v->leaves) s.once("brake_release", .40f * best.volume, 1, best.pan);
+                                if (fast > .35f) s.loop("traction_whine", std::min(1.f, fast / 5) * (mine ? .20f : .24f) * best.volume, best.pan, .42f + .95f * std::sqrt(std::min(fast, 15.f) / 15));
                               }
                             }});

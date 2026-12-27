@@ -79,7 +79,7 @@ static Idea rain_at_night_idea{{
     .sound =
         [](Game &g, Sounds &s, float) {
           const bool street = g.floor->zones[g.floor->zone[g.here()]].starts_with("up_");
-          s.loop("night_rain", street ? .8f : .13f);
+          s.loop("night_rain", street ? .65f : .035f);
         },
     .usual = 0,
 }};

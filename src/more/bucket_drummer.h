@@ -10,5 +10,5 @@ static Idea bucket_drummer({.name = "bucket_drummer",
                                 [](Game &g, Sounds &s, float) {
                                   const Game::Place at = g.place("link_e", 23.10f, 51.85f);
                                   const Game::Ear ear = g.ear(at.at.x, at.at.z, at.zone, 7);
-                                  if (ear.volume > .003f) s.loop("bucket_drums", .8f * ear.volume, ear.pan);
+                                  if (ear.volume > .003f) s.loop("bucket_drums", 1.25f * ear.volume, ear.pan);
                                 }});

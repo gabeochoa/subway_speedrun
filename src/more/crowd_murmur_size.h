@@ -11,7 +11,7 @@ inline Idea idea{{.name = "crowd_murmur_size", .about = "voices that grow with t
     close += d < 4, around += d < 11;
   }
   const float few = std::min(1.f, static_cast<float>(close) / 7), many = std::pow(std::min(1.f, static_cast<float>(around) / 55), 1.4f);
-  if (few > .02f) s.loop("crowd_near_voices", .62f * few * (1 - .35f * many));
-  if (many > .02f) s.loop("crowd_packed", .88f * many);
+  if (few > .02f) s.loop("crowd_near_voices", .28f * few * (1 - .35f * many));
+  if (many > .02f) s.loop("crowd_packed", .34f * many);
 }}};
 }

@@ -12,7 +12,7 @@ inline Idea idea{{.name = "seven_deep", .about = "the 7 far below, and its escal
     if (now < 1e5f && was < 1e5f) fast = std::max(fast, std::fabs(now - was) / .2f / Train::FULL);
   }
   const float where = zone == "seven" ? .45f : zone.starts_with("seven_") ? 1.f : zone.starts_with("hall42") || zone == "lower" || zone.starts_with("pa_") ? .62f : 0.f;
-  if (fast > .02f && where) s.loop("seven_rumble", .95f * where * std::min(1.f, fast * 1.25f), .5f, .82f + .25f * std::min(1.f, fast));
+  if (fast > .02f && where) s.loop("seven_rumble", .45f * where * std::min(1.f, fast * 1.25f), .5f, .82f + .25f * std::min(1.f, fast));
   Game::Ear best{0, .5f};
   for (const Station::Moving &e : g.station->escalators) {
     if (e.shape.rise < 8) continue;
@@ -20,6 +20,6 @@ inline Idea idea{{.name = "seven_deep", .about = "the 7 far below, and its escal
     if (heard.volume > best.volume) best = heard;
   }
   if (zone.starts_with("seven_esc")) best = {std::max(best.volume, .85f), .5f};
-  if (best.volume > .004f) s.loop("seven_escalator", .72f * best.volume, best.pan);
+  if (best.volume > .004f) s.loop("seven_escalator", .45f * best.volume, best.pan);
 }}};
 }
