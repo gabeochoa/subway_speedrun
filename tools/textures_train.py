@@ -49,6 +49,9 @@ def lining(name, base, seed, kick):
     c = np.where((z < .12)[..., None], np.array(kick) * (.8 + .3 * n)[..., None], c); save(name, scuffs(c, 260, .55, 1.0, .13, seed)); return h
 if want('car_wall'): normal('car_wall', blur(lining('car_wall', [.755, .715, .625], 4, (.20, .20, .195)), 1), 1.2)
 if want('car_white'): lining('car_white', [.80, .80, .785], 34, (.22, .22, .22))
+if want('car_wall_r62'):  # warm cream, with the brown band the older cars carry at hand height
+    normal('car_wall_r62', blur(lining('car_wall_r62', [.78, .71, .58], 44, (.16, .14, .12)), 1), 1.2)
+    im = Image.open(O + 'car_wall_r62.png'); d = ImageDraw.Draw(im); d.rectangle((0, (1 - .86 / 2.12) * S, S, (1 - .78 / 2.12) * S), fill=(96, 66, 42)); im.save(O + 'car_wall_r62.png', compress_level=1)
 
 # ---- floor: black with a fine pale speckle, polished down the middle
 if want('car_floor'):

@@ -114,7 +114,7 @@ class Rooms {
     if (m == "headlight" || m == "taillight") return {1, 0, m == "headlight" ? 9.f : 4.f, 0, 0};
     if (m.starts_with("front_")) return {.28f, .05f, 0, 0, .35f};
     if (m == "car_door") return {.24f, .06f, 0, 0, .90f};
-    if (m == "car_wall") return {.34f, .042f, 0, .35f, 0};
+    if (m.starts_with("car_wall")) return {.34f, .042f, 0, .35f, 0};
     if (m == "car_floor") return {.24f, .05f, 0, 0, 0};
     if (m == "car_seat") return {.18f, .055f, 0, 0, 0};
     if (m == "car_ads") return {.30f, .04f, .12f, 0, 0};
