@@ -1,0 +1,5 @@
+# Mailboxes near the curb, out of the walking line.
+thing blue_mailbox up_sw -7.76 -18.83 269 0.00
+thing blue_mailbox up_4e 68.44 -2.59 270 0.00
+thing blue_mailbox up_zk 120.61 12.80 270 0.00
+thing blue_mailbox up_16 -71.35 188.22 187 0.00
