@@ -1,0 +1,6 @@
+# Work behind blue plywood at 40 St and in the Broadway hall, clear of the walk.
+some .55 work
+thing ts_work_zones irt_40 -97.2 -69.5 29
+block irt_40 -97.2 -69.0 0.45
+thing ts_work_zones upper_bway 26.2 10.0 102
+block upper_bway 26.7 10.0 0.45
