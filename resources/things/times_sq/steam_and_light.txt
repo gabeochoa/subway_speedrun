@@ -1,0 +1,5 @@
+# Steam stacks in the road.
+thing steam_and_light up_42_7w -49.98 97.13 146 18.15
+sound steam_and_light up_42_7w -49.98 97.13 8 0.6
+thing steam_and_light up_40_bway_w -14.38 -91.02 135 18.15
+sound steam_and_light up_40_bway_w -14.38 -91.02 8 0.6
