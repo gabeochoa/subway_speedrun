@@ -337,17 +337,19 @@ public:
   // Heads that need blurring, nearest first.
   template <typename Fn> void heads(const View &v, float limit, Fn &&found) const {
     raylib::Vector3 e = v.cam.position;
-    for (const Seat &s : near_seats) {
+    auto one = [&](const Seat &s, bool any_side) {
       float dx = s.x + s.sx - e.x, dz = s.z + s.sz - e.z, d = std::hypot(dx, dz);
-      if (d > limit) continue;
-      if ((std::sin(s.yaw) * -dx + std::cos(s.yaw) * -dz) < -.66f * d) continue;  // the back of a head has no face
+      if (d > limit) return;
+      if (!any_side && (std::sin(s.yaw) * -dx + std::cos(s.yaw) * -dz) < -.66f * d) return;  // the back of a head has no face
       float luck = s.who - std::floor(s.who);
       const float frame = s.rest == SITTING ? static_cast<float>(walk_frames + idle_frames) + s.idle : s.rest > .5f ? static_cast<float>(walk_frames) + s.idle : s.walk;
       const auto &heads = models[static_cast<size_t>(s.who)].head;
       const auto &h = heads[static_cast<size_t>(frame) % heads.size()];
       float y = h.y + .066f - (s.rest == SITTING_WITH_PHONE ? models[static_cast<size_t>(s.who)].drop : 0.f), f = h.z + .035f, si = std::sin(s.yaw), co = std::cos(s.yaw), k = .95f + .1f * luck;
       found(raylib::Vector3{s.x + s.sx + (h.x * co + f * si) * k, s.y + y * k, s.z + s.sz + (f * co - h.x * si) * k});
-    }
+    };
+    for (const Seat &s : near_seats) one(s, false);
+    if (whole) one(you, true);  // your face too, whatever side the camera is on
   }
 
 private:
