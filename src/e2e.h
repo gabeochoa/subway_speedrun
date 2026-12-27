@@ -95,6 +95,7 @@ static int play_scripts(Game &g, int argc, char **argv) {
   std::string filming;
   auto afresh = [&] { dt = 1 / static_cast<float>(g.options.fps), g.typing.reset(), g.terminal.open = false, g.speed = 1, g.options.seed = Seed(), g.options.room.clear(), g.options.people = 0, g.you.alone = false, g.menu.open = false, g.menu.held.reset(), g.menu.riding.reset(), menu::station_setting.set(0), menu::look_setting.set(0), g.enter(), halt(); if (!g.options.menu.empty()) g.menu.show(g, false); };
 
+  Feedback::folder = "output/feedback";
   auto app = E2EApp::create(argc, argv, [&](SystemManager &sm) {
     auto note = [&](PendingE2ECommand &cmd, const std::string &name) -> const Snapshot * {
       const auto it = notes.find(name);
@@ -118,6 +119,17 @@ static int play_scripts(Game &g, int argc, char **argv) {
       at[0].take(g.you), cmd.consume();
     });
     terminal_commands::register_terminal_commands(sm, g.terminal.console, [&g] { return g.terminal.open; });
+    register_command<std::string>(sm, "expect_feedback", [&](PendingE2ECommand &cmd, std::string has) {
+      std::ifstream f(g.feedback.kept);
+      const std::string all{std::istreambuf_iterator<char>(f), {}};
+      cmd.expect(all.find(has) != std::string::npos, std::format("{} does not say {}: {}", g.feedback.kept, has, all));
+    });
+    register_command(sm, "expect_feedback_run", [&](PendingE2ECommand &cmd) {  // played back, it is where you were
+      Run again = g.opening;
+      const Tape t = Tape::load(std::filesystem::path(g.feedback.kept).replace_extension(".run"));
+      while (again.beat < t.steps.size()) t.press(again.you, again.beat), again.step(g.cores);
+      cmd.expect(!t.steps.empty() && again.beat == g.beat && again.you.x == g.you.x && again.you.z == g.you.z && again.crowd.x == g.crowd.x, "the run it kept does not lead here");
+    });
     register_command(sm, "type_its_seed", [&](PendingE2ECommand &cmd) { test_input::push_text(g.options.seed.name), cmd.consume(); });
     register_command(sm, "main_menu", [&](PendingE2ECommand &cmd) { if (!g.menu.open) g.menu.show(g, g.trip.clock > -Trip::RIDE + .01f); cmd.consume(); });
     register_command<std::string, float>(sm, "best_time", [&](PendingE2ECommand &cmd, std::string seed, float seconds) { Tape t; t.time = seconds, t.steps.assign(static_cast<size_t>(seconds * 120), {}), t.save(Tape::shelf(Seed(seed).name)), cmd.consume(); });

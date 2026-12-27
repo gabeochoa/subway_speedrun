@@ -1,4 +1,5 @@
 output/
+feedback/
 __pycache__/
 .DS_Store
 window.png
