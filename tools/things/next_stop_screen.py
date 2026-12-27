@@ -5,11 +5,13 @@ PAGES = [
     '4  TO WOODLAWN', '5  TO EASTCHESTER-DYRE AV',
     'THE NEXT STOP IS', '14 ST-UNION SQ', 'THIS IS', 'STAND CLEAR OF THE CLOSING DOORS',
     'TRANSFER TO N Q R W 4 5 6', 'TRANSFER TO L 4 5 6', 'TRANSFER TO L N Q R W',
+    '2  TO FLATBUSH AV', '2  TO WAKEFIELD-241 ST', '7  TO FLUSHING-MAIN ST', '7  TO 34 ST-HUDSON YARDS', '<7>  TO FLUSHING-MAIN ST',
+    'TIMES SQ-42 ST', 'TRANSFER TO 1 2 3 N Q R W S', 'TRANSFER TO 1 3 7 N Q R W S', 'TRANSFER TO 1 2 3 7 N Q W S',
 ]
 def page(i):
     def build(m):
         m.box(-.445, .445, -.056, .056, 0, .132, 'flat_next_stop_screen', r=(0, 0, .04, .04))
-        uv = (0, i / 24, 1, (i + 1) / 24)
+        uv = (0, i / 36, 1, (i + 1) / 36)
         m.front(-.059, -.425, .425, .012, .120, 'glow_next_stop_screen', uv, -1)
         m.front(.059, -.425, .425, .012, .120, 'glow_next_stop_screen', uv, 1)
         return []
@@ -17,10 +19,10 @@ def page(i):
 PIECES = {f'next_stop_screen_{i}': page(i) for i, t in enumerate(PAGES) if t}
 def paint():
     # An LED sign: the words drawn small with no smoothing, then every lit pixel becomes a dot.
-    im = Image.new('RGB', (1024, 1024), (8, 7, 7)); d = ImageDraw.Draw(im)
+    im = Image.new('RGB', (1024, 1536), (8, 7, 7)); d = ImageDraw.Draw(im)
     for i, text in enumerate(PAGES):
         if not text: continue
-        y0 = i * 1024 / 24; h = 1024 / 24; pitch = 2.7
+        y0 = i * 1536 / 36; h = 1536 / 36; pitch = 2.7
         d.rectangle((0, y0, 1024, y0 + h), fill=(10, 8, 8))
         W, Hh = int(1024 / pitch) - 4, int(h / pitch) - 1
         mask = Image.new('1', (W, Hh), 0); q = ImageDraw.Draw(mask); q.fontmode = '1'
