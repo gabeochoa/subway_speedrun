@@ -1,0 +1,4 @@
+# In pairs, aimed both ways.
+thing horn_speakers strip -33.81 106.02 251
+thing horn_speakers link_e 22.15 52.74 194
+thing horn_speakers main 71.14 19.15 238
