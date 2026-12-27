@@ -1,0 +1,5 @@
+# In the corridor, where the wall turns.
+thing standpipe link 17.56 44.66 337
+thing standpipe_stain link 17.56 44.66 337
+thing standpipe cut 44.45 28.27 61
+thing standpipe_stain cut 44.45 28.27 61
