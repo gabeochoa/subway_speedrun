@@ -1,0 +1,5 @@
+# Bicycle cabs at the curb.
+thing pedicabs up_42_7w -42.45 98.51 326 18.15
+sound pedicab_music up_42_7w -42.45 98.51 7 0.8
+thing pedicabs up_40_bway_e 41.10 -133.30 135 18.15
+sound pedicab_music up_40_bway_e 41.10 -133.30 7 0.8
