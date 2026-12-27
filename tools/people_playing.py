@@ -2,7 +2,8 @@
 #   blender -b --python people_playing.py -- PEOPLE_DIR NAME...     after pack_people, in the folder that has dl/.  Writes PEOPLE_DIR/NAME.playing
 # Each way of playing has two frames, there and back, so the game can move the hands in time with whatever it is playing.
 # The points are matched back to NAME.person, so one body has one set of triangles whatever it is doing.
-import bpy, os, struct, sys
+import bpy, math, os, struct, sys
+from types import SimpleNamespace
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 WALK = ['walk_neutral_01', 'walk_fast_01', 'walk_neutral_02', 'walk_neutral']
@@ -20,6 +21,21 @@ def ways(t):
       (((.43,.90,.23),(-.03,.74+.06*t,.35)), ((1,-1,-.2),(-1,-1,-.3)), ((0,.5,.4),(0,-1,.3))),                # strumming, sitting
       (((.12,.98,.35),(-.24+.08*t,.74,.40)), ((.5,-1,-.3),(-1,-1,-.3)), ((0,.6,.4),(-.6,0,.5))),              # a saw between the knees
     ]
+# One body may have a way of its own in place of a shared one, when one musician is that body every time and the
+# instrument has to be in that pair of hands. It gets the same two frames: arm(side, wrist, pole, fingers) puts a
+# hand somewhere, spin(bone, axis, degrees) turns a bone where it stands, aim(bone, child, way) points one bone
+# at the next, and shift(bone, by) moves it. All in the game's axes, and absolute: no lift for the shoulders.
+def wooden_flute(t, p):
+    # The flute player over Broadway: a wooden flute held out and down from his mouth, left hand high on it and
+    # right hand low, elbows hanging. He sways a little from the waist and breathes with the phrase. The flute
+    # itself is in tools/things/pan_flute_player.py, from his mouth at (0, 1.605, .125) to (.03, 1.215, .365),
+    # and it is moved the same (.018, .006) he is, so his mouth and hands stay on it.
+    sway = .018 * t
+    p.spin('Bip01 Spine1', (0, 0, 1), 1.6 * t); p.spin('Bip01 Spine2', (1, 0, 0), 2.5 + t)
+    p.spin('Bip01 Head', (1, 0, 0), 7 - 1.5 * t); p.spin('Bip01 Head', (0, 1, 0), -5 + 2 * t)
+    p.arm('L', (.075 + sway, 1.44 + .006 * t, .185), (1, -1, -.25), (-.8, .15, .3))
+    p.arm('R', (-.065 + sway, 1.325 + .006 * t, .245), (-1, -1, -.25), (.8, .1, .3))
+OWN = {('Male_Adult_07', 4): wooden_flute}
 def load(path): had = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=path); return [o for o in bpy.data.objects if o not in had]
 def octahedral(n):
     n = n / (np.abs(n).sum(-1, keepdims=True) + 1e-9); x, y = n[..., 0].copy(), n[..., 1].copy(); under = n[..., 2] < 0
@@ -74,6 +90,14 @@ def playing(name, i, out_dir):
         swap = Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
         head = arm.matrix_world @ b.head; spin = Matrix.Translation(head) @ swap @ q.to_matrix().to_4x4() @ swap.inverted() @ Matrix.Translation(-head)
         b.matrix = arm.matrix_world.inverted() @ spin @ arm.matrix_world @ b.matrix; bpy.context.view_layer.update()
+    def in_world(n, m):
+        bpy.context.view_layer.update(); b = arm.pose.bones[n]
+        b.matrix = arm.matrix_world.inverted() @ m @ arm.matrix_world @ b.matrix; bpy.context.view_layer.update()
+    def spin_bone(n, axis, degrees, off):
+        swap = Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
+        head = arm.matrix_world @ arm.pose.bones[n].head; q = Quaternion(Vector(axis).normalized(), math.radians(degrees))
+        in_world(n, Matrix.Translation(head) @ swap @ q.to_matrix().to_4x4() @ swap.inverted() @ Matrix.Translation(-head))
+    def shift_bone(n, by, off): in_world(n, Matrix.Translation((by[0], -by[2], by[1])))
     def arm_to(side, wrist, pole, fingers, off):
         up, fore, hand = (f'Bip01 {side} {x}' for x in ('UpperArm', 'Forearm', 'Hand'))
         s, e, w = joint(up, off), joint(fore, off), joint(hand, off); a, b = (e - s).length, (w - e).length; goal = Vector(wrist)
@@ -97,9 +121,13 @@ def playing(name, i, out_dir):
         for n in range(first, last):
             for t in (-1, 1):
                 for b in arm.pose.bones: b.matrix_basis = matrices[b.name]
-                bpy.context.view_layer.update(); wrists, poles, fingers = ways(t)[n]
-                lift = (joint('Bip01 L UpperArm', off).y + joint('Bip01 R UpperArm', off).y) / 2 - (1.40 if first == 0 else 1.05)
-                for side, wrist, pole, finger in zip('LR', wrists, poles, fingers): arm_to(side, (wrist[0], wrist[1] + lift, wrist[2]), pole, finger, off)
+                bpy.context.view_layer.update()
+                if own := OWN.get((name, n)):
+                    own(t, SimpleNamespace(arm=lambda *a: arm_to(*a, off), spin=lambda *a: spin_bone(*a, off), aim=lambda b, c, w: turn_bone(b, c, Vector(w), off), shift=lambda *a: shift_bone(*a, off), joint=lambda b: joint(b, off)))
+                else:
+                    wrists, poles, fingers = ways(t)[n]
+                    lift = (joint('Bip01 L UpperArm', off).y + joint('Bip01 R UpperArm', off).y) / 2 - (1.40 if first == 0 else 1.05)
+                    for side, wrist, pole, finger in zip('LR', wrists, poles, fingers): arm_to(side, (wrist[0], wrist[1] + lift, wrist[2]), pole, finger, off)
                 p, q, h = shape_now(off); frames.append(p[which]); facing.append(q[which]); heads.append(h)
     P, N = np.stack(frames), np.stack(facing); lo, hi = P.reshape(-1, 3).min(0), P.reshape(-1, 3).max(0)
     motion = np.empty(P.shape[:2] + (4,), 'u2'); motion[..., :3] = np.clip(np.floor((P - lo) / (hi - lo) * 65535 + .5), 0, 65535); motion[..., 3] = octahedral(N)
