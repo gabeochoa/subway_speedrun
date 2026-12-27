@@ -1,0 +1,17 @@
+# Saw-cut patches in the platform floors, turned to match each platform.
+thing floor_patch_a l -61.75 -1.75 0
+thing floor_patch_b bway_down -41.0 102.0 70
+thing floor_patch_c bway_up -38.0 136.0 70
+thing floor_patch_d lex_up 100.0 -14.0 60
+thing floor_patch_a lex_down 41.75 69.75 60
+thing floor_patch_b bway_up -31.0 118.5 70
+thing floor_patch_c lex_down 62.75 23.25 60
+thing floor_patch_d bway_down -35.5 87.5 70
+thing floor_patch_a l 22.75 1.25 0
+thing floor_patch_b lex_up 110.5 -31.0 60
+thing floor_patch_c bway_down -62.0 161.5 70
+thing floor_patch_d bway_up -58.0 187.5 70
+thing floor_patch_a lex_up 120.5 -46.0 60
+thing floor_patch_b l 69.75 0.25 0
+thing floor_patch_c lex_down 48.25 45.25 60
+thing floor_patch_d bway_up -11.0 60.0 70
