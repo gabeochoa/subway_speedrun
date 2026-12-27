@@ -1,0 +1,3 @@
+thing platform_ads_1970 lex_up 62.87 46.76 331
+thing ads70_smokes lex_up 85.35 11.29 329
+thing ads70_television lex_up 96.17 -7.42 327
