@@ -1,0 +1,1 @@
+thing newsstand_cat main 80.25 -1.20 300 1.10
