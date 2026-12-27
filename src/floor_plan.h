@@ -5,6 +5,7 @@
 // own sheet, set side by side, and each zone knows how far its sheet was moved. Sheets meet along an edge: step over it
 // and you hop to the same spot on the other one. People near an edge are also felt on the far side of it, so nobody
 // walks through anybody there.
+#include "by_the_seed.h"
 #include "exact.h"
 #include <algorithm>
 #include <array>
@@ -177,6 +178,10 @@ struct FloorPlan {
   std::vector<std::string> places;        // letters of trains are in brackets
   std::vector<Spot> shift;                // for each zone, what to add to get to where it really is
   size_t tastes = 1;                      // ways to each goal, because people do not agree on the best one. 0 is the shortest, the last few keep left
+  struct InTheWay { std::array<std::string, 4> where; Some some; };  // a round block from a things file, some days or every day
+  std::vector<InTheWay> blocks;
+  std::vector<uint8_t> clear_floor, blocks_now;
+  std::vector<float> clear_rise;  // and its heights, before they were carried into any walls a block made  // the floor with no some-day blocks on it, and which of them are on it now
 
   FloorPlan(float x_min, float z_min, float x_max, float z_max)
       : x0(std::floor(x_min / CELL) * CELL), z0(std::floor(z_min / CELL) * CELL), w(static_cast<int>(std::ceil((x_max - x0) / CELL))), h(static_cast<int>(std::ceil((z_max - z0) / CELL))),
@@ -264,6 +269,31 @@ struct FloorPlan {
   void fill(float ax, float az, float bx, float bz, uint8_t v) {
     float grow = v ? 0.f : .12f;  // a thin wall still has to stop people
     each(ax - grow, az - grow, bx + grow, bz + grow, [&](size_t c, float, float) { open[c] = v; });
+  }
+
+  void put_block(const std::array<std::string, 4> &b) {
+    const size_t z = static_cast<size_t>(std::find(zones.begin(), zones.end(), b[0]) - zones.begin());
+    if (z >= zones.size()) return;
+    const float x = std::stof(b[1]) - shift[z].x, at_z = -std::stof(b[2]) - shift[z].z, r = std::stof(b[3]);
+    each(x - r - CELL, at_z - r - CELL, x + r + CELL, at_z + r + CELL, [&](size_t c, float cx, float cz) {
+      if (exact::hypot(cx - x, cz - at_z) <= std::max(r, CELL * .71f) && zone[c] == z) open[c] = 0;
+    });
+  }
+  // The blocks that are only there some days, for this seed. The ways are found again only when the floor changes,
+  // and each different floor is kept the way the first one was, so a day seen before starts at once.
+  bool by_the_seed(std::string_view seed, unsigned number) { return seeded([&](const Some &some) { return there_today(some, seed, number); }); }
+  bool worst_day() { return seeded([](const Some &) { return true; }); }  // everything in the way at once, for a test
+  bool seeded(const std::function<bool(const Some &)> &there) {
+    std::vector<uint8_t> want;
+    for (const InTheWay &b : blocks)
+      if (!b.some.group.empty()) want.push_back(there(b.some));
+    if (want == blocks_now) return false;
+    blocks_now = want, open = clear_floor, rise = clear_rise;
+    size_t k = 0;
+    for (const InTheWay &b : blocks)
+      if (!b.some.group.empty() && want[k++]) put_block(b.where);
+    finish();
+    return true;
   }
 
   void finish() {
@@ -377,6 +407,7 @@ private:
   std::vector<Leap> leaps;                // in order of where they land
 
   void find_leaps() {
+    leaps.clear();
     for (size_t i = 0; i < open.size(); i++) {
       if (!open[i]) continue;
       if (hop[i]) leaps.push_back({static_cast<int>(i) + hops[hop[i]].cells, static_cast<int>(i), -1});
@@ -544,7 +575,7 @@ inline FloorPlan FloorPlan::read(const std::string &path) {
     if (!words.empty() && words[0][0] != '#') lines.push_back(std::move(words));
   }
   // Things with a file of their own may be in the way.
-  std::vector<std::array<std::string, 4>> in_the_way;
+  std::vector<FloorPlan::InTheWay> in_the_way;
   if (const std::filesystem::path of(path), folder = of.parent_path().parent_path() / "things" / of.stem(); std::filesystem::is_directory(folder)) {
     std::vector<std::filesystem::path> files;
     for (const auto &e : std::filesystem::directory_iterator(folder))
@@ -552,8 +583,10 @@ inline FloorPlan FloorPlan::read(const std::string &path) {
     std::ranges::sort(files);
     for (const auto &file : files) {
       std::ifstream things(file);
+      Some some;
       for (std::string l, word; std::getline(things, l);)
-        if (std::array<std::string, 4> b; std::istringstream(l) >> word >> b[0] >> b[1] >> b[2] >> b[3] && word == "block") in_the_way.push_back(b);
+        if (!some_days(l, some))
+          if (std::array<std::string, 4> b; std::istringstream(l) >> word >> b[0] >> b[1] >> b[2] >> b[3] && word == "block") in_the_way.push_back({b, some});
     }
   }
   auto num = [](const std::string &s) { return std::stof(s); };
@@ -665,14 +698,10 @@ inline FloorPlan FloorPlan::read(const std::string &path) {
     }
     p.goals.push_back(std::move(g));
   }
-  for (const auto &b : in_the_way) {  // a round piece of floor nobody can walk on
-    const size_t z = zone_of(b[0]);
-    if (z >= p.zones.size()) continue;
-    const float x = num(b[1]) - p.shift[z].x, at_z = -num(b[2]) - p.shift[z].z, r = num(b[3]);
-    p.each(x - r - CELL, at_z - r - CELL, x + r + CELL, at_z + r + CELL, [&](size_t c, float cx, float cz) {
-      if (exact::hypot(cx - x, cz - at_z) <= std::max(r, CELL * .71f) && p.zone[c] == z) p.open[c] = 0;
-    });
-  }
+  p.blocks = in_the_way;
+  for (const auto &b : p.blocks)  // a round piece of floor nobody can walk on. The some-day ones wait for a seed
+    if (b.some.group.empty()) p.put_block(b.where);
+  p.clear_floor = p.open, p.clear_rise = p.rise, p.blocks_now.assign(std::ranges::count_if(p.blocks, [](const auto &b) { return !b.some.group.empty(); }), 0);
   p.tastes = 1 + 8 + LEFTIES;  // the shortest, and about one for each car of a train
   p.finish();
   return p;

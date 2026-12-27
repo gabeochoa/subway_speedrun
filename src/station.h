@@ -15,11 +15,37 @@ struct Station {
   std::vector<Moving> escalators;
   struct Voice { std::string name; float x, y, z; size_t zone; float reach, volume, every; };  // something to hear: all the time, or every so many seconds
   std::vector<Voice> voices;
+  struct SomeThing { std::string piece; Placed at; Some some; bool now = false; };
+  struct SomeVoice { Voice at; Some some; };
+  std::vector<SomeThing> some_things;
+  std::vector<SomeVoice> some_voices;
+  std::vector<Voice> every_voice;
+
+  // What is there on this seed's day: the some-day things and sounds, and the floor their blocks leave.
+  // Says whether anything changed, because clocks copied from placed things have to be copied again.
+  bool by_the_seed(std::string_view seed, unsigned number) {
+    bool changed = plan->by_the_seed(seed, number);
+    for (SomeThing &t : some_things) {
+      const bool want = there_today(t.some, seed, number);
+      if (want == t.now) continue;
+      changed = true, t.now = want;
+      std::vector<Placed> &placed = rooms.piece(t.piece).placed;
+      if (want) placed.push_back(t.at);
+      else if (const auto it = std::ranges::find_if(placed, [&](const Placed &q) { return std::memcmp(&q, &t.at, sizeof q) == 0; }); it != placed.end()) placed.erase(it);
+    }
+    std::vector<Voice> want = every_voice;
+    for (const SomeVoice &v : some_voices)
+      if (there_today(v.some, seed, number)) want.push_back(v.at);
+    changed |= want.size() != voices.size();
+    voices = std::move(want);
+    return changed;
+  }
 
   // Things that have a file of their own, in a folder named after the station.
   //   thing NAME ZONE X D FACES [UP]             FACES is which way its front looks: 0 is uptown and 90 is east. UP is metres above the floor
   //   sound NAME ZONE X D REACH VOLUME [EVERY]   a loop, or a sound now and then
   //   block ZONE X D HOW_WIDE                    people walk round this. FloorPlan::read sees to that
+  //   some SHARE GROUP                           everything after it is only there on that share of the seeds. See by_the_seed.h
   void add_things(const std::string &folder) {
     if (!std::filesystem::is_directory(folder)) return;
     std::vector<std::filesystem::path> files;
@@ -28,7 +54,9 @@ struct Station {
     std::ranges::sort(files);
     for (const auto &path : files) {
       std::ifstream f(path);
+      Some some;
       for (std::string line; std::getline(f, line);) {
+        if (some_days(line, some)) continue;
         std::istringstream in(line);
         std::string word, name, where;
         float x = 0, d = 0;
@@ -43,16 +71,20 @@ struct Station {
         if (word == "sound") {
           Voice v{name, x, level, -d, z, 6, 1, 0};
           in >> v.reach >> v.volume >> v.every;
-          voices.push_back(v);
+          if (some.group.empty()) voices.push_back(v);
+          else some_voices.push_back({v, some});
           continue;
         }
         float faces = 0, up = 0;
         in >> faces >> up;
         Placed q{x, level + up, -d, (180 - faces) * DEG2RAD};
         q.sx = to.x, q.floor = level, q.sz = to.z, q.own = static_cast<float>(z + 1);
-        rooms.piece(name).placed.push_back(q);
+        rooms.piece(name);  // loaded either way, so a day it is there does not stop to load it
+        if (some.group.empty()) rooms.piece(name).placed.push_back(q);
+        else some_things.push_back({name, q, some});
       }
     }
+    every_voice = voices;
   }
 };
 

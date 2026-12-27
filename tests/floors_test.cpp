@@ -129,6 +129,32 @@ goal high 1 spot 50 28
   }
   std::printf("      you got to %.1f m up, and never moved more than %.0f mm at once\n", highest, jump * 1000);
   check(highest > 4.1f && jump < .08f, "you can climb to the floor above, smoothly");
+  // A block that is only there some days: the share is the share, the kept seeds never see it, and taking
+  // it away again gives back the floor and the ways there were before, exactly.
+  {
+    std::filesystem::create_directories("output/rooms"), std::filesystem::create_directories("output/things/seeded");
+    std::ofstream("output/rooms/seeded.plan") << "zone room 0 0\nfloor 0 0 20 10 0 0 d room\ngoal far 1 spot 19 5\n";
+    std::ofstream("output/things/seeded/work.txt") << "some .3 work\nblock room 10 5 1.5\n";
+    FloorPlan seeded = FloorPlan::read("output/rooms/seeded.plan");
+    const std::vector<uint8_t> clear = seeded.open;
+    const std::vector<float> heights = seeded.rise;
+    const float was = seeded.left(0, static_cast<size_t>(seeded.cell(1, -5)));
+    int days = 0;
+    unsigned on = 0, off = 0;
+    for (unsigned seed = 100; seed < 2100; seed++) {
+      const bool there = there_today({.3f, "work"}, std::to_string(seed), seed);
+      days += there;
+      if (there && !on) on = seed;
+      if (!there && !off) off = seed;
+    }
+    bool kept = true;
+    for (const char *seed : {"48", "8", "5", "11", "1", "4", "14", "51", "UNIONSQ", "K7MPXR", "ABCDEF"}) kept &= !there_today({1, "work"}, seed, 12345);
+    seeded.by_the_seed(std::to_string(on), on);
+    const bool blocked = !seeded.walkable(10, -5) && seeded.left(0, static_cast<size_t>(seeded.cell(1, -5))) > was;
+    seeded.by_the_seed(std::to_string(off), off);
+    check(days > 540 && days < 660 && kept, "some .3 is there about three days in ten, and never on a kept seed");
+    check(blocked && seeded.open == clear && seeded.rise == heights && seeded.left(0, static_cast<size_t>(seeded.cell(1, -5))) == was, "its block moves people that day, and the floor comes back exactly");
+  }
   std::printf(failures ? "%d failed\n" : "all good\n", failures);
   return failures;
 }
