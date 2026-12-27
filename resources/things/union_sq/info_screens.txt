@@ -1,0 +1,8 @@
+# Slim information screens in the middle of the platforms, facing along
+# the platform the way they stand in the station, with room on both sides.
+thing kiosk lex_down 58.90 26.10 331
+block lex_down 58.90 26.10 0.35
+thing kiosk lex_up 93.90 -3.80 331
+block lex_up 93.90 -3.80 0.35
+thing kiosk l -24.79 0.00 90
+block l -24.79 0.00 0.35
