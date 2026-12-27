@@ -1,1 +1,1 @@
-thing nocturne_mattress strip -29.40 93.42 251
+thing nocturne_mattress strip -28.33 90.30 251.1

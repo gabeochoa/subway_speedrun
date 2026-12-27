@@ -1,1 +1,1 @@
-thing thousand_umbrellas upper_7ave -3.50 35.32 299
+thing thousand_umbrellas upper_7ave -3.49 35.31 298.6

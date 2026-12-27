@@ -1,1 +1,1 @@
-thing weekend_work_notice link 7.87 54.83 157
+thing weekend_work_notice out_pk 10.92 59.61 88.5

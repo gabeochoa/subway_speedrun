@@ -125,7 +125,7 @@ FLOOR = False
 # A framed poster flat on the wall: its back is at d 0, the paper sits behind a metal
 # rail all the way round, and the whole thing is 0.07 m deep, like the frames already here.
 def build(m):
-    w, h, b = 1.05, 1.5, 0.63          # the paper, and how high its bottom edge is
+    w, h, b = 1.05, 1.5, 0.535         # the paper, and how high its bottom edge is
     r = 0.045                               # how much rail shows round it
     m.box(-w/2-r, w/2+r, -0.07+.02, 0, b-r, b+h+r, 'car_dark', scale=.7)
     m.front(-0.07+.012, -w/2, w/2, b, b+h, 'flat_june_bug', uv_(716, 1024), -1)

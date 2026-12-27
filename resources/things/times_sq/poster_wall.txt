@@ -1,2 +1,2 @@
-# On the passage wall.
-thing poster_wall pa_passage -134.50 53.00 30
+# On the blank stretch of passage wall.
+thing poster_wall pa_passage -105.78 47.09 209.3 -0.23

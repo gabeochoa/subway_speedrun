@@ -1,1 +1,1 @@
-thing red_panda_zoo link_e 21.98 52.87 194
+thing red_panda_zoo link 13.17 42.83 337.3
