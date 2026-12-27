@@ -5,7 +5,7 @@ main_menu
 expect_text "Subway Speedrun"
 expect_text "Play"
 expect_text "Today"
-expect_text "Best times"
+expect_text "Your trips"
 expect_text "Settings"
 expect_text "Quit"
 
@@ -21,13 +21,18 @@ expect_text "Type a seed"
 type union-sq!
 expect_text "UNIONSQ"
 key ESC
-expect_text "Best times"
+expect_text "Your trips"
 
 # The times on the shelf, with the seed and the medal.
 key DOWN
 key ENTER
 expect_text "UNIONSQ"
 expect_text "1:28.42"
+expect_text "Splits race"
+expect_text "ways"
+key DOWN
+key RIGHT
+key LEFT
 key ESC
 
 # Settings. The camera goes off and comes back on.

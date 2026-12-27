@@ -8,6 +8,7 @@
 #include "seed.h"
 #include "tape.h"
 #include "daily.h"
+#include "trips.h"
 
 #include <ctime>
 #include <map>
@@ -57,7 +58,7 @@ struct Canvas;
 struct Menu;
 
 struct Choice {
-  enum Kind { None, Continue, Play, Today, GoSeed, GoBest, GoSettings, Quit, Back, StartSeed, StationRow, LookRow, CameraRow, SettingRow, BestRow, DailyRow };
+  enum Kind { None, Continue, Play, Today, GoSeed, GoTrips, GoSettings, Quit, Back, StartSeed, StationRow, LookRow, CameraRow, SettingRow, TripRow, DailyRow };
   Kind kind = None;
   std::string id, label, detail, value;
   int index = -1;              // which setting, for a setting
@@ -84,7 +85,7 @@ struct Look {
 };
 
 struct Menu {
-  enum Page { Main, Daily, SeedPage, Best, Settings };
+  enum Page { Main, Daily, SeedPage, Settings, YourTrips };
   bool open = false;
   Page page = Main, was_page = Main;
   std::vector<Choice> choices;
@@ -103,6 +104,21 @@ struct Menu {
   bool have_view = false;
   Dot mouse{-9999, -9999};
   bool mouse_moved = false;
+  // Your trips, loaded when the page is first opened and forgotten when the menu is. A station
+  // page can open it for one station and say where Esc goes back to.
+  std::string trips_station;  // empty is all of them, otherwise a Seed::STATIONS id
+  Page trips_return = Main;
+  struct TripPage {
+    struct One {
+      std::string seed, station, where, medal;
+      float best = 0;
+      trips::History history;
+      int ways_made = 0, ways = 0;
+    };
+    bool loaded = false;
+    std::string for_station;
+    std::vector<One> trips;
+  } trips_page;
 
   float since_move() const { return time - moved; }
   float since_page() const { return time - turned; }
@@ -110,7 +126,7 @@ struct Menu {
   bool paused() const { return held.has_value(); }
   // The first row of a list this many rows tall, moving smoothly rather than a page at a time.
   float scroll(int showing) const { return std::clamp(pos - static_cast<float>(showing - 1) / 2, 0.f, std::max(0.f, static_cast<float>(choices.size()) - static_cast<float>(showing))); }
-  static const char *page_name(Page p) { return p == Main ? "Main menu" : p == Daily ? "Daily trip" : p == SeedPage ? "Seed" : p == Best ? "Best times" : "Settings"; }
+  static const char *page_name(Page p) { return p == Main ? "Main menu" : p == Daily ? "Daily trip" : p == SeedPage ? "Seed" : p == YourTrips ? "Your trips" : "Settings"; }
 
   struct Hit { int at; float x, y, w, h; };
   std::vector<Hit> hits;       // where the last picture put the choices, for the mouse
@@ -128,7 +144,7 @@ struct Menu {
     held = pause ? std::optional<Run>(static_cast<Run &>(g)) : std::nullopt;
     ambient = g.opening;
     open = true, page = was_page = Main, at = was_at = 0, pos = ring = ring_to = 0, vel = ring_vel = 0;
-    opened = turned = time, moved = time - 9, typed.clear(), hits.clear(), have_view = false;
+    opened = turned = time, moved = time - 9, typed.clear(), hits.clear(), have_view = false, trips_page = {}, trips_station.clear(), trips_return = Main;
     g.you.keys = {}, g.fresh = true;
     rebuild(g);
   }
@@ -145,7 +161,7 @@ struct Menu {
       day.station = station_short(Seed(date.seed()).station());
       choices.push_back(day);
       choices.push_back({Choice::GoSeed, "seed", "Seed", "Type one somebody gave you", ""});
-      choices.push_back({Choice::GoBest, "best", "Best times", "Every seed you have finished", ""});
+      choices.push_back({Choice::GoTrips, "trips", "Your trips", "", ""});
       choices.push_back({Choice::GoSettings, "settings", "Settings", "The camera, the sound and the menu itself", ""});
       choices.push_back({Choice::Quit, "quit", "Quit", "Back up to the street", ""});
     } else if (page == Daily) {
@@ -159,9 +175,15 @@ struct Menu {
     } else if (page == SeedPage) {
       choices.push_back({Choice::StartSeed, "start", "Start the trip", "Letters and numbers, up to eight", typed});
       choices.push_back({Choice::Back, "back", "Back", "", ""});
-    } else if (page == Best) {
-      best_times(g);
-      if (choices.empty()) choices.push_back({Choice::None, "none", "No times yet", "Finish a trip and it will be here", ""});
+    } else if (page == YourTrips) {
+      load_trips(g);
+      for (size_t i = 0; i < trips_page.trips.size(); i++) {
+        const auto &one = trips_page.trips[i];
+        Choice c{Choice::TripRow, "trip:" + one.seed, one.seed, one.where, Hud::timer(one.best), static_cast<int>(i)};
+        c.seed = one.seed, c.medal = one.medal, c.seconds = one.best, c.station = station_short(one.station);
+        choices.push_back(std::move(c));
+      }
+      if (choices.empty()) choices.push_back({Choice::None, "none", "No trips yet", "", ""});
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else {
       choices.push_back({Choice::LookRow, "look", "The menu itself", look_setting.about, look().title});
@@ -229,35 +251,7 @@ private:
     if (fresh) it->second = std::make_shared<FloorPlan>(FloorPlan::read("resources/rooms/" + station + ".plan"));
     return it->second.get();
   }
-  template <class G> void best_times(G &g) {
-    std::error_code failed;
-    const std::filesystem::path folder = Tape::shelf("any").parent_path();
-    std::vector<std::pair<std::filesystem::file_time_type, std::filesystem::path>> files;
-    for (const auto &e : std::filesystem::directory_iterator(folder, failed))
-      if (e.path().extension() == ".run") files.push_back({e.last_write_time(failed), e.path()});
-    std::ranges::sort(files, std::greater{});
-    for (const auto &[when, path] : files) {
-      std::ifstream f(path, std::ios::binary);
-      uint32_t mark = 0, n = 0;
-      float seconds = 0;
-      f.read(reinterpret_cast<char *>(&mark), 4), f.read(reinterpret_cast<char *>(&n), 4), f.read(reinterpret_cast<char *>(&seconds), 4);
-      if (!f || mark != Tape::MARK || seconds <= 0 || choices.size() >= 40) continue;
-      const std::string seed = path.stem().string();
-      std::string medal = "No medal", where, c_station;
-      c_station = station_short(Seed(seed).station());
-      if (const FloorPlan *plan = plan_for(g, Seed(seed).station()); plan && !plan->trains.empty()) {
-        Trip trip;
-        trip.plan(*plan, Seed(seed).number());
-        // The medal the trip's own clock gives it. The perfect run only exists while that trip is being played,
-        // so this is measured against the shortest way at a good walk, which comes to the same thing.
-        medal = seconds <= trip.best * .78f ? "Top time" : seconds <= trip.best * .88f ? "Gold" : seconds <= trip.best * 1.04f ? "Silver" : seconds <= trip.leaves ? "Bronze" : "No medal";
-        where = plan->goals[trip.to].label;
-      }
-      Choice c{Choice::BestRow, "best:" + seed, seed, where, Hud::timer(seconds)};
-      c.seed = seed, c.medal = medal, c.seconds = seconds, c.station = c_station;
-      choices.push_back(std::move(c));
-    }
-  }
+  template <class G> void load_trips(G &g);  // in menus/your_trips.h, with the page it feeds
 };
 
 // Drawing a look. The looks are drawn for a wide picture 1080 tall, so a narrow window scales that whole picture
@@ -456,6 +450,17 @@ struct Canvas {
   }
 };
 
+// The black sign every page is written on, whichever look is wearing the menu.
+inline void sign_box(Canvas &c, float x, float y, float w, float h, bool hung = false) {
+  if (hung) for (float at : {x + 54, x + w - 54}) c.rect(at - 4, 0, 8, y + 6, {38, 40, 42, 255}), c.circle({at, y + 8}, 7, {70, 74, 78, 255});
+  c.shadow(x, y, w, h, 20, 130);
+  c.rect(x, y, w, h, {13, 13, 15, 250});
+  c.rect(x, y, w, 3, {86, 88, 92, 255});
+  c.rect(x, y + h - 4, w, 4, {0, 0, 0, 255});
+  c.shade(x, y, w, h * .42f, {255, 255, 255, 13}, {255, 255, 255, 0});
+}
+void draw_your_trips(Game &g, Menu &m, Canvas &c);  // a core page, in menus/your_trips.h
+
 inline std::vector<const Look *> &looks() {
   static std::vector<const Look *> every;
   return every;
@@ -513,7 +518,8 @@ template <class G> void Menu::draw(G &g) {
     c.rect(x, 926, w * ease_in_out(p), 7, {252, 204, 10, 255});
     c.circle({x + w * ease_in_out(p), 930}, 17, {245, 246, 244, 255});
     c.text("One stop", c.w / 2, 972, 32, {150, 154, 160, 255}, false, 4, 1);
-  } else if (look().draw) look().draw(g, *this, c);
+  } else if (page == YourTrips) draw_your_trips(g, *this, c);
+  else if (look().draw) look().draw(g, *this, c);
   raylib::EndScissorMode();
   raylib::EndTextureMode();
   glDisable(GL_BLEND);
@@ -545,7 +551,7 @@ template <class G> void Menu::keys(G &g, float dt) {
 
   auto go = [&](Page to) {
     was_page = page, page = to, turned = time, moved = time, hits.clear();
-    const std::string keep = to == Main ? (was_page == Daily ? "today" : was_page == SeedPage ? "seed" : was_page == Best ? "best" : was_page == Settings ? "settings" : "") : "";
+    const std::string keep = to == Main ? (was_page == Daily ? "today" : was_page == SeedPage ? "seed" : was_page == YourTrips ? "trips" : was_page == Settings ? "settings" : "") : "";
     rebuild(g);
     for (size_t i = 0; i < choices.size(); i++)
       if (choices[i].id == keep) at = static_cast<int>(i);
@@ -592,6 +598,15 @@ template <class G> void Menu::keys(G &g, float dt) {
     const int keep = at;
     rebuild(g), at = keep, pos = ring = ring_to = static_cast<float>(at);
   };
+  auto race = [&](int by) {
+    const Choice c = here();
+    if (c.kind != Choice::TripRow) return move(by);
+    auto &one = trips_page.trips[static_cast<size_t>(c.index)];
+    one.history.race = (one.history.race + by + 3) % 3;
+    if (one.history.race == 1 && !one.history.last.over) one.history.race = (one.history.race + by + 3) % 3;
+    trips::save(one.seed, one.history);
+    noises.push_back({Noise::Turn, at});
+  };
   std::function<void()> pick = [&] {
     const Choice c = here();
     picked = time, picked_at = at;
@@ -609,10 +624,11 @@ template <class G> void Menu::keys(G &g, float dt) {
     }
     if (c.kind == Choice::DailyRow) return start(c.seed);
     if (c.kind == Choice::StartSeed) return typed.empty() ? noises.push_back({Noise::Denied, at}) : start(typed);
-    if (c.kind == Choice::BestRow) return start(c.seed);
+    if (c.kind == Choice::TripRow) return start(c.seed);
     if (c.kind == Choice::Quit) return noises.push_back({Noise::Back, at}), void(g.quit = true);
     noises.push_back({c.kind == Choice::Back ? Noise::Back : Noise::Pick, at});
-    go(c.kind == Choice::Today ? Daily : c.kind == Choice::GoSeed ? SeedPage : c.kind == Choice::GoBest ? Best : c.kind == Choice::GoSettings ? Settings : Main);
+    if (c.kind == Choice::GoTrips) trips_return = page;
+    go(c.kind == Choice::Today ? Daily : c.kind == Choice::GoSeed ? SeedPage : c.kind == Choice::GoTrips ? YourTrips : c.kind == Choice::GoSettings ? Settings : page == YourTrips ? trips_return : Main);
   };
 
   if (typing) {
@@ -629,12 +645,12 @@ template <class G> void Menu::keys(G &g, float dt) {
   }
   if (pressed({KEY_UP}) || (!typing && pressed({KEY_W})) || pad(GAMEPAD_BUTTON_LEFT_FACE_UP)) move(-1);
   if (pressed({KEY_DOWN}) || (!typing && pressed({KEY_S})) || pad(GAMEPAD_BUTTON_LEFT_FACE_DOWN)) move(1);
-  if (pressed({KEY_LEFT}) || (!typing && pressed({KEY_A})) || pad(GAMEPAD_BUTTON_LEFT_FACE_LEFT)) here().turns() ? turn(-1) : move(-1);
-  if (pressed({KEY_RIGHT}) || (!typing && pressed({KEY_D})) || pad(GAMEPAD_BUTTON_LEFT_FACE_RIGHT)) here().turns() ? turn(1) : move(1);
+  if (pressed({KEY_LEFT}) || (!typing && pressed({KEY_A})) || pad(GAMEPAD_BUTTON_LEFT_FACE_LEFT)) page == YourTrips ? race(-1) : here().turns() ? turn(-1) : move(-1);
+  if (pressed({KEY_RIGHT}) || (!typing && pressed({KEY_D})) || pad(GAMEPAD_BUTTON_LEFT_FACE_RIGHT)) page == YourTrips ? race(1) : here().turns() ? turn(1) : move(1);
   stick_wait -= dt;
   if (IsGamepadAvailable(0) && stick_wait <= 0) {
     const float y = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_Y), x = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X);
-    if (std::fabs(y) > .55f || std::fabs(x) > .55f) (std::fabs(y) >= std::fabs(x) ? move(y > 0 ? 1 : -1) : (here().turns() ? turn(x > 0 ? 1 : -1) : move(x > 0 ? 1 : -1))), stick_wait = .2f;
+    if (std::fabs(y) > .55f || std::fabs(x) > .55f) (std::fabs(y) >= std::fabs(x) ? move(y > 0 ? 1 : -1) : (page == YourTrips ? race(x > 0 ? 1 : -1) : here().turns() ? turn(x > 0 ? 1 : -1) : move(x > 0 ? 1 : -1))), stick_wait = .2f;
   }
   if (const float wheel = GetMouseWheelMove(); wheel != 0 && !g.options.scripted) move(wheel < 0 ? 1 : -1);
 
@@ -658,7 +674,7 @@ template <class G> void Menu::keys(G &g, float dt) {
   if (!open) return;
   if (once({KEY_ENTER, KEY_KP_ENTER, KEY_SPACE}) || pad(GAMEPAD_BUTTON_RIGHT_FACE_DOWN)) pick();
   else if (once({KEY_ESCAPE}) || pad(GAMEPAD_BUTTON_RIGHT_FACE_RIGHT)) {
-    if (page != Main) noises.push_back({Noise::Back, at}), go(Main);
+    if (page != Main) noises.push_back({Noise::Back, at}), go(page == YourTrips ? trips_return : Main);
     else if (held) { at = 0; pick(); }
   }
 }

@@ -1,0 +1,98 @@
+#pragma once
+// The quiet half of Your trips. It remembers a finished trip and races the splits against
+// whomever that page chose. I changes the choice while replaying a seed, and says so for two
+// seconds; nothing else here is ever drawn over a run.
+#include "trips.h"
+
+namespace your_trips {
+
+trips::History history;
+Splits perfect, house;
+std::future<Splits> soon;
+bool asked = false, put_away = false;
+float until = -1;
+
+void race(Game &g, const Splits &target) {
+  g.to_beat = target;
+  for (Splits::Gate &gate : g.splits.gates) {
+    gate.raced = true, gate.off = target.lead(gate.left, gate.time);
+    for (const Splits::Gate &b : target.gates)
+      if (b.place == gate.place && (gate.place == Splits::END || std::fabs(b.left - gate.left) < Splits::DOORWAY)) gate.off = gate.time - b.time;
+  }
+  g.splits.off = target.lead(g.splits.left, g.trip.lasted());
+  g.splits.looked = g.trip.lasted();
+}
+const Splits *chosen() {
+  const Splits &s = history.race == 1 ? history.last : history.race == 2 ? perfect : history.best;
+  return s.over ? &s : nullptr;
+}
+bool same(const Splits &a, const Splits &b) { return a.over && !a.gates.empty() && !b.gates.empty() && std::fabs(a.gates.back().time - b.gates.back().time) < .001f && a.gates.size() == b.gates.size(); }
+
+inline Idea idea{{
+    .name = "your_trips",
+    .about = "your tries and ways, kept for the menu",
+    .start =
+        [](Game &g) {
+          history = trips::read(g.options.seed.name), perfect = house = {}, soon = {}, asked = put_away = false, until = -1;
+          if (history.race == 1 && history.last.over) race(g, history.last);
+        },
+    .step =
+        [](Game &g) {
+          if (soon.valid() && soon.wait_for(std::chrono::seconds(0)) == std::future_status::ready) perfect = soon.get();
+          if (!asked && history.race == 2 && !g.perfect.moves.empty()) {
+            asked = true;
+            soon = std::async(std::launch::async, [run = g.opening, moves = g.perfect.moves, plan = *g.floor]() mutable {
+              run.floor = &plan, run.crowd.plan = &plan;
+              Workers none(2);
+              Splits splits;
+              run.you.alone = true, run.you.moves = moves;
+              while (run.trip.state < Trip::MADE_IT && run.trip.clock < 600) run.step(none), splits.follow(run);
+              return splits;
+            });
+          }
+          if (!history.race && g.to_beat.over) house = g.to_beat;
+          // The best run is proved in the background and can land after the choice was made.
+          // A choice of last try or perfect run still wins; best is left to that proof.
+          if (history.race && !g.watching)
+            if (const Splits *target = chosen(); target && !same(g.to_beat, *target)) race(g, *target);
+          const Setting *practice = Setting::find("practice_mode");
+          if (put_away || g.trip.state != Trip::MADE_IT || g.watching || !g.counts() || (practice && *practice > 0) || (!g.by_hand && !g.options.scripted)) return;
+          put_away = true;
+          history.tries.push_back(g.trip.time);
+          if (history.tries.size() > 10) history.tries.erase(history.tries.begin(), history.tries.end() - 10);
+          history.last = g.splits;
+          if (!history.best.over || history.best.gates.empty() || g.trip.time < history.best.gates.back().time) history.best = g.splits;
+          trips::save(g.options.seed.name, history);
+          trips::made(g.station->name, g.floor->goals[g.trip.from].name);
+          trips::made(g.station->name, g.floor->goals[g.trip.to].name);
+        },
+    .keys =
+        [](Game &g) {
+          if (!graphics::is_key_pressed(raylib::KEY_I) || g.watching) return;
+          for (int tries = 0; tries < 3; tries++) {
+            history.race = (history.race + 1) % 3;
+            if (history.race == 2 && !perfect.over) {
+              if (g.perfect.moves.empty()) continue;
+              asked = false;  // worked out in the background, then raced
+              break;
+            }
+            if (const Splits *target = chosen()) {
+              race(g, *target);
+              break;
+            }
+            if (history.race == 0) { if (house.over) race(g, house); break; }
+          }
+          trips::save(g.options.seed.name, history);
+          until = g.trip.clock + 2;
+        },
+    .hud =
+        [](Game &g, Hud &h, float, float) {
+          if (g.trip.clock > until) return;
+          const auto at = h.board(72);
+          if (!at) return;
+          h.box(at->x, at->y, Hud::BOARD_WIDE, 5, {38, 98, 190, 255});
+          h.write(h.bold, std::format("Splits race {}", trips::races(history.race)), at->x + 22, at->y + 23, 29, Hud::CHALK);
+        },
+}};
+
+}  // namespace your_trips

@@ -3,15 +3,6 @@
 namespace signs_look {
 using namespace menu;
 
-void sign_box(Canvas &c, float x, float y, float w, float h, bool hung = false) {
-  if (hung) for (float at : {x + 54, x + w - 54}) c.rect(at - 4, 0, 8, y + 6, {38, 40, 42, 255}), c.circle({at, y + 8}, 7, {70, 74, 78, 255});
-  c.shadow(x, y, w, h, 20, 130);
-  c.rect(x, y, w, h, {13, 13, 15, 250});
-  c.rect(x, y, w, 3, {86, 88, 92, 255});
-  c.rect(x, y + h - 4, w, 4, {0, 0, 0, 255});
-  c.shade(x, y, w, h * .42f, {255, 255, 255, 13}, {255, 255, 255, 0});
-}
-
 const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .station = true, .station_sound = .8f, .stiff = 260, .damp = 31,
   .camera = [](Game &g, Menu &m, View &v, Zones &seen) {
     const float sway = std::sin(m.time * .13f) * 1.6f + std::sin(m.time * .041f) * 2.2f;
@@ -45,7 +36,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
     c.text("7:05", tx + 292, 92, 72, white, true, -1, 2);
 
     const bool list = m.page != Menu::SeedPage;
-    const float w = m.page == Menu::Settings ? 900 : m.page == Menu::Best || m.page == Menu::Daily ? 850 : 700;
+    const float w = m.page == Menu::Settings ? 900 : m.page == Menu::Daily ? 850 : 700;
     if (!list) {
       sign_box(c, x, 310, 806, 356);
       c.rect(x + 34, 338, 738, 6, white);
@@ -69,7 +60,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
         sign_box(c, x, top - 82, w, 70);
         c.text(Menu::page_name(m.page), x + 34, top - 70, 42, white);
         if (m.page == Menu::Daily) c.text(daily::countdown(), x + w - 34, top - 78, 54, daily::seconds_left() <= 600 ? Ink{226, 62, 48, 255} : white, true, 0, 2);
-        else c.text(m.page == Menu::Best ? "Enter plays that seed again" : "Left and right change a setting", x + w - 34, top - 62, 28, far, false, 0, 2);
+        else c.text("Left and right change a setting", x + w - 34, top - 62, 28, far, false, 0, 2);
       }
       sign_box(c, x, top, w, tall);
       c.clip(x, top, w, tall);
@@ -83,7 +74,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
         if (i) c.rect(x + 30, y, w - 60, 2, {128, 128, 128, 58});
         const Ink ink = mix(white, black, near), dim = mix(far, {84, 84, 86, 255}, near);
         float label_x = x + 38;
-        if (ch.kind == Choice::BestRow) {
+        if (ch.kind == Choice::TripRow) {
           const Ink medal = ch.medal == "Gold" || ch.medal == "Top time" ? Ink{246, 190, 40, 255} : ch.medal == "Silver" ? Ink{186, 196, 204, 255} : ch.medal == "Bronze" ? Ink{196, 116, 60, 255} : Ink{90, 90, 92, 255};
           c.circle({label_x + 13, y + row / 2}, 13, medal), c.circle({label_x + 13, y + row / 2}, 7, alpha(Ink{255, 255, 255, 255}, .35f));
           label_x += 48;
@@ -97,8 +88,8 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
           c.shape({{vx + 22, y + row / 2}, {vx + 6, y + row / 2 - 11}, {vx + 6, y + row / 2 + 11}}, dim);
           c.text(ch.value, vx, y + row / 2 - 22, 38, ink, true, 0, 2);
         } else if (ch.kind == Choice::Today) c.text(daily::countdown(), x + w - 38, y + row / 2 - 26, 44, daily::seconds_left() <= 600 ? Ink{226, 62, 48, 255} : ink, true, 0, 2);
-        else if (!ch.value.empty()) c.text(ch.value, x + w - 38, y + row / 2 - 19, ch.kind == Choice::BestRow ? 42 : 32, ch.kind == Choice::BestRow ? ink : dim, ch.kind == Choice::BestRow, 0, 2);
-        if (ch.kind == Choice::BestRow) c.text(ch.medal, x + w - 190, y + row / 2 - 16, 28, dim, false, 0, 2);
+        else if (!ch.value.empty()) c.text(ch.value, x + w - 38, y + row / 2 - 19, ch.kind == Choice::TripRow ? 42 : 32, ch.kind == Choice::TripRow ? ink : dim, ch.kind == Choice::TripRow, 0, 2);
+        if (ch.kind == Choice::TripRow) c.text(ch.medal, x + w - 190, y + row / 2 - 16, 28, dim, false, 0, 2);
         c.hit(static_cast<int>(i), x, y, w, row);
       }
       c.unclip();
