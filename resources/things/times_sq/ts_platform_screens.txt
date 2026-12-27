@@ -1,0 +1,23 @@
+# Slim information screens against platform columns.
+thing kiosk irt_down -72.72 -44.41 29
+block irt_down -72.72 -44.41 0.35
+thing kiosk irt_down -19.40 51.80 29
+block irt_down -19.40 51.80 0.35
+thing kiosk irt_up -60.93 -51.14 29
+block irt_up -60.93 -51.14 0.35
+thing kiosk irt_up -37.03 -7.22 29
+block irt_up -37.03 -7.22 0.35
+thing kiosk irt_up -8.35 45.49 29
+block irt_up -8.35 45.49 0.35
+thing kiosk bmt_down 4.12 -129.13 13
+block bmt_down 4.12 -129.13 0.35
+thing kiosk bmt_down 15.01 -80.33 13
+block bmt_down 15.01 -80.33 0.35
+thing kiosk bmt_down 28.08 -21.77 13
+block bmt_down 28.08 -21.77 0.35
+thing kiosk bmt_up 17.48 -125.54 13
+block bmt_up 17.48 -125.54 0.35
+thing kiosk bmt_up 28.84 -76.85 13
+block bmt_up 28.84 -76.85 0.35
+thing kiosk bmt_up 42.46 -18.42 13
+block bmt_up 42.46 -18.42 0.35
