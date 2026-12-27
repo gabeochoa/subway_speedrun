@@ -1,0 +1,1 @@
+thing train_line_history strip -42.89 107.84 71
