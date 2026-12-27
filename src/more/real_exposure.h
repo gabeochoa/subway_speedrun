@@ -8,6 +8,7 @@ static Idea real_exposure_idea{{
     .about = "Exposure like a phone indoors",
     .things =
         [](Game &g, const View &, const Zones &) {
+          if (const Setting *phone = Setting::find("phone_softness"); phone && *phone > 0) return;  // that one measures the light itself
           const Setting *ceilings = Setting::find("dark_ceilings");
           g.film.looks.push_back(ceilings && *ceilings > 0 ? "real_exposure_soft" : "real_exposure");
         },
