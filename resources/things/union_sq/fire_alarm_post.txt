@@ -1,0 +1,5 @@
+# Alarm posts near the curb.
+thing fire_alarm_post up_4w 48.42 -14.38 90 0.00
+thing fire_alarm_post up_se 108.56 -16.54 89 0.00
+thing fire_alarm_post up_lw -44.38 -8.62 89 0.00
+thing fire_alarm_post up_15 61.38 79.61 146 0.00
