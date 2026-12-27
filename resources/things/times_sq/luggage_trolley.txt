@@ -1,0 +1,3 @@
+# By the passage wall.
+thing luggage_trolley pa_passage -138.00 55.50 30
+block pa_passage -138.00 55.50 0.50
