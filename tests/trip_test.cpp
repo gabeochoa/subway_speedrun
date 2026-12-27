@@ -77,7 +77,7 @@ static void check_turns(const FloorPlan &plan) {
       doors++;
     }
   }
-  check(doors > 100 && bad == 0, std::format("all {} doors of the trains that share a track work, and only when they are open", doors));
+  check((doors == 0 || doors > 100) && bad == 0, std::format("all {} doors of the trains that share a track work, and only when they are open", doors));
 }
 
 // Watches everybody for five minutes: do they get where they are going, and does each kind of person act like it?
@@ -230,9 +230,10 @@ static void check_station(const std::string &name) {
   check_turns(plan);
   int made = 0, tried = 0;
   for (unsigned seed = 1; tried < 12; seed++) {
-    if (Seed(std::to_string(seed)).station() != name) continue;
+    const Seed s = name == "fulton_st" ? Seed::hard_seed(seed) : Seed(std::to_string(seed));
+    if (s.station() != name) continue;
     Run r;
-    r.begin(plan, kinds, seed, 1200, {}, seven);
+    r.begin(plan, kinds, s.number(), plan.hard.people ? plan.hard.people : 1200, {}, seven);
     while (r.trip.clock < 300 && r.trip.state < Trip::MADE_IT) r.step(seven);
     std::printf("      trip %2u  %-20s to %-22s shortest %3.0f s, took %3.0f s, %d hits\n", seed, plan.goals[r.trip.from].name.c_str(), plan.goals[r.trip.to].name.c_str(), r.trip.best, r.trip.time, r.you.hits);
     tried++, made += r.trip.state == Trip::MADE_IT;
@@ -242,9 +243,32 @@ static void check_station(const std::string &name) {
 
 int main() {
   int there = 0;
-  for (int i = 0; i < 2000; i++) there += Seed::any().station() == Seed::STATIONS[1];
+  bool unasked = false;
+  for (int i = 0; i < 2000; i++) {
+    const Seed s = Seed::any();
+    there += s.station() == Seed::STATIONS[1], unasked |= s.station() == "fulton_st";
+  }
   check(Seed("48").station() == "union_sq" && Seed("timessq").station() == "times_sq" && there > 850 && there < 1150, "half of all new trips are at Times Sq, and seed 48 is still at Union Sq");
+  // Fulton St is only for seeds that start with FULT. The table is seeds 1 to 64 and a pile of typed ones, as
+  // they came out before there was a third station, because the hash still chooses between two.
+  bool known = true, only_fult = true, shaped = true;
+  const std::string numbered = "uttuuutuuuuttuuuuuttuuttuttutuuttutttuuutttuutuuututtuuttutuuutu";
+  for (size_t i = 0; i < numbered.size(); i++) known &= Seed(std::to_string(i + 1)).station() == (numbered[i] == 'u' ? "union_sq" : "times_sq");
+  const std::vector<std::string> typed{"48", "8", "1", "TIMESSQ", "UNIONSQ", "K7MPXR", "ABCDEF", "ABCDEFGH", "GABE", "BROOKLYN", "QUEENS", "20261227", "99999999", "12345678", "ZZZZZZZZ", "A", "Q", "TRAIN", "SUBWAY", "EXPRESS", "LOCAL", "RUSH", "HOUR", "FUL", "FULS", "AFULT", "XXXXXX", "23456789", "BCDFGH"};
+  const std::string wanted = "uuutuuuutututttttuutttutttttt";
+  for (size_t i = 0; i < typed.size(); i++) known &= Seed(typed[i]).station() == (wanted[i] == 'u' ? "union_sq" : "times_sq");
+  for (int i = 0; i < 50000; i++) only_fult &= Seed(std::to_string(i)).station() != "fulton_st";
+  for (char a = 'A'; a <= 'Z'; a++)
+    for (char b = 'A'; b <= 'Z'; b++) only_fult &= Seed(std::string{a, b, 'L', 'T', 'K', '7'}).station() == "fulton_st" ? a == 'F' && b == 'U' : true;
+  for (int i = 0; i < 500; i++) {
+    const Seed s = Seed::any_hard();
+    shaped &= s.name.size() == 8 && s.name.starts_with("FULT") && s.station() == "fulton_st" && s.name.substr(4).find_first_not_of("BCDFGHJKLMNPQRSTVWXZ23456789") == std::string::npos;
+  }
+  check(known, "every seed that was always there is still in the station it was always in");
+  check(Seed("FULT").station() == "fulton_st" && Seed("FULTON").station() == "fulton_st" && Seed("fultk7mp").station() == "fulton_st" && Seed("FULTONST").station() == "fulton_st" && only_fult && !unasked, "a seed that starts with FULT is at Fulton St, and no other seed is");
+  check(shaped && Seed::hard_seed(12345).name.starts_with("FULT") && Seed::hard_seed(12345).hard_count() == 12345 && Seed::any_for("fulton_st").hard(), "a new hard trip is FULT and four of the usual letters");
   check_station("times_sq");
+  check_station("fulton_st");
   const std::string file = "resources/rooms/union_sq.plan";
   auto t = std::chrono::steady_clock::now();
   FloorPlan plan = FloorPlan::read(file);
@@ -288,6 +312,26 @@ int main() {
   Trip first;
   first.plan(plan, 48);
   check(plan.goals[first.from].name == "l_east" && plan.goals[first.to].name == "bway_down_w", "seed 48 still takes you off the L and onto a downtown W");
+
+  // A plan that lists its trips, tried on Union Sq because it does not need a station of its own to be true. The
+  // list has a trip across one platform and street doors at both ends, which the usual picking would never offer.
+  {
+    auto goal = [&](const std::string &name) { return static_cast<size_t>(std::ranges::find(plan.goals, name, &Goal::name) - plan.goals.begin()); };
+    plan.hard = {1500, 1.12f, 4};
+    plan.trips = {{goal("l_east"), goal("l_west")}, {goal("street_pw"), goal("l_west")}, {goal("l_east"), goal("street_pw")}, {goal("street_pw"), goal("street_pk")}};
+    std::map<std::pair<size_t, size_t>, int> seen;
+    bool listed = true, sooner = true;
+    for (unsigned seed = 1; seed <= 400; seed++) {
+      Trip t;
+      t.plan(plan, Seed::hard_seed(seed).number());
+      listed &= std::ranges::contains(plan.trips, std::pair{t.from, t.to});
+      seen[{t.from, t.to}]++;
+      sooner &= t.leaves == std::ceil((t.best * 1.12f + 4) / 5) * 5;
+    }
+    plan.hard = {}, plan.trips.clear();
+    check(listed && seen.size() == 4, "a plan that lists its trips offers those and no others, whatever kind they are");
+    check(sooner, "and its hard line says when the train leaves");
+  }
 
   // Seeds you can type.
   std::map<unsigned, int> drawn;

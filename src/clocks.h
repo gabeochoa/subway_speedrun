@@ -26,8 +26,17 @@ public:
   int row(const std::string &zone) const {
     const auto p = std::find(platforms.begin(), platforms.end(), zone);
     if (p != platforms.end()) return static_cast<int>(p - platforms.begin());
+    // Off the platforms the name says whose it is: ac_mezz is the A C, and lex_mezz is both ways of the 4 5.
+    // The longest name wins, so a zone under one platform is not taken for the whole line.
+    int best = -1;
+    size_t longest = 0;
+    for (size_t i = 0; i < platforms.size(); i++)
+      if (zone.starts_with(platforms[i] + "_") && platforms[i].size() > longest) best = static_cast<int>(i), longest = platforms[i].size();
+    if (best >= 0) return best;
+    for (size_t i = 0; i < lines.size(); i++)
+      if (zone.starts_with(lines[i] + "_")) return static_cast<int>(platforms.size() + i);
     static const std::set<std::string> BROADWAY{"north_out", "north", "strip", "head", "ramp", "hall", "link"};
-    return static_cast<int>(platforms.size()) + (BROADWAY.contains(zone) ? 0 : 1);  // off the platforms: both ways of one line
+    return static_cast<int>(platforms.size()) + (BROADWAY.contains(zone) || lines.size() < 2 ? 0 : 1);  // Union Sq's halls, which are not named for a line
   }
 
   void update(const FloorPlan &f, const Trip &trip) {

@@ -55,7 +55,7 @@ struct Commands {
 
   void start(const Seed &seed) { g.options.seed = seed, g.people(g.options.people); }
 
-  static constexpr std::array<const char *, 2> STATIONS{"14 St-Union Sq", "Times Sq-42 St"};
+  static constexpr std::array<const char *, 3> STATIONS{"14 St-Union Sq", "Times Sq-42 St", "Fulton St"};
   static size_t station_of(const std::string &name) { return static_cast<size_t>(std::ranges::find(Seed::STATIONS, name) - Seed::STATIONS.begin()); }
   // Go to the next seed that is in this one.
   Result station(Args a) {
@@ -65,12 +65,15 @@ struct Commands {
     const auto it = std::ranges::find_if(Seed::STATIONS, [&](const char *s) { return plain(s) == a[0]; });
     if (it == Seed::STATIONS.end()) return {std::format("There is no {} yet. Press Tab after station to see them", a[0]), false};
     unsigned n = here();
-    while (Seed(std::to_string(++n)).station() != *it) {}
-    start(Seed(std::to_string(n)));
+    if (*it == Seed::STATIONS[2]) start(Seed::hard_seed(n + 1));  // no number is ever there, so count through the FULT seeds
+    else {
+      while (Seed(std::to_string(++n)).station() != *it) {}
+      start(Seed(std::to_string(n)));
+    }
     return {std::format("{}. {}", STATIONS[station_of(*it)], trip())};
   }
-  // The seed you are on, if it is a number that is not too long to count on from.
-  unsigned here() const { return g.options.seed.name.size() < 7 && g.options.seed.number() < 1u << 31 ? g.options.seed.number() : 0; }
+  // The seed you are on, if there is somewhere to count on from: a number, or a FULT seed in their order.
+  unsigned here() const { return g.options.seed.hard() ? g.options.seed.hard_count() : g.options.seed.name.size() < 7 && g.options.seed.number() < 1u << 31 ? g.options.seed.number() : 0; }
 
   // Every seed is a trip already, so this looks for the next one that is this trip. Then you can also give it to somebody.
   Result route(Args a) {
@@ -85,19 +88,21 @@ struct Commands {
     }
     static constexpr unsigned MANY = 30000, EACH = 64;
     const unsigned after = here();
+    const auto counted = [&](unsigned n) { return g.station->name == Seed::STATIONS[2] ? Seed::hard_seed(n) : Seed(std::to_string(n)); };
     for (unsigned from = 1; from < MANY; from += EACH) {
       std::array<uint8_t, EACH> fits{};
       g.cores.each(EACH, 4, [&](int x, int y) {
         Trip t;
         for (int k = x; k < y; k++) {
           const unsigned n = after + from + static_cast<unsigned>(k);
-          if (Seed(std::to_string(n)).station() != g.station->name) continue;
-          t.plan(f, n);
+          const Seed s = counted(n);
+          if (s.station() != g.station->name) continue;
+          t.plan(f, s.number());
           fits[static_cast<size_t>(k)] = (!want[0] || is(*want[0], t.from, t.rode, t.came < 0)) && (!want[1] || is(*want[1], t.to, t.want, t.boards < 0));
         }
       });
       if (const auto k = std::ranges::find(fits, 1); k != fits.end()) {
-        start(Seed(std::to_string(after + from + static_cast<unsigned>(k - fits.begin()))));
+        start(counted(after + from + static_cast<unsigned>(k - fits.begin())));
         return {trip()};
       }
     }
@@ -196,7 +201,7 @@ struct Commands {
       return all;
     };
     c.add_command({.name = "route", .help = "The next trip from one place to another", .run = [this](Args a) { return route(a); }, .complete = ways, .usage = "route FROM TO, and any will do for either"});
-    c.add_command({.name = "station", .help = "Which station you are in, or go to the other one", .run = [this](Args a) { return station(a); }, .complete = stations, .usage = "station [union-sq | times-sq | either]"});
+    c.add_command({.name = "station", .help = "Which station you are in, or go to another one", .run = [this](Args a) { return station(a); }, .complete = stations, .usage = "station [union-sq | times-sq | fulton-st | either]"});
     c.add_command({.name = "seed", .help = "Which trip this is, or go to another one", .run = [this](Args a) { return seed(a); }, .usage = "seed [NAME]"});
     c.add_command({.name = "where", .help = "Where you are and which way you look", .run = [this](Args) { return where(); }});
     c.add_command({.name = "go", .help = "Be somewhere else", .run = [this](Args a) { return go(a); }, .complete = [this](const auto &r) { return r.argument_index ? std::vector<std::string>{} : g.floor->zones; }, .usage = "go ZONE [X D [YAW PITCH]], the way where says it"});

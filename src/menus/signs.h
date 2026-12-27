@@ -17,7 +17,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
     const float sway = std::sin(m.time * .13f) * 1.6f + std::sin(m.time * .041f) * 2.2f;
     if (g.station && g.station->name == "times_sq")
       stand(g, v, seen, "irt_up", -38 + std::sin(m.time * .07f) * .35f, -18 - std::cos(m.time * .05f) * .5f, 24 + sway + (m.pos - 2.5f) * .55f, -.07f + std::sin(m.time * .09f) * .008f, 1.66f, 84);
-    else
+    else if (g.station && g.station->name == "union_sq")
       stand(g, v, seen, "bway_up", -48.6f + std::sin(m.time * .07f) * .35f, 164.6f - std::cos(m.time * .05f) * .5f, 342 + sway + (m.pos - 2.5f) * .55f, -.07f + std::sin(m.time * .09f) * .008f, 1.66f, 84);
   },
   .draw = [](Game &g, Menu &m, Canvas &c) {

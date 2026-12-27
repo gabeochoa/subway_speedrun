@@ -1,6 +1,6 @@
 // Subway Speedrun. Walk with W A S D and the mouse, hold shift to hurry, space to tap in at a turnstile.
 //   / type a command   R start again   N new trip   T type a seed   V watch the tool-assisted run   B watch the best human run   P let it walk by itself   [ ] fewer or more people   C camera effects   H one giant hall   Esc quit
-//   --room union_sq|times_sq|hall  --people N  --seed N  --size W H  --mute     without a room, the seed says which station
+//   --room union_sq|times_sq|fulton_st|hall  --people N  --seed N  --size W H  --mute     without a room, the seed says which station
 //   --bench                      how long a frame takes as the crowd grows
 //   --shot out.png --at 5        one picture
 //   --keys FILE                  a saved run plays instead of you
@@ -211,7 +211,8 @@ struct Game : Run {
     forget();
     options.people = std::clamp(n, 0, 100000);
     if (station->name != room()) return enter();
-    const int crowd_size = n > 0 ? options.people : 900 + static_cast<int>(options.seed.number() * 2654435761u >> 22) % 601;  // how packed it is depends on the trip
+    // How packed it is depends on the trip, except where it is always the evening rush.
+    const int crowd_size = n > 0 ? options.people : station->plan->hard.people ? station->plan->hard.people : 900 + static_cast<int>(options.seed.number() * 2654435761u >> 22) % 601;
     if (watching) you.alone = false;
     begin(*station->plan, view.kinds, options.seed.number(), crowd_size, station->start, cores);
     if (riding()) drop_litter(*floor, options.seed.number(), station->rooms);
@@ -623,7 +624,7 @@ static void use_keys(Game &g, float dt) {
   if (graphics::is_key_pressed(raylib::KEY_V)) g.watch();
   if (graphics::is_key_pressed(raylib::KEY_B)) g.watch_best();
   if (graphics::is_key_pressed(raylib::KEY_C)) g.film.on = !g.film.on;
-  if (graphics::is_key_pressed(raylib::KEY_N)) g.options.seed = Seed::any(), g.people(g.options.people);
+  if (graphics::is_key_pressed(raylib::KEY_N)) g.options.seed = g.options.seed.hard() ? Seed::any_hard() : Seed::any(), g.people(g.options.people);  // a new hard trip stays hard
   if (graphics::is_key_pressed(raylib::KEY_T)) {
     while (testing::platform_input::get_char_pressed() > 0) {}  // the T itself
     g.typing = "";

@@ -14,6 +14,8 @@
 
 **The layout of Times Sq-42 St:** traced in the same way from [her map of that one](https://commons.wikimedia.org/wiki/File:Times_Square%E2%80%9342nd_Street_(NYC_subway_station_map).png), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The parts nobody has scanned are our best guess from photos. What comes from it is shared under the same licence: `tools/times_sq_map.py`, `resources/rooms/times_sq.plan`, and the `ts_` files in `resources/rooms`.
 
+**The layout of Fulton St:** traced in the same way from [her map of that one](https://commons.wikimedia.org/wiki/File:Fulton_Street_(NYC_subway_station_map).png), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). That one pulls the station apart by level and draws it at an angle, so the levels had to be put back together and the heights worked out from escalator rises and counted steps. What comes from it is shared under the same licence: `tools/fulton_st_map.py`, `resources/rooms/fulton_st.plan`, and the `fs_` files in `resources/rooms`.
+
 **The words on screen:** [Liberation Sans](https://github.com/liberationfonts/liberation-fonts), SIL Open Font License 1.1. The licence is in `resources/fonts`.
 
 **Some surfaces:** concrete, metal and paint photos from [Poly Haven](https://polyhaven.com) (CC0).

@@ -61,7 +61,7 @@ Pieces &pieces(Game &g) {
   return p;
 }
 Piece &page(Pieces &p, int i) {  // another station may have a row this one does not
-  if (!p.page[i]) return *p.page[18]; if (false) p.page[i]->reach = 2;
+  if (i < 0 || i >= 24 || !p.page[i]) return *p.page[18];
   return *p.page[i];
 }
 void clear(Pieces &p) {

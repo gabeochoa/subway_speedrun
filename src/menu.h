@@ -48,9 +48,9 @@ inline std::string lower(std::string s) {
 
 // Which look the menu wears, by the number the look gave itself, so adding a look never moves another one.
 inline Setting look_setting{"menu", "How the main menu looks", 0, 0, 99};
-// Which station new trips are in: 0 either, and then the stations in Seed::STATIONS order.
-inline Setting station_setting{"station", "Which station new trips are in", 0, 0, 2};
-inline std::string station_short(const std::string &id) { return id == "times_sq" ? "Times Sq" : id == "union_sq" ? "Union Sq" : id; }
+// Which station new trips are in: 0 either of the first two, and then the stations in Seed::STATIONS order.
+inline Setting station_setting{"station", "Which station new trips are in", 0, 0, static_cast<float>(Seed::STATIONS.size())};
+inline std::string station_short(const std::string &id) { return id == "times_sq" ? "Times Sq" : id == "union_sq" ? "Union Sq" : id == "fulton_st" ? "Fulton St" : id; }
 
 struct Canvas;
 struct Menu;
@@ -546,7 +546,7 @@ template <class G> void Menu::keys(G &g, float dt) {
   };
   auto turn = [&](int by) {
     const Choice c = here();
-    if (c.kind == Choice::StationRow) station_setting.set(static_cast<float>((static_cast<int>(station_setting) + by + 3) % 3));
+    if (c.kind == Choice::StationRow) station_setting.set(static_cast<float>((static_cast<int>(station_setting) + by + static_cast<int>(Seed::STATIONS.size()) + 1) % (static_cast<int>(Seed::STATIONS.size()) + 1)));
     else if (c.kind == Choice::LookRow) {
       std::vector<const Look *> all = looks();
       std::ranges::sort(all, {}, &Look::number);
@@ -577,9 +577,7 @@ template <class G> void Menu::keys(G &g, float dt) {
       return hide(g);
     }
     if (c.kind == Choice::Play) {
-      Seed seed = Seed::any();
-      while (station_setting > 0 && seed.station() != Seed::STATIONS[static_cast<size_t>(station_setting) - 1]) seed = Seed::any();
-      return start(seed.name);
+      return start((station_setting > 0 ? Seed::any_for(Seed::STATIONS[static_cast<size_t>(station_setting) - 1]) : Seed::any()).name);
     }
     if (c.kind == Choice::Today) return start(today().first);
     if (c.kind == Choice::StartSeed) return typed.empty() ? noises.push_back({Noise::Denied, at}) : start(typed);

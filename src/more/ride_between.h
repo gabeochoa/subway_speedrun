@@ -45,6 +45,15 @@ static const std::vector<Line> &lines() {
       {"times_sq", "7", "Queens", {"5 Av", "Grand Central-42 St"}},
       {"times_sq", "7", "Hudson Yards", {"34 St-Hudson Yards"}},
       {"times_sq", "S", "Grand Central", {"Grand Central-42 St"}},
+      {"fulton_st", "A", "Uptown", {"Chambers St", "Canal St"}},
+      {"fulton_st", "C", "Uptown", {"Chambers St", "Canal St", "Spring St"}},
+      {"fulton_st", "AC", "Downtown", {"High St", "Jay St"}},
+      {"fulton_st", "JZ", "Queens", {"Chambers St", "Bowery"}},
+      {"fulton_st", "JZ", "Broad St", {"Broad St"}},
+      {"fulton_st", "45", "Uptown", {"Brooklyn Bridge", "14 St-Union Sq"}},
+      {"fulton_st", "45", "Downtown", {"Wall St", "Bowling Green"}},
+      {"fulton_st", "23", "Uptown", {"Park Place", "Chambers St"}},
+      {"fulton_st", "23", "Downtown", {"Wall St", "Clark St"}},
   };
   return all;
 }
@@ -56,10 +65,9 @@ static bool can_ride(const Game &g) { return g.riding() && g.trip.state == Trip:
 // A trip that starts on a train at that station, and on the same one if it goes there.
 static Seed find(const std::string &station, const std::string &letter, const std::string &bound) {
   const FloorPlan plan = FloorPlan::read("resources/rooms/" + station + ".plan");
-  Seed spare = Seed::any();
+  Seed spare = Seed::any_for(station);
   for (int i = 0; i < 3000; i++) {
-    const Seed s = Seed::any();
-    if (s.station() != station) continue;
+    const Seed s = Seed::any_for(station);
     Trip t;
     t.plan(plan, s.number());
     if (t.came < 0) continue;
@@ -82,10 +90,13 @@ static void turn_to(Part p) { ride.part = p, ride.since = 0; }
 
 static void set_off(Game &g) {
   const Service &on = mine(g);
-  const std::string here = g.station->name, there = !g.options.room.empty() ? here : std::string(Seed::STATIONS[here == Seed::STATIONS[0]]);
+  // Fulton St only comes up when somebody asks for it, so no ride goes there by itself. A ride that starts there
+  // comes back there a few trains later, which keeps a run of hard trips hard.
+  const std::string here = g.station->name, there = !g.options.room.empty() || here == Seed::STATIONS[2] ? here : std::string(Seed::STATIONS[here == Seed::STATIONS[0]]);
   const auto line = std::ranges::find_if(lines(), [&](const Line &l) { return l.station == here && l.letters.find(on.letter) != std::string_view::npos && l.bound == on.bound; });
-  const std::string stops_at = there == "times_sq" ? "Times Sq-42 St" : "14 St-Union Sq";
-  ride.stops = {here == "times_sq" ? "Times Sq-42 St" : "14 St-Union Sq"};
+  auto called = [](const std::string &station) { return station == "times_sq" ? "Times Sq-42 St" : station == "fulton_st" ? "Fulton St" : "14 St-Union Sq"; };
+  const std::string stops_at = called(there);
+  ride.stops = {called(here)};
   if (line != lines().end()) ride.stops.insert(ride.stops.end(), line->stops.begin(), line->stops.end());
   ride.goes_there = here != there && ride.stops.back() == stops_at;
   if (!ride.goes_there) ride.stops.push_back(stops_at);

@@ -124,7 +124,7 @@ inline std::unique_ptr<Station> real_station(const std::string &name) {
   s->name = name;
   const std::string file = "resources/rooms/" + name + ".plan";
   s->plan = std::make_unique<FloorPlan>(FloorPlan::read(file));
-  s->rooms.own = name == "times_sq" ? "ts_" : "";
+  s->rooms.own = name == "times_sq" ? "ts_" : name == "fulton_st" ? "fs_" : "";  // Union Sq came first, so its own pictures have no letters in front
   Shine plain;
   plain.x0 = -1000, plain.x1 = 1000;
   std::map<std::string, int> shine_of;  // most pieces have lamps of their own. The stairs to the street share the highest ones

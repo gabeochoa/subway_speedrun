@@ -53,16 +53,22 @@ struct Trip {
     };
     // Two kinds of train can take turns on one track. Then the first of them stands for both, until it is clear which one it is.
     auto second = [&](int t) { return t >= 0 && f.trains[static_cast<size_t>(t)].shares >= 0 && f.trains[static_cast<size_t>(t)].shares < t; };
-    for (size_t a = 0; a < f.goals.size(); a++)
-      for (size_t b = 0; b < f.goals.size(); b++) {
-        if (second(f.goals[a].train) || second(f.goals[b].train)) continue;
-        set(f, a, b);
-        if (a == b || (came < 0) != from_street || (boards < 0) != to_street) continue;
-        if (came >= 0 && boards >= 0 && platform(f.trains[static_cast<size_t>(came)]) == platform(f.trains[static_cast<size_t>(boards)])) continue;
-        const Spot door = first_step(f);
-        const float takes = far(f, to, door) / PACE;
-        if (takes * PACE > 30 && takes * PACE < 420) ways.push_back({a, b, takes, draw(f.goals[a], f.goals[b])});
-      }
+    // A plan that lists its trips offers those and no others, whatever kind they are and however far they go. A plan
+    // that does not list any goes through every pair in the order it always did, and draws the same numbers for it.
+    const bool listed = !f.trips.empty();
+    std::vector<std::pair<size_t, size_t>> pairs = f.trips;
+    if (!listed)
+      for (size_t a = 0; a < f.goals.size(); a++)
+        for (size_t b = 0; b < f.goals.size(); b++) pairs.emplace_back(a, b);
+    for (const auto &[a, b] : pairs) {
+      if (second(f.goals[a].train) || second(f.goals[b].train)) continue;
+      set(f, a, b);
+      if (!listed && (a == b || (came < 0) != from_street || (boards < 0) != to_street)) continue;
+      if (!listed && came >= 0 && boards >= 0 && platform(f.trains[static_cast<size_t>(came)]) == platform(f.trains[static_cast<size_t>(boards)])) continue;
+      const Spot door = first_step(f);
+      const float takes = far(f, to, door) / PACE;
+      if (listed || (takes * PACE > 30 && takes * PACE < 420)) ways.push_back({a, b, takes, draw(f.goals[a], f.goals[b])});
+    }
     const Way &way = *std::ranges::max_element(ways, {}, &Way::draw);
     set(f, way.from, way.to);
     struct Turn { int train, service; };
@@ -88,7 +94,7 @@ struct Trip {
       if (const int n = static_cast<int>(t); !second(n)) times[t] = {62 + static_cast<float>(rng() % 26), 4 + static_cast<float>(rng() % 50), static_cast<int>(rng() % turns(n).size())};
     if (came >= 0) settle(from, came, turns(came)[static_cast<size_t>(times[static_cast<size_t>(came)].letter)]);
     best = far(f, to, first_step(f)) / PACE;
-    leaves = std::ceil((best * 1.5f + 8) / 5) * 5;
+    leaves = std::ceil((best * f.hard.times + f.hard.extra) / 5) * 5;  // the plan's hard line, or 1.5 and 8 when it has none
     trains.assign(f.trains.size(), {});
     for (size_t t = 0; t < trains.size(); t++) {
       // One train after another, the letters taking turns. Yours is the only one with a promise attached.

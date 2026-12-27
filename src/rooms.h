@@ -68,12 +68,13 @@ class Rooms {
     static const std::map<std::string, Surface> KINDS{{"flat_", {.4f, .04f, 0, 0, 0}},   {"glow_", {.18f, .05f, 1.1f, 0, 0}}, {"steel_", {.32f, .06f, 0, 0, .6f}}, {"wood_", {.5f, .03f, 0, 0, 0}},
                                                       {"soft_", {.8f, .015f, 0, 0, 0}}, {"decal_", {.6f, .025f, 0, 0, 0}},  {"wet_", {.04f, .10f, 0, 0, 0}},   {"shiny_", {.12f, .06f, 0, 0, 0}}};
     if (const auto kind = KINDS.find(m.substr(0, m.find('_') + 1)); kind != KINDS.end()) return kind->second;
-    if (m.starts_with("ts_")) {  // Times Sq says it the other way round, hall_wall
+    if (m.starts_with("ts_") || m.starts_with("fs_")) {  // Times Sq and Fulton St say it the other way round, hall_wall
+      const std::string own = m.substr(3);
       if (m.ends_with("_wall")) return look("wall_l");
       if (m.ends_with("floor")) return look("floor_mezz");
       if (m.ends_with("ceiling")) return look("ceiling_l");
-      if (m == "ts_glass" || m == "ts_mural") return {.14f, .05f, m == "ts_glass" ? .9f : .12f, 0, 0};
-      return look(m == "ts_mosaic" ? "hall_wall" : m == "ts_poem" ? "notice" : m.substr(3));
+      if (own == "glass" || own == "mural") return {.14f, .05f, own == "glass" ? .9f : .12f, 0, 0};
+      return look(own == "mosaic" ? "hall_wall" : own == "poem" ? "notice" : own);
     }
     if (m == "wall_bway") return {.22f, .05f, 0, 0, 0, .7f};
     if (m.starts_with("wall_")) return {.28f, .045f, 0, .75f, 0, .7f};
@@ -253,7 +254,7 @@ public:
   }
 
   // Both faces of an arrival clock, showing one row of a picture that changes.
-  static constexpr int SCREENS = 8;
+  static constexpr int SCREENS = 16;  // rows of the sheet in all: one for each platform, then one for each line both ways
   Piece &make_screens(GLuint live) {
     struct Point { float x, y, z; int8_t n[4]; float u, v; uint16_t l[2]; };
     std::vector<Point> pts;
