@@ -128,10 +128,59 @@ piece fs_william_mezz william_mezz
 piece fs_william_passage william_passage
 car r160 18.75 1.5 2.3 6.9 11.5 16.1
 car r211 18.75 1.5 2.3 6.9 11.5 16.1
+car r179 18.75 1.5 2.3 6.9 11.5 16.1
 car r68 22.95 1.5 2.85 8.48 14.12 19.75
 car r142 15.6 1.33 2.55 7.625 12.7
 car r62 15.6 1.33 2.55 7.625 12.7
 car r62s 15.6 1.33 2.55 7.625 12.7
+chair r179 1.080 3.358 -1 0
+chair r179 1.080 3.855 -1 0
+chair r179 1.080 4.352 -1 0
+chair r179 1.080 4.848 -1 0
+chair r179 1.080 5.345 -1 0
+chair r179 1.080 5.842 -1 0
+chair r179 1.080 7.958 -1 0
+chair r179 1.080 8.455 -1 0
+chair r179 1.080 8.952 -1 0
+chair r179 1.080 9.448 -1 0
+chair r179 1.080 9.945 -1 0
+chair r179 1.080 10.442 -1 0
+chair r179 1.080 12.558 -1 0
+chair r179 1.080 13.055 -1 0
+chair r179 1.080 13.552 -1 0
+chair r179 1.080 14.048 -1 0
+chair r179 1.080 14.545 -1 0
+chair r179 1.080 15.042 -1 0
+chair r179 1.080 0.365 -1 0
+chair r179 1.080 0.815 -1 0
+chair r179 1.080 1.265 -1 0
+chair r179 1.080 17.135 -1 0
+chair r179 1.080 17.585 -1 0
+chair r179 1.080 18.035 -1 0
+chair r179 -1.080 3.358 1 0
+chair r179 -1.080 3.855 1 0
+chair r179 -1.080 4.352 1 0
+chair r179 -1.080 4.848 1 0
+chair r179 -1.080 5.345 1 0
+chair r179 -1.080 5.842 1 0
+chair r179 -1.080 7.958 1 0
+chair r179 -1.080 8.455 1 0
+chair r179 -1.080 8.952 1 0
+chair r179 -1.080 9.448 1 0
+chair r179 -1.080 9.945 1 0
+chair r179 -1.080 10.442 1 0
+chair r179 -1.080 12.558 1 0
+chair r179 -1.080 13.055 1 0
+chair r179 -1.080 13.552 1 0
+chair r179 -1.080 14.048 1 0
+chair r179 -1.080 14.545 1 0
+chair r179 -1.080 15.042 1 0
+chair r179 -1.080 0.365 1 0
+chair r179 -1.080 0.815 1 0
+chair r179 -1.080 1.265 1 0
+chair r179 -1.080 17.135 1 0
+chair r179 -1.080 17.585 1 0
+chair r179 -1.080 18.035 1 0
 chair r211 1.080 3.358 -1 0
 chair r211 1.080 3.855 -1 0
 chair r211 1.080 4.352 -1 0
@@ -10427,7 +10476,7 @@ prop bin 342.150 65.310 0.0 10.20 0.00 william_mezz
 prop dome_cam 346.450 65.310 0.0 10.20 2.74 william_john_lobby
 train ac/brooklyn -1 10 1 tr_ac_brooklyn Fulton_St r160
 service ac/brooklyn A #0039A6 circle #FFFFFF Far_Rockaway-Mott_Av Brooklyn 2 r211
-service ac/brooklyn C #0039A6 circle #FFFFFF Euclid_Av Brooklyn 3 r160
+service ac/brooklyn C #0039A6 circle #FFFFFF Euclid_Av Brooklyn 3 r179
 seat ac/brooklyn 35.075 419.170
 seat ac/brooklyn 38.775 419.170
 seat ac/brooklyn 43.375 419.170
@@ -10521,7 +10570,7 @@ door ac/brooklyn 219.025 420.720
 goal ac_brooklyn 14 train ac/brooklyn
 train ac/uptown 1 10 -1 tr_ac_uptown Fulton_St r160
 service ac/uptown A #0039A6 circle #FFFFFF Inwood-207_St Uptown 0 r211
-service ac/uptown C #0039A6 circle #FFFFFF 168_St Uptown 1 r160
+service ac/uptown C #0039A6 circle #FFFFFF 168_St Uptown 1 r179
 seat ac/uptown 35.075 429.330
 seat ac/uptown 38.775 429.330
 seat ac/uptown 43.375 429.330
@@ -10910,7 +10959,7 @@ door lex_up/uptown 89.601 334.806
 door lex_up/uptown 90.483 339.804
 goal lex_up_uptown 15 train lex_up/uptown
 train jz_south/broad 1 8 -1 tr_jz_south_broad Fulton_St r160
-service jz_south/broad J #8E5C33 circle #FFFFFF Broad_St Downtown 12 r160
+service jz_south/broad J #8E5C33 circle #FFFFFF Broad_St Downtown 12 r179
 seat jz_south/broad 28.804 192.894
 seat jz_south/broad 29.062 196.585
 seat jz_south/broad 29.383 201.174
@@ -10985,8 +11034,8 @@ door jz_south/broad 40.245 334.290
 door jz_south/broad 40.566 338.879
 goal jz_south_broad 8 train jz_south/broad
 train jz_north/jamaica -1 8 1 tr_jz_north_jamaica Fulton_St r160
-service jz_north/jamaica J #8E5C33 circle #FFFFFF Jamaica_Center Brooklyn_&_Queens 13 r160
-service jz_north/jamaica Z #8E5C33 circle #FFFFFF Jamaica_Center Brooklyn_&_Queens 14 r160
+service jz_north/jamaica J #8E5C33 circle #FFFFFF Jamaica_Center Brooklyn_&_Queens 13 r179
+service jz_north/jamaica Z #8E5C33 circle #FFFFFF Jamaica_Center Brooklyn_&_Queens 14 r179
 seat jz_north/jamaica 9.776 192.830
 seat jz_north/jamaica 10.034 196.521
 seat jz_north/jamaica 10.355 201.109
