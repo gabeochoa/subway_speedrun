@@ -1,0 +1,3 @@
+# On the south wall of the hall.
+thing dry_fountain main 47.12 -1.95 359
+block main 47.12 -2.05 0.38
