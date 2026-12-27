@@ -722,8 +722,8 @@ ROW = [0]
 def T(l, c, to, way, cars):
     ROW[0] += 1; return (l, '#' + c, 'circle', WHITE, to.replace(' ', '_'), way.replace(' ', '_'), ROW[0] - 1, cars)
 SERV = {
-    'ac/uptown': [T('A', BLUE, 'Inwood-207 St', 'Uptown', 'r160'), T('C', BLUE, '168 St', 'Uptown', 'r160')],
-    'ac/brooklyn': [T('A', BLUE, 'Far Rockaway-Mott Av', 'Brooklyn', 'r160'), T('C', BLUE, 'Euclid Av', 'Brooklyn', 'r160')],
+    'ac/uptown': [T('A', BLUE, 'Inwood-207 St', 'Uptown', 'r211'), T('C', BLUE, '168 St', 'Uptown', 'r160')],
+    'ac/brooklyn': [T('A', BLUE, 'Far Rockaway-Mott Av', 'Brooklyn', 'r211'), T('C', BLUE, 'Euclid Av', 'Brooklyn', 'r160')],
     'william/uptown': [T('2', RED, 'Wakefield-241 St', 'Uptown', 'r142'), T('3', RED, 'Harlem-148 St', 'Uptown', 'r62')],
     'william/brooklyn': [T('2', RED, 'Flatbush Av', 'Brooklyn', 'r142'), T('3', RED, 'New Lots Av', 'Brooklyn', 'r62')],
     'lex_down/downtown': [T('4', GREEN, 'Crown Hts-Utica Av', 'Downtown', 'r142'), T('5', GREEN, 'Flatbush Av', 'Downtown', 'r142')],

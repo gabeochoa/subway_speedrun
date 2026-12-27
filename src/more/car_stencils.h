@@ -73,5 +73,5 @@ static Idea car_stencils({.name = "car_stencils",
                           .about = "Warning plates and shop stencils",
                           .things = [](Game &g, const View &v, const Zones &seen) {
                             for (const char *kind : {"r160", "r68", "r142"}) g.station->rooms.piece(std::format("car_stencils_{}", kind)).placed.clear();
-                            stencils::each_car(g, v, seen, [&](const stencils::CarAt &c) { stencils::put(g, std::format("car_stencils_{}", c.kind->name), c, 0, 0); });
+                            stencils::each_car(g, v, seen, [&](const stencils::CarAt &c) { if (c.kind->name != "r160" && c.kind->name != "r68" && c.kind->name != "r142") return; stencils::put(g, std::format("car_stencils_{}", c.kind->name), c, 0, 0); });
                           }});

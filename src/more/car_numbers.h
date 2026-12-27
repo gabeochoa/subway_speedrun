@@ -87,7 +87,7 @@ static Idea car_numbers({.name = "car_numbers",
                              const auto [lo, hi] = letter == "L" ? std::pair{8101, 8304} : letter == "R" ? std::pair{8658, 9790} : letter == "6" ? std::pair{7211, 7720} : letter == "4" || letter == "5" ? std::pair{7101, 7170} : std::pair{5001, 5190};
                              const int number = lo + static_cast<int>(Crowd::share(c.visit_dice, 73) * static_cast<float>(hi - lo)) / 5 * 5 + c.car;
                              const float length = c.kind->pitch - Berth::BETWEEN;
-                             const bool wide = c.kind->name == "r160";
+                             const bool wide = c.kind->half > 1.4f && c.kind->name != "r68";
                              const auto [a, b] = wide ? std::pair{.20f, .78f} : c.kind->name == "r68" ? std::pair{1.24f, 1.72f} : std::pair{1.02f, 1.50f};
                              for (float side : {1.f, -1.f})
                                for (float middle : {(a + b) / 2, length - (a + b) / 2})
