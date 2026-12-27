@@ -1,0 +1,5 @@
+# Leaning rail in front of the fence under the countdown board.
+thing leaning_rail out_se 100.35 -1.55 59
+block out_se 99.68 -0.44 0.22
+block out_se 100.35 -1.55 0.22
+block out_se 101.02 -2.66 0.22
