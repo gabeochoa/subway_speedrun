@@ -20,7 +20,13 @@ public:
   bool on = true;
   float exposure = 1;  // for eyes that need a moment
   std::vector<Rolling> rolling;
-  std::vector<std::string> looks;  // shaders the finished picture goes through before anything is written on it, for this one picture
+  struct Look {
+    std::string name;
+    float amount = 0, more = 0;  // what the shader is told, beyond the picture itself
+    Look(const char *called) : name(called) {}
+    Look(std::string called, float a = 0, float b = 0) : name(std::move(called)), amount(a), more(b) {}
+  };
+  std::vector<Look> looks;  // shaders the finished picture goes through before anything is written on it, for this one picture
   CrowdView::Seat you_before{};
   float bend1 = .30f, bend2 = .10f, zoom = .74f, shutter = .55f;
 
@@ -57,7 +63,7 @@ public:
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     you_before = crowd.you;
     if (on) blur_faces(v, crowd, time);
-    for (const std::string &name : std::exchange(looks, {})) look(name, v, time);
+    for (const Look &one : std::exchange(looks, {})) look(one, v, time);
     glBindVertexArray(0);
     glEnable(GL_DEPTH_TEST), glDepthMask(GL_TRUE);
     glActiveTexture(GL_TEXTURE0);
@@ -65,7 +71,8 @@ public:
 
 private:
   // One more go over the picture. The shader is resources/shaders/NAME.fs. It gets uv, picture, aspect, time and size, and says what each dot is.
-  void look(const std::string &name, const View &v, float time) {
+  void look(const Look &one, const View &v, float time) {
+    const std::string &name = one.name;
     auto [it, fresh] = more.try_emplace(name);
     if (fresh) it->second = gpu::Program("screen.vs", name + ".fs");
     if (!spare.w) spare = gpu::Target(out.w, out.h, 1, false, GL_RGBA8);
@@ -73,7 +80,7 @@ private:
     glBindVertexArray(nothing);
     const gpu::Program &p = it->second;
     p.use(), gpu::bind(0, GL_TEXTURE_2D, out.color), gpu::bind(2, GL_TEXTURE_2D, scene.depth);
-    p.set("picture", 0), p.set("depth", 2), p.set("lens", bend1, bend2, zoom), p.set("back", afterhours::matrix_invert(v.vp)), p.set("eye", v.cam.position), p.set("aspect", v.aspect), p.set("time", time), p.set("size", static_cast<float>(out.w), static_cast<float>(out.h));
+    p.set("picture", 0), p.set("depth", 2), p.set("lens", bend1, bend2, zoom), p.set("back", afterhours::matrix_invert(v.vp)), p.set("eye", v.cam.position), p.set("aspect", v.aspect), p.set("time", time), p.set("size", static_cast<float>(out.w), static_cast<float>(out.h)), p.set("amount", one.amount, one.more);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     glBindFramebuffer(GL_READ_FRAMEBUFFER, spare.read), glBindFramebuffer(GL_DRAW_FRAMEBUFFER, out.draw);
     glBlitFramebuffer(0, 0, out.w, out.h, 0, 0, out.w, out.h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
