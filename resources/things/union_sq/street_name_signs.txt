@@ -1,0 +1,13 @@
+# A pole with the two green blades for that corner, at the cross street.
+thing street_name_signs up_lw -44.58 -5.33 89 0.00
+thing street_name_signs up_sw -7.52 -22.53 269 0.00
+thing signs_14_4av up_4w 48.24 0.72 90 0.00
+thing signs_14_4av up_4e 68.59 -17.89 270 0.00
+thing signs_14_4av up_se 108.10 -1.65 89 0.00
+thing signs_14_4av up_see 126.97 -19.89 270 0.00
+thing signs_14_irving up_zk 120.82 9.70 270 0.00
+thing signs_15_west up_pw -47.87 41.88 70 0.00
+thing signs_15_east up_pk 23.20 68.46 181 0.00
+thing signs_16_west up_16w -79.04 155.03 9 0.00
+thing signs_16_west up_16 -56.54 186.59 187 0.00
+thing signs_15_irving up_15 64.53 81.91 146 0.00
