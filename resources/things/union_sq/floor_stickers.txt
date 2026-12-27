@@ -1,0 +1,19 @@
+# Queues nobody forms any more, in front of the machines.
+thing floor_stickers_c out_pw -27.82 43.51 290
+thing floor_stickers_b out_pw -26.13 42.88 290
+thing floor_stickers_a out_pw -24.45 42.25 290
+thing floor_stickers_d out_pw -22.76 41.62 290
+thing floor_stickers_a out_pk 15.21 58.43 101
+thing floor_stickers_d out_pk 13.44 58.79 101
+thing floor_stickers_c out_pk 11.68 59.16 101
+thing floor_stickers_d north_out -67.73 170.44 263
+thing floor_stickers_c north_out -65.94 170.63 263
+thing floor_stickers_b north_out -64.15 170.82 263
+thing floor_stickers_a north_out -62.36 171.01 263
+thing floor_stickers_b out_lw -23.00 -9.81 91
+thing floor_stickers_a out_lw -24.80 -9.77 91
+thing floor_stickers_d out_lw -26.60 -9.74 91
+thing floor_stickers_c out_lw -28.40 -9.70 91
+thing floor_stickers_b north_out -51.10 170.97 110
+thing floor_stickers_a north_out -52.79 171.59 110
+thing floor_stickers_d north_out -54.48 172.21 110
