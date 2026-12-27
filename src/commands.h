@@ -180,6 +180,20 @@ struct Commands {
     return {std::format("{} is {}", s->name, static_cast<float>(*s))};
   }
 
+  Result today() const {
+    std::vector<Some> groups;
+    auto note = [&](const Some &some) {
+      if (!some.group.empty() && std::ranges::find(groups, some.group, &Some::group) == groups.end()) groups.push_back(some);
+    };
+    for (const auto &t : g.station->some_things) note(t.some);
+    for (const auto &v : g.station->some_voices) note(v.some);
+    for (const auto &b : g.floor->blocks) note(b.some);
+    if (groups.empty()) return {"Nothing here is only there some days yet"};
+    std::string all;
+    for (const Some &some : groups) all += std::format("{}: {}\n", some.group, there_today(some, g.options.seed.name, g.options.seed.number()) ? "there today" : "not today");
+    return {all};
+  }
+
   void add() {
     auto &c = g.terminal.console;
     const auto ways = [this](const afterhours::terminal::CompletionRequest &r) { return r.argument_index < 2 ? names(*g.floor) : std::vector<std::string>{}; };
@@ -202,6 +216,7 @@ struct Commands {
     c.add_command({.name = "go", .help = "Be somewhere else", .run = [this](Args a) { return go(a); }, .complete = [this](const auto &r) { return r.argument_index ? std::vector<std::string>{} : g.floor->zones; }, .usage = "go ZONE [X D [YAW PITCH]], the way where says it"});
     c.add_command({.name = "people", .help = "How many people there are", .run = [this](Args a) { return people(a); }, .completions = {"usual"}, .usage = "people [N | usual]"});
     c.add_command({.name = "speed", .help = "How fast time goes", .run = [this](Args a) { return speed(a); }, .usage = "speed [0 to 10]"});
+    c.add_command({.name = "today", .help = "What is only there some days, and whether it is there today", .run = [this](Args) { return today(); }});
     c.add_command({.name = "trains", .help = "When every train comes", .run = [this](Args) { return trains(); }});
     c.add_command({.name = "again", .help = "Start this trip again", .run = [this](Args) { return g.again(), Result{trip()}; }});
     c.add_command({.name = "set", .help = "Change a setting, or see them all", .run = [](Args a) { return set(a); }, .complete = settings, .usage = "set [NAME [NUMBER | on | off]]"});
