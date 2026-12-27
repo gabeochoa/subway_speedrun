@@ -1,0 +1,13 @@
+# Full bags waiting for the trash train, out of the way at the dead ends.
+thing trash_cage l -76.80 -1.10 90
+thing bags l -76.85 -1.10 90
+thing bags l -76.75 -1.05 90 0.48
+block l -76.80 -1.10 1.05
+thing trash_cage lex_down 37.60 129.60 180
+thing bags lex_down 37.60 129.65 180
+thing bags lex_down 37.55 129.55 180 0.48
+block lex_down 37.60 129.60 1.05
+thing trash_cage bway_up -59.50 189.50 160
+thing bags bway_up -59.55 189.55 160
+thing bags bway_up -59.45 189.45 160 0.48
+block bway_up -59.50 189.50 1.05
