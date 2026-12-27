@@ -433,7 +433,7 @@ struct Game : Run {
   }
 
   void draw() {
-    if (menu.open && (menu.riding || !menu.look().station)) {
+    if (menu.open && (menu.riding || menu.mapping() || !menu.look().station)) {
       menu.draw(*this);
       write_over();
       return;

@@ -21,7 +21,6 @@ key DOWN
 key DOWN
 key DOWN
 key DOWN
-key DOWN
 key ENTER
 expect_text "Settings"
 expect_text "Sound"
