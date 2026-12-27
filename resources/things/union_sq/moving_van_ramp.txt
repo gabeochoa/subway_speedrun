@@ -1,0 +1,3 @@
+# Moving trucks in the parking lane.
+thing moving_van_ramp up_zk 123.75 23.01 360 11.94
+thing moving_van_ramp up_16 -69.39 191.16 277 16.24
