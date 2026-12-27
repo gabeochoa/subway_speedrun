@@ -1,0 +1,17 @@
+# Where notices used to be.
+thing tape_corners_a north -47.33 164.11 251.1
+thing tape_corners_b strip -38.7 96.01 70.5
+thing tape_corners_c main 77.56 -4.23 328.0
+thing tape_corners_d out_se 114.66 -4.59 227.8
+thing tape_corners_a head -13.46 66.88 340.3
+thing tape_corners_b hall -9.84 59.9 245.7
+thing tape_corners_c west -37.15 -6.21 0.7
+thing tape_corners_d link_e 26.0 51.85 194.3
+thing tape_corners_a out_sw 57.97 -9.33 359.7
+thing tape_corners_b north -35.98 134.68 249.4
+thing tape_corners_c strip -28.54 90.91 251.1
+thing tape_corners_d out_se 105.01 17.86 144.1
+thing tape_corners_a main 91.87 -3.07 55.7
+thing tape_corners_b link_e 19.7 44.9 14.1
+thing tape_corners_c hall 5.28 37.71 274.9
+thing tape_corners_d west -32.15 1.1 179.1
