@@ -1,0 +1,2 @@
+# In the long passage wall.
+thing phone_repair pa_passage -129.72 50.18 30
