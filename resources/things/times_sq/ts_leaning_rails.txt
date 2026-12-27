@@ -1,0 +1,7 @@
+# Leaning rails down the shuttle island, between benches.
+thing ts_leaning_rails shuttle 106.0 21.5 30
+block shuttle 106.0 21.5 0.35
+thing ts_leaning_rails shuttle 128.0 8.0 30
+block shuttle 128.0 8.0 0.35
+thing ts_leaning_rails shuttle 152.0 -6.0 30
+block shuttle 152.0 -6.0 0.35
