@@ -1,0 +1,25 @@
+# Ramps where the crosswalks meet the curb, both crossings.
+thing curb_ramp_plates up_pw -53.58 39.14 250 12.04
+thing curb_ramp_plates up_pw -50.82 42.07 340 12.04
+thing curb_ramp_plates up_pk 22.67 74.77 1 12.69
+thing curb_ramp_plates up_pk 24.43 71.15 91 12.69
+thing curb_ramp_plates up_16w -78.59 154.04 189 15.94
+thing curb_ramp_plates up_16w -79.79 157.88 279 -0.16
+thing curb_ramp_plates up_16 -57.03 187.56 7 16.24
+thing curb_ramp_plates up_16 -55.67 183.77 97 -0.16
+thing curb_ramp_plates up_lw -45.47 -5.94 269 11.14
+thing curb_ramp_plates up_lw -41.89 -4.09 359 -0.16
+thing curb_ramp_plates up_sw -6.63 -21.91 89 11.14
+thing curb_ramp_plates up_sw -10.18 -23.80 179 -0.16
+thing curb_ramp_plates up_4w 47.34 0.12 270 11.24
+thing curb_ramp_plates up_4w 50.93 1.94 360 -0.16
+thing curb_ramp_plates up_4e 69.49 -17.29 90 11.24
+thing curb_ramp_plates up_4e 65.90 -19.09 180 -0.16
+thing curb_ramp_plates up_se 107.21 -2.27 269 11.24
+thing curb_ramp_plates up_se 110.77 -0.38 359 -0.16
+thing curb_ramp_plates up_see 127.87 -19.29 90 11.24
+thing curb_ramp_plates up_see 124.27 -21.10 180 -0.16
+thing curb_ramp_plates up_zk 121.72 10.30 90 11.94
+thing curb_ramp_plates up_zk 118.13 8.48 180 -0.16
+thing curb_ramp_plates up_15 63.53 82.32 326 13.54
+thing curb_ramp_plates up_15 67.03 80.34 56 -0.16
