@@ -1039,8 +1039,17 @@ def emergency_gate():
     m.box(.42,.68,-.09,.09,.95,1.18,'red_steel',scale=.3)
     return m
 
+
 def case_prop(w=1.2,h=1.8,m='map'):
-    msh=Mesh(); msh.box(-w/2,w/2,-.06,.06,.1,h,'car_dark',scale=.5); msh.front(-.07,-w/2+.07,w/2-.07,.18,h-.08,m,(0,0,1,1),-1); return msh
+    msh=Mesh(); msh.box(-w/2,w/2,-.045,.06,.1,h,'car_dark',scale=.5)
+    msh.front(-.052,-w/2+.075,w/2-.075,.185,h-.085,m,(0,0,1,1),-1); msh.front(-.066,-w/2+.075,w/2-.075,.185,h-.085,'glass',(0,0,1,1),-1)
+    for inset,d0,t in ((0,-.082,.035),(.035,-.070,.026),(.061,-.078,.012)):
+        a,b,h0,h1=-w/2+inset,w/2-inset,.1+inset,h-inset
+        msh.box(a,a+t,d0,-.045,h0,h1,'brushed',scale=.2);msh.box(b-t,b,d0,-.045,h0,h1,'brushed',scale=.2);msh.box(a,b,d0,-.045,h0,h0+t,'brushed',scale=.2);msh.box(a,b,d0,-.045,h1-t,h1,'brushed',scale=.2)
+    for hh in (.35,h/2,h-.3): tube(msh,(-w/2-.005,-.06,hh),'h',.013,.12,'steel',8)
+    msh.box(w/2-.07,w/2-.01,-.09,-.06,h/2-.07,h/2+.07,'steel',scale=.1)
+    return msh
+
 def rack():
     m=Mesh()
     for x in (-.55,.55): m.box(x-.03,x+.03,-.25,.25,0,1.1,'car_dark',scale=.4)
