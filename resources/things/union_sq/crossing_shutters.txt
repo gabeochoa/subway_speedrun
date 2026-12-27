@@ -1,0 +1,3 @@
+# Shuttered storefronts along the wall of the north crossing, past the top
+# of the downtown stair. The wall there is closed shops, not blank tile.
+thing shutter bridge_n 56.54 53.09 145
