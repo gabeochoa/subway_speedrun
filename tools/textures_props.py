@@ -315,10 +315,9 @@ d.text((510, 930), 'Press and wait', font=F(16, 0), fill=(80, 82, 86), anchor='m
 d.text((510, 956), 'Flatiron · mezzanine', font=F(13, 0), fill=(120, 122, 126), anchor='ma')
 d.rectangle((420, 990, 600, 1024), fill=(46, 47, 50))
 # booth: the sign band, then vents and service panels for the sides and back
-d.rectangle((600, 360, 1024, 470), fill=(18, 19, 22))
-d.text((624, 388), 'Station agent', font=F(46), fill=(242, 242, 238))
-d.text((626, 438), 'Flatiron', font=F(20, 0), fill=(170, 176, 190))
-d.ellipse((946, 382, 1000, 436), fill=(240, 170, 30)); d.text((973, 394), 'F', font=F(34), fill=(20, 20, 24), anchor='ma')
+sign = Image.new('RGB', (880, 110), (18, 19, 22)); q2 = ImageDraw.Draw(sign)
+q2.text((36, 18), 'Station agent', font=F(58), fill=(242, 242, 238)); q2.text((700, 34), 'Information', font=F(30, 0), fill=(190, 196, 208), anchor='ma')
+i.paste(sign.resize((424, 110), Image.LANCZOS), (600, 360)); d = ImageDraw.Draw(i)
 q = dirt(metal(424, 554, (.55, .555, .56), 151, across=False, rough=.8), 152, .3, .5); i.paste(im(q), (600, 470)); d = ImageDraw.Draw(i)
 for y in range(510, 640, 16): d.rounded_rectangle((636, y, 900, y + 8), 4, fill=(42, 44, 47))
 seam(d, 600, 700, 1024, 700); seam(d, 812, 470, 812, 1024)
