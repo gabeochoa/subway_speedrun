@@ -48,15 +48,20 @@ struct Terminal {
   }
 
   void draw(const Hud &h, float tall) const {
-    static constexpr float W = 1120, H = 780, SIZE = 27, STEP = 34;
+    const float W = std::min(1120.f, h.screen_w - 72), H = std::min(780.f, tall - 72);
+    static constexpr float SIZE = 27, STEP = 34;
     static constexpr raylib::Color WRONG{240, 120, 104, 255}, SAID{160, 190, 240, 255};
     const float x = 36, y = tall - H - 36;
     h.box(x, y, W, H, {13, 13, 14, 244}), h.box(x, y + 6, W, 3, Hud::CHALK);
     const auto &out = console.output();
     const size_t fits = static_cast<size_t>((H - 92) / STEP), from = out.size() > fits ? out.size() - fits : 0;
-    for (size_t i = from; i < out.size(); i++) h.write(h.plain, out[i].text, x + 22, y + 24 + static_cast<float>(i - from) * STEP, SIZE, !out[i].success ? WRONG : out[i].text.starts_with("> ") ? SAID : Hud::SOFT);
+    auto cut = [&](std::string s, const raylib::Font &f, float size) {
+      while (!s.empty() && h.wide(f, s, size) > W - 44) s.pop_back();
+      return s;
+    };
+    for (size_t i = from; i < out.size(); i++) h.write(h.plain, cut(out[i].text, h.plain, SIZE), x + 22, y + 24 + static_cast<float>(i - from) * STEP, SIZE, !out[i].success ? WRONG : out[i].text.starts_with("> ") ? SAID : Hud::SOFT);
     const float line = y + H - 54;
-    h.box(x + 12, line - 6, W - 24, 48, {38, 38, 42, 255}), h.write(h.bold, "> " + console.input, x + 22, line, 32, Hud::CHALK);
+    h.box(x + 12, line - 6, W - 24, 48, {38, 38, 42, 255}), h.write(h.bold, cut("> " + console.input, h.bold, 32), x + 22, line, 32, Hud::CHALK);
     h.box(x + 23 + h.wide(h.bold, "> " + console.input.substr(0, at), 32), line, 3, 34, Hud::CHALK);
   }
 };

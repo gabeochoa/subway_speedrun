@@ -10,7 +10,7 @@ std::vector<Dot> mine, perfect, floors;
 std::future<std::vector<Dot>> soon;
 float next = 0;
 bool asked = false;
-std::string whose;
+std::string whose, laid_for;
 
 int layer(float y) { return y < 2.5f ? 0 : y < 7 ? 1 : y < 11.2f ? 2 : 3; }
 Dot at(const Run &r) {
@@ -18,7 +18,9 @@ Dot at(const Run &r) {
   return {r.you.x + to.x, r.you.z + to.z, r.floor->height(r.you.x, r.you.z)};
 }
 void lay_floors(const FloorPlan &f) {
-  if (!floors.empty()) return;
+  const std::string here = f.trains.empty() ? "" : f.trains[0].stop;
+  if (here == laid_for && !floors.empty()) return;
+  laid_for = here, floors.clear();
   for (int z = 0; z < f.h; z += 4)
     for (int x = 0; x < f.w; x += 4) {
       const size_t c = static_cast<size_t>(z * f.w + x);
@@ -76,7 +78,7 @@ inline Idea idea{{
           h.write(h.bold, "The way you went", x + 22, y + 20, 36, Hud::CHALK);
           h.box(x + 22, y + 72, 30, 6, Hud::CHALK), h.write(h.plain, "you", x + 62, y + 60, 26, Hud::SOFT);
           if (!perfect.empty()) h.box(x + 140, y + 72, 30, 6, {246, 190, 40, 255}), h.write(h.plain, "perfect run", x + 180, y + 60, 26, Hud::SOFT);
-          static constexpr const char *NAME[] = {"L", "Platforms", "Mezzanine", "Street"};
+          const char *NAME[] = {laid_for.starts_with("Times") ? "Lower" : "L", "Platforms", "Mezzanine", "Street"};
           float top = y + 92;
           for (int lay : layers) {
             float ax = 1e9, az = 1e9, bx = -1e9, bz = -1e9;

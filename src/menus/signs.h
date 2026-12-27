@@ -112,7 +112,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
       const std::string detail = m.here().detail.empty() ? " " : m.here().detail;
       c.text(detail, x + 36, y + 20, c.fits(detail, 33, w - 70, false), soft, false);
     }
-    c.text(m.page == Menu::SeedPage ? "Enter starts it      Esc goes back" : "Up and down choose      Enter picks      Esc goes back", 92, 1018, 28, {214, 216, 214, 210}, false);
+    c.text(m.page == Menu::SeedPage ? "Enter starts it      Esc goes back" : "Up and down choose      Enter picks      Esc goes back", 92, c.h - 62, 28, {214, 216, 214, 210}, false);
     c.vignette(66, 220);
   }}};
 
