@@ -854,7 +854,7 @@ SERV = {
     'irt_down/express': [T('2', RED, WHITE, 'Flatbush Av', 'Downtown', 2, 'r142'), T('3', RED, WHITE, 'New Lots Av', 'Downtown', 3, 'r62')],
     'irt_up/express': [T('2', RED, WHITE, 'Wakefield-241 St', 'Uptown', 4, 'r142'), T('3', RED, WHITE, 'Harlem-148 St', 'Uptown', 5, 'r62')],
     'irt_up/local': [T('1', RED, WHITE, 'Van Cortlandt Park-242 St', 'Uptown', 6, 'r62')],
-    'seven/queens': [T('7', PURPLE, WHITE, 'Flushing-Main St', 'Queens', 7, 'r142')],
+    'seven/queens': [T('7', PURPLE, WHITE, 'Flushing-Main St', 'Queens', 7, 'r142'), ('7', '#'+PURPLE, 'diamond', WHITE, 'Flushing-Main_St', 'Queens', 17, 'r142')],
     'seven/yards': [T('7', PURPLE, WHITE, '34 St-Hudson Yards', 'Hudson Yards', 8, 'r142')],
     'bmt_down/local': [T('R', YELLOW, BLACK, 'Bay Ridge-95 St', 'Downtown', 9, 'r160')],
     'bmt_down/w': [T('W', YELLOW, BLACK, 'Whitehall St', 'Downtown', 10, 'r68')],
