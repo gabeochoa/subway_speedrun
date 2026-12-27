@@ -1,0 +1,1 @@
+thing library_card strip -33.13 104.30 251
