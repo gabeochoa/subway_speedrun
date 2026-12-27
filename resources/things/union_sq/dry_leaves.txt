@@ -1,0 +1,13 @@
+# Where the wind gives up, by the street stairs.
+thing dry_leaves_a up_4e 68.0 1.0 115
+thing dry_leaves_b up_4w 50.0 -6.0 160
+thing dry_leaves_c up_pk 7.0 68.25 70
+thing dry_leaves_d up_15 67.5 81.75 295
+thing dry_leaves_a up_lw -42.5 -26.5 35
+thing dry_leaves_b out_lw -28.75 -10.75 35
+thing dry_leaves_c up_sw -9.0 -15.75 35
+thing dry_leaves_d up_pw -41.0 24.5 250
+thing dry_leaves_a up_se 110.0 -10.0 330
+thing dry_leaves_b up_se 110.0 -23.0 70
+thing dry_leaves_c up_pk 12.5 66.75 70
+thing dry_leaves_d up_sw -9.5 -2.75 205
