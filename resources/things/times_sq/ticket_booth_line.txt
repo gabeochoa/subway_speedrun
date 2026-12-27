@@ -1,0 +1,2 @@
+# The ticket booth in the plaza.
+thing ticket_booth_line up_42_bway 78.97 76.77 208 18.15
