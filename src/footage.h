@@ -21,7 +21,7 @@ public:
   std::vector<Rolling> rolling;
   std::vector<std::string> looks;  // shaders the finished picture goes through before anything is written on it, for this one picture
   CrowdView::Seat you_before{};
-  float bend1 = .30f, bend2 = .10f, zoom = .74f, shutter = .55f;
+  float bend1 = .30f, bend2 = .10f, zoom = .74f, shutter = .55f, grain = 1;
 
   Footage(int w, int h, float scale, int samples)
       : soft{gpu::Target(w / 4, h / 4, 1, false, GL_R11F_G11F_B10F), gpu::Target(w / 4, h / 4, 1, false, GL_R11F_G11F_B10F)},
@@ -95,7 +95,7 @@ private:
 
   void common(const gpu::Program &p, const View &v, float time) const {
     gpu::bind(0, GL_TEXTURE_2D, scene.color), gpu::bind(1, GL_TEXTURE_2D, soft[1].color), gpu::bind(2, GL_TEXTURE_2D, scene.depth);
-    p.set("picture", 0), p.set("glare", 1), p.set("depth", 2), p.set("aspect", v.aspect), p.set("time", time), p.set("lens", bend1, bend2, zoom);
+    p.set("picture", 0), p.set("glare", 1), p.set("depth", 2), p.set("aspect", v.aspect), p.set("time", time), p.set("lens", bend1, bend2, zoom), p.set("grain_amount", grain);
   }
 
   // How far from the middle of the picture the lens puts something that would be this far out without it.
