@@ -128,14 +128,15 @@ if want('floor_edge'): floor('floor_edge', rgb(.285, .270, .245), 97, .05)
 
 # ---- ceilings, 3 m each way: painted over many times, with old leaks
 if want('ceiling_us', 'ceiling_flat', 'ceiling_mezz'):
-    S = 2048; y, x = np.mgrid[0:S, 0:S].astype('f4'); n1 = noise(S, S, [(700, 1), (240, .6), (80, .3)], 91); n2 = noise(S, S, [(40, 1), (13, .8), (5, .5)], 92); c = rgb(.86, .835, .765)[None, None] * (.86 + .14 * n1 + .05 * n2)[..., None]; leak = np.clip(noise(S, S, [(520, 1), (130, .5), (36, .3)], 93) * 1.7 - 1.12, 0, 1); c = c * (1 - leak[..., None] * rgb(.10, .13, .19)); edge = np.exp(-((leak - .10) / .05) ** 2) * .08; c = c * (1 - edge[..., None] * rgb(.5, .8, 1.)); chip = np.clip(noise(S, S, [(60, 1), (16, .8)], 94) * 3 - 2.45, 0, 1); c = c * (1 - .45 * chip)[..., None]
-    for q in (0, S // 2): d = np.minimum(np.abs(y - q), S - np.abs(y - q)); c *= (1 - .35 * np.exp(-(d / 2.2) ** 2))[..., None]
-    save('ceiling_us', c * rgb(.74, .70, .62)); save('ceiling_flat', c * rgb(.50, .47, .42)); save('ceiling_mezz', c * rgb(.76, .715, .63))
+    S = 2048; y, x = np.mgrid[0:S, 0:S].astype('f4'); n1 = noise(S, S, [(700, 1), (240, .6), (80, .3)], 91); n2 = noise(S, S, [(40, 1), (13, .8), (5, .5)], 92); c = rgb(.86, .835, .765)[None, None] * (.90 + .10 * n1 + .015 * n2)[..., None]; leak = np.clip(noise(S, S, [(520, 1), (130, .5), (36, .3)], 93) * 1.7 - 1.12, 0, 1); c = c * (1 - leak[..., None] * rgb(.06, .08, .12)); edge = np.exp(-((leak - .10) / .05) ** 2) * .03; c = c * (1 - edge[..., None] * rgb(.5, .8, 1.)); chip = np.clip(noise(S, S, [(60, 1), (16, .8)], 94) * 3 - 2.45, 0, 1); c = c * (1 - .16 * chip)[..., None]
+    for q in (0, S // 2): d = np.minimum(np.abs(y - q), S - np.abs(y - q)); c *= (1 - .20 * np.exp(-(d / 2.2) ** 2))[..., None]
+    save('ceiling_us', c * rgb(.77, .73, .69)); save('ceiling_flat', c * rgb(.80, .765, .70)); save('ceiling_mezz', c * rgb(.79, .755, .70))
 
 # ---- painted steel, from the green
 if want('steel'):
     a = np.asarray(Image.open(O + 'green.png').convert('RGB')).astype('f4') / 255; l = a.mean(-1, keepdims=True); l = l / l.mean()
-    for n, c, k in (('ochre', rgb(.72, .58, .14), .5), ('tan', rgb(.54, .40, .21), .16), ('slate', rgb(.150, .205, .235), .5), ('grass', rgb(.150, .305, .185), .5), ('navy', rgb(.125, .165, .275), .55), ('cream', rgb(.74, .71, .63), .40), ('tie', rgb(.135, .108, .082), .8), ('red_steel', rgb(.34, .055, .07), .6), ('iron', rgb(.062, .060, .060), .5)): save(n, c * (1 - k + k * l))
+    for n, c, k in (('ochre', rgb(.72, .58, .14), .5), ('tan', rgb(.54, .40, .21), .16), ('slate', rgb(.150, .205, .235), .5), ('grass', rgb(.150, .305, .185), .5), ('navy', rgb(.125, .165, .275), .55), ('cream', rgb(.74, .71, .63), .40), ('tie', rgb(.135, .108, .082), .8), ('red_steel', rgb(.34, .055, .07), .6), ('iron', rgb(.062, .060, .060), .5), ('housing', rgb(.60, .60, .585), .10), ('white_paint', rgb(.86, .85, .82), .08), ('pipe_paint', rgb(.75, .71, .625), .10)): save(n, c * (1 - k + k * l))
+if want('tread'): save('tread', np.asarray(Image.open(O + 'stair.png').convert('RGB')).astype('f4') / 255 * rgb(1.14, 1.07, .98))   # dirty concrete
 
 # ---- riveted steel, 0.36 m wide and 0.72 m tall: two rows of round heads under a lot of paint
 if want('rivets'):
@@ -429,3 +430,7 @@ if want('frame_leaves'):
     for _ in range(900):
         a, b = r.normal(256, 105), r.normal(256, 105); s = r.uniform(7, 20); c = (int(r.uniform(34, 86)), int(r.uniform(62, 112)), int(r.uniform(30, 58)), 255); d.ellipse((a-s,b-s*.45,a+s,b+s*.45), fill=c)
     S.save(O + 'frame_leaves.png')
+if want('step_paint'):
+    i=Image.new('RGB',(512,128),(220,170,30)); d=ImageDraw.Draw(i); r=np.random.default_rng(8)
+    for _ in range(300): x,y=r.normal(256,90),r.random()*128; d.ellipse((x-8,y-3,x+8,y+3),fill=(105,95,82))
+    save('step_paint',np.asarray(i).astype('f4')/255)
