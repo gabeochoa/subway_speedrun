@@ -1,0 +1,1 @@
+thing coat_drive_thermometer out_sw 59.72 -9.32 360
