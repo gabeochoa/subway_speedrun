@@ -1,0 +1,4 @@
+# On a wall where somebody in a hurry would look for one: the hall, the corridor east, and up north.
+thing fire_cabinet hall -23.98 37.71 73
+thing fire_cabinet link_e 35.02 49.41 197
+thing fire_cabinet north -36.60 136.32 249
