@@ -1,0 +1,3 @@
+# By the passage wall.
+thing bucket_drums pa_passage -84.00 26.50 28
+block pa_passage -84.00 26.50 0.40
