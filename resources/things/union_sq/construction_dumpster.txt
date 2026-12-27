@@ -1,0 +1,3 @@
+# Dumpsters in the parking lane by the sheds.
+thing construction_dumpster up_see 129.67 -7.59 90 11.24
+thing construction_dumpster up_16w -67.32 150.40 189 15.94
