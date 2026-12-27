@@ -1,0 +1,1 @@
+thing stairs_handrail b1_mid -1.31 4.85 338
