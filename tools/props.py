@@ -496,7 +496,7 @@ def booth():
     for x in (-X + .02, -.62, -.06, .50, X - .02): m.box(x - .035, x + .035, -D - .025, -D + .03, .96, 2.28, 'brushed', scale=.4)
     m.box(-X, X, -D - .025, -D + .03, 2.20, 2.28, 'brushed', scale=.5)
     m.box(-X - .03, X + .03, -D - .13, -D + .05, .96, 1.015, 'brushed', scale=.6)   # counter ledge, worn where elbows go
-    m.front(-D - .008, -X, X, 2.28, 2.58, 'prop_metal', MET['booth_sign'], -1)
+    m.box(-X, X, -D - .012, -D + .02, 2.28, 2.58, 'car_dark', scale=.6); m.front(-D - .016, -X, X, 2.28, 2.58, 'prop_metal', MET['booth_sign'], -1)  # 1.16 by .30, the picture's own proportions
     m.box(-X - .05, X + .05, -D - .07, D + .05, 2.58, 2.64, 'car_dark', scale=.8)
     m.box(-X, X, -D, D, 2.28, 2.58, 'prop_metal', r=MET['booth_side'], skip='d-')
     # speaking grille, and the tray it speaks over
