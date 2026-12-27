@@ -1,0 +1,3 @@
+# Deli fruit stands beside the stairs.
+thing fruit_stand up_4w 53.21 -13.15 270 11.40
+thing fruit_stand up_15 63.20 75.11 326 13.70
