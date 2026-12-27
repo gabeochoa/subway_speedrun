@@ -1,0 +1,8 @@
+# Grates over the station, beside the railings.
+thing grate_steam up_sw -11.63 -10.13 89 11.30
+thing grate_steam up_sw -11.47 -16.53 89 11.30
+thing grate_steam up_4w 52.21 -11.56 270 11.40
+thing grate_steam up_zk 117.06 22.38 90 12.10
+thing grate_steam up_16 -62.86 183.43 7 16.40
+thing grate_steam up_se 112.30 -13.85 269 11.40
+thing grate_steam up_lw -40.70 -11.58 269 11.30
