@@ -1,0 +1,1 @@
+thing stand_clear_show upper_7ave -1.01 39.88 299
