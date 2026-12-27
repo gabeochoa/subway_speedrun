@@ -1,0 +1,11 @@
+# Painted panels in riveted frames above the fence over the downtown 4 5 6, the length of the west walk.
+thing cut_art_a cut 44.69 38.22 244 2.06
+thing cut_art_b cut 46.0 35.52 244 2.06
+thing cut_art_c cut 47.31 32.82 244 2.06
+thing cut_art_d cut 48.62 30.12 244 2.06
+thing cut_art_a cut 51.13 25.38 237 2.06
+thing cut_art_b cut 52.76 22.86 237 2.06
+thing cut_art_c cut 54.38 20.34 237 2.06
+thing cut_art_d cut 56.01 17.82 237 2.06
+thing cut_art_a cut 57.64 15.3 237 2.06
+thing cut_art_b cut 59.26 12.78 237 2.06
