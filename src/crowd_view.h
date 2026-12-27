@@ -291,7 +291,7 @@ public:
         }
       }
       if (p == &solid) {  // you, without your head
-        p->set("dyed", 0.f);
+        p->set("dyed", 2.f);  // your own clothes, the same from your chest and from a station camera
         const Model &m = models[static_cast<size_t>(you_kind)];
         p->set("cut", whole ? 0.f : .06f), p->set("longer", std::max(0.f, longer)), glUniform1i(smooth, 1), glUniform1i(first, m.first_point);
         seat_attributes(drawn, true);

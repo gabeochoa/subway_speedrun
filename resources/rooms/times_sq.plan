@@ -26366,6 +26366,7 @@ beside 82.5 208.5 84.25 208.75 bmt_up/w
 beside 82.5 208.75 84 209 bmt_up/w
 beside 82.5 209 82.75 209.25 bmt_up/w
 prop bench 13.819 247.145 331.0 6.10 0.00 irt_down
+prop dome_cam 13.819 247.145 331.0 6.10 3.14 irt_down
 prop bin 15.299 248.269 331.0 6.10 0.00 irt_down
 stool irt_down 13.243 246.436 -0.875 0.485
 stool irt_down 13.523 246.280 0.875 -0.485
@@ -26376,6 +26377,7 @@ stool irt_down 14.104 247.330 0.875 -0.485
 stool irt_down 14.115 248.010 -0.875 0.485
 stool irt_down 14.395 247.855 0.875 -0.485
 prop bench 27.101 271.111 331.0 6.10 0.00 irt_down
+prop dome_cam 27.101 271.111 331.0 6.10 3.14 irt_down
 prop bin 28.581 272.234 331.0 6.10 0.00 irt_down
 stool irt_down 26.525 270.401 -0.875 0.485
 stool irt_down 26.805 270.246 0.875 -0.485
@@ -26386,6 +26388,7 @@ stool irt_down 27.386 271.296 0.875 -0.485
 stool irt_down 27.397 271.976 -0.875 0.485
 stool irt_down 27.677 271.820 0.875 -0.485
 prop bench 40.383 295.076 331.0 6.10 0.00 irt_down
+prop dome_cam 40.383 295.076 331.0 6.10 3.14 irt_down
 prop bin 41.863 296.200 331.0 6.10 0.00 irt_down
 stool irt_down 39.806 294.367 -0.875 0.485
 stool irt_down 40.086 294.212 0.875 -0.485
@@ -26396,6 +26399,7 @@ stool irt_down 40.668 295.261 0.875 -0.485
 stool irt_down 40.679 295.941 -0.875 0.485
 stool irt_down 40.959 295.786 0.875 -0.485
 prop bench 66.946 343.008 331.0 6.10 0.00 irt_down
+prop dome_cam 66.946 343.008 331.0 6.10 3.14 irt_down
 prop bin 68.426 344.131 331.0 6.10 0.00 irt_down
 stool irt_down 66.370 342.298 -0.875 0.485
 stool irt_down 66.650 342.143 0.875 -0.485
@@ -26406,6 +26410,7 @@ stool irt_down 67.232 343.193 0.875 -0.485
 stool irt_down 67.243 343.873 -0.875 0.485
 stool irt_down 67.523 343.717 0.875 -0.485
 prop bench 80.228 366.974 331.0 6.10 0.00 irt_down
+prop dome_cam 80.228 366.974 331.0 6.10 3.14 irt_down
 prop bin 81.708 368.097 331.0 6.10 0.00 irt_down
 stool irt_down 79.652 366.264 -0.875 0.485
 stool irt_down 79.932 366.109 0.875 -0.485
@@ -26419,6 +26424,7 @@ prop clock 19.636 257.641 331.0 6.10 0.00 irt_down
 prop clock 42.903 299.625 331.0 6.10 0.00 irt_down
 prop clock 66.171 341.608 331.0 6.10 0.00 irt_down
 prop bench 25.759 240.337 331.4 6.10 0.00 irt_up
+prop dome_cam 25.759 240.337 331.4 6.10 3.14 irt_up
 prop bin 27.230 241.472 331.4 6.10 0.00 irt_up
 stool irt_up 25.188 239.623 -0.878 0.478
 stool irt_up 25.469 239.470 0.878 -0.478
@@ -26429,6 +26435,7 @@ stool irt_up 26.043 240.524 0.878 -0.478
 stool irt_up 26.049 241.204 -0.878 0.478
 stool irt_up 26.330 241.051 0.878 -0.478
 prop bench 38.856 264.405 331.4 6.10 0.00 irt_up
+prop dome_cam 38.856 264.405 331.4 6.10 3.14 irt_up
 prop bin 40.327 265.539 331.4 6.10 0.00 irt_up
 stool irt_up 38.285 263.690 -0.878 0.478
 stool irt_up 38.566 263.538 0.878 -0.478
@@ -26439,6 +26446,7 @@ stool irt_up 39.140 264.592 0.878 -0.478
 stool irt_up 39.145 265.272 -0.878 0.478
 stool irt_up 39.426 265.119 0.878 -0.478
 prop bench 51.952 288.472 331.4 6.10 0.00 irt_up
+prop dome_cam 51.952 288.472 331.4 6.10 3.14 irt_up
 prop bin 53.423 289.607 331.4 6.10 0.00 irt_up
 stool irt_up 51.381 287.758 -0.878 0.478
 stool irt_up 51.663 287.605 0.878 -0.478
@@ -26449,6 +26457,7 @@ stool irt_up 52.236 288.659 0.878 -0.478
 stool irt_up 52.242 289.339 -0.878 0.478
 stool irt_up 52.523 289.186 0.878 -0.478
 prop bench 78.145 336.607 331.4 6.10 0.00 irt_up
+prop dome_cam 78.145 336.607 331.4 6.10 3.14 irt_up
 prop bin 79.617 337.742 331.4 6.10 0.00 irt_up
 stool irt_up 77.575 335.893 -0.878 0.478
 stool irt_up 77.856 335.740 0.878 -0.478
@@ -26459,6 +26468,7 @@ stool irt_up 78.429 336.794 0.878 -0.478
 stool irt_up 78.435 337.474 -0.878 0.478
 stool irt_up 78.716 337.321 0.878 -0.478
 prop bench 91.242 360.674 331.4 6.10 0.00 irt_up
+prop dome_cam 91.242 360.674 331.4 6.10 3.14 irt_up
 prop bin 92.713 361.809 331.4 6.10 0.00 irt_up
 stool irt_up 90.671 359.960 -0.878 0.478
 stool irt_up 90.952 359.807 0.878 -0.478
@@ -26472,6 +26482,7 @@ prop clock 31.495 250.878 331.4 6.10 0.00 irt_up
 prop clock 54.438 293.039 331.4 6.10 0.00 irt_up
 prop clock 77.380 335.201 331.4 6.10 0.00 irt_up
 prop bench 25.725 24.282 347.4 3.05 0.00 bmt_down
+prop dome_cam 25.725 24.282 347.4 3.05 3.14 bmt_down
 prop bin 26.828 25.777 347.4 3.05 0.00 bmt_down
 stool bmt_down 25.373 23.438 -0.976 0.218
 stool bmt_down 25.686 23.368 0.976 -0.218
@@ -26482,6 +26493,7 @@ stool bmt_down 25.947 24.540 0.976 -0.218
 stool bmt_down 25.765 25.195 -0.976 0.218
 stool bmt_down 26.078 25.125 0.976 -0.218
 prop bench 31.693 51.024 347.4 3.05 0.00 bmt_down
+prop dome_cam 31.693 51.024 347.4 3.05 3.14 bmt_down
 prop bin 32.795 52.520 347.4 3.05 0.00 bmt_down
 stool bmt_down 31.341 50.180 -0.976 0.218
 stool bmt_down 31.653 50.111 0.976 -0.218
@@ -26492,6 +26504,7 @@ stool bmt_down 31.914 51.282 0.976 -0.218
 stool bmt_down 31.733 51.937 -0.976 0.218
 stool bmt_down 32.045 51.868 0.976 -0.218
 prop bench 37.660 77.766 347.4 3.05 0.00 bmt_down
+prop dome_cam 37.660 77.766 347.4 3.05 3.14 bmt_down
 prop bin 38.762 79.262 347.4 3.05 0.00 bmt_down
 stool bmt_down 37.308 76.923 -0.976 0.218
 stool bmt_down 37.620 76.853 0.976 -0.218
@@ -26502,6 +26515,7 @@ stool bmt_down 37.881 78.024 0.976 -0.218
 stool bmt_down 37.700 78.680 -0.976 0.218
 stool bmt_down 38.012 78.610 0.976 -0.218
 prop bench 43.627 104.509 347.4 3.05 0.00 bmt_down
+prop dome_cam 43.627 104.509 347.4 3.05 3.14 bmt_down
 prop bin 44.729 106.004 347.4 3.05 0.00 bmt_down
 stool bmt_down 43.275 103.665 -0.976 0.218
 stool bmt_down 43.587 103.595 0.976 -0.218
@@ -26512,6 +26526,7 @@ stool bmt_down 43.849 104.767 0.976 -0.218
 stool bmt_down 43.667 105.422 -0.976 0.218
 stool bmt_down 43.979 105.352 0.976 -0.218
 prop bench 55.562 157.993 347.4 3.05 0.00 bmt_down
+prop dome_cam 55.562 157.993 347.4 3.05 3.14 bmt_down
 prop bin 56.664 159.489 347.4 3.05 0.00 bmt_down
 stool bmt_down 55.209 157.150 -0.976 0.218
 stool bmt_down 55.522 157.080 0.976 -0.218
@@ -26526,6 +26541,7 @@ prop clock 38.792 82.841 347.4 3.05 0.00 bmt_down
 prop clock 49.246 129.689 347.4 3.05 0.00 bmt_down
 prop clock 59.699 176.537 347.4 3.05 0.00 bmt_down
 prop bench 38.886 27.923 346.9 3.05 0.00 bmt_up
+prop dome_cam 38.886 27.923 346.9 3.05 3.14 bmt_up
 prop bin 40.002 29.408 346.9 3.05 0.00 bmt_up
 stool bmt_up 38.525 27.082 -0.974 0.227
 stool bmt_up 38.837 27.010 0.974 -0.227
@@ -26536,6 +26552,7 @@ stool bmt_up 39.109 28.178 0.974 -0.227
 stool bmt_up 38.934 28.835 -0.974 0.227
 stool bmt_up 39.246 28.763 0.974 -0.227
 prop bench 45.106 54.607 346.9 3.05 0.00 bmt_up
+prop dome_cam 45.106 54.607 346.9 3.05 3.14 bmt_up
 prop bin 46.223 56.092 346.9 3.05 0.00 bmt_up
 stool bmt_up 44.746 53.767 -0.974 0.227
 stool bmt_up 45.058 53.694 0.974 -0.227
@@ -26546,6 +26563,7 @@ stool bmt_up 45.330 54.863 0.974 -0.227
 stool bmt_up 45.155 55.520 -0.974 0.227
 stool bmt_up 45.466 55.447 0.974 -0.227
 prop bench 51.327 81.292 346.9 3.05 0.00 bmt_up
+prop dome_cam 51.327 81.292 346.9 3.05 3.14 bmt_up
 prop bin 52.443 82.777 346.9 3.05 0.00 bmt_up
 stool bmt_up 50.967 80.451 -0.974 0.227
 stool bmt_up 51.278 80.379 0.974 -0.227
@@ -26556,6 +26574,7 @@ stool bmt_up 51.551 81.547 0.974 -0.227
 stool bmt_up 51.375 82.204 -0.974 0.227
 stool bmt_up 51.687 82.132 0.974 -0.227
 prop bench 57.548 107.976 346.9 3.05 0.00 bmt_up
+prop dome_cam 57.548 107.976 346.9 3.05 3.14 bmt_up
 prop bin 58.664 109.461 346.9 3.05 0.00 bmt_up
 stool bmt_up 57.187 107.136 -0.974 0.227
 stool bmt_up 57.499 107.063 0.974 -0.227
@@ -26566,6 +26585,7 @@ stool bmt_up 57.771 108.232 0.974 -0.227
 stool bmt_up 57.596 108.889 -0.974 0.227
 stool bmt_up 57.908 108.816 0.974 -0.227
 prop bench 63.768 134.661 346.9 3.05 0.00 bmt_up
+prop dome_cam 63.768 134.661 346.9 3.05 3.14 bmt_up
 prop bin 64.885 136.146 346.9 3.05 0.00 bmt_up
 stool bmt_up 63.408 133.820 -0.974 0.227
 stool bmt_up 63.720 133.748 0.974 -0.227
@@ -26580,6 +26600,7 @@ prop clock 52.507 86.356 346.9 3.05 0.00 bmt_up
 prop clock 63.405 133.102 346.9 3.05 0.00 bmt_up
 prop clock 74.303 179.849 346.9 3.05 0.00 bmt_up
 prop bench 120.932 301.458 239.8 0.00 0.00 seven
+prop dome_cam 120.932 301.458 239.8 0.00 2.94 seven
 prop bin 122.024 299.955 239.8 0.00 0.00 seven
 stool seven 120.235 302.049 0.503 0.864
 stool seven 120.074 301.773 -0.503 -0.864
@@ -26590,6 +26611,7 @@ stool seven 121.111 301.169 -0.503 -0.864
 stool seven 121.791 301.144 0.503 0.864
 stool seven 121.630 300.867 -0.503 -0.864
 prop bench 168.290 273.884 239.8 0.00 0.00 seven
+prop dome_cam 168.290 273.884 239.8 0.00 2.94 seven
 prop bin 169.382 272.381 239.8 0.00 0.00 seven
 stool seven 167.593 274.476 0.503 0.864
 stool seven 167.431 274.199 -0.503 -0.864
@@ -26603,6 +26625,7 @@ prop clock 131.303 295.420 239.8 0.00 0.00 seven
 prop clock 172.784 271.268 239.8 0.00 0.00 seven
 prop clock 214.264 247.116 239.8 0.00 0.00 seven
 prop bench 17.914 536.937 228.5 12.20 0.00 shuttle
+prop dome_cam 17.914 536.937 228.5 12.20 3.14 shuttle
 prop bin 18.691 535.249 228.5 12.20 0.00 shuttle
 stool shuttle 17.345 537.653 0.662 0.749
 stool shuttle 17.133 537.413 -0.662 -0.749
@@ -26613,6 +26636,7 @@ stool shuttle 18.033 536.618 -0.662 -0.749
 stool shuttle 18.694 536.461 0.662 0.749
 stool shuttle 18.482 536.221 -0.662 -0.749
 prop bench 39.260 519.802 235.4 12.20 0.00 shuttle
+prop dome_cam 39.260 519.802 235.4 12.20 3.14 shuttle
 prop bin 40.234 518.219 235.4 12.20 0.00 shuttle
 stool shuttle 38.610 520.445 0.568 0.823
 stool shuttle 38.429 520.181 -0.568 -0.823
@@ -26623,6 +26647,7 @@ stool shuttle 39.416 519.500 -0.568 -0.823
 stool shuttle 40.092 519.422 0.568 0.823
 stool shuttle 39.910 519.159 -0.568 -0.823
 prop bench 62.601 505.470 240.4 12.20 0.00 shuttle
+prop dome_cam 62.601 505.470 240.4 12.20 3.14 shuttle
 prop bin 63.708 503.978 240.4 12.20 0.00 shuttle
 stool shuttle 61.898 506.054 0.494 0.869
 stool shuttle 61.739 505.776 -0.494 -0.869

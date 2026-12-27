@@ -15,6 +15,7 @@
 //   best_time SEED SECONDS  a finished trip on the shelf, the way the game leaves one
 //   daily_result DAYS_AGO SECONDS  a daily trip counted that many days ago, with today left unplayed, so a script can be played twice
 //   daily_clock SECONDS  the daily clock, that many seconds before midnight in New York, or after it below zero
+//   expect_cameras N  at least N station camera cuts settled with a body in the picture, by the depth
 //   keep NAME             writes down everything: the trip, the trains, you, and everybody in the station
 //   remember NAME         the same, and with --check it also has to be what an earlier game wrote down under that name in --notes
 //   expect_same NAME      it is all exactly the way it was then
@@ -171,6 +172,7 @@ static int play_scripts(Game &g, int argc, char **argv) {
     register_command<std::string, float>(sm, "best_time", [&](PendingE2ECommand &cmd, std::string seed, float seconds) { Tape t; t.time = seconds, t.steps.assign(static_cast<size_t>(seconds * 120), {}), t.save(Tape::shelf(Seed(seed).name)), cmd.consume(); });
     register_command<int, float>(sm, "daily_result", [&](PendingE2ECommand &cmd, int ago, float seconds) { daily::Result r; r.ended = daily::Result::MADE, r.time = seconds, r.medal = 3, r.bumps = 2, r.squares = "GGYGR", r.tries = 1, daily::book().erase(daily::today()), daily::book()[daily::today() - ago] = r, daily::save(), cmd.consume(); });
     register_command<int>(sm, "daily_clock", [&](PendingE2ECommand &cmd, int seconds) { daily::forced_clock() = daily::midnight(daily::today() + 1) - seconds, cmd.consume(); });
+    register_command<int>(sm, "expect_cameras", [&](PendingE2ECommand &cmd, int least) { std::printf("cameras: %d cuts on a body, %d blind domes rejected\n", replay_cameras::cameras.settled, replay_cameras::cameras.rejected), cmd.expect(replay_cameras::cameras.settled >= least, std::format("only {} camera cuts settled on a body, {} domes rejected, visible {}", replay_cameras::cameras.settled, replay_cameras::cameras.rejected, replay_cameras::cameras.visible)); });
     register_command<std::string>(sm, "keep", [&](PendingE2ECommand &cmd, std::string name) { notes.insert_or_assign(name, Snapshot(g)), cmd.consume(); });
     register_command<std::string>(sm, "remember", [&](PendingE2ECommand &cmd, std::string name) {
       const Snapshot &now = notes.insert_or_assign(name, Snapshot(g)).first->second;
