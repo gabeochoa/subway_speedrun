@@ -88,6 +88,11 @@ if want('car_screen_r211'):  # a digital ad screen, our own words
         x = i * 512; d.rectangle((x + 8, 8, x + 504, 376), fill=bg); d.ellipse((x + 330, 40, x + 500, 300), fill=fg); d.text((x + 36, 70), big, font=F(120), fill=fg); d.text((x + 40, 240), small, font=F(34, 0), fill=(240, 240, 240))
     save('car_screen_r211', np.asarray(A).astype('f4') / 255)
 if want('car_doorlight'): Image.new('RGB', (64, 64), (40, 230, 130)).save(O + 'car_doorlight.png')
+if want('car_bench_r179'): seats('car_bench_r179', ((.13, .22, .52), (.13, .22, .52)), .05, 0, .14, 79)
+if want('car_find'):  # the FIND screen: what is coming, in blue and white
+    A = Image.new('RGB', (1024, 384), (12, 14, 20)); d = ImageDraw.Draw(A); d.rectangle((10, 10, 1014, 374), fill=(232, 236, 242)); d.rectangle((10, 10, 1014, 92), fill=(8, 38, 96)); d.text((36, 28), 'Next stops', font=F(52), fill='white')
+    for i, t in enumerate(('This stop', 'Next stop', 'Further stops', 'Last stop')): y = 126 + i * 62; d.ellipse((42, y, 74, y + 32), fill=(30, 160, 70) if i else (220, 170, 30)); d.text((100, y - 4), t, font=F(42, 0), fill=(20, 24, 34))
+    save('car_find', np.asarray(A).astype('f4') / 255)
 
 # ---- ceiling, ribbed lengthways
 if want('car_ceiling'):
@@ -157,6 +162,12 @@ def front(kind):
     elif kind == 'r142':
         box(-1.5, 1.5, .92, 2.75, (24, 25, 29))
         for s in (-1, 1): glass(min(s * .56, s * 1.24), max(s * .56, s * 1.24), 1.06, 1.94, (142, 142, 138)); box(min(s * .54, s * 1.34), max(s * .54, s * 1.34), .28, .90, (126, 18, 24), .05); box(min(s * .72, s * 1.14), max(s * .72, s * 1.14), .38, .80, (18, 16, 18), .06)
+    elif kind == 'r179':
+        box(-1.5, 1.5, .55, 2.75, (16, 17, 20))  # the black mask, silver below it
+        for s in (-1, 1):
+            glass(min(s * .50, s * 1.30), max(s * .50, s * 1.30), .96, 1.98, (40, 40, 44), .12)
+            for x, col in ((.82, (30, 30, 32)), (1.12, (90, 16, 14))): d.ellipse((X(s * x - .11), Y(.76), X(s * x + .11), Y(.54)), fill=col, outline=(150, 150, 148), width=4)
+            d.line((X(s * .60), Y(1.96), X(s * 1.0), Y(1.12)), fill=(10, 10, 12), width=5)
     elif kind == 'r62':
         # a flat stainless face: a cab window each side of the middle door, the right one carrying the bullet,
         # paired headlights low down, marker lamps, and the black anti-climber
@@ -181,5 +192,5 @@ def front(kind):
     box(-.40, .40, -.02, 2.0, (10, 36, 92) if kind == 'r211' else (150, 144, 134), .03); d.rounded_rectangle((X(-.40), Y(2.0), X(.40), Y(-.02)), 6, outline=(62, 60, 57), width=4); glass(-.24, .24, 1.05, 1.74, (118, 114, 106)); d.line((X(.31), Y(.95), X(.31), Y(1.25)), fill=(40, 40, 40), width=6)
     for a in range(3): d.arc((X(-.44), Y(1.0 - .2 * a), X(.44), Y(.60 - .2 * a)), 10, 170, fill=(38, 38, 38), width=4)   # the chains across the door
     d.rectangle((0, Y(-.06), W, H), fill=(20, 20, 20)); d.rectangle((0, Y(-.02), W, Y(-.10)), fill=(96, 92, 86)); save('front_' + kind, np.asarray(im).astype('f4') / 255 * (.9 + .12 * n[..., None]))
-for k in ('r160', 'r68', 'r142', 'r62', 'r211'):
+for k in ('r160', 'r68', 'r142', 'r62', 'r211', 'r179'):
     if want('front_' + k): front(k)

@@ -111,7 +111,7 @@ class Rooms {
     if (m == "car_led") return {.20f, .04f, 1.1f, 0, 0};
     if (m == "car_white") return {.26f, .045f, 0, 0, 0};
     if (m.starts_with("car_bench")) return {.16f, .06f, 0, 0, 0};
-    if (m == "car_screen_r211") return {.18f, .04f, .85f, 0, 0};
+    if (m == "car_screen_r211" || m == "car_find") return {.18f, .04f, .85f, 0, 0};
     if (m == "car_doorlight") return {.3f, .02f, 1.2f, 0, 0};
     if (m == "loop") return {.22f, .05f, 0, 0, 0};
     if (m == "headlight" || m == "taillight") return {1, 0, m == "headlight" ? 9.f : 4.f, 0, 0};
