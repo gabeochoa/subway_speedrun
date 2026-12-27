@@ -1,0 +1,3 @@
+# Flower buckets beside the stairs.
+thing flower_buckets up_zk 116.15 23.37 90 12.10
+thing flower_buckets up_lw -39.80 -19.17 269 11.30
