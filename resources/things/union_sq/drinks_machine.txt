@@ -1,0 +1,3 @@
+# On the wall past the turnstiles.
+thing drinks_machine out_se 101.00 14.96 144
+block out_se 101.20 14.65 0.60
