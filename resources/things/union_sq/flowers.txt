@@ -1,0 +1,4 @@
+# In front of the newsstand end.
+thing flowers main 80.63 0.04 328
+thing flowers_petals main 80.63 0.04 328
+block main 80.63 0.04 0.70
