@@ -40,6 +40,13 @@ stair_ring = lambda n, grow=0.: STAIR[n].p.area(STAIR[n].x0 - grow, STAIR[n].x1 
 MAP_HOLES = {n: [[at(p) for p in h] for h in S.HOLES.get(n, [])] for n in RING}
 FLOOR_HOLES = {n: MAP_HOLES[n] + [stair_ring(k) for k, st in STAIR.items() if st.upper == n] for n in RING}
 LID_HOLES = {n: [stair_ring(k) for k, st in STAIR.items() if st.lower == n and not k.startswith('shuttle_')] for n in RING}
+# The top-down rings cut a slit where a flight hides the hall under it, and a straight flight from a platform
+# does not always meet that slit squarely. These ends landed in the slit itself: about a metre of floor past
+# the top step, then a wall, with the hall off to one side through a gap one person wide. A real landing goes
+# there instead, three metres deep and a metre wider than the flight on each side, with its own floor, ceiling
+# and walls where the surveyed ring has none. The values are (foot, top) depths in metres.
+LANDINGS = {'bmt_up_upper1': (0., 3.0), 'bmt_down_upper2': (0., 3.0), 'ex_40_bway_w': (3.0, 0.)}
+LANDING_WIDE = 1.0
 near_stair = lambda n, x, d, room=0.: any(st.x0 - room < q[0] < st.x1 + room and -room < q[1] < st.ln + room for st in STAIR.values() if n in (st.lower, st.upper) for q in [st.p.back(x, d)])
 def beside(zone, x, d):
     """Is there floor of this level at a spot? Halls on a sheet meet, but a platform is only itself."""
@@ -47,13 +54,18 @@ def beside(zone, x, d):
     return any(inside((x, d), RING[o]) for o in RING if PLAN.sheet[o] == PLAN.sheet[zone] and o not in S.PLATFORMS)
 def plugs(n, a, b):
     """Would this piece of hall wall stand across somebody on the stairs? The surveyed rings run down the side of
-    a stair slot and over the bottom of a flight as well as across its mouth, and only the last kind may go."""
+    a stair slot and over the bottom of a flight as well as across its mouth, and only the last kind may go. The
+    middle of the piece decides, because a wall that only clips a stair corner with one end is still the wall
+    closing the hall beside that stair."""
     for k, st in STAIR.items():
         if n not in (st.lower, st.upper): continue
         lo, hi = (0., st.ln) if n == st.lower else (OPENING[k][0], st.ln)
-        for t in (0., .25, .5, .75, 1.):
+        rects = [(st.x0 + .18, st.x1 - .18, lo, hi)]; foot, top = LANDINGS.get(k, (0., 0.))
+        if foot and n == st.lower: rects.append((st.x0 - LANDING_WIDE + .18, st.x1 + LANDING_WIDE - .18, -foot, 0.))
+        if top and n == st.upper: rects.append((st.x0 - LANDING_WIDE + .18, st.x1 + LANDING_WIDE - .18, st.ln, st.ln + top))
+        for t in (.5,):
             q = st.p.back(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
-            if st.x0 + .18 < q[0] < st.x1 - .18 and lo < q[1] < hi: return True
+            if any(x0 < q[0] < x1 and a_ < q[1] < b_ for x0, x1, a_, b_ in rects): return True
     return False
 HALL_WALLS, COLUMNS = {}, []
 
@@ -285,14 +297,15 @@ for n in HALLS:
                 p = (a[0] + (b[0] - a[0]) * s / ln, a[1] + (b[1] - a[1]) * s / ln); q = (a[0] + (b[0] - a[0]) * t / ln, a[1] + (b[1] - a[1]) * t / ln)
                 plugs(n, p, q) or upright(room, p, q, low, HIGH[n], 'ts_bmt_wall', 24)
     # Columns where the girders cross the joists, and lamps in the middle of each bay, all in the hall's own frame.
-    # Columns keep out of corridors and stair mouths, where a crowd needs the whole width.
+    # Columns keep well out of corridors and stair mouths, where a crowd needs the whole width. A column a couple
+    # of metres past a stair top is enough to turn two streams of people into one standing queue.
     _, _, kind, wide, _, grid, _ = FACE[n]; f = frame_of(n, room); local = [f.back(*q) for q in ring]
     xs, ds = [q[0] for q in local], [q[1] for q in local]; at_ = lambda x, d: tuple(f.put(x, d)[:2])
     if kind:
         for lx in np.arange(math.ceil(min(xs) / grid) * grid, max(xs), grid):
             for ld in np.arange(math.ceil(min(ds) / grid) * grid, max(ds), grid):
                 x, d = at_(lx, ld)
-                if inside((x, d), ring) and not any(inside((x, d), r) for r in earlier) and all(beside(n, *at_(lx + a, ld + b)) for a, b in ((2., 0), (-2., 0), (0, 2.), (0, -2.))) and not any(inside((x, d), h) for h in FLOOR_HOLES[n] + LID_HOLES[n]) and not near_stair(n, x, d, 2.6):
+                if inside((x, d), ring) and not any(inside((x, d), r) for r in earlier) and all(beside(n, *at_(lx + a, ld + b)) for a, b in ((2.3, 0), (-2.3, 0), (0, 2.3), (0, -2.3))) and not any(inside((x, d), h) for h in FLOOR_HOLES[n] + LID_HOLES[n]) and not near_stair(n, x, d, 3.0):
                     draw_column(Place(room, x, d, HIGH[n](x, d), turn), clear, n, kind, wide, int(abs(lx + ld)) % 2 if kind != 'round' else None,
                         int(abs(lx * 3 + ld)) % 4 if int(abs(lx + ld * 2)) % 6 == 2 else None); COLUMNS.append((n, float(x), float(d)))
     if n not in ('pa_ramp', 'pa_passage', 'bryant'):
@@ -428,10 +441,10 @@ for n, (p, ln, w) in FRAME.items():
     else: end_wall(n, p, x, ln, clear); end_wall(n, p, x, 0., clear)
     for i, q in enumerate(np.arange(5.7, ln - 3, 4.57)):
         # A column keeps clear of the whole flight, not just the hole in the roof over the top of it.
-        if not near_stair(n, *p.put(0, q)[:2], 1.2) and all(abs(q - t) > 1.1 for t in [*np.arange(28, ln, 48.), *np.arange(18, ln, 44.)]): draw_column(Place(p.room, *p.put(0, q)[:2], float(p.put(0, q)[2]), math.radians(p.heading(q))), clear, n, 'charcoal' if n == 'shuttle' else 'green', .17 if n == 'shuttle' else .15, i % 2, i % 4 if i % 6 == 2 else None)
+        if not near_stair(n, *p.put(0, q)[:2], 2.2) and all(abs(q - t) > 1.1 for t in [*np.arange(28, ln, 48.), *np.arange(18, ln, 44.)]): draw_column(Place(p.room, *p.put(0, q)[:2], float(p.put(0, q)[2]), math.radians(p.heading(q))), clear, n, 'charcoal' if n == 'shuttle' else 'green', .17 if n == 'shuttle' else .15, i % 2, i % 4 if i % 6 == 2 else None)
     for i, q in enumerate(np.arange(16., ln - 8, 27.4)):
         # A bench in the middle of the platform here and there, a bin by it, and seats people can actually use.
-        if near_stair(n, *p.put(0, q)[:2], 2.6): continue
+        if near_stair(n, *p.put(0, q)[:2], 4.0): continue
         prop(p, 'bench', 0, float(q), n, foot=(.65, 2.4)); prop(p, 'bin', .75, float(q + 1.7), n, foot=(.6, .6))
         for k in (-.9, -.3, .3, .9):
             for s_ in (-1, 1): PLAN.spot(f'stool {n} @ ' + ' '.join(f'{c:.3f}' for c in (p.put(s_, q)[:2] - p.put(0, q)[:2])), n, *p.put(s_ * .16, q + k)[:2])
@@ -446,10 +459,37 @@ slab(ROOMS['ts_upper'], strip, lambda i: i[0] and not any(i[1:]), lambda x, d: S
 slab(ROOMS['ts_upper'], strip[:3], lambda i: i[0] and not any(i[1:]), lambda x, d: S.UPPER + CLEAR['hall42'], LOOK['hall42'][2], tile_angle(p, 0, 14.), True, 26)
 
 def aprons(st, room):
-    """A little drawn floor where a flight lands, under the slab if the surveyed ring already has it."""
+    """A little drawn floor where a flight lands, under the slab if the surveyed ring already has it. A landing
+    from LANDINGS also gets its ceiling, a lamp, and walls on every side where the plan has no floor beyond it,
+    so the alcove reads as part of the hall rather than a hole cut in its wall."""
     p = st.stand(room)
     for a, b, h, m in ((-.6, 0., 0., LOOK[st.lower][0]), (st.ln, st.ln + .8, st.up, LOOK[st.upper][0] if st.upper in LOOK else LOOK[st.lower][0])):
         p.quad((st.x0, a, h - .006), (st.x1 - st.x0, 0, 0), (0, b - a, 0), m, ((0, 0), ((st.x1 - st.x0) / 4.5, 0), (0, (b - a) / 4.5)), 24)
+    for (a, b, h, zone, top), deep in zip(((-LANDINGS.get(st.name, (0., 0.))[0], 0., 0., st.lower, False),
+            (st.ln, st.ln + LANDINGS.get(st.name, (0., 0.))[1], st.up, st.upper, True)), LANDINGS.get(st.name, (0., 0.))):
+        if not deep: continue
+        x0, x1, clear = st.x0 - LANDING_WIDE, st.x1 + LANDING_WIDE, CLEAR[zone]
+        p.quad((x0, a, h - .007), (x1 - x0, 0, 0), (0, b - a, 0), LOOK[zone][0], ((0, 0), ((x1 - x0) / 4.5, 0), (0, (b - a) / 4.5)), 24)
+        p.quad((x0, b, h + clear + .006), (x1 - x0, 0, 0), (0, a - b, 0), LOOK[zone][2], ((0, 0), ((x1 - x0) / 3, 0), (0, (b - a) / 3)), 26)
+        floor_at = lambda q: (math.floor(q[0] / .25), math.floor(q[1] / .25)) in PLAN.on[PLAN.sheet[zone]]
+        base = st.h1 if top else st.h0
+        for x, way, out in ((x0, 1, -1), (x1, -1, 1)):
+            for s, t in cuts(a, b, .6):
+                # A finger of surveyed floor beside the landing is not an opening. The hall has to
+                # carry on past the wall line before this side stays open, or the alcove looks into void.
+                if not all(floor_at(st.p.put(x + out * k, (s + t) / 2)[:2]) for k in (.4, 1.1)): upright(room, *(tuple(st.p.put(x, d)[:2]) for d in (s, t)[::way]), base, base + clear, LOOK[zone][1], 28)
+        far, out = (b, .4) if top else (a, -.4)
+        for s, t in cuts(x0, x1, .6):
+            if not floor_at(st.p.put((s + t) / 2, far + out)[:2]):
+                q = [tuple(st.p.put(x, far)[:2]) for x in (s, t)]; upright(room, *(q if top else q[::-1]), base, base + clear, LOOK[zone][1], 28)
+        # The shoulders where the wider landing meets the flight. Without them the alcove has a
+        # hole into the void beside the shaft at each corner of the end step.
+        shoulder, out = (a, -.4) if top else (b, .4)
+        for lo, hi in ((x0, st.x0), (st.x1, x1)):
+            for s, t in cuts(lo, hi, .5):
+                if not floor_at(st.p.put((s + t) / 2, shoulder + out)[:2]):
+                    q = [tuple(st.p.put(x, shoulder)[:2]) for x in (s, t)]; upright(room, *(q[::-1] if top else q), base, base + clear, LOOK[zone][1], 28)
+        lamp(p, 0, (a + b) / 2, h + clear - .28, h + clear, True, 1.9)
 def well_top(name, st, room):
     """Where a well or its landing comes up beside the surveyed floor instead of in it: a ceiling over that
     part, and walls from the floor to it round the stretches where the plan has no floor to rail off. The plan
@@ -469,26 +509,28 @@ def shaft_lamps(name, st, room):
     p, top = st.stand(room), st.h1 + CLEAR[st.upper] - st.h0
     for d in np.arange(OPENING[name][0] + 1.6, st.ln, 4.5): lamp(p, 0, float(d), top - .28, top, True, min(1.9, st.x1 - st.x0 - .4))
 def escalator(name, st):
-    """One of the 7's long banks, in an open well: two 1 m lanes between stainless balustrades, tiled cheeks on
+    """One of the 7's long banks, in an open well: two lanes between stainless balustrades, tiled cheeks on
     the platform, shaft walls and rails where it comes up in the hall. The game runs the steps themselves, so this
     draws only the combs, the balustrades and the dark truss under them, and the plan carries one steps line and
     one belt mark per lane, up on the right and down on the left. Both banks rise 11.0 m over 20.0 m."""
     room = room_of(st.lower); p = st.stand(room); x0, x1, ln, up, m = st.x0, st.x1, st.ln, st.up, OPENING[name][0]
     guard(st, st.upper, m, ln); beneath(st, st.lower)
-    for a, b in ((x0, -1.11), (-.11, .11), (1.11, x1)): PLAN.block(st.name, st.p.area(a, b, 0., ln), 0.)
-    for a, b, way in ((.11, 1.11, 'up'), (-1.11, -.11, 'down')):
+    for a, b in ((x0, -1.44), (-.11, .11), (1.44, x1)): PLAN.block(st.name, st.p.area(a, b, 0., ln), 0.)
+    for a, b, way in ((.11, 1.44, 'up'), (-1.44, -.11, 'down')):
         q = p.put((a + b) / 2, 0)
         PLAN.spot(f'steps {up:.2f} {ln:.2f} {way} @ {p.heading(0) % 360:.1f} {st.h0:.2f} {name}', name, q[0], q[1])
         v = p.spin((0, (1 if way == 'up' else -1) * .5 * ln / math.hypot(ln, up), 0))
         PLAN.mark('belt', name, st.p.area(a, b, .2, ln - .2), f'{v[0]:.2f} {v[1]:.2f}')
         for d, z in ((-.85, 0.), (ln, up)): p.quad((a, d, z + .006), (b - a, 0, 0), (0, .85, 0), 'brushed', ((0, 0), (2, 0), (0, 1)), 24)   # comb plates
+        # Inner decks beside the metre-wide steps, so the wider bank does not leave a dark gap at each skirt.
+        for lo, hi in ((a, a + .18), (b - .18, b)): p.quad((lo, 0., .03), (hi - lo, 0, 0), (0, ln, up), 'brushed', ((0, 0), (.2, 0), (0, ln / 1.2)), 18)
         # the dark well under the steps, and the truss under that, so you never see through the bank
         p.quad((a, -.2, -.38), (b - a, 0, 0), (0, ln + .4, up), 'dark', ((0, 0), (1, 0), (0, (ln + .4) / 3)), 10)
         p.quad((a, ln + .2, up - .86), (b - a, 0, 0), (0, -ln - .4, -up), 'iron', ((0, 0), (1, 0), (0, -(ln + .4) / 3)), 10)
         for k in range(1, 8):
             d, z = ln * k / 8, up * k / 8; p.box(a, b, d - .05, d + .05, z - .86, z - .38, 'iron', .8, 'd+d-', 8)
     prof = [(-.85, 0.), (0., 0.), (ln, up), (ln + .85, up)]
-    for lo, hi in ((-1.58, -1.11), (-.11, .11), (1.11, 1.58)):
+    for lo, hi in ((-1.78, -1.44), (-.11, .11), (1.44, 1.78)):
         for (d, z), (e, w) in zip(prof, prof[1:]):
             for x, way in ((lo, -1), (hi, 1)):
                 P, U = ((x, d, z - .25), (0, e - d, w - z)) if way > 0 else ((x, e, w - .25), (0, d - e, z - w))
@@ -553,6 +595,9 @@ def exit_flight(name, st):
 EXIT_MOUTH = {}
 for n, st in STAIR.items():
     climb(st, n, st.lower, st.upper, HIGH[st.lower], HIGH[st.upper])
+    foot, top = LANDINGS.get(n, (0., 0.))
+    if foot: PLAN.floor(st.lower, st.p.area(st.x0 - LANDING_WIDE, st.x1 + LANDING_WIDE, -foot, 0.), HIGH[st.lower], fill=True)
+    if top: PLAN.floor(st.upper, st.p.area(st.x0 - LANDING_WIDE, st.x1 + LANDING_WIDE, st.ln, st.ln + top), HIGH[st.upper], fill=True)
     if n in EXIT: EXIT_MOUTH[n] = exit_flight(n, st)
     elif n.startswith('seven_esc'): escalator(n, st)
     elif n.startswith('shuttle_'): shuttle_flight(n, st)
@@ -806,7 +851,9 @@ for n, w, lo in (('north_ent', 3.4, 2.72), ('hall42_w', 2.5, 1.72), ('hall42', 2
 # ---- what stands in the halls. Times Sq had nineteen clocks and nothing else, which is why every hall read as
 # an empty tiled box. Wall things go only on wall the builder really drew, in whole stretches of it, clear of
 # the mural, the glass, the mosaics and every stair mouth. Nobody scanned these spots, so the kinds and the
-# spacing are the ones in the footage, and the plan says whether there is floor in front of a spot.
+# spacing are the ones in the footage, and the plan says whether there is floor in front of a spot. Anything deep
+# enough to take floor away also needs a clear corridor in front of it, or a bank of machines narrows a hall that
+# a trainload has to get through.
 WIDE = {'machine': (.95, .28), 'map_case': (1.25, .07), 'notice_case': (1.65, .07), 'cabinet': (.9, 0), 'ad_0': (1.15, 0), 'ad_1': (1.15, 0), 'ad_2': (1.15, 0), 'ad_wide_0': (2.8, 0), 'ad_wide_1': (2.8, 0), 'shutter': (3.3, .02), 'hoarding': (3.7, .03), 'newsstand': (3.1, .74), 'emergency': (.45, 0), 'plain_door': (1.1, .03), 'glass_case': (1.03, .07), 'red_recess': (.42, 0), 'newspaper_rack': (1.25, .26)}
 KINDS = ('ad_wide_0', 'map_case', 'machine', 'ad_0', 'notice_case', 'hoarding', 'ad_1', 'plain_door', 'ad_wide_1', 'cabinet', 'machine', 'ad_2', 'glass_case', 'map_case', 'ad_0', 'emergency', 'notice_case', 'red_recess')
 QUIET = ('ad_0', 'notice_case', 'plain_door', 'ad_1', 'emergency', 'map_case', 'cabinet')
@@ -832,7 +879,7 @@ for n, walls in HALL_WALLS.items():
                 if t - s < w + .5 or at_ > s + 2: continue
                 at_ = (s + t) / 2
             q = (a[0] + u[0] * at_, a[1] + u[1] * at_); front = (q[0] + inn[0] * (off + .8), q[1] + inn[1] * (off + .8))
-            if not on_floor(n, front) or near_stair(n, *q, .7) or any(math.dist(q, m) < 3.4 for m in mouths(n)) or any(math.dist(q, c) < r + w / 2 + .6 for z, c, r in PANELS if z == n) or any(math.dist(q, o) < 4.2 for o in placed): continue
+            if not on_floor(n, front) or (name in ('machine', 'newsstand', 'newspaper_rack') and not on_floor(n, (q[0] + inn[0] * (off + 2.6), q[1] + inn[1] * (off + 2.6)))) or near_stair(n, *q, .7) or any(math.dist(q, m) < 3.4 for m in mouths(n)) or any(math.dist(q, c) < r + w / 2 + .6 for z, c, r in PANELS if z == n) or any(math.dist(q, o) < 4.2 for o in placed): continue
             for o in (0., 1.05, -1.05) if name == 'machine' and s + .8 < at_ - 1.05 and at_ + 1.05 < t - .8 else (0.,):
                 c = (q[0] + u[0] * o, q[1] + u[1] * o); place = Place(room_of(n), c[0] + inn[0] * off, c[1] + inn[1] * off, HIGH[n](*c), math.atan2(inn[0], -inn[1])); prop(place, name, 0, 0, n)
                 if name in ('machine', 'newsstand', 'newspaper_rack'): PLAN.block(n, place.area(-w / 2, w / 2, -.35, .35), .05)
@@ -842,7 +889,7 @@ for i, (n, x, d) in enumerate(COLUMNS):
     room, h = room_of(n), HIGH[n](x, d)
     if i % 5 == 2: prop(Place(room, x, d, h, 0.), 'dome_cam', .35, 0, n, h=CLEAR[n] - .06)
     name = 'bin' if i % 4 == 0 else 'help' if i % 17 == 8 else 'info_totem' if i % 23 == 11 else None
-    if name and on_floor(n, (x + .62, d)) and not near_stair(n, x + .62, d, 2.5): prop(Place(room, x, d, h, 0.), name, .62, 0, n, foot=(.6, .6) if name == 'bin' else (.4, .6))
+    if name and on_floor(n, (x + .62, d)) and not near_stair(n, x + .62, d, 4.0): prop(Place(room, x, d, h, 0.), name, .62, 0, n, foot=(.6, .6) if name == 'bin' else (.4, .6))
 
 # ---- trains. Fourteen berths, R and W taking turns on the BMT locals, and one sign row shared by both shuttle tracks.
 RED, PURPLE, YELLOW, GRAY, WHITE, BLACK = 'EE352E', 'B933AD', 'F6BC26', '808183', '#FFFFFF', '#000000'
