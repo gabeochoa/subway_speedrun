@@ -72,6 +72,7 @@ struct Station {
   //   sound NAME ZONE X D REACH VOLUME [EVERY]   a loop, or a sound now and then
   //   block ZONE X D HOW_WIDE                    people walk round this. FloorPlan::read sees to that
   //   some SHARE GROUP                           everything after it is only there on that share of the seeds. See by_the_seed.h
+  //   musician NAME                              a musician's blocks, there the days the seed picks them. See musicians.h
   void add_things(const std::string &folder) {
     if (!std::filesystem::is_directory(folder)) return;
     std::vector<std::filesystem::path> files;

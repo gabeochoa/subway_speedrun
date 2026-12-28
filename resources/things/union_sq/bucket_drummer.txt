@@ -1,4 +1,4 @@
-thing bucket_drummer link_e 23.10 51.85 194
+musician bucket_drummer
 block link_e 23.10 51.85 0.55
 block link_e 22.90 51.05 0.55
 block link_e 23.36 50.81 0.3
