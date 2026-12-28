@@ -1,4 +1,4 @@
-in vec3 P; in vec3 G; in vec3 N; in vec2 uv; in vec2 lm; in vec2 hm; flat in vec3 tint; flat in vec4 frame; flat in vec4 lifted; flat in vec2 climb; uniform float inner, dirt; uniform int is_glass, see_through, yellow, water, mezz;
+in vec3 P; in vec3 G; in vec3 N; in vec2 uv; in vec2 lm; in vec2 hm; flat in vec3 tint; flat in vec4 frame; flat in vec4 lifted; flat in vec2 climb; uniform float inner, dirt; uniform int is_glass, see_through, yellow, water, mezz, wall, door_count; uniform vec4 doors[24];
 uniform sampler2D color, bumps, baked, hue; uniform float brightest; uniform vec3 cam; uniform vec4 look; uniform float metal, tinted; uniform int use_grid, is_lamp;
 uniform vec2 bay; uniform float ceiling, level; uniform vec4 walls, lie; uniform vec3 floor_c, wall_c, roof_c, lamp_c; uniform vec4 lamps[8]; uniform int lamp_count;
 out vec4 result;
@@ -66,6 +66,10 @@ vec3 scuffed(vec3 a) {
   a *= dice(floor(G.xz / .61) * .731 + 3.1) > .8 ? 1.08 : .84; return mix(a * (1.0 - .16 * old), vec3(.05, .045, .035), .7 * near * pits + .10 * (1.0 - near) * old);
 }
 void main() {
+  if (wall == 1) for (int i = 0; i < door_count; i++) {  // a real opening where a service door stands
+    vec2 q = P.xz - doors[i].xy; float c = cos(doors[i].z), s = sin(doors[i].z);
+    if (abs(c * q.x - s * q.y) < .58 && abs(s * q.x + c * q.y) < .20 && P.y > doors[i].w - .05 && P.y < doors[i].w + 2.27) discard;
+  }
   if (is_lamp == 1) { result = vec4(lamp_c * .62, 1); return; }
   if (is_glass == 1) {
     vec3 n = normalize(N), v = normalize(cam - P), r = reflect(-v, n); float F = .07 + .93 * pow(1.0 - max(dot(n, v), 0.0), 4.0);
