@@ -986,7 +986,7 @@ for i, (n, x, d) in enumerate(COLUMNS):
     name = 'bin' if i % 4 == 0 else 'help' if i % 17 == 8 else 'info_totem' if i % 23 == 11 else None
     if name and on_floor(n, (x + .62, d)) and not near_stair(n, x + .62, d, 4.0): prop(Place(room, x, d, h, 0.), name, .62, 0, n, foot=(.6, .6) if name == 'bin' else (.4, .6))
 
-# ---- trains. Fourteen berths, R and W taking turns on the BMT locals, and one sign row shared by both shuttle tracks.
+# ---- trains. Fourteen berths, the N, R and W taking turns on the BMT locals, and one sign row shared by both shuttle tracks.
 RED, PURPLE, YELLOW, GRAY, WHITE, BLACK = 'EE352E', 'B933AD', 'F6BC26', '808183', '#FFFFFF', '#000000'
 T = lambda l, c, ink, to, way, row, cars: (l, '#' + c, 'circle', ink, to.replace(' ', '_'), way.replace(' ', '_'), row, cars)
 SERV = {
@@ -998,12 +998,15 @@ SERV = {
     'irt_up/local': [T('1', RED, WHITE, 'Van Cortlandt Park-242 St', 'Uptown', 6, 'r62')],
     'seven/queens': [T('7', PURPLE, WHITE, 'Flushing-Main St', 'Queens', 7, 'r142'), ('7', '#'+PURPLE, 'diamond', WHITE, 'Flushing-Main_St', 'Queens', 17, 'r142')],
     'seven/yards': [T('7', PURPLE, WHITE, '34 St-Hudson Yards', 'Hudson Yards', 8, 'r142')],
+    # At Times Sq the N stops on the local track with the R and W, and the Q has the express to itself. Union Sq
+    # really is the other way, with the N and Q on the express. The N runs the W's eight older cars, so it takes
+    # turns in that berth; one track timetable cycles R, W, N, and trains can't stand in a berth at once.
     'bmt_down/local': [T('R', YELLOW, BLACK, 'Bay Ridge-95 St', 'Downtown', 9, 'r160')],
-    'bmt_down/w': [T('W', YELLOW, BLACK, 'Whitehall St', 'Downtown', 10, 'r68')],
-    'bmt_down/express': [T('N', YELLOW, BLACK, 'Coney Island', 'Downtown', 11, 'r68'), T('Q', YELLOW, BLACK, 'Coney Island', 'Downtown', 12, 'r46')],
-    'bmt_up/express': [T('N', YELLOW, BLACK, 'Astoria-Ditmars Blvd', 'Uptown', 13, 'r68'), T('Q', YELLOW, BLACK, '96 St', 'Uptown', 14, 'r46')],
+    'bmt_down/w': [T('W', YELLOW, BLACK, 'Whitehall St', 'Downtown', 10, 'r68'), T('N', YELLOW, BLACK, 'Coney Island', 'Downtown', 11, 'r68')],
+    'bmt_down/express': [T('Q', YELLOW, BLACK, 'Coney Island', 'Downtown', 12, 'r46')],
+    'bmt_up/express': [T('Q', YELLOW, BLACK, '96 St', 'Uptown', 14, 'r46')],
     'bmt_up/local': [T('R', YELLOW, BLACK, 'Forest Hills-71 Av', 'Uptown', 15, 'r160')],
-    'bmt_up/w': [T('W', YELLOW, BLACK, 'Astoria-Ditmars Blvd', 'Uptown', 16, 'r68')],
+    'bmt_up/w': [T('W', YELLOW, BLACK, 'Astoria-Ditmars Blvd', 'Uptown', 16, 'r68'), T('N', YELLOW, BLACK, 'Astoria-Ditmars Blvd', 'Uptown', 13, 'r68')],
 }
 BERTHS = [('shuttle/north', -1, 1, 6, 12), ('shuttle/south', 1, 1, 6, 12),
     ('irt_down/local', -1, -1, 10, 10), ('irt_down/express', 1, -1, 10, 16), ('irt_up/express', -1, 1, 10, 16), ('irt_up/local', 1, 1, 10, 10),
@@ -1011,8 +1014,9 @@ BERTHS = [('shuttle/north', -1, 1, 6, 12), ('shuttle/south', 1, 1, 6, 12),
     ('bmt_down/local', -1, -1, 10, 8), ('bmt_down/w', -1, -1, 8, 7), ('bmt_down/express', 1, -1, 8, 15),
     ('bmt_up/express', -1, 1, 8, 15), ('bmt_up/local', 1, 1, 10, 8), ('bmt_up/w', 1, 1, 8, 7)]
 SHARE = {'bmt_down/w': 'bmt_down/local', 'bmt_up/w': 'bmt_up/local'}; cars_room = Room(.2)   # stand-ins, so the light knows a train is in
+FLOOR = {'bmt_down/express': 'r68', 'bmt_up/express': 'r68'}   # the Q's newer cars keep the older train's length and doors, so the express floor doesn't move
 for name, edge, drives, cars, busy in BERTHS:
-    stop = name.split('/')[0]; p, ln, w = FRAME[stop]; kind = SERV[name][0][-1]; zone = 'tr_' + name.replace('/', '_'); both = name in SHARE or name in SHARE.values()
+    stop = name.split('/')[0]; p, ln, w = FRAME[stop]; kind = FLOOR.get(name, SERV[name][0][-1]); zone = 'tr_' + name.replace('/', '_'); both = name in SHARE or name in SHARE.values()
     r = train(p, name, edge * w / 2, -edge, ln, kind, drives, zone, ('Times_Sq-42_St', stop), SERV[name], cars, both, .28 if both else 0.); name in SHARE or lit_train(cars_room, r, kind, cars)
     doors = sum(text.startswith(f'door {name} ') for text, *_ in PLAN.after)
     if doors != cars * len(CARS[kind][2]): raise SystemExit(f'{name} kept {doors} doors for {cars} cars on a {ln:.1f} m platform')
