@@ -115,7 +115,10 @@ inline const std::array<SettingGroup, 8> &setting_groups() {
 
 // The menu, the station and the mode are picked where a player picks them, and the books that are kept for
 // the pages of the menu are nothing to switch off. None of these is filed away in a group.
-inline bool not_listed(std::string_view name) { return std::string_view(" menu station mode todays_trip your_trips volume_settings ride_between ride_by_itself hands_that_play pigeon_camera no_signs ").contains(" " + std::string(name) + " "); }
+inline bool not_listed(std::string_view name) {
+  if (const Setting *s = Setting::find(name); s && s->part) return true;  // part of the game, so there is nothing to choose
+  return std::string_view(" menu station mode todays_trip your_trips volume_settings ride_between ride_by_itself hands_that_play pigeon_camera no_signs ").contains(" " + std::string(name) + " ");
+}
 // Which group a setting is in, or -1 for one that is not in the groups at all: those, and the player's own.
 inline int setting_group(std::string_view name) {
   if (not_listed(name)) return -1;
@@ -361,6 +364,7 @@ struct Menu {
   template <class G> void sound(G &g, Sounds &s, float dt);
 
   void setting_row(const Setting &s, std::string label, std::string detail) {
+    if (s.part) return;
     const int i = static_cast<int>(std::ranges::find(Setting::all(), &s) - Setting::all().begin());
     const bool ghost = s.name == "best_ghost" || s.name == "friends_ghost";
     const bool locked = ghost && mode_here && (mode_here->chains || !modes::finished(*mode_here, seed_here));
