@@ -215,6 +215,33 @@ static std::array<double, 3> on_the_right(const FloorPlan &plan, const Crowd &c)
 }
 
 // What has to be true in any station: everything can be reached, the signs do not lie, and every trip can be finished.
+// From everywhere somebody can stand next to something, and from every gap, there is a way out again for somebody who only pushes.
+static void check_way_out(const FloorPlan &plan, const std::string &name) {
+  Workers few(4);
+  Run r;
+  r.begin(plan, std::vector<PersonKind>(8, {1.1f, 20.f, 1.4f}), 1, 1, {}, few);
+  const auto spot = [&](size_t i) { return Spot{plan.x0 + (static_cast<float>(i % static_cast<size_t>(plan.w)) + .5f) * FloorPlan::CELL, plan.z0 + (static_cast<float>(i / static_cast<size_t>(plan.w)) + .5f) * FloorPlan::CELL}; };
+  // how much floor hangs together there while no train is in. A pocket behind a shut door is not a place to be
+  std::vector<int> room(plan.cells(), 0);
+  std::vector<size_t> heap;
+  for (size_t i = 0; i < plan.cells(); i++) {
+    if (room[i] || !r.crowd.walkable(spot(i).x, spot(i).z)) continue;
+    heap = {i}, room[i] = 1;
+    for (size_t k = 0; k < heap.size(); k++)
+      for (const size_t n : {heap[k] + 1, heap[k] - 1, heap[k] + static_cast<size_t>(plan.w), heap[k] - static_cast<size_t>(plan.w)})
+        if (n < plan.cells() && !room[n] && r.crowd.walkable(spot(n).x, spot(n).z)) room[n] = 1, heap.push_back(n);
+    for (const size_t c : heap) room[c] = static_cast<int>(heap.size());
+  }
+  int tried = 0, gaps = 0, shut = 0;
+  for (size_t i = 0; i < plan.cells(); i++) {
+    if (room[i] < 40 || plan.wall[i] > .3f || (!plan.slit[i] && i % 5) || plan.left(0, i) > 600) continue;
+    const Spot at = spot(i);
+    bool out = false;
+    for (int k = 0; k < 8 && !out; k++) out = r.you.shove(r.crowd, at.x, at.z, exact::sin(static_cast<float>(k) * PI_F / 4) * 1.4f, exact::cos(static_cast<float>(k) * PI_F / 4) * 1.4f, 120) > .2f;
+    tried++, gaps += plan.slit[i], shut += !out;
+  }
+  check(tried > 1000 && shut == 0, std::format("{}: there is a way out of everywhere you can stand, {} places and {} narrow gaps among them", name, tried, gaps) + (shut ? std::format(", but not of {}", shut) : ""));
+}
 // Everything that is only there some days, all of it in the way at once, still has to leave a way through.
 static void check_worst(FloorPlan plan, const std::string &name) {
   if (!plan.worst_day()) return;
@@ -240,6 +267,7 @@ static void check_seeds(const FloorPlan &plan, const std::string &name) {
 static void check_station(const std::string &name) {
   const std::string file = "resources/rooms/" + name + ".plan";
   const FloorPlan plan = FloorPlan::read(file);
+  check_way_out(plan, name);
   check_worst(plan, name);
   check_seeds(plan, name);
   Workers seven(7);
@@ -278,6 +306,7 @@ int main() {
   FloorPlan plan = FloorPlan::read(file);
   check_worst(plan, "union_sq");
   check_seeds(plan, "union_sq");
+  check_way_out(plan, "union_sq");
   std::printf("      %d x %d cells, %zu zones, read in %.1f s\n", plan.w, plan.h, plan.zones.size(), std::chrono::duration<double>(std::chrono::steady_clock::now() - t).count());
   {
     t = std::chrono::steady_clock::now();

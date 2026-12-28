@@ -150,6 +150,7 @@ struct FloorPlan {
   std::vector<uint8_t> door;              // which train's doorway this is, counting from 1
   std::vector<uint8_t> zone, steep;       // which part of the station, and 1 on stairs
   std::vector<uint8_t> lane;              // on stairs and at the gates: which half this is, pointing into sides. 0 is neither
+  std::vector<uint8_t> slit;              // a gap one cell wide, narrower than anybody's shoulders
   std::vector<uint8_t> hop, twin, belt;   // steps over an edge, is felt across an edge, is carried by an escalator
   std::vector<std::array<uint8_t, 2>> onto;  // just past a platform edge: the trains a step leads into, counting from 1, whichever has its doors open
   std::vector<uint8_t> beside;            // close to that edge: one of those trains, because people are felt through open doors
@@ -349,7 +350,7 @@ struct FloorPlan {
             if (!known[i] && was[static_cast<size_t>(n)]) rise[i] = rise[static_cast<size_t>(n)], known[i] = 1;
         }
     }
-    find_sides(), find_splits(), find_leaps();
+    find_slits(), find_sides(), find_splits(), find_leaps();
     slot.assign(open.size(), -1);
     for (int i = 0; i < w * h; i++)
       if (open[static_cast<size_t>(i)]) slot[static_cast<size_t>(i)] = static_cast<int>(floors.size()), floors.push_back({i, clear_around(i % w, i / w)});
@@ -381,7 +382,7 @@ private:
   // Finding every way to everywhere is most of the work of starting the game, and it comes out the same every time. So it is
   // done once for each floor plan. All that is kept is where people go next from each cell, a few MB for a station, because how
   // far it is follows from that. FINDER has to go up when spread would find something else, or when pack writes it differently.
-  static constexpr uint64_t FINDER = 2;
+  static constexpr uint64_t FINDER = 4;
   static constexpr size_t KEPT = 6;
   std::filesystem::path shelf() const {
     uint64_t h64 = FINDER;
@@ -531,6 +532,19 @@ private:
   uint8_t leap_of(const Leap &s) const { return s.train < 0 ? OVER : static_cast<uint8_t>(ABOARD + (onto[static_cast<size_t>(s.from)][0] != s.train + 1)); }
   // People walk from n to its neighbour, which is the other way from how we are spreading.
   bool against_belt(size_t n, int k) const { return belts[belt[n]].x * static_cast<float>(DX[k]) + belts[belt[n]].z * static_cast<float>(DZ[k]) > 0; }
+  // People go round a slit, unless that is a long way.
+  static constexpr float AROUND_IT = 24;
+  float past(size_t n) const { return slit[n] ? AROUND_IT * CELL : 0.f; }
+  void find_slits() {
+    slit.assign(open.size(), 0);
+    for (int z = 0; z < h; z++)
+      for (int x = 0; x < w; x++) {
+        const size_t i = static_cast<size_t>(z * w + x);
+        const auto shut = [&](int a, int b) { const size_t n = static_cast<size_t>(at(x + a, z + b)); return !open[n]; };
+        slit[i] = open[i] && !onto[i][0] && !door[i] && !belt[i] && car[zone[i]] < 0 && ((shut(-1, 0) && shut(1, 0)) || (shut(0, -1) && shut(0, 1)));
+      }
+  }
+
   // How far it is from n, when it is t from its neighbour.
   float farther(float t, size_t n, int k, const std::vector<float> *dislike, bool left) const {
     const float hand = left ? -1.f : 1.f, s = t + CELL * (k > 3 ? 1.4142f : 1.f);
@@ -538,7 +552,7 @@ private:
     const float hug = 1 + std::max(0.f, .8f - wall[n]) * 1.2f;  // stay off the walls a little
     float wrong = 1;
     if (dislike) wrong += 3 * std::max(0.f, .1f - hand * right_side(n, static_cast<float>(-DX[k]) * (k > 3 ? .7071f : 1.f), static_cast<float>(-DZ[k]) * (k > 3 ? .7071f : 1.f)));
-    return t + (s - t) * hug * (steep[n] && !belt[n] ? 1 / STAIRS : 1.f) * (right < -.3f ? steep[n] ? 1.7f : 8.f : 1.f) * (car[zone[n]] >= 0 ? 2.f : 1.f) * (dislike ? (*dislike)[n] * wrong : 1.f);
+    return t + (s - t) * hug * (steep[n] && !belt[n] ? 1 / STAIRS : 1.f) * (right < -.3f ? steep[n] ? 1.7f : 8.f : 1.f) * (car[zone[n]] >= 0 ? 2.f : 1.f) * (dislike ? (*dislike)[n] * wrong : 1.f) + past(n);
   }
 
   // Walks outward from a set of cells, longer on diagonals and stairs, and leaves the distance in every open cell.
@@ -557,8 +571,8 @@ private:
       if (t > d[static_cast<size_t>(c)]) continue;
       if (!through_walls && lands[static_cast<size_t>(c)]) {
         for (auto s = std::lower_bound(leaps.begin(), leaps.end(), c, [](const Leap &a, int b) { return a.to < b; }); s != leaps.end() && s->to == c; ++s)
-          if (t < d[static_cast<size_t>(s->from)] && (s->train < 0 || s->train != not_through)) {
-            d[static_cast<size_t>(s->from)] = t, q.push({t, s->from});
+          if (const float over = t + past(static_cast<size_t>(s->from)); over < d[static_cast<size_t>(s->from)] && (s->train < 0 || s->train != not_through)) {
+            d[static_cast<size_t>(s->from)] = over, q.push({over, s->from});
             if (next) (*next)[static_cast<size_t>(s->from)] = leap_of(*s);
           }
       }
@@ -601,7 +615,7 @@ private:
       float t = d[static_cast<size_t>(c)];
       for (; !path.empty(); path.pop_back()) {
         const size_t n = static_cast<size_t>(path.back());
-        if (next[n] < 8) t = farther(t, n, next[n], dislike, left);
+        t = next[n] < 8 ? farther(t, n, next[n], dislike, left) : t + past(n);
         d[n] = t;
       }
     }
