@@ -841,6 +841,18 @@ for n, kind, lo in (('hall42_w', 0, 2.10), ('upper_bway', 1, 2.14), ('upper_7ave
         ('irt_40', 0, 2.08), ('bmt_40', 2, 2.12), ('pa_passage', 3, 1.92)):
     for a, u, s, t in STRETCHES[n]:
         for c in np.arange(s + 4.5, t - 3, 13.5):
+            if n == 'pa_passage' and math.dist(along_wall(a, u, c), (-105.78, 47.09)) < 3.41:
+                # the brass poster row hangs here, a thing of its own file: slide the plaque along the
+                # same wall until 40 cm are free between it and the row, and 40 cm at the wall's end
+                slid = [c + o for o in sorted(np.arange(-6, 6.01, .05), key=abs)
+                        if s + .73 <= c + o <= t - .73 and math.dist(along_wall(a, u, c + o), (-105.78, 47.09)) >= 3.41 and free_wall(n, a, u, c + o, .66)]
+                if slid: c = slid[0]
+                else:
+                    # no room on this stretch: the next stretch of the same wall, past the stair
+                    nxt = [(aa, uu, (ss + tt) / 2) for aa, uu, ss, tt in STRETCHES[n]
+                           if aa == a and uu == u and ss > t and tt - ss >= 1.46 and free_wall(n, aa, uu, (ss + tt) / 2, .66)]
+                    if not nxt: continue
+                    a, u, c = nxt[0]
             if free_wall(n, a, u, c, .66): wall_quad(n, a, u, float(c), .66, lo, .66, 'ts_mosaics', ((kind / 4, 1), (.25, 0), (0, -1)))
 for n, w, lo in (('north_ent', 3.4, 2.72), ('hall42_w', 2.5, 1.72), ('hall42', 2.5, 1.86), ('upper_41', 2.5, 1.78)):
     # the longest clear stretch gets the name, once per hall
