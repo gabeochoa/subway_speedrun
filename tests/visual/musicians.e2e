@@ -1,11 +1,61 @@
-# Whoever plays, prays or sells, close enough to see hands and faces.
+# Whoever plays, prays or sells, close enough to see hands and faces. The seed decides who has come, so everybody gets
+# a seed they are there on.
 on_day 2026 12 27
+never_finished 72
+never_finished 199
+never_finished 146
+never_finished 174
 never_finished 48
-never_finished TIMESSQ
+never_finished 7
 show_words off
 
 key T
-type 48
+type 72
+key ENTER
+key /
+type "people 120"
+key ENTER
+key ESC
+until 14
+
+stand gallery_d 41.82 67.72 28 -.15
+expect_screenshot cello
+
+stand l -75.52 -1.68 298 -.15
+expect_screenshot guitar_and_harmonica
+
+key T
+type 199
+key ENTER
+key /
+type "people 120"
+key ENTER
+key ESC
+until 14
+
+stand link_e 22.13 50.77 42 -.15
+expect_screenshot bucket_drummer
+
+stand hall -11.08 37.51 250 -.05
+expect_screenshot pan_flute
+
+key T
+type 146
+key ENTER
+key /
+type "people 120"
+key ENTER
+key ESC
+until 14
+
+stand main 67.2 8.6 180 -.16
+expect_screenshot hare_krishna
+
+stand bway_up -53.82 181.30 291 -.20
+expect_screenshot steel_pan
+
+key T
+type 174
 key ENTER
 key /
 type "people 120"
@@ -16,20 +66,17 @@ until 14
 stand hall -10.94 57.91 94 -.15
 expect_screenshot sax
 
-stand gallery_d 41.82 67.72 28 -.15
-expect_screenshot cello
+stand gallery_d 40.26 74.71 76 -.18
+expect_screenshot musical_saw
 
-stand l -75.52 -1.68 298 -.15
-expect_screenshot guitar_and_harmonica
-
-stand link_e 22.13 50.77 42 -.15
-expect_screenshot bucket_drummer
-
-stand main 67.2 8.6 180 -.16
-expect_screenshot hare_krishna
-
-stand hall -11.08 37.51 250 -.05
-expect_screenshot pan_flute
+key T
+type 48
+key ENTER
+key /
+type "people 120"
+key ENTER
+key ESC
+until 14
 
 stand hall -19.8 30.8 295 -.10
 expect_screenshot churros
@@ -39,7 +86,7 @@ stand strip -36.3 105.5 71 0
 expect_screenshot cable_table
 
 key T
-type TIMESSQ
+type 7
 key ENTER
 key /
 type "people 120"

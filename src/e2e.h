@@ -246,7 +246,7 @@ static int play_scripts(Game &g, int argc, char **argv) {
       // this test's folder. Nobody invented is in the game itself.
       struct Variant { const char *name; int style; float delay, pause_at, pause_for; };
       int made = 0;
-      const std::vector<Variant> every{{"Mara", 1, 0, -9, 0}, {"June", 2, .5f, 6.0f, 3.0f}, {"Sol", 3, 1.0f, 8.0f, 18.0f}, {"Dev", 2, 0, -9, 0}, {"Theo", 0, 0, 3.0f, 1.2f}, {"Priya", 0, 0, 4.0f, 4.5f}, {"Ana", 5, 0, 5.0f, 2.0f}, {"Ben", 3, 0, -9, 0}};
+      const std::vector<Variant> every{{"Mara", 1, 0, -9, 0}, {"June", 2, .5f, 6.0f, 3.0f}, {"Sol", 1, 1.0f, 8.0f, 18.0f}, {"Dev", 2, 0, -9, 0}, {"Theo", 0, 0, 3.0f, 1.2f}, {"Priya", 0, 0, 4.0f, 4.5f}, {"Ana", 5, 0, 5.0f, 2.0f}, {"Ben", 4, 0, -9, 0}};
       for (Variant v : std::vector<Variant>(every.begin(), every.begin() + std::clamp(want, 0, static_cast<int>(every.size())))) {
         Run run = g.opening;
         run.you.alone = true, run.you.moves = {static_cast<uint8_t>(v.style)};

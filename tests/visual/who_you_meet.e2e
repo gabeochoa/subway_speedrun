@@ -1,0 +1,62 @@
+# The people you pass who are not just the crowd: two officers, a dog in a bag, somebody with a suitcase, and the kid with the candy.
+on_day 2026 12 27
+never_finished 48
+never_finished 30
+show_words off
+
+key T
+type 48
+key ENTER
+key /
+type "people 120"
+key ENTER
+key ESC
+until 20
+
+stand strip -25.0 70.0 45 0
+expect_screenshot police_pair
+
+setting dog_row 1
+setting dog_camera 1
+key T
+type 48
+key ENTER
+key /
+type "people 120"
+key ENTER
+key ESC
+until 20
+
+stand main 63.9 8.9 125 -.38
+expect_screenshot dog_in_bag
+
+setting dog_row 0
+setting dog_camera 0
+
+setting suitcase_close 1
+key T
+type 48
+key ENTER
+key /
+type "people 12"
+key ENTER
+key ESC
+until 20
+
+stand main 62.1 8.5 90 -.08
+expect_screenshot rolling_suitcase
+
+setting suitcase_close 0
+
+# as full as the seed makes it, or he is in another car by now
+key /
+type "people usual"
+key ENTER
+key ESC
+key T
+type 30
+key ENTER
+until 4
+
+stand train_l1 72.4 4.8 270 -.15
+expect_screenshot candy_seller
