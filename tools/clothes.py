@@ -28,8 +28,12 @@ Seven frames is enough for hands that travel ten centimetres; a walk wants twelv
 
 A layer is a dict. Only region and cloth are needed:
     region      'torso', 'sleeves', 'top' (both), 'vest' (the torso, to be cut below), 'legs',
-                'shoes', 'arms' (sleeves and hands), or a set of clothes codes from
-                tools/people_clothes.py: 1 top, 2 trousers, 3 shoes, 4 suit
+                'lap' (one draped piece over both crossed legs, below), 'shoes',
+                'arms' (sleeves and bare arms), or a set of clothes codes from
+                tools/people_clothes.py: 1 top, 2 trousers, 3 shoes, 4 suit, 6 dark tights,
+                7 closed shoes. The 8 for always dyed and the arm bits are masked off, bare
+                skin with 64 added goes with the garment that covers it, and hands are 0,
+                so no region here can put cloth over a hand
     cloth       a material name the builder paints
     out         metres out along the normal, .018 unless said. One to three centimetres is clothes;
                 five is a costume
@@ -53,10 +57,20 @@ the top of the region is the top of the picture. Silver bands are stripes across
 name across the back is written in the right half and reads the right way round. The bounds come
 from one reference frame, so the cloth does not swim as they move.
 
-What this cannot do: cloth that was never on the body. A skirt on somebody scanned in trousers is
-their trousers pushed out, which is often enough at three centimetres and is not a skirt at one
-metre. Hands, heads and hair are never included unless the region says so. Faces are blurred in
-the game, so nothing here paints one.
+'lap' is the one region that is not the scan's triangles, because a dhoti or a long skirt over
+crossed legs is not two tubes: it is one piece from the waist over both knees, hanging between
+them and down to the floor all round. Their legs and shoes are drawn into a height field triangle
+by triangle, a waist is put in under the top, the cloth is let fall at a cloth slope across the
+gaps and off the edges, and long flat folds are pressed into it running from the waist to the
+knees. Its UVs run round the waist and out along those folds, so stripes down a cloth picture are
+the dark lines of the folds. Use it only on somebody sitting cross legged; on a chair it is a
+puddle. Shoes go under it, as they do under a real dhoti.
+
+What this cannot do: cloth that was never on the body, standing up. A skirt on somebody scanned
+in trousers is their trousers pushed out, which is often enough at three centimetres and is not a
+skirt at one metre. Hands, heads and hair are never included unless the region says so. Faces are
+blurred in the game, so nothing here paints one. Paint clothes with a cloth_ material: soft_ still
+has a highlight at a grazing angle, and cotton has none.
 """
 import os, struct
 import numpy as np
@@ -96,10 +110,16 @@ def _at(frames, loops, t):
     return frames[i] * (1 - f + int(f)) + frames[(i + 1) % len(frames)] * (f - int(f))
 
 def _region(parts, region):
+    # The kind is the low three bits, 8 is always dyed, 16 and 32 are the arms, and 64 is bare
+    # skin cloth goes over. That skin may say no kind of its own, so an arm of it is a sleeve
+    # and the rest of it is legs; hands say no kind, whatever arm they are on, and stay hands.
     what, arms = parts % 8, parts & 48
+    bare = ((parts & 64) != 0) & (what == 0)
     return {'torso': np.isin(what, (1, 4)) & (arms == 0), 'vest': np.isin(what, (1, 4)) & (arms == 0),
-            'sleeves': np.isin(what, (1, 4)) & (arms != 0), 'top': np.isin(what, (1, 4)),
-            'legs': (what == 2) & (arms == 0), 'shoes': what == 3, 'arms': arms != 0,
+            'sleeves': (np.isin(what, (1, 4)) | bare) & (arms != 0),
+            'top': np.isin(what, (1, 4)) | (bare & (arms != 0)),
+            'legs': (np.isin(what, (2, 6)) | bare) & (arms == 0), 'shoes': np.isin(what, (3, 7)),
+            'arms': (arms != 0) & ((what != 0) | bare),
             }.get(region, np.isin(what, tuple(region)) if not isinstance(region, str) else None)
 
 def _welded(reference, triangles):
@@ -185,10 +205,56 @@ def _layer(m, body, reference, points, layer):
                         (uv(reference[a], normals[a, 2] >= 0)[0], 1.), (uv(reference[b], normals[b, 2] >= 0)[0], 1.)],
                        [thing(normals[b]), thing(normals[a]), thing(normals[a]), thing(normals[b])])
 
+def _lap(m, body, reference, points, layer):
+    parts, triangles = body['parts'], body['triangles']
+    mine = _region(parts, 'legs') | _region(parts, 'shoes')
+    xs, zs = np.arange(-.62, .621, .018), np.arange(-.30, .501, .018); H = np.full((len(zs), len(xs)), -1.)
+    for tri in triangles[mine[triangles].all(1)]:
+        q = points[tri]
+        if q[:, 1].min() > .46: continue
+        j0, j1 = np.searchsorted(xs, [q[:, 0].min() - .01, q[:, 0].max() + .01])
+        i0, i1 = np.searchsorted(zs, [q[:, 2].min() - .01, q[:, 2].max() + .01])
+        X, Z = np.meshgrid(xs[j0:j1], zs[i0:i1])
+        d = (q[1, 2] - q[2, 2]) * (q[0, 0] - q[2, 0]) + (q[2, 0] - q[1, 0]) * (q[0, 2] - q[2, 2])
+        if abs(d) < 1e-9: continue
+        a = ((q[1, 2] - q[2, 2]) * (X - q[2, 0]) + (q[2, 0] - q[1, 0]) * (Z - q[2, 2])) / d
+        b = ((q[2, 2] - q[0, 2]) * (X - q[2, 0]) + (q[0, 0] - q[2, 0]) * (Z - q[2, 2])) / d
+        inside = (a >= -.08) & (b >= -.08) & (a + b <= 1.08)
+        H[i0:i1, j0:j1] = np.where(inside, np.maximum(H[i0:i1, j0:j1], a * q[0, 1] + b * q[1, 1] + (1 - a - b) * q[2, 1]), H[i0:i1, j0:j1])
+    legs = reference[_region(parts, 'legs')]; waist = np.array([0., legs[:, 1].max() + .065, -.035])
+    for x in np.arange(-.18, .181, .018):   # the waist it hangs from, up under the top
+        z = waist[2] + .055 * (1 - (x / .18) ** 2)
+        i, j = np.argmin(abs(zs - z)), np.argmin(abs(xs - x)); H[i, j] = max(H[i, j], waist[1] - abs(x) * .22)
+    H = np.where(H < 0, -1., H + layer.get('out', .020))
+    for _ in range(30):   # one piece: across the gap between the legs, and down to the floor all round
+        B = np.pad(H, 1, constant_values=-1.)
+        H = np.maximum(H, np.maximum(np.maximum(B[:-2, 1:-1], B[2:, 1:-1]), np.maximum(B[1:-1, :-2], B[1:-1, 2:])) - 1.32 * .018)
+    H = np.maximum(0., H)
+    for _ in range(layer.get('smooth', 2)):
+        B = np.pad(H, 1, mode='edge'); H = .66 * H + .34 * sum(B[i:i + len(zs), j:j + len(xs)] for i in range(3) for j in range(3)) / 9
+    X, Z = np.meshgrid(xs, zs); away = np.hypot(X - waist[0], Z - waist[2]); round_ = np.arctan2(X - waist[0], Z - waist[2])
+    # long flat folds from the waist to the knees: narrow valleys, not a wobble all over
+    H = np.maximum(0., H - .013 * (.5 + .5 * np.cos(round_ * 15 + 1.3)) ** 3 * np.clip(away / .22, 0, 1) * np.clip(H / .10, 0, 1)
+                   + .004 * np.sin(round_ * 15 + 1.3) * np.clip(away / .25, 0, 1) * np.clip(H / .12, 0, 1))
+    def at(i, j):
+        i, j = min(max(i, 0), len(zs) - 1), min(max(j, 0), len(xs) - 1); return np.array([xs[j], H[i, j], zs[i]])
+    thing = lambda p: (float(p[0]), float(-p[2]), float(p[1]))
+    for i in range(len(zs) - 1):
+        for j in range(len(xs) - 1):
+            if max(H[i, j], H[i, j + 1], H[i + 1, j], H[i + 1, j + 1]) <= .003: continue
+            pts, uv, normals = [], [], []
+            for a, b in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)):
+                pts.append(thing(at(a, b)))
+                v = np.cross(at(a, b + 1) - at(a, b - 1), at(a + 1, b) - at(a - 1, b))
+                normals.append(thing(v / max(np.linalg.norm(v), 1e-9)))
+                uv.append((float(.5 + round_[a, b] / 4.6), float(np.clip(away[a, b] / .62, 0, 1))))
+            m.poly(pts, layer['cloth'], uv, normals)
+
+
 def garment(m, body, source, layers, at=.5):
     """One moment of somebody's clothes into a mesh. at is 0 to 1 across a playing way, or round a loop."""
     frames, loops = _frames(body, source); reference = _at(frames, loops, .5 if not loops else 0)
-    for layer in layers: _layer(m, _body(body), reference, _at(frames, loops, at), layer)
+    for layer in layers: (_lap if layer['region'] == 'lap' else _layer)(m, _body(body), reference, _at(frames, loops, at), layer)
 
 def pieces(prefix, body, source, layers, frames=7):
     """Per-frame pieces for PIECES, as the top of this file says. frames=1 is static."""
