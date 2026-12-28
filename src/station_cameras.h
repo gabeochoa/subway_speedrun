@@ -4,6 +4,7 @@
 // holds its picture: it does not follow you about, and at most a motor turns it slowly and
 // evenly when you are getting to the edge. The cut comes when you leave the picture, and the
 // camera you just left is not picked straight back, so it never goes back and forth.
+#include "daily.h"
 #include "more.h"
 
 #include <ctime>
@@ -38,7 +39,7 @@ struct Cameras {
     const auto &domes = g.station->rooms.piece("dome_cam").placed;
     if (domes.empty() || who.zone >= f.zones.size()) return false;
     if (date.empty()) {
-      const std::time_t now = std::time(nullptr);
+      const std::time_t now = daily::now();
       char words[16];
       std::strftime(words, sizeof(words), "%Y-%m-%d", std::localtime(&now));
       date = words;

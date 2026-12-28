@@ -46,6 +46,8 @@ Everybody else can be there too, once you have finished the trip once. A run som
 
 `zig build bench` shows how the frame rate holds up as the crowd grows. `zig build test` checks the crowd, plays whole trips, checks the map, and plays the real game from the scripts in [tests/e2e](tests/e2e). `zig build e2e` does only the scripts. `make` still works and does the same things.
 
+`zig build test-visual` plays the scripts in [tests/visual](tests/visual) and holds every picture against the ones in [tests/baselines](tests/baselines): every kind of room in both stations, everybody who plays or sells something, all the people, a run from the ride in to the card, and every page of the menu. When one is off, what it looks like now is in tests/screenshots. `zig build update-baselines` keeps them as they are now. [tools/visual_baseline.py](tools/visual_baseline.py) does the same for every place a person can stand, before and after a change.
+
 ## Where things are
 
 - [gdd.md](gdd.md): what the game is, and what is still open

@@ -5,6 +5,8 @@ const builtin = @import("builtin");
 // zig build run        play. Anything after -- goes to the game: zig build run -- --seed 48
 // zig build test       check the crowd, whole trips, every sign, and the maps, and then all of zig build e2e
 // zig build e2e        play the real game from the scripts in tests/e2e, twice, and see that it is the same game
+// zig build test-visual       hold what it looks like against the pictures in tests/baselines
+// zig build update-baselines  keep the pictures as they are now, after looking at the ones that changed
 // zig build bench      how fast it is as the crowd grows
 //
 // Works with Zig 0.16 and 0.17. Zig keeps track of what changed. On a Mac the compiling is done by the system clang,
@@ -63,6 +65,12 @@ pub fn build(b: *std.Build) void {
     twice.step.dependOn(&once.step);
     b.step("e2e", "Play the real game from the scripts in tests/e2e, twice").dependOn(&twice.step);
     checks.dependOn(&twice.step);
+
+    // What it looks like, against the pictures in tests/baselines.
+    const looks = [_][]const u8{ "--headless", "--test-script-dir", "tests/visual", "--timeout", "0", "--size", "1280", "720" };
+    const same = launch(b, game, &looks);
+    b.step("test-visual", "Hold what it looks like against the pictures in tests/baselines").dependOn(&same.step);
+    b.step("update-baselines", "Keep the pictures as they are now").dependOn(&launch(b, game, &(looks ++ [_][]const u8{"--update-baselines"})).step);
 
     const hall = launch(b, game, &.{ "--bench", "--room", "hall" });
     const station = launch(b, game, &.{"--bench"});

@@ -1,0 +1,73 @@
+# A full station, and everybody there is in rows, from the front and from behind.
+on_day 2026 12 27
+never_finished 48
+show_words off
+
+key T
+type 21
+key ENTER
+key /
+type "people 1500"
+key ENTER
+key ESC
+until 14
+
+stand main 70 6 200 -.10
+expect_screenshot crowd_mezzanine
+
+stand link_e 30 45 270 -.10
+expect_screenshot crowd_corridor
+
+key T
+type 68
+key ENTER
+key /
+type "people 1500"
+key ENTER
+key ESC
+until 14
+
+stand bmt_up 49.3 4.8 10 -.05
+expect_screenshot crowd_times
+
+setting everybody_here 1
+key T
+type 48
+key ENTER
+key /
+type "people 1"
+key ENTER
+key ESC
+until 4
+
+stand north -45.40 135.30 0 -.12
+expect_screenshot people_1
+
+stand north -46.10 137.70 0 -.12
+expect_screenshot people_2
+
+stand north -46.80 140.10 0 -.12
+expect_screenshot people_3
+
+stand north -47.50 142.50 0 -.12
+expect_screenshot people_4
+
+stand north -48.20 144.90 0 -.12
+expect_screenshot people_5
+
+stand north -48.90 147.30 0 -.12
+expect_screenshot people_6
+
+stand north -49.60 149.70 0 -.12
+expect_screenshot people_7
+
+stand north -45.40 138.70 180 -.12
+expect_screenshot people_back_1
+
+stand north -46.80 143.50 180 -.12
+expect_screenshot people_back_3
+
+stand north -48.20 148.30 180 -.12
+expect_screenshot people_back_5
+
+setting everybody_here 0

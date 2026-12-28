@@ -29,11 +29,15 @@
 //   runs_here N           runs for this trip, made on the spot into this test's own friends folder. The game ships none
 //   keep NAME             writes down everything: the trip, the trains, you, and everybody in the station
 //   remember NAME         the same, and with --check it also has to be what an earlier game wrote down under that name in --notes
+//   expect_screenshot NAME   it looks like tests/baselines/NAME.png, and what it looks like now is in tests/screenshots. --update-baselines keeps them all as they are
+//   on_day YEAR MONTH DAY a quarter past seven in the evening of that day in New York, wherever a date is written
+//   show_words on|off     the clock, the splits and the hints over the picture, for looking at the station alone
 //   expect_same NAME      it is all exactly the way it was then
 //   expect_other NAME     it is not
 //   expect_people NAME N  at least N% of the people are the same ones as then, wherever they have got to
 //   expect_in_place NAME N   and at least N% are within a metre of where they were
 #include "src/plugins/e2e_testing/terminal_commands.h"
+#include "src/plugins/e2e_testing/screenshot_baseline.h"
 #include <bit>
 #include <map>
 
@@ -108,7 +112,7 @@ static int play_scripts(Game &g, int argc, char **argv) {
   Sounds sounds(true);
   Reel reel;
   std::string filming;
-  auto afresh = [&] { dt = 1 / static_cast<float>(g.options.fps), g.typing.reset(), g.terminal.open = false, g.speed = 1, g.options.seed = Seed(), g.options.room.clear(), g.options.people = 0, g.you.alone = false, g.menu.open = false, g.menu.held.reset(), g.menu.riding.reset(), menu::station_setting.set(0), menu::look_setting.set(0), modes::setting.set(0), modes::practice() ? modes::practice()->set(0) : void(), g.enter(), halt(); if (!g.options.menu.empty()) g.menu.show(g, false); };
+  auto afresh = [&] { dt = 1 / static_cast<float>(g.options.fps), g.typing.reset(), g.terminal.open = false, g.speed = 1, g.options.seed = Seed(), g.options.room.clear(), g.options.people = 0, g.you.alone = false, g.options.words = true, g.menu.open = false, g.menu.held.reset(), g.menu.riding.reset(), menu::station_setting.set(0), menu::look_setting.set(0), modes::setting.set(0), modes::practice() ? modes::practice()->set(0) : void(), g.enter(), halt(); if (!g.options.menu.empty()) g.menu.show(g, false); };
 
   Feedback::folder = "output/feedback";
   auto app = E2EApp::create(argc, argv, [&](SystemManager &sm) {
@@ -189,6 +193,18 @@ static int play_scripts(Game &g, int argc, char **argv) {
     register_command<std::string, float>(sm, "best_time", [&](PendingE2ECommand &cmd, std::string seed, float seconds) { Tape t; t.time = seconds, t.steps.assign(static_cast<size_t>(seconds * 120), {}), t.save(modes::shelf(modes::picked(), Seed(seed).name)), cmd.consume(); });
     register_command<int, float>(sm, "daily_result", [&](PendingE2ECommand &cmd, int ago, float seconds) { daily::Result r; r.ended = daily::Result::MADE, r.time = seconds, r.medal = 3, r.bumps = 2, r.squares = "GGYGR", r.tries = 1, daily::book().erase(daily::today()), daily::book()[daily::today() - ago] = r, daily::save(), cmd.consume(); });
     register_command<int>(sm, "daily_clock", [&](PendingE2ECommand &cmd, int seconds) { daily::forced_clock() = daily::midnight(daily::today() + 1) - seconds, cmd.consume(); });
+    register_command<std::string>(sm, "show_words", [&](PendingE2ECommand &cmd, std::string how) { g.options.words = how != "off", cmd.consume(); });
+    register_command<int, int, int>(sm, "on_day", [&](PendingE2ECommand &cmd, int year, int month, int day) {
+      using namespace std::chrono;
+      daily::forced_clock() = daily::midnight(daily::Date{sys_days{std::chrono::year{year} / month / day}}) + 19 * 3600 + 15 * 60, cmd.consume();
+    });
+    sm.register_update_system(std::make_unique<HandleExpectScreenshotCommand>([&](const std::string &path) {
+      for (int i = 0; i < 2; i++) g.fresh = true, g.draw();  // twice from a standstill, so that nothing of the frames before is in it
+      std::vector<uint8_t> px = g.read();
+      const raylib::Image now{px.data(), g.film.out.w, g.film.out.h, 1, raylib::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8};
+      std::filesystem::create_directories("tests/screenshots");
+      return raylib::ExportImage(now, ("tests/screenshots/" + std::filesystem::path(path).filename().string()).c_str()) && raylib::ExportImage(now, path.c_str());
+    }, screenshot_baseline_options(parse_e2e_args(argc, argv).update_baselines, "tests/baselines")));
     register_command<int>(sm, "expect_cameras", [&](PendingE2ECommand &cmd, int least) { std::printf("cameras: %d cuts on a body, %d blind domes rejected\n", replay_cameras::cameras.settled, replay_cameras::cameras.rejected), cmd.expect(replay_cameras::cameras.settled >= least, std::format("only {} camera cuts settled on a body, {} domes rejected, visible {}", replay_cameras::cameras.settled, replay_cameras::cameras.rejected, replay_cameras::cameras.visible)); });
     register_command<std::string>(sm, "mode", [&](PendingE2ECommand &cmd, std::string id) {
       const modes::Mode *m = modes::by_id(id);

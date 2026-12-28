@@ -97,8 +97,7 @@ void main() {
   if (chrome == 1) { result = vec4(texture(cubemap, r).rgb * .75 + a * L * .12, 1); return; }   // the station itself, in the direction the eye is mirrored to
   vec3 c = a * L * (1.0 + .35 * (n.y - g.y)) * (1.0 - metal * .92) + (mezz != 0 ? vec3(0) : shine_at(g, r, look.x, false)) * (.25 + 1.2 * min(lum, 1.0)) * mix(vec3(F), a * 2.7 * (.7 + .3 * F), metal);
   if (mezz != 0) {  // replaced tiles by place, one small spot in about sixty square metres
-    vec2 tile = floor(P.xz / .45); float hash = fract(sin(dot(floor(tile / 2.0), vec2(127.1, 311.7))) * 43758.5453);
-    if (hash > .992) c *= vec3(1.10, 1.12, 1.16);
+    if (roll(uvec2(ivec2(floor(P.xz / .9)))) > .992) c *= vec3(1.10, 1.12, 1.16);
     // the tubes as soft long reflections on worn waxed tile, and nothing else bright. The
     // lower rooms get one long soft glow down the row, never the broken dashes a bay at a
     // time used to cut it into.
