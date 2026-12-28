@@ -137,21 +137,41 @@ STAIRS = {}
 # pinched the platform strip to about a metre and a walker at the edge could not get round a door that was shut;
 # times_sq_check.py still measures those strips. The 1 2 3 also gets the end stairs into the 42 St hall, which
 # the old bands put over open platform.
-for n in ('irt_down', 'irt_up'):
-    STAIRS[n + '_40'] = along(n, 5, 11.5, 2.2, n, 'irt_40')
+#
+# Which way a platform flight climbs was read one flight at a time off the walks and the map, because making
+# them all climb north gave a rider coming from the north the blank back of a tiled box. Distances here run
+# from the south end of an island, so a foot past its top is a flight that climbs south. The 1 2 3 at 40 St
+# is met from the north on both islands, in the narrow fingers the surveyed mezzanine pushes out over them.
+# At 41 St each 1 2 3 island has the pair the map draws either side of the hall: a south flight climbing
+# north and a north flight climbing south, with the stair down to the lower mezzanine between them. The
+# uptown south flight was the missing one. The 7 Avenue arm flight and both 42 St end flights climb north,
+# as the walks meet them. The N Q R W at 40 St has the same pair on each island, south flights climbing north
+# and the north flights in the mezzanine fingers climbing south, and its downtown 41 St flight is met from
+# the north and climbs south into the 41 St hall. Both Broadway flights on an island stay climbing north:
+# the walks pass the foot of the north uptown flight, go on to the tunnel, and come back to climb it away
+# from the bridge, so that one is not a pair thrown in for symmetry. A straight flight is still the game's
+# reading of stairs that have landings in the station, so a foot is put where the walk meets the steps and
+# the top where that straight run can land in its hall, not on a tread counted off the map.
+# The order here is the order the sign boards are first asked for, so the flights that were already here
+# keep it and the three that are new go after the Broadway ones, where every board they need exists already.
+for n, first in (('irt_down', (119, 110.5)), ('irt_up', (83.5, 92))):
+    STAIRS[n + '_40'] = along(n, 23, 16.5, 2.2, n, 'irt_40')
     STAIRS[n + '_lower'] = along(n, 104, 98, 2.2, 'lower', n)
-    STAIRS[n + '_upper0'] = along(n, 106, 114.5, 2.7, n, 'upper_41')
+    STAIRS[n + '_upper0'] = along(n, *first, 2.7, n, 'upper_41')
 STAIRS['irt_down_upper1'] = along('irt_down', 84, 92.5, 2.7, 'irt_down', 'upper_41')
 STAIRS['irt_down_upper2'] = along('irt_down', 158, 166.5, 2.7, 'irt_down', 'hall42_w')
-STAIRS['irt_up_upper1'] = along('irt_up', 129, 137.5, 2.7, 'irt_up', 'upper_7ave')
+STAIRS['irt_up_upper1'] = along('irt_up', 131, 139.5, 2.7, 'irt_up', 'upper_7ave')
 STAIRS['irt_up_upper2'] = along('irt_up', 158, 166.5, 2.7, 'irt_up', 'hall42')
 STAIRS['bmt_down_40'] = along('bmt_down', 58, 65.5, 2.2, 'bmt_down', 'bmt_40')
 STAIRS['bmt_up_40'] = along('bmt_up', 54, 61.5, 2.2, 'bmt_up', 'bmt_40')
-STAIRS['bmt_down_upper2'] = along('bmt_down', 128, 142, 2.7, 'bmt_down', 'upper_41', -.8)
-STAIRS['bmt_down_upper0'] = along('bmt_down', 158, 172, 2.7, 'bmt_down', 'upper_bway')
+STAIRS['bmt_down_upper2'] = along('bmt_down', 155.5, 142.5, 3.2, 'bmt_down', 'upper_41')   # centred and wider, landing where the 41 St hall opens west; at 2.7 m a trainload held its landing for ten seconds
+STAIRS['bmt_down_upper0'] = along('bmt_down', 160.5, 174.5, 2.7, 'bmt_down', 'upper_bway')   # clear of the 41 St foot, or the board over that flight promises a longer way to the 1 2 3 than this one
 STAIRS['bmt_down_upper1'] = along('bmt_down', 182, 196, 2.7, 'bmt_down', 'upper_bway')
 STAIRS['bmt_up_upper0'] = along('bmt_up', 152, 166, 2.7, 'bmt_up', 'upper_bway')
 STAIRS['bmt_up_upper1'] = along('bmt_up', 178, 192, 2.7, 'bmt_up', 'upper_bway')
+STAIRS['irt_up_upper3'] = along('irt_up', 118, 109.5, 2.7, 'irt_up', 'upper_41')
+STAIRS['bmt_down_40n'] = along('bmt_down', 81.5, 74, 2.2, 'bmt_down', 'bmt_40')
+STAIRS['bmt_up_40n'] = along('bmt_up', 74, 66.5, 2.2, 'bmt_up', 'bmt_40')
 # The 7 gets its two long escalator banks as walkable flights for now. A moving step needs a rise per escalator in the
 # engine, so gray does not fake the Union Sq escalator at the wrong height. Each bank is 3.6 m across, which gives
 # its two lanes room to pass somebody standing still, and the east lower-mezzanine stair sits a little further west
