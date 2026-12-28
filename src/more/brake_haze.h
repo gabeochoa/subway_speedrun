@@ -1,7 +1,7 @@
 #pragma once
 // A haze of brake dust hangs in the light behind a train that has just gone, then settles.
 static Idea brake_haze({.name = "brake_haze",
-                        .about = "Brake dust hangs in the air behind departing trains",
+                        .about = "Brake dust hangs in the air behind departing trains", .part = true,
                         .things =
                             [](Game &g, const View &, const Zones &seen) {
                               if (!g.riding()) return;

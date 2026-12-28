@@ -7,7 +7,7 @@ using cars::put;
 }  // namespace carmaps
 
 static Idea car_maps({.name = "car_maps",
-                      .about = "Maps and poem cards beside the doors",
+                      .about = "Maps and poem cards beside the doors", .part = true,
                       .things = [](Game &g, const View &v, const Zones &seen) {
                         for (int i = 0; i < 4; i++) g.station->rooms.piece(std::format("car_maps_{}", i)).placed.clear();
                         cars::each_car(g, v, seen, 60220, [&](const carmaps::CarAt &c) {

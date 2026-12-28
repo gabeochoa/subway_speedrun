@@ -28,7 +28,7 @@ void clear(Pieces &p) {
 }  // namespace scratched
 
 static Idea scratched_windows({.name = "scratched_windows",
-                               .about = "Names scratched into the windows",
+                               .about = "Names scratched into the windows", .part = true,
                                .things = [](Game &g, const View &v, const Zones &seen) {
                                  scratched::Pieces &p = scratched::pieces(g);
                                  scratched::clear(p);

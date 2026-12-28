@@ -129,8 +129,9 @@ expect_text "Harder trips"
 key DOWN
 key DOWN
 key ENTER
-expect_text "Chains between cars"
-expect_text "Car numbers"
+expect_no_text "Chains between cars"
+expect_no_text "Car numbers"
+expect_text "Camera sways in cars"
 key DOWN
 key DOWN
 key DOWN

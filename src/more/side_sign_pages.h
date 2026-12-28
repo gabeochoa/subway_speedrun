@@ -29,7 +29,7 @@ void clear(Pieces &p) {
 }  // namespace sidesign
 
 static Idea side_sign_pages({.name = "side_sign_pages",
-                             .about = "The side sign changes pages",
+                             .about = "The side sign changes pages", .part = true,
                              .things = [](Game &g, const View &v, const Zones &seen) {
                                sidesign::Pieces &p = sidesign::pieces(g);
                                sidesign::clear(p);

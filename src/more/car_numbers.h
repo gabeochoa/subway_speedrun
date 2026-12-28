@@ -35,7 +35,7 @@ void numbered(Pieces &p, const CarAt &c, Piece &plate, int number, float right, 
 }  // namespace carnumbers
 
 static Idea car_numbers({.name = "car_numbers",
-                         .about = "A number of its own on every car",
+                         .about = "A number of its own on every car", .part = true,
                          .things = [](Game &g, const View &v, const Zones &seen) {
                            carnumbers::Pieces &p = carnumbers::pieces(g);
                            for (Piece *q : {p.wide, p.narrow, p.inside}) q->placed.clear();
