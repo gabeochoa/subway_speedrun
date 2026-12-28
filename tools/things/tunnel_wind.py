@@ -12,7 +12,7 @@ def hear():
     gusts = .72 + .28 * np.sin(2 * np.pi * 5 * t / seconds + 1.2) + .14 * np.sin(2 * np.pi * 13 * t / seconds)
     x = level(noise_loop(seconds, 240, 24, tilt=.8), .95) * gusts[:, None]
     x += level(noise_loop(seconds, 1100, 180, tilt=.5), .34) * (gusts ** 2)[:, None]
-    x += level(noise_loop(seconds, 6000, 1600, tilt=.2), .055) * (np.maximum(0, np.sin(2 * np.pi * 5 * t / seconds + 1.6)) ** 3)[:, None]  # grit along the floor, only in the gusts
+    x += level(noise_loop(seconds, 3800, 1600, tilt=.2), .025) * (np.maximum(0, np.sin(2 * np.pi * 5 * t / seconds + 1.6)) ** 3)[:, None]  # grit along the floor, only in the gusts
     x = level(np.tanh(level(x, .30) * 1.8) / 1.8, .20)
     n = secs(.004); w = (.5 - .5 * np.cos(np.linspace(0, np.pi, n)))[:, None]
     x[:n] *= w; x[-n:] *= w[::-1]
