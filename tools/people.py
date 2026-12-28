@@ -22,7 +22,7 @@ def convert(name,i):
     new=imp(f'dl/av/{name}/{name}.fbx'); arm=[o for o in new if o.type=='ARMATURE'][0]; me=max((o for o in new if o.type=='MESH'),key=lambda o:len(o.data.polygons))
     arm.animation_data_clear()
     fem='Female' in name; walk=(F_WALK if fem else M_WALK)[i%4]; idle=(F_IDLE if fem else M_IDLE)[(i//2)%4]; frames=[]; heads=[]; stride=0; dur=[0,0]
-    m=me.data; uv=m.uv_layers[0].data; mats=[x.name for x in m.materials]; col=[0 if 'body' in x else 1 if 'head' in x else 2 for x in mats]
+    m=me.data; uv=m.uv_layers[0].data; mats=[x.name for x in m.materials]; col=[0 if 'body' in x or len(mats)==1 else 1 if 'head' in x else 2 for x in mats]  # one photo for the whole of somebody counts as their body
     key={}; vid=[]; uvs=[]; idx=[]
     m.calc_loop_triangles()
     for tr in m.loop_triangles:
@@ -58,5 +58,5 @@ def convert(name,i):
         f.write(struct.pack('<6I4f',0x50454f50,len(vid),len(idx),NW,NI,0,dur[0],dur[1],stride,0)); f.write(uvs.tobytes()); f.write(idx.tobytes()); f.write(H.tobytes()); f.write(P.tobytes()); f.write(N.tobytes()); f.write(ao.astype('f4').tobytes())
     print('PEOPLE',name,'ao %.2f..%.2f'%(ao.min(),ao.mean()),walk,idle,'verts',len(vid),'tris',len(idx)//3,'stride %.2f dur %.2f %.2f'%(stride,*dur),'height %.2f'%P[0,:,1].max(),'foot %.3f'%P[:NW,:,1].min(),'z %.2f..%.2f'%(P[:NW,:,2].min(),P[:NW,:,2].max()),'%.0fs'%(time.time()-t),flush=True)
 for i,n in enumerate(sys.argv[sys.argv.index('--')+1:]):
-    try: convert(n,i)
+    try: convert(n.split(':')[0],int(n.split(':')[1]) if ':' in n else i)  # NAME:WHERE bakes one person again with the walk their place in get_people.py gives them
     except Exception as e: import traceback; print('PEOPLE FAIL',n,traceback.format_exc()[-500:],flush=True)

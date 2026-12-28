@@ -14,7 +14,7 @@
 struct Vec3 { float x, y, z; };
 struct Lod { uint32_t first, solid, hair; };
 static constexpr int LODS = 5;
-static constexpr int TRIANGLES[LODS] = {1 << 20, 2400, 760, 240, 84};
+static constexpr int TRIANGLES[LODS] = {9000, 2400, 760, 240, 84};  // nobody needs more close up, and the widest body sets the width of everybody's moving
 
 template <typename T> static std::vector<T> take(std::ifstream &f, size_t n) {
   std::vector<T> v(n);
@@ -137,14 +137,30 @@ int main(int argc, char **argv) {
     put(w, top), put(w, sit.motion);
   }
 
+  // The photos the body itself names. Some folders hold somebody else's as well, and what is neither body,
+  // head nor hair is worn: a helmet, a cap and a belt, a headscarf, or the one photo there is of somebody.
+  std::string body_file;
+  std::vector<std::filesystem::path> files;
+  for (auto &e : std::filesystem::directory_iterator(argv[2])) {
+    files.push_back(e.path());
+    if (e.path().extension() == ".fbx") { std::ifstream in(e.path(), std::ios::binary); body_file.assign(std::istreambuf_iterator<char>(in), {}); }
+  }
+  std::sort(files.begin(), files.end());
   std::map<std::string, Picture> photo;
-  for (auto &e : std::filesystem::directory_iterator(argv[2]))
+  for (auto &path : files) {
+    const std::string file = path.filename().string();
+    if (!file.ends_with("_color.tga") || file.find("glasses") != std::string::npos || (!body_file.empty() && body_file.find(file) == std::string::npos)) continue;
+    std::string kind = "worn";
     for (const char *k : {"body_color", "head_color", "opacity_color"})
-      if (e.path().stem().string().ends_with(k) && e.path().string().find("glasses") == std::string::npos) photo[k] = load_picture(e.path().string());
+      if (path.stem().string().ends_with(k)) kind = k;
+    if (kind == "worn" && file.find("pistol") != std::string::npos) continue;  // in its holster, in the equipment photo's colours
+    if (!photo.contains(kind)) photo[kind] = load_picture(path.string());
+  }
   Picture sheet(1536, 1024);
-  sheet.paste(photo["body_color"].resized(1024, 1024), 0, 0, true);
-  sheet.paste(photo["head_color"].resized(512, 512), 1024, 0, true);
+  sheet.paste(photo[photo.contains("body_color") ? "body_color" : "worn"].resized(1024, 1024), 0, 0, true);
+  if (photo.contains("head_color")) sheet.paste(photo["head_color"].resized(512, 512), 1024, 0, true);
   if (photo.contains("opacity_color")) sheet.paste(photo["opacity_color"].resized(512, 512), 1024, 512, false);
+  else if (photo.contains("body_color") && photo.contains("worn")) sheet.paste(photo["worn"].resized(512, 512), 1024, 512, true);
   size_t bytes = write_tex(sheet, (std::filesystem::path(argv[3]) / (name + ".tex")).string(), TexKind::Cutout);
   std::printf("%-20s points %5u  triangles", name.c_str(), used);
   for (auto &l : lods) std::printf(" %u+%u", l.solid / 3, l.hair / 3);

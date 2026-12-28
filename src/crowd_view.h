@@ -15,7 +15,22 @@ public:
   // Playing an instrument (tools/people_playing.py). idle runs 0 to 2, there and back, so a piece puts the hands in time with its music.
   static constexpr float PLAYING = 10, BOWING = 10, KEYS = 11, SQUEEZING = 12, STRUMMING = 13, FLUTE = 14, BOWING_SITTING = 15, DRUMMING = 16, STRUMMING_SITTING = 17, SAW = 18;
   static constexpr float FAR_EDGE[LODS] = {4.f, 9.f, 18.f, 34.f, 1e9f};
-  std::vector<PersonKind> kinds;
+  std::vector<PersonKind> kinds;  // the kinds a seed draws, in people.txt order. There are more bodies than kinds
+  // Which body somebody of this kind is seen in. Their own dice say, and say the same every frame, but
+  // nothing in the crowd ever reads it back: the trip was already worked out in kinds.
+  size_t body(size_t kind, uint32_t dice) const {
+    float left = Crowd::share(dice ^ 0x6d2b79f5u, 17);
+    for (const StandIn &other : stand_ins[kind])
+      if ((left -= other.share) < 0) return other.body;
+    return kind;
+  }
+  float idle_time(size_t at) const { return measures[at].idle_time; }  // a body, kind or not
+  int bodies() const { return static_cast<int>(models.size()); }
+  int named(std::string_view name) const {  // which body somebody is, for a piece that wants a police officer rather than a number
+    const auto at = std::ranges::find(names, name);
+    if (at == names.end()) log_error("nobody here is called {}", name);
+    return at == names.end() ? 0 : static_cast<int>(at - names.begin());
+  }
   int drawn = 0;
   struct Seat {
     float x, y, z, yaw, walk, idle, rest;  // rest: 0 walking, 1 standing
@@ -23,6 +38,9 @@ public:
     float sx, sz;      // from the plan to the real station, plus however far a train has carried them
     float slope = 0;   // how fast the floor rises the way they face
   };
+  // Somebody a piece asked for by name, in a uniform, rather than somebody the crowd drew. What they
+  // carry is the piece's business, so the bags and skateboards of the crowd leave them alone.
+  bool by_name(const Seat &s) const { return asked_for[static_cast<size_t>(s.who)]; }
   struct Hold { raylib::Vector3 at; float twist; };  // where a bag goes on a body, and how far that part of it has turned
   std::vector<Seat> sitters;  // whoever has a seat. They stay in it, so they are not part of the crowd
   Seat you{};       // your own body, seen from where the camera is held
@@ -50,32 +68,45 @@ private:
     float drop = 0;                // how much lower they are when they sit
   };
   std::vector<Model> models;
+  std::vector<std::string> names;
+  std::vector<PersonKind> measures;  // every body, where kinds is only the ones a seed can draw
+  struct StandIn { size_t body; float share; };
+  std::vector<std::vector<StandIn>> stand_ins;  // the other bodies a kind can be seen in
+  std::vector<char> asked_for;
   std::vector<float> lows, sizes, sit_lows, sit_sizes, play_lows, play_sizes, drops, tones, plain;  // tones: skin. plain: how light their top, trousers, shoes and hair are
   int walk_frames = 24, idle_frames = 24, sit_frames = 8, play_frames = 18;
   GLuint vao = 0, seats = 0, motion = 0, photos = 0, blob_vao = 0;
   gpu::Program solid, hair, blob;
-  std::vector<uint8_t> bucket;
+  std::vector<uint16_t> bucket;
   std::vector<int> counts, starts;
   std::vector<Seat> near_seats;
 
 public:
   CrowdView() : solid("person.vs", "person.fs", "light.glsl"), hair("person.vs", "hair.fs", "light.glsl"), blob("blob.vs", "blob.fs") {
     while (glGetError() != GL_NO_ERROR) {}
+    struct Listed { std::string name, stands_for; float share = 0; };
+    std::vector<Listed> listed;
+    for (std::ifstream in("resources/people/people.txt"); in;) {
+      std::string line;
+      std::getline(in, line);
+      std::istringstream words(line.substr(0, line.find('#')));
+      if (Listed one; words >> one.name) words >> one.stands_for >> one.share, listed.push_back(one);
+    }
     std::vector<std::filesystem::path> files;
-    for (auto &e : std::filesystem::directory_iterator("resources/people"))
-      if (e.path().extension() == ".person") files.push_back(e.path());
-    std::sort(files.begin(), files.end());
+    for (const Listed &one : listed) files.push_back("resources/people/" + one.name + ".person"), names.push_back(one.name), asked_for.push_back(one.stands_for == "nobody");
     std::vector<uint16_t> skin, order;
     struct Moves { int points; std::vector<uint16_t> data; };
     std::vector<Moves> moves;
     int widest = 0;
-    for (auto &path : files) {
+    for (size_t at = 0; at < files.size(); at++) {
+      auto &path = files[at];
       std::ifstream f(path, std::ios::binary);
       auto h = gpu::take<uint32_t>(f, 6);
       auto g = gpu::take<float>(f, 9);
       int points = static_cast<int>(h[1]), frames = static_cast<int>(h[3] + h[4]);
-      if (path.stem() == "Delivery_Male_01") you_kind = static_cast<int>(kinds.size());
-      kinds.push_back({g[0], g[1], g[2], clothes(path.stem().string())});
+      if (path.stem() == "Delivery_Male_01") you_kind = static_cast<int>(at);
+      measures.push_back({g[0], g[1], g[2], clothes(path.stem().string())});
+      if (listed[at].stands_for.empty()) kinds.push_back(measures.back());
       lows.insert(lows.end(), &g[3], &g[3] + 3), sizes.insert(sizes.end(), &g[6], &g[6] + 3);
       Model m;
       auto lods = gpu::take<Lod>(f, h[5]);
@@ -98,7 +129,10 @@ public:
       auto heads = gpu::take<raylib::Vector3>(sat, static_cast<size_t>(sit_frames));
       auto more = gpu::take<uint16_t>(sat, static_cast<size_t>(points) * static_cast<size_t>(sit_frames) * 4);
       find_holds(m, moves.back().data, points, static_cast<int>(h[3]), frames, &g[3], &g[6]);
-      if (!m.phone.empty()) kinds.back().clothes |= HAS_PHONE;
+      if (!m.phone.empty()) {
+        measures.back().clothes |= HAS_PHONE;
+        if (listed[at].stands_for.empty()) kinds.back().clothes |= HAS_PHONE;
+      }
       m.drop = m.head[static_cast<size_t>(walk_frames)].y - heads[0].y, drops.push_back(m.drop);
       m.head.insert(m.head.end(), heads.begin(), heads.end()), moves.back().data.insert(moves.back().data.end(), more.begin(), more.end());
       std::ifstream played(std::filesystem::path(path).replace_extension(".playing"), std::ios::binary);
@@ -111,6 +145,15 @@ public:
       widest = std::max(widest, points);
       models.push_back(std::move(m));
     }
+    stand_ins.assign(kinds.size(), {});
+    for (size_t at = 0; at < listed.size(); at++) {
+      if (listed[at].stands_for.empty() || listed[at].stands_for == "nobody") continue;
+      const size_t kind = static_cast<size_t>(std::ranges::find(names, listed[at].stands_for) - names.begin());
+      const PersonKind &mine = measures[at], &theirs = kinds[kind];
+      if (mine.walk_time != theirs.walk_time || mine.idle_time != theirs.idle_time || mine.stride != theirs.stride || mine.clothes != theirs.clothes) log_error("{} does not move like {}", listed[at].name, listed[at].stands_for);
+      stand_ins[kind].push_back({at, listed[at].share});
+    }
+    if (models.size() > 56) log_error("{} bodies, and person.vs only has room for 56", models.size());
     int layers = static_cast<int>(models.size()), frames = walk_frames + idle_frames + sit_frames + play_frames;
     glGenTextures(1, &motion);
     glBindTexture(GL_TEXTURE_2D_ARRAY, motion);
@@ -170,33 +213,34 @@ public:
     float fx = v.cam.target.x - e.x, fz = v.cam.target.z - e.z, fl = std::hypot(fx, fz);
     fx /= fl, fz /= fl;
     float wide = std::tan(v.cam.fovy * DEG2RAD * .5f) * v.aspect * 1.06f, close_by = .9f + std::max(0.f, e.y - v.cam.target.y) * 1.6f;
-    // Which model and how detailed, or 255 for out of sight.
-    auto pick = [&](float x, float z, float luck, size_t kind) {
+    // Which model and how detailed, or nowhere for out of sight.
+    static constexpr uint16_t NOWHERE = 65535;
+    auto pick = [&](float x, float z, float luck, size_t at) {
       const float dx = x - e.x, dz = z - e.z, ahead = dx * fx + dz * fz, side = std::fabs(dx * fz - dz * fx);
-      if (ahead < -.45f || side > std::max(ahead, 0.f) * wide + close_by) return uint8_t{255};
+      if (ahead < -.45f || side > std::max(ahead, 0.f) * wide + close_by) return NOWHERE;
       const float d = std::sqrt(dx * dx + dz * dz) * (.92f + .16f * luck) * detail;
       size_t l = 0;
       while (d > FAR_EDGE[l]) l++;
-      return static_cast<uint8_t>(l * models.size() + kind);
+      return static_cast<uint16_t>(l * models.size() + at);
     };
     cores.each(static_cast<int>(n), chunk, [&](int a, int b) {
       int *mine = &counts[static_cast<size_t>(a / chunk) * groups];
       for (size_t i = static_cast<size_t>(a); i < static_cast<size_t>(b); i++) {
         size_t cell = static_cast<size_t>(f.cell(c.x[i], c.z[i]));
         if (!seen[f.zone[cell]]) {
-          bucket[i] = 255;
+          bucket[i] = NOWHERE;
           continue;
         }
         const Really to = really(cell, c.x[i], c.z[i]);
-        bucket[i] = pick(c.x[i] + to.x, c.z[i] + to.z, c.luck[i], c.kind[i]);
-        if (bucket[i] != 255) mine[bucket[i]]++;
+        bucket[i] = pick(c.x[i] + to.x, c.z[i] + to.z, c.luck[i], body(c.kind[i], Crowd::scramble(c.dice[i] + 977 * (c.place[i] + 1u))));  // friends share dice, so their place among them goes in too
+        if (bucket[i] != NOWHERE) mine[bucket[i]]++;
       }
     });
     int *last = &counts[static_cast<size_t>(chunks - 1) * groups];
     for (size_t i = 0; i < sitters.size(); i++) {
       const Seat &s = sitters[i];
       bucket[n + i] = pick(s.x + s.sx, s.z + s.sz, s.who - std::floor(s.who), static_cast<size_t>(s.who));
-      if (bucket[n + i] != 255) last[bucket[n + i]]++;
+      if (bucket[n + i] != NOWHERE) last[bucket[n + i]]++;
     }
     starts.assign(groups + 1, 0);
     int run = 0;
@@ -217,7 +261,7 @@ public:
     cores.each(static_cast<int>(n), chunk, [&](int a, int b) {
       int *at = &counts[static_cast<size_t>(a / chunk) * groups];
       for (size_t i = static_cast<size_t>(a); i < static_cast<size_t>(b); i++) {
-        if (bucket[i] == 255) continue;
+        if (bucket[i] == NOWHERE) continue;
         float ph = c.phase[i], was = c.last_phase[i];
         if (ph < was - .5f) ph += 1;
         float p = was + (ph - was) * between;
@@ -227,14 +271,14 @@ public:
         const bool busy = c.who[i] == PHONE && kinds[c.kind[i]].clothes & HAS_PHONE;
         const Footing on = footing(f, px, pz, c.last_yaw[i] + turn * between);
         Seat s{px, on.y + real.up, pz, c.last_yaw[i] + turn * between + real.turn,
-               (p - std::floor(p)) * static_cast<float>(walk_frames), busy ? eyes_down(idle) : (idle - std::floor(idle)) * static_cast<float>(idle_frames), busy ? BUSY + c.rest[i] : c.rest[i], static_cast<float>(c.kind[i]) + c.luck[i] * .99f, real.x, real.z, on.slope};
+               (p - std::floor(p)) * static_cast<float>(walk_frames), busy ? eyes_down(idle) : (idle - std::floor(idle)) * static_cast<float>(idle_frames), busy ? BUSY + c.rest[i] : c.rest[i], static_cast<float>(bucket[i] % models.size()) + c.luck[i] * .99f, real.x, real.z, on.slope};  // the body pick() settled on, where the timing above is still the kind's
         int to = at[bucket[i]]++;
         out[to] = s;
         if (to < near_end) near_seats[static_cast<size_t>(to)] = s;
       }
     });
     for (size_t i = 0; i < sitters.size(); i++) {
-      if (bucket[n + i] == 255) continue;
+      if (bucket[n + i] == NOWHERE) continue;
       const int to = last[bucket[n + i]]++;
       out[to] = sitters[i];
       if (to < near_end) near_seats[static_cast<size_t>(to)] = sitters[i];

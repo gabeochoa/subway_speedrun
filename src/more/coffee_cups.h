@@ -7,7 +7,7 @@ static Idea coffee_cups({.name = "coffee_cups",
                       for (const char *c : WHAT) g.station->rooms.piece(c).placed.clear();
                       if (!g.riding()) return;
                       for (const CrowdView::Seat &s : g.view.close_up()) {
-                        if ((s.rest > 1 && s.rest < CrowdView::BUSY) || s.rest >= CrowdView::PLAYING) continue;
+                        if (g.view.by_name(s) || (s.rest > 1 && s.rest < CrowdView::BUSY) || s.rest >= CrowdView::PLAYING) continue;
                         const uint32_t dice = Crowd::scramble(std::bit_cast<uint32_t>(s.who));
                         if ((Crowd::share(dice, 0) >= .46f && Crowd::share(dice, 0) < .67f) || Crowd::share(dice, 43) > .20f) continue;
                         const CrowdView::Hold h = g.view.hold(s, true);

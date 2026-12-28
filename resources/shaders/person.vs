@@ -1,6 +1,6 @@
 layout(location = 0) in vec4 skin; layout(location = 1) in vec4 place; layout(location = 2) in vec4 act; layout(location = 3) in vec3 slide;
-uniform mat4 vp; uniform usampler2DArray motion; uniform vec3 low[40]; uniform vec3 size[40]; uniform vec3 sit_low[40]; uniform vec3 sit_size[40]; uniform vec3 play_low[40]; uniform vec3 play_size[40]; uniform vec3 clips; uniform float drop[40]; uniform int first_point, smooth_moves; uniform float longer, dyed;
-uniform vec3 tones[40]; uniform vec4 plain[40];  // everybody's skin, and how light their top, trousers, shoes and hair were before they were dyed
+uniform mat4 vp; uniform usampler2DArray motion; uniform vec3 low[56]; uniform vec3 size[56]; uniform vec3 sit_low[56]; uniform vec3 sit_size[56]; uniform vec3 play_low[56]; uniform vec3 play_size[56]; uniform vec3 clips; uniform float drop[56]; uniform int first_point, smooth_moves; uniform float longer, dyed;
+uniform vec3 tones[56]; uniform vec4 plain[56];  // everybody's skin, and how light their top, trousers, shoes and hair were before they were dyed
 out vec2 uv; out vec3 P; out vec3 N; out vec3 E; out float shade; flat out vec4 who; flat out vec3 dye; flat out vec3 cloth; flat out vec3 tone;
 vec3 unfold(uint v) { vec2 f = vec2(float(v & 255u), float(v >> 8)) / 255.0 * 2.0 - 1.0; vec3 n = vec3(f, 1.0 - abs(f.x) - abs(f.y)); float t = max(-n.z, 0.0); n.xy += mix(vec2(t), vec2(-t), vec2(greaterThanEqual(n.xy, vec2(0.0)))); return n; }
 // Every frame of moving is a row of numbers, every point on the body a column.
@@ -31,6 +31,7 @@ void wear(int k, float luck, float high) {
     cloth = vec3(1, plain[k][what == 4 ? 0 : what == 5 ? 3 : what - 1], (part & 8) > 0 ? 1 : 0);
     return;
   }
+  if (what >= 6) { dye = what == 6 ? vec3(.020, .019, .018) : vec3(.016, .012, .009); cloth = vec3(2, 1, 0); return; }  // dark tights, and closed shoes where a scan wore sandals
   float n = what == 4 ? 1.0 : float(what), d = dice(luck, n), keep = what == 1 ? .05 : what == 2 ? .10 : what == 5 ? .45 : what == 3 ? .12 : .30; if (dice(luck, n + 10.0) < keep) return;
   dye = (what == 1 ? TOPS[int(d * 20.0)] : what == 2 ? TROUSERS[int(d * 12.0)] : what == 3 ? FEET[int(d * 12.0)] : what == 5 ? HAIR[int(d * 16.0)] : SUITS[int(d * 7.0)]) * (.8 + .4 * dice(luck, n + 20.0));
   cloth = vec3(1, plain[k][what == 4 ? 0 : what == 5 ? 3 : what - 1], forced ? 2 : 0);

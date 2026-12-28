@@ -3,13 +3,18 @@
 # Pieces of a photo that hang together are one piece of cloth, and the face says what color this person's skin is.
 import glob, os, struct, sys
 import numpy as np
-KEEP, TOP, BOTTOM, SHOES, SUIT, HAIR, SKIN_TOO, LEFT_ARM, RIGHT_ARM = 0, 1, 2, 3, 4, 5, 8, 16, 32   # SKIN_TOO is added when there is skin in the same piece, and the arms are sleeves and hands. A phone goes in the right one
+KEEP, TOP, BOTTOM, SHOES, SUIT, HAIR, TIGHTS, CLOSED, SKIN_TOO, LEFT_ARM, RIGHT_ARM = 0, 1, 2, 3, 4, 5, 6, 7, 8, 16, 32   # SKIN_TOO is added when there is skin in the same piece, and the arms are sleeves and hands. A phone goes in the right one
 DRESSES = {'Female_Adult_06', 'Female_Adult_11'}         # one piece from the shoulders down
 BOOTS = {'Female_Adult_04': .345, 'Female_Adult_05': .13, 'Female_Adult_07': .33, 'Female_Adult_11': 1, 'Female_Adult_14': .21, 'Female_Adult_15': .38}   # leather up to here, which never gets dyed
 SKIN_COLORED = {'Male_Adult_02', 'Female_Adult_06'}      # clothes as light and warm as skin, but clothes
+DARK_TIGHTS = {'Business_Female_03'}  # a skirt suit in December
+SHOES_CLOSED = {'Female_Adult_10': .16, 'Male_Adult_15': .14, 'Male_Adult_19': .16}  # pieces that end below here are the feet. The scans wore sandals; the feet themselves are shoe shaped, so they are closed dark shoes here
+UNDYED = {'Female_Adult_10', 'Male_Adult_15', 'Male_Adult_19', 'Police_Male_03', 'Police_Male_07', 'Construction_Female_01', 'Construction_Male_07'}  # one whole garment, or a uniform: dyeing the top and the rest apart would take it to pieces
 def photo_of(folder, what, size):
     from PIL import Image
-    f = min(glob.glob(f'{folder}/*{what}*color.tga'), key=len); return (np.asarray(Image.open(f).convert('RGB').resize((size, size))) / 255.) ** 2.2
+    named = open(glob.glob(f'{folder}/*.fbx')[0], 'rb').read() if glob.glob(f'{folder}/*.fbx') else b''   # some folders hold somebody else's photos too
+    files = [f for f in glob.glob(f'{folder}/*{what}*color.tga') or glob.glob(f'{folder}/*_color.tga') if not named or os.path.basename(f).encode() in named]
+    return (np.asarray(Image.open(min(files, key=len)).convert('RGB').resize((size, size))) / 255.) ** 2.2
 def person(path):
     b = open(path, 'rb').read(); _, points, order, walk, idle, lods = struct.unpack('<6I', b[:24]); g = np.frombuffer(b, 'f4', 9, 24); at = 60
     lod = np.frombuffer(b, 'u4', lods * 3, at).reshape(-1, 3); at += lods * 12 + (walk + idle) * 12
@@ -31,22 +36,28 @@ def clothes(name, photos, people):
     spots = np.einsum('kj,tjc->tkc', w, mid); q = np.clip((spots * 1024).astype(int), 0, 1023); color = photo[q[..., 1], q[..., 0]]; mine = piece[body[:, 0]]; stand = pos[walk]; out = np.zeros(len(skin), 'u1'); found = []
     for p in np.unique(mine):
         t = mine == p; v = np.unique(body[t]); found.append((len(v), p, v, (color[t].mean(1) * size[t, None]).sum(0) / (size[t].sum() + 1e-12), t))
-    head = np.flatnonzero((skin[:, 3] > .2) & (skin[:, 3] < .5)); h = stand[head]; face = head[(h[:, 1] > h[:, 1].max() - .20) & (h[:, 1] < h[:, 1].max() - .13) & (h[:, 2] > np.median(h[:, 2]) + .03)]
-    q = np.clip(((skin[head, :2] - (2 / 3, 0)) * (3, 2) * 128).astype(int), 0, 127); looks = photo_of(f'{photos}/{name}', 'head', 128)[q[:, 1], q[:, 0]]; tone = np.median(looks[np.isin(head, face)], 0); light = {TOP: [], BOTTOM: [], SHOES: []}
+    head = np.flatnonzero((skin[:, 3] > .2) & (skin[:, 3] < .5)); h = stand[head]; looks = np.zeros((len(head), 3)); tone = np.array([.3, .2, .15])   # somebody with one photo and no face in it keeps the tone nobody sees
+    if len(head):
+        face = head[(h[:, 1] > h[:, 1].max() - .20) & (h[:, 1] < h[:, 1].max() - .13) & (h[:, 2] > np.median(h[:, 2]) + .03)]
+        q = np.clip(((skin[head, :2] - (2 / 3, 0)) * (3, 2) * 128).astype(int), 0, 127); looks = photo_of(f'{photos}/{name}', 'head', 128)[q[:, 1], q[:, 0]]; tone = np.median(looks[np.isin(head, face)], 0) if len(face) else tone   # a scarf can leave too little face to find
+    light = {TOP: [], BOTTOM: [], SHOES: []}
     for n, p, v, c, t in found:
         y = stand[v, 1]; bare = (like_skin(color[t], tone).mean(1) * size[t]).sum() / (size[t].sum() + 1e-12); small = np.ptp(stand[v], 0).max() < .3
         bare = 0 if name in SKIN_COLORED and not (small and n > 100) else bare
         kind = KEEP if bare > .8 or n < 12 else SHOES if y.max() < .42 and y.mean() < .22 else BOTTOM if y.mean() < .88 else KEEP if np.ptp(y) < .12 and .85 < y.mean() < 1.12 else TOP
         if name in DRESSES and kind == BOTTOM and y.max() > .8: kind = TOP
         if name.startswith('Business') and name != 'Business_Male_07': kind = SUIT if kind in (TOP, BOTTOM) and c.mean() < .12 else KEEP
-        if kind: light[TOP if kind == SUIT else kind].append((c.mean(), size[t].sum()))
+        if name in DARK_TIGHTS and bare > .5 and y.max() < .7: kind = TIGHTS
+        if y.max() <= SHOES_CLOSED.get(name, 0): kind = CLOSED
+        if kind in light or kind == SUIT: light[TOP if kind == SUIT else kind].append((c.mean(), size[t].sum()))
         x = pos[0, v, 0]; arm = 0 if y.mean() < .7 else LEFT_ARM if x.min() > .08 else RIGHT_ARM if x.max() < -.08 else 0
-        out[v] = arm + np.where(y < BOOTS.get(name, 0), KEEP, kind + (SKIN_TOO if kind and bare > .03 else 0))
+        out[v] = arm + np.where(y < BOOTS.get(name, 0), KEEP, kind + (SKIN_TOO if kind and kind < TIGHTS and bare > .03 else 0))
     # whatever on the head is closer to the color on top of it than to the face is hair, or a hat
-    crown = np.median(looks[h[:, 1] > h[:, 1].max() - .05], 0); far = lambda a: np.abs(np.log(looks + .004) - np.log(a + .004)).sum(1); cards = skin[:, 3] > .5
-    if np.abs(np.log(crown + .004) - np.log(tone + .004)).sum() > 1: out[head[far(crown) < far(tone)]] = HAIR; out[cards] = HAIR
+    crown = np.median(looks[h[:, 1] > h[:, 1].max() - .05], 0) if len(head) else tone; far = lambda a: np.abs(np.log(looks + .004) - np.log(a + .004)).sum(1); cards = skin[:, 3] > .5
+    if len(head) and np.abs(np.log(crown + .004) - np.log(tone + .004)).sum() > 1: out[head[far(crown) < far(tone)]] = HAIR; out[cards] = HAIR
+    if name in UNDYED: out = np.where(out % 8 == CLOSED, out, out & (LEFT_ARM | RIGHT_ARM))
     mean = [float(np.average([a for a, _ in light[k]], weights=[b for _, b in light[k]])) if light[k] else .1 for k in (TOP, BOTTOM, SHOES)] + [float(crown.mean())]
     with open(f'{people}/{name}.clothes', 'wb') as f: f.write(struct.pack('<2I7f', 0x31444c43, len(skin), *tone, *mean)); f.write(out.tobytes())
     return out, tone, mean, skin, tri, pos, walk, photo
 if __name__ == '__main__':
-    for n in sys.argv[3:]: out, tone, mean, *_ = clothes(n, sys.argv[1], sys.argv[2]); print(f'{n:20} skin {tone.round(2)}  top, trousers, shoes and hair {np.round(mean, 3)}  points {[int((out % 8 == k).sum()) for k in range(6)]}')
+    for n in sys.argv[3:]: out, tone, mean, *_ = clothes(n, sys.argv[1], sys.argv[2]); print(f'{n:20} skin {tone.round(2)}  top, trousers, shoes and hair {np.round(mean, 3)}  points {[int((out % 8 == k).sum()) for k in range(8)]}')
