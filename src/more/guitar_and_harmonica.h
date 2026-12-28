@@ -3,7 +3,7 @@
 namespace guitar_and_harmonica {
 inline Idea idea{{.name = "guitar_and_harmonica", .about = "a blues guitarist on the L",
   .people = [](Game &g, std::vector<CrowdView::Seat> &out) {
-    if (g.riding()) { auto s = g.somebody(g.place("l", -76.8f, -1.0f), 90, 27.62f, CrowdView::STRUMMING_SITTING); s.idle = std::fmod(g.crowd.time() * 1.100f, 2.f); out.push_back(s); }
+    if (g.riding()) { auto s = g.somebody(g.place("l", -76.8f, -1.0f), 90, 23.50f, CrowdView::STRUMMING_SITTING); s.idle = std::fmod(g.crowd.time() / .909f, 2.f); out.push_back(s); }
   },
   .sound = [](Game &g, Sounds &s, float) {
     const Game::Place at = g.place("l", -76.8f, -1.0f);
