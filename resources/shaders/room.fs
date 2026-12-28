@@ -117,9 +117,15 @@ void main() {
     // the tubes as soft long reflections on worn waxed tile, and nothing else bright. The
     // lower rooms get one long soft glow down the row, never the broken dashes a bay at a
     // time used to cut it into.
-    vec3 hit = P + r * (2.85 / max(r.y, .05)); vec2 q = mat2(.94, -.34, .34, .94) * hit.xz; vec2 cell = abs(mod(q, 3.6) - 1.8);
-    c += mezz == 2 ? vec3(1.02, 1.05, 1.07) * (1.0 - smoothstep(.10, .85, cell.y)) * (.008 + .105 * pow(1.0 - nv, 5.0))
-                   : vec3(1.05, 1.08, 1.10) * (1.0 - smoothstep(.7, 1.4, cell.x)) * (1.0 - smoothstep(.08, .34, cell.y)) * (.012 + .16 * pow(1.0 - nv, 5.0));
+    vec3 hit = P + r * (2.85 / max(r.y, .05));
+    if (mezz >= 3) {  // the real tube rows: two long bright spots a 4.57 m bay, in that hall's own frame, never bands sideways across the floor
+      vec2 q = (mezz == 3 ? mat2(.875, -.485, .485, .875) : mat2(.974, -.225, .225, .974)) * hit.xz; vec2 cell = abs(mod(q, 4.57) - 2.285);
+      c += vec3(1.08, 1.05, 1.00) * (1.0 - smoothstep(1.65, 2.10, cell.x)) * (1.0 - smoothstep(.07, .58, abs(cell.y - 1.705))) * (.012 + .33 * pow(1.0 - nv, 3.0));
+    } else {
+      vec2 q = mat2(.94, -.34, .34, .94) * hit.xz; vec2 cell = abs(mod(q, 3.6) - 1.8);
+      c += mezz == 2 ? vec3(1.02, 1.05, 1.07) * (1.0 - smoothstep(.10, .85, cell.y)) * (.008 + .105 * pow(1.0 - nv, 5.0))
+                     : vec3(1.05, 1.08, 1.10) * (1.0 - smoothstep(.7, 1.4, cell.x)) * (1.0 - smoothstep(.08, .34, cell.y)) * (.012 + .16 * pow(1.0 - nv, 5.0));
+    }
   }
   if (water == 1) {  // looking down it only darkens the tile. Along it, it is a mirror
     float here = .02 + .98 * pow(1.0 - nv, 5.0);  // Schlick: a few percent from above, nearly everything along it

@@ -7,7 +7,7 @@
 # The sky carries more of it now than the screens do. A lamp head and a billboard are small, hard sources,
 # and on their own they cut the railings and the stair mouth into black shapes with edges nobody sees at
 # dusk, when the whole sky is still lighting the square and every tower face is throwing some of it back.
-GLOW = {'lamp': ((1, .955, .92), 36), 'train': (None, 0), 'ts_glass': (None, .55), 'ads': (None, .45), 'ts_screen': (None, 4.6), 'sky': ((.56, .66, .84), 3.2), 'street_front': (None, .8), 'ts_shop': (None, .55), 'ts_shop_sign': (None, .8), 'ts_block': (None, .16), 'ts_tower': (None, .55), 'ts_shopfront': (None, 1.9), 'ts_haze': (None, 1.15), 'ts_far_tower': (None, .38)}
+GLOW = {'lamp': ((1, .955, .92), 36), 'train': (None, 0), 'ts_glass': (None, .55), 'ts_mural': (None, .30), 'ads': (None, .45), 'ts_screen': (None, 4.6), 'sky': ((.56, .66, .84), 3.2), 'street_front': (None, .8), 'ts_shop': (None, .55), 'ts_shop_sign': (None, .8), 'ts_block': (None, .16), 'ts_tower': (None, .55), 'ts_shopfront': (None, 1.9), 'ts_haze': (None, 1.15), 'ts_far_tower': (None, .38)}
 sc = start(SPP); sc.render.threads_mode = 'FIXED'; sc.render.threads = int(os.environ.get('THREADS', '4'))   # the Mac is shared, and build_times_sq.sh starts Blender with the same count
 cars_room.pack(1024); C, _ = add_room(sc, 'cars', cars_room, TEX, GLOW, {}, False); objs = {}
 for n, (r, _) in PIECES.items(): r.pack(4096); objs[n] = add_room(sc, n, r, TEX, GLOW, {'tactile': (.62, .74, 3.4), 'ts_hall_floor': (1.5, 1.8, 2.1), 'ts_mural': (.8, .85, 1.1)}, True)   # less color off the yellow, or the steel above it looks like brass
@@ -87,6 +87,8 @@ def lift(n, r, a, k):
         if n.startswith('ts_up_') and q[3].rstrip('*') in ('sidewalk', 'road', 'ts_plaza', 'ts_far_walk', 'ts_far_road', 'ts_far_plaza', 'dark', 'stair', 'ts_cream', 'step_paint'):
             x, y, w, h = r.rect[i]; a[y:y + h, x:x + w] = np.sqrt(a[y:y + h, x:x + w] ** 2 + (np.array((.62, .72, .92), 'f4') * .17) ** 2)
         if q[3].rstrip('*').endswith('_wall'): x, y, w, h = r.rect[i]; a[y:y + h, x:x + w] = np.sqrt(a[y:y + h, x:x + w] ** 2 + .06 ** 2)
+        if n == 'ts_40' and q[3].rstrip('*') in ('ts_bmt_40_wall', 'ts_irt_40_wall', 'ts_cream', 'ts_rivets_cream', 'ts_white', 'ts_40_ceiling'):
+            x, y, w, h = r.rect[i]; a[y:y + h, x:x + w] = np.sqrt(a[y:y + h, x:x + w] ** 2 + (np.array((.94, .98, 1.04), 'f4') * .28) ** 2)   # white tile and paint throw the tubes back at each other
         if 'ceiling' in q[3] or i in hangs: x, y, w, h = r.rect[i]; a[y:y + h, x:x + w] += np.array((1, .95, .89), 'f4') * k * (1 if 'ceiling' in q[3] else .9)
     return a
 for i, (n, (r, _)) in enumerate(PIECES.items()): only(n if n.startswith('ts_up_') else None); bake(sc, objs[n][0], SPP); LIT[n] = lift(n, r, finish(r, objs[n][1]), {'ts_upper': .18, 'ts_irt': .17, 'ts_bmt': .17, 'ts_40': .17, 'ts_seven': .18, 'ts_lower': .18, 'ts_shuttle': .14}.get(n, .07)); write(f'{OUT}/{n}.room', r, LIT[n], grid if n == 'ts_up_42_bway' else None)   # the grid rides a small piece, so no room file gets huge

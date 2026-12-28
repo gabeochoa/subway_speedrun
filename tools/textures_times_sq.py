@@ -158,16 +158,20 @@ def dress_main(im, g):
     band(im, g, 2.24, 2.62, rosettes(2.24, 2.62, WINE, CREAM, GOLD)); stripes(im, (2.16, 2.20, (52, 44, 36))); baseboard(im, (56, 50, 44), .24)
 wall('ts_main_wall', .20, .10, rgb(.83, .79, .70), 59, dress_main, .30)
 def dress_new(im, g):
-    # the rebuilt shuttle end: big pale tile, one charcoal band with a blue line under it, no old work at all
-    d = ImageDraw.Draw(im); stripes(im, (2.58, 2.78, (38, 42, 50)), (2.50, 2.58, (36, 84, 150)), (2.46, 2.50, (150, 152, 150)))
+    # the rebuilt end where it is plain: big pale tile, panel seams and a dark stone foot.
+    # The mosaic is the room's colour, so no stripe or frieze is invented under the ceiling.
+    d = ImageDraw.Draw(im)
     for i in range(4):
-        a, _ = px(i * 1.5, 3); d.rectangle((a - 4, px(0, 2.46)[1], a + 4, px(0, .22)[1]), fill=(132, 134, 132))
+        a, _ = px(i * 1.5, 3); d.rectangle((a - 3, 0, a + 3, px(0, .22)[1]), fill=(150, 152, 148))
     baseboard(im, (42, 44, 48), .22)
-wall('ts_new_wall', .30, .15, rgb(.87, .87, .85), 61, dress_new, .14, False)
+wall('ts_new_wall', .30, .15, rgb(.87, .87, .85), 61, dress_new, .07, False)
 def dress_entry(im, g):
-    # the north entrance is the tall one, so its teal stripe runs high and the big name tablet goes over it
-    stripes(im, (2.42, 2.58, (16, 92, 92)), (2.36, 2.42, (28, 32, 34)), (2.58, 2.62, (28, 32, 34))); checker_base(im, .24)
-wall('ts_entry_wall', .20, .10, rgb(.86, .85, .80), 67, dress_entry, .18)
+    # the tall north entrance: plain cream tile and a dark foot, with mosaic down its west wall
+    d = ImageDraw.Draw(im)
+    for i in range(4):
+        a, _ = px(i * 1.5, 3); d.rectangle((a - 3, 0, a + 3, px(0, .22)[1]), fill=(156, 152, 142))
+    baseboard(im, (42, 44, 48), .22)
+wall('ts_entry_wall', .20, .10, rgb(.86, .85, .80), 67, dress_entry, .09)
 def dress_bway_hall(im, g): band(im, g, 2.28, 2.66, rosettes(2.28, 2.66)); stripes(im, (2.20, 2.24, (34, 38, 38))); checker_base(im)
 wall('ts_bway_hall', .15, .075, rgb(.86, .86, .83), 71, dress_bway_hall, .30)
 def dress_41(im, g):
@@ -185,6 +189,13 @@ def dress_41(im, g):
 wall('ts_41_wall', .15, .075, rgb(.85, .85, .82), 73, dress_41, .20)
 def dress_irt_hall(im, g): band(im, g, 2.18, 2.56, frieze((TEAL, DEEPTEAL, PURPLE), 2.18, 2.56)); checker_base(im, .22)
 wall('ts_irt_hall', .1524, .0762, rgb(.84, .82, .77), 79, dress_irt_hall, .34)
+# 40 St is white glazed tile in the walk, not the weathered halls over it: the same mosaic
+# bands, almost no grime, and a plain dark foot instead of a teal checker.
+def dress_40(band_):
+    def dress(im, g): band_(im, g); baseboard(im, (52, 52, 50), .20)
+    return dress
+wall('ts_bmt_40_wall', .15, .075, rgb(.925, .918, .895), 131, dress_40(lambda im, g: (band(im, g, 2.28, 2.66, rosettes(2.28, 2.66)), stripes(im, (2.20, 2.24, (34, 38, 38))))), .055)
+wall('ts_irt_40_wall', .1524, .0762, rgb(.92, .912, .888), 137, dress_40(lambda im, g: band(im, g, 2.18, 2.56, frieze((TEAL, DEEPTEAL, PURPLE), 2.18, 2.56))), .055)
 # The ramp and the long passage wear the lower rooms' tile and band too, column included.
 wall('ts_pa_wall', .30, .07625, rgb(.88, .88, .85), 83, dress_passage, .18, **LOWER_TILE)
 def dress_bryant(im, g):
@@ -196,10 +207,10 @@ def dress_bryant(im, g):
 wall('ts_bryant_wall', .15, .15, rgb(.88, .88, .86), 89, dress_bryant, .15, False)
 
 # ---- floors, 4.5 m each way, and ceilings, 3 m each way
-def floor(name, base, seed, tile=.30, speck=.05, gum=90, vary=.075, joint=.40):
+def floor(name, base, seed, tile=.30, speck=.05, gum=90, vary=.075, joint=.40, even=False):
     if not want(name): return
-    S = 1536; y, x = np.mgrid[0:S, 0:S].astype('f4'); q = S * tile / 4.5; u, v = x % q, y % q; n = int(round(S / q)); tid = (np.floor(y / q) * n + np.floor(x / q)).astype(int) % (n * n); r = np.random.default_rng(seed); t = r.normal(0, 1, n * n); e = np.minimum(np.minimum(u, q - u), np.minimum(v, q - v)); g = np.clip((e - 1.4) / 1.4, 0, 1); c = base * (1 + vary * t[tid])[..., None] * np.where((r.random(n * n) < .07)[tid][..., None], 1.18, 1.0)
-    n1, n2 = noise(S, S, [(600, 1), (200, .7), (70, .4)], seed + 1), noise(S, S, [(28, 1), (9, .8), (4, .5)], seed + 2); sp = r.random((S, S)).astype('f4'); c = c + ((sp > .96) * speck - (sp < .06) * speck * 1.2)[..., None]; c = c * (.78 + .28 * n1 + .10 * n2)[..., None]; c = c * g[..., None] + base * joint * (.7 + .6 * n2)[..., None] * (1 - g[..., None])
+    S = 1536; y, x = np.mgrid[0:S, 0:S].astype('f4'); q = S * tile / 4.5; u, v = x % q, y % q; n = int(round(S / q)); tid = (np.floor(y / q) * n + np.floor(x / q)).astype(int) % (n * n); r = np.random.default_rng(seed); t = r.normal(0, 1, n * n); e = np.minimum(np.minimum(u, q - u), np.minimum(v, q - v)); g = np.clip((e - (.7 if even else 1.4)) / (.8 if even else 1.4), 0, 1); c = base * (1 + vary * t[tid])[..., None]; c = c if even else c * np.where((r.random(n * n) < .07)[tid][..., None], 1.18, 1.0)
+    n1, n2 = noise(S, S, [(600, 1), (200, .7), (70, .4)], seed + 1), noise(S, S, [(28, 1), (9, .8), (4, .5)], seed + 2); sp = r.random((S, S)).astype('f4'); c = c + ((sp > .96) * speck - (sp < .06) * speck * 1.2)[..., None]; c = c * ((.90 + .14 * n1 + .05 * n2) if even else (.78 + .28 * n1 + .10 * n2))[..., None]; c = c * g[..., None] + base * joint * (.7 + .6 * n2)[..., None] * (1 - g[..., None])
     im = Image.fromarray((np.clip(c, 0, 1) * 255).astype('u1')); d = ImageDraw.Draw(im, 'RGBA')
     for _ in range(gum): a, b = r.random(2) * S; s = r.uniform(3, 8); d.ellipse((a - s, b - s * .7, a + s, b + s * .7), fill=(24, 22, 20, int(r.uniform(60, 165))))
     for _ in range(7): a, b = r.random(2) * S; d.line([(a + i * r.uniform(16, 55), b + r.normal(0, 24)) for i in range(6)], fill=(40, 38, 34, 110), width=2)
@@ -210,6 +221,13 @@ floor('ts_hall_floor', rgb(.240, .210, .172), 83, .35, speck=.10, gum=40, vary=.
 # gray square tile that still gives the lamps something to shine in, not a black slab.
 floor('ts_lower_floor', rgb(.194, .186, .176), 71, .30, .028, 55, vary=.030, joint=.58)
 floor('ts_passage_floor', rgb(.190, .170, .150), 97, .15, .070, 90)
+# The rebuilt room's floor, measured against the walks: even large warm gray tiles,
+# thin joints and almost no tile-to-tile change, so the polish in the shader does the
+# work. Under the mural the cream room begins, in light beige gray small tiles, and
+# 40 St is light gray small tile again, not the brown hall floor.
+floor('ts_42_floor', rgb(.202, .190, .159), 111, .45, .018, 25, vary=.012, joint=.72, even=True)
+floor('ts_bway_floor', rgb(.485, .465, .420), 113, .15, .016, 35, vary=.015, joint=.76, even=True)
+floor('ts_40_floor', rgb(.445, .438, .420), 127, .15, .014, 35, vary=.015, joint=.78, even=True)
 floor('ts_shuttle_floor', rgb(.375, .330, .270), 103, .30, .015, 20, vary=0.0, joint=.84)
 def ceiling(name, base, seed, panel=None, tint=None):
     if not want(name): return
@@ -233,6 +251,7 @@ ceiling('ts_dark_ceiling', rgb(.46, .47, .47), 97, .75)   # dark concrete, not a
 ceiling('ts_shuttle_ceiling', rgb(.78, .74, .65), 101, .75)  # cream panels in the walks, not a black lid
 ceiling('ts_ceiling_old', rgb(.58, .55, .49), 107)          # weathered cream concrete, for the old mezzanines
 ceiling('ts_ceiling_new', rgb(.68, .69, .70), 109, 1.5)    # big clean gray panels, for the rebuilt end
+ceiling('ts_40_ceiling', rgb(.88, .882, .878), 139)          # 40 St's white paint, near neutral in the walk, not brown concrete
 
 # ---- painted steel for the columns, and the escalator steps
 def steel(name, base, seed, chips=.5):
@@ -241,7 +260,8 @@ def steel(name, base, seed, chips=.5):
     c = base[None, None] * ((.84 + .20 * n1 + .07 * runs))[..., None]; c = c * (1 - chip[..., None] * chips * rgb(.3, .35, .3)); normal(name, n1 * 1.6 + runs * .6 + chip, 1.0); save(name, c)
 steel('ts_green', rgb(.075, .20, .13), 201)
 steel('ts_gray', rgb(.30, .31, .33), 207, .3)
-steel('ts_cream', rgb(.72, .69, .61), 213, .35)
+steel('ts_cream', rgb(.87, .845, .79), 213, .35)
+steel('ts_white', rgb(.90, .895, .87), 215, .22)
 steel('ts_slate', rgb(.13, .16, .20), 219)
 steel('ts_charcoal', rgb(.16, .17, .19), 223, .25)
 def rivet_face(name, base, seed):
@@ -252,7 +272,7 @@ def rivet_face(name, base, seed):
         for cy in range(42, H2, 84):
             y, x = np.mgrid[0:H2, 0:W2]; q = np.exp(-(((x - cx) / 15.) ** 2 + ((y - cy) / 15.) ** 2)); h = h + q * 3; c = c * (1 + q[..., None] * .22 - np.exp(-(((x - cx - 8) / 15.) ** 2 + ((y - cy - 8) / 15.) ** 2))[..., None] * .22)
     normal(name, h, 1.2); save(name, c)
-rivet_face('ts_rivets_cream', rgb(.72, .69, .61), 227); rivet_face('ts_rivets_green', rgb(.075, .20, .13), 229)
+rivet_face('ts_rivets_cream', rgb(.87, .845, .79), 227); rivet_face('ts_rivets_green', rgb(.075, .20, .13), 229); rivet_face('ts_rivets_dark', rgb(.20, .22, .25), 231)
 if want('ts_block'):
     S = 512; im = Image.new('RGB', (S, S), (52, 58, 58)); d = ImageDraw.Draw(im); r = np.random.default_rng(233)
     for i in range(4):
@@ -606,6 +626,255 @@ if want('ts_mosaic'):
     for x in range(0, W2, 8): d.line((x, 0, x, H2), fill=(150, 146, 136), width=1)
     for y in range(0, H2, 8): d.line((0, y, W2, y), fill=(150, 146, 136), width=1)
     flat_normal('ts_mosaic'); save('ts_mosaic', np.asarray(im).astype('f4') / 255 * (.92 + .08 * noise(H2, W2, [(240, 1), (50, .6)], 33))[..., None])
+if want('ts_42_mosaic_east', 'ts_42_mosaic_ne', 'ts_42_mosaic_north'):
+    # The rebuilt room's art, all of it ours: musicians, a dancer, a courier, a dog and the rest,
+    # each in a pale arch between flat city blocks, cut into uneven tesserae. No figure, pose or
+    # ground is taken from the station's own mosaic. The panels run floor to ceiling, so the
+    # people stand about two and a half metres high, the scale the walks meet them at.
+    def shade(c,k):
+        return tuple(max(0,min(255,int(v*k))) for v in c)
+    def mix(a,b,k): return tuple(int(a[i]*(1-k)+b[i]*k) for i in range(3))
+
+    class Fig:
+        def __init__(self,w=0.92,h=1.94,s=700):
+            self.w,self.h,self.s=w,h,s
+            self.im=Image.new('RGBA',(round(w*s),round(h*s)),(0,0,0,0)); self.d=ImageDraw.Draw(self.im,'RGBA')
+        def p(self,q): return (q[0]*self.s,(self.h-q[1])*self.s)
+        def pts(self,qq): return [self.p(q) for q in qq]
+        def smooth(self,qq,closed=True,n=8):
+            q=list(qq)
+            if closed: q=[q[-1]]+q+[q[0],q[1]]
+            else: q=[q[0]]+q+[q[-1]]
+            out=[]
+            for i in range(len(q)-3):
+                a,b,c,e=q[i:i+4]
+                for j in range(n):
+                    t=j/n
+                    out.append(tuple(.5*((2*b[k])+(-a[k]+c[k])*t+(2*a[k]-5*b[k]+4*c[k]-e[k])*t*t+(-a[k]+3*b[k]-3*c[k]+e[k])*t**3) for k in range(2)))
+            if not closed: out.append(qq[-1])
+            return out
+        def poly(self,qq,c,smooth=True):
+            self.d.polygon(self.pts(self.smooth(qq) if smooth else qq),fill=(*c,255))
+        def line(self,qq,c,w=.012,alpha=255):
+            self.d.line(self.pts(self.smooth(qq,False) if len(qq)>2 else qq),fill=(*c,alpha),width=max(1,round(w*self.s)),joint='curve')
+        def limb(self,qq,w0,w1,c):
+            # tapered segments with round joints; widths are diameters in metres
+            ws=np.linspace(w0,w1,len(qq))
+            for (a,b,wa,wb) in zip(qq,qq[1:],ws,ws[1:]):
+                v=np.array(b)-np.array(a); v=v/max(np.linalg.norm(v),1e-9); n=np.array([-v[1],v[0]])
+                self.poly([tuple(np.array(a)+n*wa/2),tuple(np.array(b)+n*wb/2),tuple(np.array(b)-n*wb/2),tuple(np.array(a)-n*wa/2)],c,False)
+            for q,w in zip(qq,ws): self.disc(q,w/2,w/2,c)
+        def disc(self,q,rx,ry,c,alpha=255):
+            x,y=self.p(q); self.d.ellipse((x-rx*self.s,y-ry*self.s,x+rx*self.s,y+ry*self.s),fill=(*c,alpha))
+        def rect(self,a,b,c,r=.01):
+            x0,y0=self.p((a[0],b[1])); x1,y1=self.p((b[0],a[1])); self.d.rounded_rectangle((x0,y0,x1,y1),round(r*self.s),fill=(*c,255))
+        def shoe(self,q,c=(42,34,30),way=1,heel=0):
+            x,y=q
+            self.poly([(x-.065*way,y+.012),(x-.062*way,y+.078),(x-.018*way,y+.090),(x+.035*way,y+.058),(x+.105*way,y+.038),(x+.122*way,y+.014),(x+.04*way,y+.004)],c)
+            if heel: self.poly([(x-.075*way,y),(x-.045*way,y),(x-.04*way,y+.05),(x-.07*way,y+.05)],shade(c,.75),False)
+        def shadow(self,cx,w=.34):
+            self.disc((cx,.025),w,.035,(154,178,190))
+            self.disc((cx+.05,.028),w*.72,.026,(178,198,205))
+        def head(self,cx,top,skin,hair,style='short',way=1):
+            # a profile, chin about .24 below the crown
+            q=lambda x,y:(cx+way*x,top+y)
+            self.poly([q(-.055,0),q(.035,-.012),q(.075,-.055),q(.082,-.105),q(.105,-.135),q(.080,-.152),q(.088,-.175),q(.070,-.190),q(.078,-.215),q(.035,-.245),q(-.015,-.252),q(-.045,-.225),q(-.052,-.175),q(-.075,-.120),q(-.078,-.055)],skin)
+            self.disc(q(-.018,-.145),.018,.024,shade(skin,.92)) # ear
+            self.disc(q(.052,-.118),.008,.006,(38,28,24))
+            self.line([q(.035,-.098),q(.068,-.094)],shade(hair,.8),.008)
+            self.line([q(.062,-.190),q(.080,-.188)],mix(skin,(130,55,45),.55),.007)
+            if style=='short':
+                self.poly([q(-.085,-.035),q(-.055,.008),q(.025,.014),q(.082,-.025),q(.088,-.070),q(.040,-.058),q(.018,-.085),q(-.010,-.065),q(-.038,-.105),q(-.052,-.165),q(-.082,-.150),q(-.090,-.090)],hair)
+            elif style=='bob':
+                self.poly([q(-.095,-.020),q(-.055,.018),q(.035,.018),q(.090,-.030),q(.092,-.085),q(.045,-.075),q(.020,-.105),q(-.005,-.080),q(-.020,-.210),q(-.035,-.300),q(-.105,-.285),q(-.112,-.150)],hair)
+                self.line([q(-.075,-.040),q(-.085,-.170),q(-.080,-.270)],shade(hair,1.35),.012)
+            elif style=='bun':
+                self.disc(q(-.095,-.035),.052,.052,hair)
+                self.poly([q(-.088,-.030),q(-.040,.014),q(.045,.010),q(.088,-.040),q(.085,-.082),q(.035,-.070),q(.005,-.095),q(-.025,-.075),q(-.045,-.160),q(-.080,-.145),q(-.092,-.085)],hair)
+            elif style=='curls':
+                for x,y,r in [(-.07,-.04,.055),(-.035,0,.06),(.015,.005,.058),(.06,-.025,.052),(-.085,-.10,.05),(-.05,-.07,.058),(0,-.055,.055),(.055,-.075,.045),(-.075,-.16,.042)]:
+                    self.disc(q(x,y),r,r,hair)
+            elif style=='long':
+                self.poly([q(-.095,-.015),q(-.045,.018),q(.045,.012),q(.092,-.040),q(.088,-.085),q(.040,-.075),q(.010,-.105),q(-.010,-.080),q(-.018,-.240),q(-.005,-.430),q(-.070,-.470),q(-.125,-.400),q(-.112,-.180)],hair)
+                for o in (-.085,-.055,-.028): self.line([q(o,-.05),q(o-.012,-.24),q(o+.008,-.42)],shade(hair,1.3),.009)
+        def sleeve(self,qq,w0,w1,c):
+            self.limb(qq,w0+.020,w1+.018,shade(c,.52)); self.limb(qq,w0,w1,c)
+            self.line(qq,shade(c,1.16),.010,170)
+        def hand(self,q,skin,way=1):
+            self.disc(q,.032,.045,skin); self.line([(q[0]+way*.015,q[1]-.035),(q[0]+way*.025,q[1]-.075)],skin,.018)
+
+    def base_figure(coat,pants,skin,hair,style='short',dress=False,accent=(240,180,40)):
+        f=Fig(1.0,2.0); f.shadow(.5,.36); dark=shade(coat,.68)
+        if dress:
+            f.limb([(.45,.95),(.34,.55),(.21,.10)],.145,.092,shade(skin,.9)); f.shoe((.19,.015),(40,32,34),heel=1)
+            f.limb([(.52,.95),(.65,.58),(.75,.14)],.15,.095,skin); f.shoe((.76,.05),(40,32,34),heel=1)
+        else:
+            f.limb([(.45,.98),(.34,.58),(.20,.10)],.19,.12,shade(pants,.8)); f.shoe((.18,.015),(38,32,30))
+            f.limb([(.51,.98),(.63,.60),(.76,.14)],.195,.125,pants); f.shoe((.77,.055),(52,40,34))
+        f.sleeve([(.42,1.43),(.29,1.15),(.23,.93)],.13,.084,dark); f.hand((.23,.89),skin)
+        if dress:
+            f.poly([(.36,1.51),(.48,1.58),(.60,1.50),(.62,1.20),(.56,1.04),(.74,.58),(.64,.50),(.46,.58),(.24,.50),(.24,.66),(.38,1.04),(.32,1.26)],coat)
+            f.poly([(.36,1.51),(.47,1.58),(.47,.58),(.24,.50),(.24,.66),(.38,1.04),(.32,1.26)],dark)
+            for x in (.34,.43,.55,.65): f.line([(x,1.02),(x-.03,.78),(x+.02,.56)],shade(coat,.72),.010)
+        else:
+            f.poly([(.34,1.51),(.47,1.58),(.60,1.50),(.64,1.24),(.59,1.00),(.66,.70),(.57,.63),(.45,.69),(.28,.62),(.26,.79),(.34,1.05),(.30,1.29)],coat)
+            f.poly([(.34,1.51),(.46,1.58),(.46,.69),(.28,.62),(.26,.79),(.34,1.05),(.30,1.29)],dark)
+            f.line([(.48,1.42),(.47,1.00),(.49,.70)],shade(coat,.55),.010)
+        f.poly([(.42,1.57),(.53,1.58),(.59,1.50),(.50,1.43),(.40,1.49)],accent)
+        f.head(.50,1.83,skin,hair,style)
+        return f
+
+    def sax():
+        f=base_figure((0,105,120),(34,42,74),(128,82,58),(28,22,20),'short',accent=(244,190,50))
+        f.sleeve([(.58,1.44),(.70,1.28),(.72,1.10)],.13,.084,shade((0,105,120),.92))
+        # sax: neck, body, bell
+        f.line([(.60,1.62),(.70,1.52),(.72,1.34)],(190,132,28),.025)
+        f.limb([(.72,1.36),(.76,1.08),(.72,.86)],.075,.065,(226,164,38))
+        f.disc((.79,.82),.105,.085,(242,188,58)); f.disc((.80,.82),.072,.056,(150,98,22))
+        for y in (1.26,1.16,1.06,.96): f.disc((.755,y),.016,.016,(255,226,140))
+        f.hand((.72,1.08),(128,82,58))
+        return f.im
+    def dancer():
+        f=base_figure((198,30,58),None,(226,178,142),(52,32,24),'bun',True,(255,210,80))
+        f.sleeve([(.58,1.44),(.74,1.58),(.84,1.78)],.115,.075,shade((198,30,58),.94)); f.hand((.86,1.82),(226,178,142))
+        # long gold scarf streaming behind
+        f.poly([(.46,1.54),(.28,1.50),(.08,1.62),(.02,1.54),(.16,1.40),(.34,1.42),(.46,1.46)],(244,178,32))
+        f.poly([(.46,1.46),(.24,1.36),(.06,1.28),(.20,1.20),(.40,1.30)],(220,140,24))
+        return f.im
+    def photographer():
+        f=base_figure((224,154,28),(52,58,66),(104,66,48),(24,20,18),'curls',accent=(0,120,130))
+        f.sleeve([(.58,1.44),(.70,1.34),(.74,1.48)],.13,.084,shade((224,154,28),.94))
+        f.rect((.68,1.46),(.86,1.62),(34,36,44),.012); f.disc((.80,1.54),.055,.055,(20,24,34)); f.disc((.80,1.54),.034,.034,(70,170,210)); f.disc((.815,1.565),.010,.010,(230,250,255))
+        f.rect((.72,1.62),(.80,1.67),(50,54,66),.006)
+        f.line([(.50,1.52),(.68,1.58)],(60,44,30),.012)
+        return f.im.transpose(Image.FLIP_LEFT_RIGHT)
+    def courier():
+        f=base_figure((38,150,82),(30,42,62),(188,130,96),(64,40,26),'short',accent=(240,100,34))
+        # big square backpack
+        f.poly([(.16,1.48),(.36,1.52),(.38,1.02),(.30,.94),(.15,1.00)],(240,100,34))
+        f.poly([(.16,1.48),(.26,1.50),(.26,.97),(.15,1.00)],(198,76,26))
+        f.rect((.19,1.18),(.34,1.34),(250,220,170),.008)
+        f.sleeve([(.58,1.44),(.69,1.17),(.67,.95)],.13,.084,shade((38,150,82),.94)); f.hand((.67,.91),(188,130,96))
+        f.poly([(.38,1.78),(.44,1.87),(.56,1.88),(.66,1.80),(.72,1.77),(.58,1.74),(.43,1.74)],(24,70,130)) # cap
+        return f.im
+    def singer():
+        f=base_figure((104,44,150),None,(120,78,56),(28,20,18),'long',True,(70,210,200))
+        f.sleeve([(.58,1.44),(.72,1.32),(.78,1.46)],.115,.075,shade((104,44,150),.96)); f.hand((.79,1.49),(120,78,56))
+        f.line([(.79,1.48),(.84,1.62)],(40,40,48),.014); f.disc((.855,1.665),.045,.045,(54,58,70)); f.disc((.845,1.68),.018,.018,(170,180,195))
+        for x,y in [(.36,.72),(.48,.62),(.60,.74),(.42,.92),(.56,.96)]: f.disc((x,y),.018,.018,(250,220,130))
+        return f.im.transpose(Image.FLIP_LEFT_RIGHT)
+    def vendor():
+        f=base_figure((24,74,150),(64,52,86),(214,164,126),(92,58,34),'bob',accent=(230,60,50))
+        f.sleeve([(.58,1.44),(.70,1.18),(.78,1.02)],.13,.084,shade((24,74,150),.94)); f.hand((.79,1.00),(214,164,126))
+        # tray of flowers
+        f.poly([(.62,1.02),(.96,1.02),(.92,.94),(.66,.94)],(90,64,42),False)
+        for x,c in [(.68,(230,60,70)),(.76,(250,190,40)),(.84,(240,110,160)),(.91,(120,200,110)),(.72,(250,240,220)),(.82,(230,80,40))]:
+            f.line([(x,1.00),(x,1.12)],(34,120,70),.010); f.disc((x,1.17),.045,.045,c); f.disc((x,1.17),.016,.016,(255,230,150))
+        return f.im
+    def skater():
+        f=base_figure((230,92,30),(24,54,110),(151,98,70),(35,25,22),'curls',accent=(250,220,80))
+        f.sleeve([(.58,1.44),(.74,1.30),(.84,1.36)],.125,.08,shade((230,92,30),.96)); f.hand((.86,1.37),(151,98,70))
+        # skateboard under the front foot, helmet
+        f.poly([(.58,.10),(.94,.16),(.97,.12),(.92,.07),(.62,.04),(.56,.07)],(0,140,150))
+        for x in (.66,.88): f.disc((x,.035),.028,.028,(240,240,235))
+        f.poly([(.39,1.74),(.42,1.86),(.52,1.91),(.62,1.84),(.64,1.74),(.52,1.71)],(240,190,36))
+        f.line([(.40,1.745),(.63,1.745)],(180,130,20),.018)
+        return f.im
+    def cellist():
+        f=Fig(1.05,2.0); f.shadow(.52,.40); coat=(150,36,44); skin=(226,178,142)
+        f.limb([(.42,.98),(.31,.58),(.18,.10)],.19,.12,(42,40,58)); f.shoe((.16,.015),(38,32,30))
+        f.limb([(.48,.98),(.59,.60),(.70,.14)],.195,.125,(55,52,74)); f.shoe((.71,.055),(52,40,34))
+        f.poly([(.31,1.51),(.44,1.58),(.57,1.50),(.61,1.24),(.56,1.00),(.62,.70),(.53,.63),(.42,.69),(.25,.62),(.23,.79),(.31,1.05),(.27,1.29)],coat)
+        f.poly([(.31,1.51),(.43,1.58),(.43,.69),(.25,.62),(.23,.79),(.31,1.05),(.27,1.29)],shade(coat,.7))
+        f.head(.47,1.83,skin,(64,40,26),'long')
+        # cello case upright beside her
+        f.poly([(.72,1.62),(.82,1.66),(.88,1.30),(.84,1.08),(.92,.78),(.88,.34),(.76,.22),(.64,.36),(.66,.80),(.60,1.08),(.66,1.32)],(34,54,96))
+        f.poly([(.72,1.62),(.77,1.65),(.77,.24),(.64,.36),(.66,.80),(.60,1.08),(.66,1.32)],(24,40,74))
+        f.line([(.77,1.62),(.77,.26)],(210,180,100),.008)
+        f.sleeve([(.55,1.44),(.68,1.30),(.74,1.18)],.125,.08,shade(coat,.96)); f.hand((.75,1.16),skin)
+        return f.im.transpose(Image.FLIP_LEFT_RIGHT)
+
+    def trumpet():
+        f=base_figure((178,36,48),(36,44,70),(226,178,142),(52,36,28),'short',accent=(250,220,120))
+        f.sleeve([(.58,1.44),(.72,1.42),(.80,1.54)],.125,.08,shade((178,36,48),.96)); f.hand((.81,1.56),(226,178,142))
+        f.line([(.60,1.63),(.94,1.66)],(226,164,38),.022); f.line([(.66,1.58),(.88,1.60)],(198,140,30),.016)
+        f.poly([(.88,1.60),(.99,1.52),(.99,1.80),(.88,1.72)],(242,188,58),False); f.disc((.99,1.66),.018,.14,(150,98,22))
+        for x in (.74,.79,.84): f.rect((x,1.58),(x+.025,1.72),(250,220,140),.004)
+        return f.im
+    def dog_walker():
+        f=base_figure((36,120,92),(92,64,44),(188,130,96),(35,25,22),'curls',accent=(240,190,50))
+        f.sleeve([(.58,1.44),(.70,1.18),(.76,1.02)],.125,.08,shade((36,120,92),.96)); f.hand((.77,1.00),(188,130,96))
+        f.line([(.77,1.00),(.86,.72),(.88,.52)],(190,40,44),.010)
+        # a small rust dog, tail up
+        f.poly([(.68,.38),(.78,.46),(.92,.45),(.97,.36),(.92,.28),(.74,.27),(.66,.31)],(176,96,48))
+        f.disc((.95,.46),.075,.07,(190,106,54)); f.poly([(.98,.44),(1.06,.40),(.99,.36)],(176,96,48))
+        f.poly([(.90,.52),(.94,.62),(.98,.50)],(130,70,36)); f.disc((.97,.47),.010,.010,(30,24,20))
+        f.line([(.68,.42),(.60,.56),(.62,.66)],(176,96,48),.030)
+        for x in (.72,.79,.88,.94): f.limb([(x,.30),(x+.02,.15),(x,.03)],.045,.035,(150,82,42))
+        f.rect((.87,.43),(.93,.49),(190,40,44),.005)
+        return f.im
+    def reader():
+        f=base_figure((64,58,140),(44,48,58),(214,164,126),(92,58,34),'bob',accent=(230,120,50))
+        f.sleeve([(.58,1.44),(.70,1.30),(.74,1.18)],.125,.08,shade((64,58,140),.96))
+        f.poly([(.66,1.34),(.80,1.40),(.80,1.12),(.66,1.06)],(246,240,220),False)
+        f.poly([(.80,1.40),(.94,1.34),(.94,1.06),(.80,1.12)],(232,226,204),False)
+        f.line([(.80,1.40),(.80,1.12)],(120,90,70),.010)
+        for y in (1.30,1.24,1.18):
+            f.line([(.69,y),(.77,y+.015)],(90,96,110),.007); f.line([(.83,y+.015),(.91,y)],(90,96,110),.007)
+        f.hand((.74,1.12),(214,164,126))
+        return f.im.transpose(Image.FLIP_LEFT_RIGHT)
+    def umbrella():
+        f=base_figure((240,170,30),None,(128,82,58),(28,22,20),'long',True,(0,120,140))
+        f.sleeve([(.58,1.44),(.70,1.32),(.72,1.48)],.115,.075,shade((240,170,30),.96)); f.hand((.72,1.50),(128,82,58))
+        f.line([(.72,1.48),(.66,1.92)],(54,58,66),.012)
+        f.poly([(.18,1.78),(.30,1.92),(.50,1.99),(.72,1.97),(.90,1.86),(.98,1.74),(.84,1.79),(.70,1.74),(.54,1.80),(.38,1.75),(.26,1.81)],(0,120,140))
+        for x in (.30,.46,.62,.78): f.line([(.66,1.96),(x,1.80)],(0,88,104),.009)
+        return f.im
+
+    FIGS42=[sax,dancer,photographer,courier,singer,vendor,skater,cellist,trumpet,dog_walker,reader,umbrella]
+
+    def panel_art(figs,seed=4,W=3072,H=768):
+        r=np.random.default_rng(seed); im=Image.new('RGB',(W,H),(212,202,180)); d=ImageDraw.Draw(im,'RGBA')
+        # city blocks in flat mosaic colour, windows as gold tesserae
+        cols=[(82,96,116),(70,116,112),(128,92,104),(178,138,92),(92,110,140),(76,112,104),(156,104,92)]
+        x=-40
+        while x<W+60:
+            w=int(r.uniform(150,300)); h=int(r.uniform(220,430)); c=cols[int(r.integers(0,len(cols)))]
+            d.rectangle((x,H-54-h,x+w,H-54),fill=c)
+            if r.random()<.6: d.polygon([(x,H-54-h),(x+w/2,H-110-h),(x+w,H-54-h)],fill=shade(c,.82))
+            for wy in range(H-54-h+22,H-80,34):
+                for wx in range(x+18,x+w-18,30):
+                    if r.random()<.72: d.rectangle((wx,wy,wx+10,wy+13),fill=(250,214,130) if r.random()<.65 else (170,220,225))
+            x+=w+int(r.uniform(18,70))
+        # pale arches behind the people, so each figure has its own place
+        n=len(figs)
+        for i in range(n):
+            cx=(i+.5)*W/n; w=W/n*.78
+            for k,c in ((0,(236,228,204)),(18,(202,216,212))):
+                d.rectangle((cx-w/2+k,54+w/2,cx+w/2-k,H-46),fill=c)
+                d.pieslice((cx-w/2+k,54+k,cx+w/2-k,54+w-k),180,360,fill=c)
+        d.rectangle((0,H-54,W,H),fill=(36,40,48))
+        for x in range(0,W,128): d.line((x,H-54,x,H),fill=(70,76,86),width=3)
+        # figures, about 2.35 m on a 2.75 m panel
+        for i,fn in enumerate(figs):
+            fig=fn(); h=int(H*.90); w=int(fig.width*h/fig.height); fig=fig.resize((w,h),Image.LANCZOS)
+            im.paste(fig,(int((i+.5)*W/n-w/2),H-42-h),fig)
+        # cut the whole panel into uneven tesserae
+        a=np.asarray(im).astype('f4'); out=Image.new('RGB',(W,H),(150,144,132)); d=ImageDraw.Draw(out); y=0
+        while y<H:
+            hh=int(r.integers(4,7)); x=-int(r.integers(0,4))
+            while x<W:
+                w=int(r.integers(4,9)); x0,x1,y0,y1=max(0,x),min(W,x+w),y,min(H,y+hh)
+                if x1>x0 and y1>y0:
+                    c=np.median(a[y0:y1,x0:x1].reshape(-1,3),axis=0)*r.normal(1,.06,3)
+                    d.rectangle((x+.4,y+.4,x+w-.4,y+hh-.4),fill=tuple(int(v) for v in np.clip(c,0,255)))
+                x+=w
+            y+=hh
+        return out
+    for name, figs, seed in (('ts_42_mosaic_east', [sax, dancer, photographer, courier, singer, vendor, skater, trumpet, reader, dog_walker], 4),
+            ('ts_42_mosaic_ne', [cellist, trumpet, dog_walker, reader, umbrella, photographer, courier, singer, dancer, vendor], 9),
+            ('ts_42_mosaic_north', [vendor, umbrella, cellist, dancer, reader, singer, trumpet, dog_walker, sax, courier], 14)):
+        if want(name): flat_normal(name); save(name, np.asarray(panel_art(figs, seed)).astype('f4') / 255)
 if want('ts_poem'):
     # Eight small signs for the beams of the long passage. Ours, and nobody in them is having a good morning.
     lines = ('The doors were open.', 'I ran the long way.', 'Everybody knew the turn.', 'My coffee stayed warm.', 'The ramp took my breath.', 'A train sighed below.', 'I made the last car.', 'Morning, again.')

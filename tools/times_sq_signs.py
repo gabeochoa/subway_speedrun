@@ -440,7 +440,7 @@ across('hall42_w', grid('hall42_w', -45.25, 69.6), -29, *F.pair(   # front north
         between=.07, to=[('^', ('irt_down',))])), bottom=2.30, bay=4.8, approach=grid('hall42_w', -44.5, 69.6))   # three quarters of a metre west of the walking line, out from under the cream pipe
 # Westbound toward both 1 2 3 stairs.  The exit group kept only the words that could be read, and the three
 # groups stack their circles under three short lines so the board stays inside one bay of the main hall.
-across('hall42', grid('hall42', -25.2, 64.4), 61, *F.pair(   # front westbound, uptown down to the left
+across('hall42', grid('hall42', -22.4, 62.2), 61, *F.pair(   # front westbound, uptown down to the left
     F.hanging(F.arrow('v<', .23), F.stack(F.words(.065, 'Uptown &', 'The Bronx', pitch=.08), F.circles(.10, '123'), between=.015),
         F.rule(), F.arrow('^', .23), F.stack(F.words(.065, 'Downtown &', 'Brooklyn', pitch=.08), F.circles(.10, '123'), between=.015),
         F.rule(), F.arrow('^', .23), F.exit_(.13), F.words(.065, 'Times Sq', '42 St & 7 Av', pitch=.08),
@@ -467,7 +467,7 @@ across('hall42', grid('hall42', 24.7, 72.0), -29, *F.pair(   # front northbound 
     F.tall_board(F.arrow('^', .34), F.words(.09, 'Broadway', 'Trains', pitch=.115), F.circles(.11, 'NQRW', '1237'),
         between=.07, to=[('^', ('bmt_down', 'bmt_up'))])), bottom=2.30, bay=5.6)
 live_countdown_across('hall42', grid('hall42', 31.6, 76.5), -119, 1.6, 4, ('irt_down', 'irt_up'), bottom=2.30)
-across('hall42', grid('hall42', 37.4, 75.5), -119, *F.pair(   # front eastbound to the shuttle stairs
+across('hall42', grid('hall42', 33.0, 74.0), -119, *F.pair(   # front eastbound to the shuttle stairs
     F.hanging(F.circles(.17, 'S'), F.words(.09, 'Shuttle to', 'Grand Central', pitch=.11), F.chair(.075),
         F.circles(.11, 'BD', 'FM'), F.arrow('^>', .23), between=.06, to=[('^>', ('shuttle', 'bryant_park'))]),
     F.hanging(F.arrow('^', .23), F.exit_(.15), F.words(.07, 'Times Square', '42 St & 7 Av', pitch=.09),
