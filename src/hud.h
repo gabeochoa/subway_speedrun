@@ -446,7 +446,7 @@ struct Hud {
       more(w, h);
       if (!pages.any) pages.last = 0;
       if (pages.last > 0) {
-        const std::string turn = std::format("{}  {} of {}", controls::prompt("boards"), pages.now + 1, pages.last + 1);
+        const std::string turn = std::format("{} for more", controls::prompt("boards"));
         box(36, h - 84, wide(plain, turn, 30) + 40, 48, BOARD), write(plain, turn, 56, h - 75, 30, CHALK);
       }
       if (pages.now > pages.last) pages.now = 0;

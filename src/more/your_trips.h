@@ -54,8 +54,10 @@ inline Idea idea{{
           if (!history.race && g.to_beat.over) house = g.to_beat;
           // The best run is proved in the background and can land after the choice was made.
           // A choice of last try or perfect run still wins; best is left to that proof.
-          if (!history.race && !g.to_beat.over && history.best.over && !g.watching) race(g, history.best);  // the splits as they were, proof or no proof
-          if (history.race && !g.watching)
+          // Never once the trip is over: the run just put away is the best and the last, so
+          // racing it there put +0.0 in red beside every split on a first finish.
+          if (g.trip.state < Trip::MADE_IT && !history.race && !g.to_beat.over && history.best.over && !g.watching) race(g, history.best);  // the splits as they were, proof or no proof
+          else if (g.trip.state < Trip::MADE_IT && history.race && !g.watching)
             if (const Splits *target = chosen(); target && !same(g.to_beat, *target)) race(g, *target);
           if (put_away && g.trip.state == Trip::MADE_IT && g.trip.perfect > 0 && history.best.over && !history.best.gates.empty() && std::fabs(history.best.gates.back().time - g.trip.time) < .01f && history.medal != g.trip.medal())
             history.medal = g.trip.medal(), trips::save_file(modes::shelf(g.mode(), g.options.seed.name).replace_extension(".history"), history);  // the perfect run can land after the card
