@@ -35,7 +35,7 @@ struct Piece {
     GLsizei count; size_t first; Surface look; GLuint color, bumps; std::string name;
     // What the shader has to know about it, worked out once.
     Layer layer = name == "glass" ? GLASS : name.starts_with("decal_") || name.starts_with("wet_") ? DECALS : name.starts_with("frame_") ? HOLES : SOLID;
-    bool lamp = name == "lamp", yellow = name == "tactile", water = name.starts_with("wet_"), mezz = name == "floor_mezz" || name == "floor_edge", wall = name.contains("wall"), ceil = name == "ceiling_mezz" || name == "pipe_paint";
+    bool lamp = name == "lamp", yellow = name == "tactile", water = name.starts_with("wet_"), mezz = name == "floor_mezz" || name == "floor_edge" || name == "floor_tile" || name == "floor_bway", wall = name.contains("wall"), ceil = name == "ceiling_mezz" || name == "pipe_paint";
     float tinted = name == "band" || name == "cloth" ? 1.f : name == "enamel" ? .22f : 0.f;
     float rows = name == "car_sign" || name == "car_led" ? 18.f : name == "screens" ? 8.f : 1.f, next = name == "signs" ? 1 / 16.f : name == "screens" ? -1 / rows : rows > 1 ? 1 / rows : 0.f;
   };
