@@ -40,7 +40,7 @@ pub fn build(b: *std.Build) void {
     ideas.setCwd(b.path("."));
     ideas.has_side_effects = true;
 
-    const game = program(b, cxx, raylib, "subway", "src/main.cpp", list.dirname());
+    const game = program(b, cxx, raylib, "subway", "src/main.cpp", list.dirname(), &.{});
     const saved = b.addUpdateSourceFiles();
     saved.addCopyFileToSource(game, "output/subway");
     b.getInstallStep().dependOn(&saved.step);
@@ -52,7 +52,7 @@ pub fn build(b: *std.Build) void {
 
     const checks = b.step("test", "Check the crowd, whole trips, every sign, and the maps");
     for ([_][]const u8{ "crowd_test", "daily_test", "floors_test", "trip_test" }) |name|
-        checks.dependOn(&launch(b, program(b, cxx, raylib, name, b.fmt("tests/{s}.cpp", .{name}), null), &.{}).step);
+        checks.dependOn(&launch(b, program(b, cxx, raylib, name, b.fmt("tests/{s}.cpp", .{name}), null, &.{}), &.{}).step);
     checks.dependOn(&script(b, ".", "map/check_map.py").step);
     checks.dependOn(&script(b, "map/nyc", "check.py").step);
 
@@ -68,6 +68,20 @@ pub fn build(b: *std.Build) void {
     const station = launch(b, game, &.{"--bench"});
     station.step.dependOn(&hall.step);
     b.step("bench", "How fast it is as the crowd grows").dependOn(&station.step);
+
+    const demo_game = program(b, cxx, raylib, "subway-demo", "src/main.cpp", list.dirname(), &.{ "-DSUBWAY_DEMO", "-mmacosx-version-min=26.0" });
+    const demo = b.step("demo", "A shareable demo zip in output/demo");
+    for ([_][]const u8{ "demo-mac", "run-demo" }) |name| {
+        const pack = b.addSystemCommand(&.{ "python3", "tools/package_demo.py", "--exe" });
+        pack.addFileArg(demo_game);
+        pack.addArgs(&.{ "--out", "output/demo" });
+        if (std.mem.eql(u8, name, "run-demo")) pack.addArgs(&.{ "--no-zip", "--run" });
+        pack.setCwd(b.path("."));
+        pack.has_side_effects = true;
+        pack.stdio = .inherit;
+        b.step(name, "The Mac demo").dependOn(&pack.step);
+        if (std.mem.eql(u8, name, "demo-mac")) demo.dependOn(&pack.step);
+    }
 }
 
 fn exists(b: *std.Build, path: []const u8) bool {
@@ -96,10 +110,11 @@ fn findRaylib(b: *std.Build) ?[]const u8 {
 }
 
 /// Compiles one file and links it. Every program here is a single file plus headers.
-fn program(b: *std.Build, cxx: []const []const u8, raylib: ?[]const u8, name: []const u8, source: []const u8, more: ?std.Build.LazyPath) std.Build.LazyPath {
+fn program(b: *std.Build, cxx: []const []const u8, raylib: ?[]const u8, name: []const u8, source: []const u8, more: ?std.Build.LazyPath, extra: []const []const u8) std.Build.LazyPath {
     const compile = b.addSystemCommand(cxx);
     compile.setName(b.fmt("compile {s}", .{name}));
     compile.addArgs(&flags);
+    compile.addArgs(extra);
     for ([_][]const u8{ "-I", "-isystem", "-isystem" }, [_][]const u8{ "src", "vendor/afterhours", "vendor/afterhours/vendor" }) |how, dir| {
         compile.addArg(how);
         compile.addDirectoryArg(b.path(dir));
