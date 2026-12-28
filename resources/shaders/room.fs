@@ -93,6 +93,7 @@ void main() {
   if (ceil == 1) L = mix(L, vec3(dot(L, vec3(.33))), .38) * .85 * pow(max(dot(L, vec3(.33)), .01), -.75);  // even paint: bake noise smoothed away, a soft pool round each lamp  // light beige gray paint, measured in the walks, not brown
   if (mezz == 1) L *= 3.1 * pow(max(dot(L, vec3(.33)), .01), -.38);  // slow pools under the lamps, dark between them, as measured in the walks
   float nv = max(dot(n, v), 0.0), F = look.y + (1.0 - look.y) * pow(1.0 - nv, 5.0) * (1.0 - look.x * .8), lum = dot(L, vec3(.33));
+  if (yellow == 1) F = look.y + (F - look.y) * .12;  // rubber full of little domes is no mirror, not even along it
   vec3 c = a * L * (1.0 + .35 * (n.y - g.y)) * (1.0 - metal * .92) + (mezz == 1 ? vec3(0) : shine_at(g, r, look.x, false)) * (.25 + 1.2 * min(lum, 1.0)) * mix(vec3(F), a * 2.7 * (.7 + .3 * F), metal);
   if (mezz == 1) {  // replaced tiles by place, one small spot in about sixty square metres
     vec2 tile = floor(P.xz / .45); float hash = fract(sin(dot(floor(tile / 2.0), vec2(127.1, 311.7))) * 43758.5453);
