@@ -1,0 +1,49 @@
+# Hold R and the new trip waits, in one trip and in five in a row. A daily does not, and a
+# short press is the ordinary restart to the step.
+key T
+type unionsq
+key ENTER
+key P
+until 10
+hold_key R
+wait 2
+keep ready
+wait 3
+expect_same ready
+expect_text "Ready. Let go to start."
+release_key R
+run_for 1
+keep gone
+key R
+run_for 1
+expect_same gone
+mode trip_after_trip
+key T
+type unionsq
+key ENTER
+key P
+run_for 8
+hold_key R
+wait 2
+keep five
+wait 3
+expect_same five
+release_key R
+run_for 2
+mode one_trip
+main_menu
+key DOWN
+key ENTER
+key DOWN
+key DOWN
+key DOWN
+key ENTER
+key ENTER
+wait 2
+hold_key R
+wait 1
+keep daily
+run_for 2
+expect_other daily
+expect_no_text "Ready. Let go to start."
+release_key R
