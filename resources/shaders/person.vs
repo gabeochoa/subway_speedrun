@@ -22,6 +22,11 @@ float dice(float luck, float n) { return fract(sin(luck * 91.7 + n * 7.13) * 437
 void wear(int k, float luck) {
   int part = int(skin.w * 64.0 + .5), what = part & 7; dye = vec3(0); cloth = vec3(0, 1, 0); tone = tones[k];
   if (what == 0 || dyed == 0.0) return;
+  if (dyed == 2.0) {  // you, always: a pale jacket, dark trousers, white shoes. The sleeves and shoes you see of yourself, and the one person a station camera can be told from the crowd
+    dye = what == 2 ? vec3(.018, .022, .045) : what == 3 ? vec3(.66, .65, .62) : what == 5 ? vec3(.014, .011, .009) : vec3(.58, .55, .48);
+    cloth = vec3(1, plain[k][what == 4 ? 0 : what == 5 ? 3 : what - 1], (part & 8) > 0 ? 1 : 0);
+    return;
+  }
   float n = what == 4 ? 1.0 : float(what), d = dice(luck, n), keep = what == 1 ? .22 : what == 2 ? .35 : what == 5 ? .45 : .30; if (dice(luck, n + 10.0) < keep) return;
   dye = (what == 1 ? TOPS[int(d * 20.0)] : what == 2 ? TROUSERS[int(d * 12.0)] : what == 3 ? FEET[int(d * 12.0)] : what == 5 ? HAIR[int(d * 16.0)] : SUITS[int(d * 7.0)]) * (.8 + .4 * dice(luck, n + 20.0));
   cloth = vec3(1, plain[k][what == 4 ? 0 : what == 5 ? 3 : what - 1], (part & 8) > 0 ? 1 : 0);

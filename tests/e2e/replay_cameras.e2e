@@ -1,0 +1,51 @@
+# Every station camera cut on five seeds in both stations settles with a body in the
+# picture, checked against the depth of the picture itself. A blind dome never brackets.
+key T
+type unionsq
+key ENTER
+key P
+until_done
+key V
+key F7
+until_done
+expect_cameras 1
+key F7
+key T
+type 48
+key ENTER
+key P
+until_done
+key V
+key F7
+until_done
+expect_cameras 1
+key F7
+key T
+type 8
+key ENTER
+key P
+until_done
+key V
+key F7
+until_done
+expect_cameras 1
+key F7
+key T
+type timessq
+key ENTER
+key P
+until_done
+key V
+key F7
+until_done
+expect_cameras 1
+key F7
+key T
+type seven
+key ENTER
+key P
+until_done
+key V
+key F7
+until_done
+expect_cameras 1

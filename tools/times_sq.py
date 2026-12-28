@@ -432,7 +432,7 @@ for n, (p, ln, w) in FRAME.items():
     for i, q in enumerate(np.arange(16., ln - 8, 27.4)):
         # A bench in the middle of the platform here and there, a bin by it, and seats people can actually use.
         if near_stair(n, *p.put(0, q)[:2], 2.6): continue
-        prop(p, 'bench', 0, float(q), n, foot=(.65, 2.4)); prop(p, 'bin', .75, float(q + 1.7), n, foot=(.6, .6))
+        prop(p, 'bench', 0, float(q), n, foot=(.65, 2.4)); prop(p, 'bin', .75, float(q + 1.7), n, foot=(.6, .6)); prop(p, 'dome_cam', 0, float(q), n, h=clear - .06)  # a station camera over every platform, as there is
         for k in (-.9, -.3, .3, .9):
             for s_ in (-1, 1): PLAN.spot(f'stool {n} @ ' + ' '.join(f'{c:.3f}' for c in (p.put(s_, q)[:2] - p.put(0, q)[:2])), n, *p.put(s_ * .16, q + k)[:2])
     for q in np.arange(28, ln - 8, 48.): prop(p, 'clock', 0, q, n)
