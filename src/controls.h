@@ -45,6 +45,8 @@ inline std::vector<Action> &all() {
       {"mute", "Mute", Run | Replay | End, {key(KEY_M)}},
       {"ghost", "Ghost", Run, {key(KEY_G)}},
       {"race", "Splits against", Run, {key(KEY_I)}},
+      {"others", "Watch the others", End, {key(KEY_O), pad(GAMEPAD_BUTTON_LEFT_FACE_RIGHT)}},
+      {"others_back", "The one before", End, {key(KEY_LEFT), pad(GAMEPAD_BUTTON_LEFT_FACE_LEFT)}},
       {"copy", "Copy the day", End, {key(KEY_U)}},
       {"hide", "Hide the screen", Run | Replay | End, {key(KEY_F1)}},
       {"photo", "Photo mode", Run, {key(KEY_F2), pad(GAMEPAD_BUTTON_RIGHT_THUMB)}},

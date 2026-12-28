@@ -88,7 +88,7 @@ void standings(Game &g, Hud &h, float w, float tall) {
     const std::string much = row.in ? Hud::timer(row.much) : std::format("{:.0f} m to go", row.much);
     h.write(h.plain, much, x + wide - 22 - h.wide(h.plain, much, 29), at + 1, 29, row.in ? Hud::SOFT : Hud::CHALK);
   }
-  const char *words = "O  the next one       R  again";
+  const std::string words = std::format("{}  the next one       {}  again", controls::prompt("others"), controls::prompt("again"));
   h.box(36, 36, h.wide(h.plain, words, 29) + 44, 58, Hud::BOARD);
   h.write(h.plain, words, 58, 51, 29, Hud::SOFT);
 }
@@ -107,8 +107,8 @@ inline Idea idea{{
     .keys =
         [](Game &g) {
           if (g.trip.state == Trip::MADE_IT && ghosts::on(g, "friends_ghost")) {
-            if (afterhours::graphics::is_key_pressed(raylib::KEY_O) || (watching_other >= 0 && afterhours::graphics::is_key_pressed(raylib::KEY_RIGHT))) watch(g, 1);
-            else if (watching_other >= 0 && afterhours::graphics::is_key_pressed(raylib::KEY_LEFT)) watch(g, -1);
+            if (controls::pressed("others") || (watching_other >= 0 && afterhours::graphics::is_key_pressed(raylib::KEY_RIGHT))) watch(g, 1);
+            else if (watching_other >= 0 && controls::pressed("others_back")) watch(g, -1);
           }
           if (!g.window || !raylib::IsFileDropped()) return;
           const raylib::FilePathList dropped = raylib::LoadDroppedFiles();
@@ -169,7 +169,7 @@ inline Idea idea{{
             const size_t out = still_out(g).size();
             if (!out || watching_other >= 0) return;
             const auto at = h.board(72);
-            if (at) h.write(h.bold, std::format("O  watch the others, {} still out", out), at->x + 22, at->y + 23, 28, Hud::CHALK);
+            if (at) h.write(h.bold, std::format("{}  watch the others, {} still out", controls::prompt("others"), out), at->x + 22, at->y + 23, 28, Hud::CHALK);
             return;
           }
           if (friends.empty() || g.trip.state != Trip::RIDING) return;

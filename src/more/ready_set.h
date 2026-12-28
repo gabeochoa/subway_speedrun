@@ -14,9 +14,9 @@ inline Idea idea{{
     .about = "hold the restart key until you are ready",
     .keys =
         [](Game &g) {
-          if (graphics::is_key_pressed(raylib::KEY_R) && !armed && !daily::of_seed(g.options.seed.name)) armed = true, was = g.stop;
+          if (controls::pressed("again") && !armed && !daily::of_seed(g.options.seed.name)) armed = true, was = g.stop;
           if (!armed) return;
-          if (graphics::is_key_down(raylib::KEY_R)) g.stop = [] { return true; };
+          if (controls::down("again")) g.stop = [] { return true; };
           else armed = false, g.stop = was;
         },
     .hud =
