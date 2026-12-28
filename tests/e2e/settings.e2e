@@ -165,7 +165,7 @@ expect_text "Start"
 key ESC
 expect_text "Quit"
 
-# What you hear has its amounts first, in percent, and then the switches.
+# What you hear is the three volumes, in percent. The sounds themselves are not switches any more.
 key ENTER
 key DOWN
 key DOWN
@@ -180,7 +180,7 @@ key DOWN
 key ENTER
 expect_text "Crowd"
 expect_text "100%"
-expect_text "Air after trains stop"
+expect_no_text "Air after trains stop"
 key LEFT
 expect_text "90%"
 key RIGHT

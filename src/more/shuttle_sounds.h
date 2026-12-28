@@ -3,7 +3,7 @@
 // If another kind of train chimes in the same frame the game keeps its own, because swapping that
 // one would be wrong for one of them.
 namespace shuttle_sounds {
-inline Idea idea{{.name = "shuttle_sounds", .about = "the shuttle door chime", .heard = [](Game &g, Sounds &s, Sounds::Moment &m) {
+inline Idea idea{{.name = "shuttle_sounds", .about = "the shuttle door chime", .part = true, .heard = [](Game &g, Sounds &s, Sounds::Moment &m) {
   if (!m.chime || !g.riding()) return;
   const size_t here = g.floor->zone[g.here()];
   bool mine = false, other = false;

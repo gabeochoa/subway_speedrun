@@ -4,7 +4,7 @@
 namespace people_pass {
 inline float next = 8;
 inline int said = 0;
-inline Idea idea{{.name = "people_pass", .about = "one voice passing close", .start = [](Game &g) { said = 0, next = 7 + 12 * Crowd::share(Crowd::scramble(g.crowd.seed ^ 0x9a55u), 0); }, .sound = [](Game &g, Sounds &s, float) {
+inline Idea idea{{.name = "people_pass", .about = "one voice passing close", .part = true, .start = [](Game &g) { said = 0, next = 7 + 12 * Crowd::share(Crowd::scramble(g.crowd.seed ^ 0x9a55u), 0); }, .sound = [](Game &g, Sounds &s, float) {
   if (g.trip.clock < next || g.inside() >= 0) return;
   Game::Ear best{0, .5f};
   for (size_t i = 0; i < g.crowd.x.size(); i++) {

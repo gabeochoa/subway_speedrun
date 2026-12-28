@@ -2,7 +2,7 @@
 // Somebody in the crowd is dragging a case, and you can hear them coming before you see them.
 // The wheels run at the speed that person is really walking.
 namespace suitcase_wheels {
-inline Idea idea{{.name = "suitcase_wheels", .about = "a case over the tiles", .sound = [](Game &g, Sounds &s, float) {
+inline Idea idea{{.name = "suitcase_wheels", .about = "a case over the tiles", .part = true, .sound = [](Game &g, Sounds &s, float) {
   if (g.inside() >= 0) return;
   const Berth::Moved me = g.where();
   for (size_t i = 0; i < g.crowd.x.size(); i++) {

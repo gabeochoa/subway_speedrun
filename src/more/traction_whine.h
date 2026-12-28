@@ -2,7 +2,7 @@
 // The traction motors climb in pitch as a newer train gets going, and fall as it brakes.
 // The old cars have a different sound entirely, so they keep the one they had.
 static Idea traction_whine({.name = "traction_whine",
-                            .about = "The traction motors climbing as the train starts",
+                            .about = "The traction motors climbing as the train starts", .part = true,
                             .sound = [](Game &g, Sounds &s, float dt) {
                               if (!g.riding()) return;
                               for (size_t t = 0; t < g.floor->trains.size(); t++) {

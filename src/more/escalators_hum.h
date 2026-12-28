@@ -2,7 +2,7 @@
 // Standing on an escalator mostly sounds like the machine: motor, chain and steps over the comb,
 // steady the whole way. Every escalator in both stations, by how near it is, and a dead one silent.
 namespace escalators_hum {
-inline Idea idea{{.name = "escalators_hum", .about = "escalators take over the place", .sound = [](Game &g, Sounds &s, float) {
+inline Idea idea{{.name = "escalators_hum", .about = "escalators take over the place", .part = true, .sound = [](Game &g, Sounds &s, float) {
   if (g.inside() >= 0) return;
   Game::Ear best{0, .5f};
   float rise = 0;

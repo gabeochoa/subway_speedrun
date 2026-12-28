@@ -1,7 +1,7 @@
 #pragma once
 // A train lets its air out just after it stops, before the doors open. You hear it settle.
 namespace brake_air {
-inline Idea idea{{.name = "brake_air", .about = "air after a train stops", .sound = [](Game &g, Sounds &s, float dt) {
+inline Idea idea{{.name = "brake_air", .about = "air after a train stops", .part = true, .sound = [](Game &g, Sounds &s, float dt) {
   const size_t here = g.floor->zone[g.here()];
   for (size_t i = 0; i < g.trip.trains.size(); i++) {
     const Berth &b = g.floor->trains[i];

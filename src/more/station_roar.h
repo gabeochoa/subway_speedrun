@@ -2,7 +2,7 @@
 // Between trains a real station never goes quiet. Ventilation, trains elsewhere and people make a
 // steady low body, loudest on a platform and least in a passage, and nothing on the street.
 namespace station_roar {
-inline Idea idea{{.name = "station_roar", .about = "the low body of the station", .sound = [](Game &g, Sounds &s, float) {
+inline Idea idea{{.name = "station_roar", .about = "the low body of the station", .part = true, .sound = [](Game &g, Sounds &s, float) {
   const std::string &zone = g.floor->zones[g.floor->zone[g.here()]];
   if (zone.starts_with("up_") || zone.starts_with("st_") || zone.starts_with("ex_")) return;
   bool platform = false;
