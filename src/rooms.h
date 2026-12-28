@@ -35,7 +35,7 @@ struct Piece {
     GLsizei count; size_t first; Surface look; GLuint color, bumps; std::string name;
     // What the shader has to know about it, worked out once.
     Layer layer = name == "glass" ? GLASS : name.starts_with("decal_") || name.starts_with("wet_") ? DECALS : name.starts_with("frame_") ? HOLES : SOLID;
-    bool lamp = name == "lamp", yellow = name == "tactile", water = name.starts_with("wet_"), mezz = name == "floor_mezz" || name == "floor_edge";
+    bool lamp = name == "lamp", yellow = name == "tactile", water = name.starts_with("wet_"), mezz = name == "floor_mezz" || name == "floor_edge", ceil = name == "ceiling_mezz" || name == "pipe_paint";
     float tinted = name == "band" || name == "cloth" ? 1.f : name == "enamel" ? .22f : 0.f;
     float rows = name == "car_sign" || name == "car_led" ? 18.f : name == "screens" ? 8.f : 1.f, next = name == "signs" ? 1 / 16.f : name == "screens" ? -1 / rows : rows > 1 ? 1 / rows : 0.f;
   };
@@ -106,7 +106,7 @@ class Rooms {
   };
   struct Brush {
     gpu::Program program;
-    Dial look{program.at("look")}, metal{program.at("metal")}, dirt{program.at("dirt")}, yellow{program.at("yellow")}, sheet{program.at("sheet")}, tinted{program.at("tinted")}, is_lamp{program.at("is_lamp")}, see_through{program.at("see_through")}, water{program.at("water")}, mezz{program.at("mezz")}, spins{program.at("spins")}, use_grid{program.at("use_grid")}, brightest{program.at("brightest")};
+    Dial look{program.at("look")}, metal{program.at("metal")}, dirt{program.at("dirt")}, yellow{program.at("yellow")}, sheet{program.at("sheet")}, tinted{program.at("tinted")}, is_lamp{program.at("is_lamp")}, see_through{program.at("see_through")}, water{program.at("water")}, mezz{program.at("mezz")}, ceil{program.at("ceil")}, spins{program.at("spins")}, use_grid{program.at("use_grid")}, brightest{program.at("brightest")};
     int shine = -1;  // whose lamps it knows
   };
   Brush plain{{"room.vs", "room.fs", "light.glsl"}}, holes{{"room.vs", "room.fs", "light.glsl", "HOLES"}}, *brush = &plain;
@@ -422,7 +422,7 @@ private:
       if (q.layer != which) continue;
       show(0, q.color), show(1, q.bumps);
       if (b.look.turned({q.look.rough, q.look.shine, q.look.glow, q.look.bump})) glUniform4fv(b.look.at, 1, b.look.now.data());
-      turn(b.metal, q.look.metal), turn(b.dirt, q.look.dirt), turn(b.yellow, q.yellow ? 1 : 0), turn(b.sheet, 1 / q.rows, q.next), turn(b.tinted, q.tinted), turn(b.is_lamp, q.lamp ? 1 : 0), turn(b.see_through, which == Piece::DECALS ? 1 : 0), turn(b.water, q.water ? 1 : 0), turn(b.mezz, q.mezz ? 1 : 0);
+      turn(b.metal, q.look.metal), turn(b.dirt, q.look.dirt), turn(b.yellow, q.yellow ? 1 : 0), turn(b.sheet, 1 / q.rows, q.next), turn(b.tinted, q.tinted), turn(b.is_lamp, q.lamp ? 1 : 0), turn(b.see_through, which == Piece::DECALS ? 1 : 0), turn(b.water, q.water ? 1 : 0), turn(b.mezz, q.mezz ? 1 : 0), turn(b.ceil, q.ceil ? 1 : 0);
       glDrawElementsInstanced(GL_TRIANGLES, q.count, GL_UNSIGNED_INT, reinterpret_cast<void *>(q.first), static_cast<GLsizei>(p.shown.size()));
     }
   }
