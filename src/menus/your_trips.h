@@ -34,7 +34,8 @@ template <class G> void Menu::load_trips(G &g) {
       trip.plan(*plan, Seed(seed).number());
       // The medal the trip's own clock gives it. The perfect run only exists while that trip is
       // being played, so this is measured against the shortest way at a good walk.
-      one.medal = mode.chains ? "Five stops" : one.best <= trip.best * mode.medal[0] ? "Top time" : one.best <= trip.best * mode.medal[1] ? "Gold" : one.best <= trip.best * mode.medal[2] ? "Silver" : one.best <= trip.leaves ? "Bronze" : "No medal";
+      static constexpr const char *MEDALS[] = {"No medal", "Bronze", "Silver", "Gold", "Top time"};
+      one.medal = mode.chains ? "Five stops" : one.history.medal >= 0 ? MEDALS[std::clamp(one.history.medal, 0, 4)] : one.best <= trip.best * mode.medal[0] ? "Top time" : one.best <= trip.best * mode.medal[1] ? "Gold" : one.best <= trip.best * mode.medal[2] ? "Silver" : one.best <= trip.leaves ? "Bronze" : "No medal";
       one.where = trip.boards >= 0 ? plan->trains[static_cast<size_t>(trip.boards)].services[static_cast<size_t>(trip.want)].letter + " to " + plan->trains[static_cast<size_t>(trip.boards)].services[static_cast<size_t>(trip.want)].toward : plan->goals[trip.to].label;
       if (mode.chains) one.where = mode.label;
       else if (mode.id != "one_trip") one.where += "  " + mode.label;

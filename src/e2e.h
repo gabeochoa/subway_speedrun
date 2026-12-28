@@ -22,6 +22,9 @@
 //   expect_stop N        the chain is on this stop
 //   expect_pace_under X  nobody in the station walks faster than this
 //   expect_record MODE SEED, expect_no_record MODE SEED   what is on that mode's shelf
+//   steam_name NAME       a made-up Steam on this computer, signed in as that name
+//   ghost_strength N    how strong a ghost is, for looking at it side by side
+//   never_finished SEED   that trip has never been finished here, whatever an earlier script left
 //   keep NAME             writes down everything: the trip, the trains, you, and everybody in the station
 //   remember NAME         the same, and with --check it also has to be what an earlier game wrote down under that name in --notes
 //   expect_same NAME      it is all exactly the way it was then
@@ -201,6 +204,19 @@ static int play_scripts(Game &g, int argc, char **argv) {
         if (!m) return cmd.fail(std::format("there is no mode called {}", id));
         cmd.expect(std::filesystem::exists(modes::shelf(*m, Seed(seed).name)) == there, std::format("{} record for {} in {}", there ? "no" : "a", seed, id));
       });
+    register_command<std::string>(sm, "steam_name", [&](PendingE2ECommand &cmd, std::string name) {
+      const std::filesystem::path config = steam_configs().front();
+      std::filesystem::create_directories(config);
+      std::ofstream(config / "loginusers.vdf") << "\"users\" { \"76561198000000000\" { \"PersonaName\" \"" << name << "\" \"MostRecent\" \"1\" } }";
+      your_name() = read_your_name();
+      cmd.consume();
+    });
+    register_command<std::string>(sm, "never_finished", [&](PendingE2ECommand &cmd, std::string seed) {
+      std::error_code failed;
+      for (const modes::Mode *m : modes::all()) std::filesystem::remove(modes::shelf(*m, Seed(seed).name), failed), std::filesystem::remove(modes::shelf(*m, Seed(seed).name).replace_extension(".history"), failed), finished_seeds().erase(m->id + ":" + Seed(seed).name);
+      cmd.consume();
+    });
+    register_command<float>(sm, "ghost_strength", [&](PendingE2ECommand &cmd, float n) { ghosts::strength = n, cmd.consume(); });
     register_command<std::string>(sm, "keep", [&](PendingE2ECommand &cmd, std::string name) { notes.insert_or_assign(name, Snapshot(g)), cmd.consume(); });
     register_command<std::string>(sm, "remember", [&](PendingE2ECommand &cmd, std::string name) {
       const Snapshot &now = notes.insert_or_assign(name, Snapshot(g)).first->second;

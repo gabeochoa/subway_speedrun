@@ -54,6 +54,7 @@ struct More {
   std::function<void(Game &, Sounds &, Sounds::Moment &)> heard{};       // every frame, also while you type. Change or leave out what the game is about to play: m.count = false, m.crowds *= .5f
   std::function<void(Game &, Sounds &, float)> sound{};
   float usual = 1;                      // 0 for one that is off until somebody asks for it
+  bool always = false;                  // it keeps its turns while it is off, and minds its own setting: writing a run down, listening for its key
 };
 
 class Idea {
@@ -68,7 +69,7 @@ public:
   }
   template <class Turn, class... Args> static void each(Turn More::*turn, Args &&...args) {
     for (const Idea *i : all())
-      if (i->on > 0 && i->what.*turn) (i->what.*turn)(args...);
+      if ((i->on > 0 || i->what.always) && i->what.*turn) (i->what.*turn)(args...);
   }
 };
 

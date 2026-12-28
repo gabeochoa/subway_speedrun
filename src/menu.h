@@ -106,7 +106,7 @@ inline const std::array<SettingGroup, 8> &setting_groups() {
       {"street", "Weather and the street", "",
        "billboards city_bus_passing moving_cars noon rain_at_night snow_storm tour_bus"},
       {"screen", "On the screen", "",
-       "date_on_the_card hide_the_writing medal_times mute_key next_medal photo_mode_fly practice_mode replay_wind route_map save_the_card zoom_signs"},
+       "best_ghost date_on_the_card hide_the_writing medal_times mute_key next_medal photo_mode_fly practice_mode replay_wind route_map save_the_card zoom_signs"},
       {"harder", "Harder trips", "Off unless you ask: crowds that get in the way",
        "rush_hour sudden_stop three_in_the_morning train_unloading wall_of_three"},
   }};
@@ -182,6 +182,8 @@ struct Menu {
   std::vector<Noise> noises;
   View view;                   // where the station was seen from this picture
   bool have_view = false;
+  const modes::Mode *mode_here = nullptr;
+  std::string seed_here;  // the trip behind the menu, for rows that depend on it
   Dot mouse{-9999, -9999};
   bool mouse_moved = false;
   float mouse_last = -9;  // one sound for a movement of the mouse, not one for every row
@@ -235,6 +237,7 @@ struct Menu {
   template <class G> void hide(G &g) { open = false, have_view = false, g.fresh = true; }
 
   template <class G> void rebuild(G &g) {
+    seed_here = g.options.seed.name, mode_here = &g.mode();
     choices.clear();
     if (page == Main) {
       if (held) choices.push_back({Choice::Continue, "continue", "Continue", "", Hud::timer(std::max(0.f, g.mode_state.mode().chains ? g.mode_state.clock(held->trip) : held->trip.lasted()))});
@@ -345,7 +348,9 @@ struct Menu {
 
   void setting_row(const Setting &s, std::string label, std::string detail) {
     const int i = static_cast<int>(std::ranges::find(Setting::all(), &s) - Setting::all().begin());
-    choices.push_back({Choice::SettingRow, "setting:" + s.name, std::move(label), std::move(detail), amount(s), i});
+    const bool ghost = s.name == "best_ghost" || s.name == "friends_ghost";
+    const bool locked = ghost && mode_here && (mode_here->chains || !modes::finished(*mode_here, seed_here));
+    choices.push_back({Choice::SettingRow, "setting:" + s.name, std::move(label), std::move(detail), locked ? mode_here->chains ? "One trip" : "Finish it once" : amount(s), i});
   }
   static std::string told(std::string s) {
     for (char &c : s)
@@ -355,7 +360,7 @@ struct Menu {
   }
   // An idea's name is already plain words, apart from the two that are not.
   static std::string named(const std::string &name) {
-    static const std::map<std::string, const char *> PLAIN{{"red_steps", "People on the red steps"},{"fare_queue", "Fare machine queue"},{"elevator_waiters", "Broken elevator notice"},{"between_cars", "Chains between cars"},{"brake_dust", "Dirt on the cars"},{"car_cards", "Ads in the cars"},{"car_floor_gum", "Gum on car floors"},{"car_maps", "Maps in the cars"},{"car_stencils", "Warning plates"},{"car_sway", "Camera sways in cars"},{"side_sign_pages", "Side signs change"},{"train_gust", "Gust ahead of trains"},{"brake_air", "Air after trains stop"},{"clothes_brush", "Brushing past people"},{"crowd_murmur_size", "Crowd grows louder"},{"joints_in_car", "Rail joints"},{"mix", "Street traffic"},{"nearby_steps", "Other people's steps"},{"out_of_breath", "Your breathing"},{"shuttle_sounds", "Shuttle chime"},{"traction_whine", "Train motors"},{"tunnel_wind", "Air ahead of trains"},{"turnstile_others", "People at turnstiles"},{"breath_line", "Edges close when winded"},{"contact_shadows", "Shadows under people"},{"hall_white_balance", "Colder platforms"},{"headlight_wash", "Headlights on walls"},{"moving_smear", "Motion smear"},{"phone_softness", "Filmed on a phone"},{"real_exposure", "Phone exposure"},{"ts_corridor_haze", "Times Sq haze"},{"ts_dark_floors", "Times Sq dark floors"},{"ts_light_pools", "Times Sq light pools"},{"car_stop_markers", "Train stop markers"},{"enamel_sign", "Enamel signs"},{"leak", "Dripping ceiling"},{"next_stop_screen", "Hanging train sign"},{"screens_that_change", "Mezzanine screen"},{"signal_boxes", "Relay cases"},{"noon", "Noon sun"},{"hide_the_writing", "F1 hides the screen"},{"mute_key", "M mutes"},{"next_medal", "Where time went"},{"replay_wind", "Wind replays"},{"route_map", "Way you went"},{"save_the_card", "K saves the card"},{"zoom_signs", "Right mouse looks closer"},{"sudden_stop", "Somebody stops ahead"},{"train_unloading", "Full train empties"},{"wall_of_three", "Three friends abreast"},{"seven_deep", "The 7 far below"},{"crowd_volume", "Crowd"},{"train_volume", "Trains"},{"your_volume", "You"},{"platform_pigeons", "Pigeons"},{"old_car_posters", "Old car posters"},{"tunnel_bulbs", "Tunnel bulbs"},{"clearance_stripes", "Tunnel clearance stripes"},{"preacher_box", "Preacher with a bullhorn"},{"photo_mode_fly", "F2 photo mode"},{"date_on_the_card", "Date on the card"},{"brake_haze", "Brake dust in the air"},{"three_in_the_morning", "Three in the morning"},{"shuttle_louder", "Shuttle much louder"},{"floor_pools", "Light on the floors"},{"r62_old_sounds", "Older car sounds"},{"car_sway_amount", "How much cars sway"}};
+    static const std::map<std::string, const char *> PLAIN{{"best_ghost", "Your ghost"},{"red_steps", "People on the red steps"},{"fare_queue", "Fare machine queue"},{"elevator_waiters", "Broken elevator notice"},{"between_cars", "Chains between cars"},{"brake_dust", "Dirt on the cars"},{"car_cards", "Ads in the cars"},{"car_floor_gum", "Gum on car floors"},{"car_maps", "Maps in the cars"},{"car_stencils", "Warning plates"},{"car_sway", "Camera sways in cars"},{"side_sign_pages", "Side signs change"},{"train_gust", "Gust ahead of trains"},{"brake_air", "Air after trains stop"},{"clothes_brush", "Brushing past people"},{"crowd_murmur_size", "Crowd grows louder"},{"joints_in_car", "Rail joints"},{"mix", "Street traffic"},{"nearby_steps", "Other people's steps"},{"out_of_breath", "Your breathing"},{"shuttle_sounds", "Shuttle chime"},{"traction_whine", "Train motors"},{"tunnel_wind", "Air ahead of trains"},{"turnstile_others", "People at turnstiles"},{"breath_line", "Edges close when winded"},{"contact_shadows", "Shadows under people"},{"hall_white_balance", "Colder platforms"},{"headlight_wash", "Headlights on walls"},{"moving_smear", "Motion smear"},{"phone_softness", "Filmed on a phone"},{"real_exposure", "Phone exposure"},{"ts_corridor_haze", "Times Sq haze"},{"ts_dark_floors", "Times Sq dark floors"},{"ts_light_pools", "Times Sq light pools"},{"car_stop_markers", "Train stop markers"},{"enamel_sign", "Enamel signs"},{"leak", "Dripping ceiling"},{"next_stop_screen", "Hanging train sign"},{"screens_that_change", "Mezzanine screen"},{"signal_boxes", "Relay cases"},{"noon", "Noon sun"},{"hide_the_writing", "F1 hides the screen"},{"mute_key", "M mutes"},{"next_medal", "Where time went"},{"replay_wind", "Wind replays"},{"route_map", "Way you went"},{"save_the_card", "K saves the card"},{"zoom_signs", "Right mouse looks closer"},{"sudden_stop", "Somebody stops ahead"},{"train_unloading", "Full train empties"},{"wall_of_three", "Three friends abreast"},{"seven_deep", "The 7 far below"},{"crowd_volume", "Crowd"},{"train_volume", "Trains"},{"your_volume", "You"},{"platform_pigeons", "Pigeons"},{"old_car_posters", "Old car posters"},{"tunnel_bulbs", "Tunnel bulbs"},{"clearance_stripes", "Tunnel clearance stripes"},{"preacher_box", "Preacher with a bullhorn"},{"photo_mode_fly", "F2 photo mode"},{"date_on_the_card", "Date on the card"},{"brake_haze", "Brake dust in the air"},{"three_in_the_morning", "Three in the morning"},{"shuttle_louder", "Shuttle much louder"},{"floor_pools", "Light on the floors"},{"r62_old_sounds", "Older car sounds"},{"car_sway_amount", "How much cars sway"}};
     const auto it = PLAIN.find(name);
     return it == PLAIN.end() ? told(name) : it->second;
   }
@@ -738,6 +743,7 @@ template <class G> void Menu::keys(G &g, float dt) {
     } else if (c.kind == Choice::CameraRow) g.film.on = picking ? !g.film.on : by > 0;
     else if (c.kind == Choice::SettingRow) {
       Setting &s = *Setting::all()[static_cast<size_t>(c.index)];
+      if ((s.name == "best_ghost" || s.name == "friends_ghost") && (g.mode().chains || !modes::finished(g.mode(), g.options.seed.name))) return noises.push_back({Noise::Denied, at});
       if (&s == &steps_in_camera_setting) {
         const int now = step_amount(static_cast<float>(s)), next = picking ? (now + 1) % 4 : std::clamp(now + by, 0, 3);
         s.set(STEP_AMOUNTS[static_cast<size_t>(next)].first);

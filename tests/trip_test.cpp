@@ -9,6 +9,7 @@
 
 #include "perfect.h"
 #include "seed.h"
+#include "name.h"
 #include "tape.h"
 #include <chrono>
 #include <map>
@@ -297,6 +298,20 @@ static void check_station(const std::string &name) {
 }
 
 int main() {
+  {
+    // A made-up Steam, with everything a name can carry in it. No real name anywhere here.
+    auto vdf = [](const std::string &persona) {
+      return "\"users\" { \"76561198000000001\" { \"PersonaName\" \"Somebody Else\" \"MostRecent\" \"0\" }"
+             " \"76561198000000000\" { \"AccountName\" \"madeup\" \"PersonaName\" \"" + persona + "\" \"MostRecent\" \"1\" } }";
+    };
+    check(steam_persona(vdf("Mara")) == "Mara", "the Steam name marked most recent, not whoever signed in before");
+    check(steam_persona(vdf("Mara \\\"The Stairs\\\" Vale")) == "Mara \"The Stairs\" Vale", "a Steam name with quotes in it");
+    check(steam_persona(vdf("Zo\xc3\xab N\xc3\xb6rd")) == "Zo\xc3\xab N\xc3\xb6rd", "a Steam name with accents, as they are");
+    check(steam_persona(vdf("\xf0\x9f\x9a\x87 Mara \xe2\x9c\xa8\xf0\x9f\x9a\x87")) == "Mara", "emoji go, the name stays");
+    check(steam_persona(vdf("AlexanderTheVeryLongSteamNameIndeed")).size() == 24, "a very long Steam name ends where a name over a head can");
+    check(steam_persona("").empty() && steam_name("no-such-steam-here").empty(), "no Steam at all is no name from Steam");
+    check(clean_name("Zo\xc3\xab N\xc3\xb6rd") == "ZoeNord", "the same name where a file has to carry it");
+  }
   int there = 0;
   for (int i = 0; i < 2000; i++) there += Seed::any().station() == Seed::STATIONS[1];
   check(Seed("48").station() == "union_sq" && Seed("timessq").station() == "times_sq" && there > 850 && there < 1150, "half of all new trips are at Times Sq, and seed 48 is still at Union Sq");
@@ -443,7 +458,7 @@ int main() {
   while (hand.trip.clock < 25) {
     const float t = hand.trip.clock, way = static_cast<float>(plan.way(hand.trip.to * plan.tastes, hand.here())) / 254.f * 2 * PI_F;
     if (hand.trip.state == Trip::WALKING) hand.you.yaw = way + .4f * std::sin(t * 2), hand.you.keys = {.83f, .3f * std::sin(t), std::fmod(t, 7.f) < 3, hand.beat % 300 == 0};
-    tape.write(hand.you), hand.step(seven);
+    tape.write(hand.you), hand.step(seven), tape.note(hand);
   }
   const std::filesystem::path shelf = std::filesystem::temp_directory_path() / "subway_speedrun_test.run";
   tape.time = 12.5f, tape.seed = "9", tape.name = "somebody", tape.save(shelf);
@@ -469,7 +484,7 @@ int main() {
     while (r.trip.clock < 200 && r.trip.state < Trip::MADE_IT) {
       const float way = static_cast<float>(plan.way(r.trip.to * plan.tastes + taste, r.here())) / 254.f * 2 * PI_F;
       if (r.trip.state == Trip::WALKING) r.you.yaw += std::remainder(way - r.you.yaw, 2 * PI_F) * .06f, r.you.keys = {push, 0, std::fmod(r.trip.clock, 9.f) < 6, true};
-      keys.write(r.you), r.step(seven), s.follow(r, best);
+      keys.write(r.you), r.step(seven), keys.note(r), s.follow(r, best);
     }
     keys.time = r.trip.time;
     return s;
@@ -497,6 +512,20 @@ int main() {
   Splits went;
   quick.holds_up(start(14, none), {}, &went);
   check(std::ranges::equal(went.gates, best.gates, [](const Splits::Gate &a, const Splits::Gate &b) { return a.place == b.place && a.time == b.time; }), "a saved run remembers its splits");
+
+  // An update to how people walk, as far as a run can tell: another crowd altogether. Its keys
+  // may lead nowhere there, and the ghost walks the way it went all the same, in the same places.
+  quick.save(shelf);
+  const Tape kept_run = Tape::load(shelf);
+  Run another_crowd;
+  another_crowd.begin(plan, kinds, 14, 250, {}, seven);
+  const float middle = kept_run.went.empty() ? 0 : kept_run.went[kept_run.went.size() / 2].t;
+  const auto was_there = Tape::along(quick.went, middle), still_there = Tape::along(kept_run.went, middle);
+  std::printf("      a %.0f second run with the way it went: %zu bytes, %zu places, its keys in another crowd %s\n", quick.time, std::filesystem::file_size(shelf), kept_run.went.size(), kept_run.holds_up(another_crowd) > 0 ? "still lead there" : "lead nowhere");
+  std::filesystem::remove(shelf);
+  check(another_crowd.crowd.count() != 1200 && kept_run.time == quick.time && kept_run.rules == Tape::WALKING && kept_run.went.size() == quick.went.size() && was_there && still_there &&
+            std::hypot(was_there->x - still_there->x, was_there->z - still_there->z) < .01f && std::fabs(was_there->y - still_there->y) < .01f && was_there->zone == still_there->zone,
+        "a run made with one crowd still walks as a ghost with another");
 
   Run one = start(5, seven), two = start(5, none);
   Run again = one;

@@ -21,6 +21,8 @@ Play a seed again and you race your best run on it. Every time you come into ano
 
 One row in the menu says how you play. One trip is the game above. In Five trips in a row the seed decides five train trips in its station, so everybody who types it runs the same stops through the same crowds. The next starts a second after you catch your train, missing one means waiting for the next with the clock running, and the card shows the total with a split for every stop. Each mode keeps its own best times.
 
+Press G and that run walks it again beside you, as a ghost with your name over it. Nobody in the station can see it, so the crowd is the crowd it always was. The first time on a trip you are alone. Once you have finished it, ghosts can be turned on for it, and the name over yours is your Steam name.
+
 | Key | What it does |
 |---|---|
 | W A S D and mouse, or a controller | Walk and look |
@@ -32,6 +34,7 @@ One row in the menu says how you play. One trip is the game above. In Five trips
 | / | Type a command, to try things out: `station times-sq` goes there, `route l-brooklyn w-downtown` starts a trip between those two, `go hall` puts you there. `help` lists them all, and Tab finishes a word |
 | V | Watch the tool-assisted perfect run |
 | B | Watch the best human run on this trip, which is yours until somebody beats it |
+| G | Ghosts on or off: your best run walking beside you |
 | H | One giant hall with thousands of people |
 | [ and ] | Fewer or more people |
 | P | Let it walk by itself |

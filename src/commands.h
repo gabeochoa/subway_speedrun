@@ -193,6 +193,19 @@ struct Commands {
     for (const Some &some : groups) all += std::format("{}: {}\n", some.group, there_today(some, g.options.seed.name, g.options.seed.number()) ? "there today" : "not today");
     return {all};
   }
+  Result ghost(Args a) {
+    if (!modes::finished(g.mode(), g.options.seed.name)) return {"Finish it once, then ghosts can walk with you"};
+    std::string said;
+    for (const char *what : {"best_ghost", "friends_ghost"}) {
+      Setting *s = Setting::find(what);
+      if (!s) continue;
+      if (!a.empty() && (a[0] == "on" || a[0] == "off")) s->set(a[0] == "on" ? 1.f : 0.f);
+      said += std::format("{}{} {}", said.empty() ? "" : ", ", what == std::string("best_ghost") ? "your best run" : "everybody else", *s > 0 ? "is walking with you" : "is off");
+    }
+    if (!a.empty() && a[0] != "on" && a[0] != "off") return {"Say on or off, or press G", false};
+    if (!a.empty()) Setting::save(settings_file());
+    return {said};
+  }
 
   Result practice(Args a) {
     Setting *s = Setting::find("practice_mode");
@@ -241,6 +254,7 @@ struct Commands {
     c.add_command({.name = "again", .help = "Start this trip again", .run = [this](Args) { return g.again(), Result{trip()}; }});
     c.add_command({.name = "practice", .help = "Practice mode, where runs do not count", .run = [this](Args a) { return practice(a); }, .completions = {"on", "off"}, .usage = "practice [on | off]"});
     c.add_command({.name = "set", .help = "Change a setting, or see them all", .run = [](Args a) { return set(a); }, .complete = settings, .usage = "set [NAME [NUMBER | on | off]]"});
+    c.add_command({.name = "ghost", .help = "The runs walking beside you, or none of them", .run = [this](Args a) { return ghost(a); }, .completions = {"on", "off"}, .usage = "ghost [on | off]"});
     c.print({"Tab finishes a word or shows what fits. help says what there is. Esc closes this."});
   }
 };

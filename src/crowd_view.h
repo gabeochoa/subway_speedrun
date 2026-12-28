@@ -43,6 +43,10 @@ public:
   bool by_name(const Seat &s) const { return asked_for[static_cast<size_t>(s.who)]; }
   struct Hold { raylib::Vector3 at; float twist; };  // where a bag goes on a body, and how far that part of it has turned
   std::vector<Seat> sitters;  // whoever has a seat. They stay in it, so they are not part of the crowd
+  // Somebody who is not there: a run being walked again. Never in the crowd, so nobody sees them,
+  // makes way for them or bumps into them, and no shade under their feet either.
+  struct Ghost { Seat seat; raylib::Vector3 color; float alpha; };
+  std::vector<Ghost> ghosts;
   Seat you{};       // your own body, seen from where the camera is held
   int you_kind = 0;
   float longer = 0;  // how much longer your steps are than the ones that were filmed
@@ -75,14 +79,14 @@ private:
   std::vector<char> asked_for;
   std::vector<float> lows, sizes, sit_lows, sit_sizes, play_lows, play_sizes, drops, tones, plain;  // tones: skin. plain: how light their top, trousers, shoes and hair are
   int walk_frames = 24, idle_frames = 24, sit_frames = 8, play_frames = 18;
-  GLuint vao = 0, seats = 0, motion = 0, photos = 0, blob_vao = 0;
-  gpu::Program solid, hair, blob;
+  GLuint vao = 0, seats = 0, ghost_seats = 0, motion = 0, photos = 0, blob_vao = 0;
+  gpu::Program solid, hair, blob, ghost_program;
   std::vector<uint16_t> bucket;
   std::vector<int> counts, starts;
   std::vector<Seat> near_seats;
 
 public:
-  CrowdView() : solid("person.vs", "person.fs", "light.glsl"), hair("person.vs", "hair.fs", "light.glsl"), blob("blob.vs", "blob.fs") {
+  CrowdView() : solid("person.vs", "person.fs", "light.glsl"), hair("person.vs", "hair.fs", "light.glsl"), blob("blob.vs", "blob.fs"), ghost_program("person.vs", "ghost.fs", "light.glsl") {
     while (glGetError() != GL_NO_ERROR) {}
     struct Listed { std::string name, stands_for; float share = 0; };
     std::vector<Listed> listed;
@@ -178,7 +182,7 @@ public:
     glTexParameterf(GL_TEXTURE_2D_ARRAY, 0x84FE, 4.f);
 
     GLuint b[2];
-    glGenVertexArrays(1, &vao), glGenVertexArrays(1, &blob_vao), glGenBuffers(2, b), glGenBuffers(1, &seats);
+    glGenVertexArrays(1, &vao), glGenVertexArrays(1, &blob_vao), glGenBuffers(2, b), glGenBuffers(1, &seats), glGenBuffers(1, &ghost_seats);
     glBindVertexArray(vao);
     glBindBuffer(GL_ARRAY_BUFFER, b[0]);
     glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(skin.size() * 2), skin.data(), GL_STATIC_DRAW);
@@ -303,17 +307,8 @@ public:
     glDisable(GL_CULL_FACE);
     triangles = 0;
     for (const gpu::Program *p : {&solid, &hair}) {
-      p->use();
-      p->set("vp", v.vp), p->set("cam", v.cam.position);
-      gpu::bind(0, GL_TEXTURE_2D_ARRAY, photos), gpu::bind(1, GL_TEXTURE_2D_ARRAY, motion);
-      p->set("photos", 0), p->set("motion", 1);
-      grid.apply(*p, 2);
-      glUniform3fv(p->at("low"), static_cast<GLsizei>(kinds_n), lows.data()), glUniform3fv(p->at("size"), static_cast<GLsizei>(kinds_n), sizes.data());
-      glUniform3fv(p->at("sit_low"), static_cast<GLsizei>(kinds_n), sit_lows.data()), glUniform3fv(p->at("sit_size"), static_cast<GLsizei>(kinds_n), sit_sizes.data());
-      glUniform3fv(p->at("play_low"), static_cast<GLsizei>(kinds_n), play_lows.data()), glUniform3fv(p->at("play_size"), static_cast<GLsizei>(kinds_n), play_sizes.data());
-      glUniform3fv(p->at("tones"), static_cast<GLsizei>(kinds_n), tones.data()), glUniform1fv(p->at("drop"), static_cast<GLsizei>(kinds_n), drops.data()), glUniform4fv(p->at("plain"), static_cast<GLsizei>(kinds_n), plain.data());
+      dress(*p, v, grid);
       p->set("dyed", 1.f);
-      p->set("clips", static_cast<float>(walk_frames), static_cast<float>(idle_frames), static_cast<float>(sit_frames));
       GLint smooth = p->at("smooth_moves"), first = p->at("first_point");
       p->set("cut", 0.f), p->set("longer", 0.f);
       for (size_t l = 0; l < LODS; l++) {
@@ -343,6 +338,40 @@ public:
       }
     }
     glEnable(GL_CULL_FACE);
+    glBindVertexArray(0);
+  }
+
+  // The runs being walked again, after the station and everybody in it: see-through, so the furthest
+  // first, and nothing of theirs is written into how far away things are. depth is the picture of how
+  // far the real station is, when there is one to read, so a ghost can melt where it meets a wall.
+  void draw_ghosts(const View &v, const LightGrid &grid, GLuint depth, int wide, int tall) {
+    if (ghosts.empty()) return;
+    auto far = [&](const Ghost &g) { return std::hypot(g.seat.x + g.seat.sx - v.cam.position.x, g.seat.z + g.seat.sz - v.cam.position.z); };
+    std::ranges::sort(ghosts, [&](const Ghost &a, const Ghost &b) { return far(a) > far(b); });
+    std::vector<Seat> all;
+    for (const Ghost &g : ghosts) all.push_back(g.seat);
+    glBindVertexArray(vao);
+    glBindBuffer(GL_ARRAY_BUFFER, ghost_seats);
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(all.size() * sizeof(Seat)), all.data(), GL_STREAM_DRAW);
+    dress(ghost_program, v, grid);
+    ghost_program.set("dyed", 0.f), ghost_program.set("longer", 0.f);
+    gpu::bind(5, GL_TEXTURE_2D, depth);
+    ghost_program.set("scene_depth", 5), ghost_program.set("has_depth", depth ? 1 : 0);
+    ghost_program.set("picture_size", static_cast<float>(wide), static_cast<float>(tall)), ghost_program.set("near_far", View::NEAR, View::FAR);
+    glEnable(GL_BLEND), glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA), glDepthMask(GL_FALSE);
+    for (size_t i = 0; i < ghosts.size(); i++) {
+      const Ghost &g = ghosts[i];
+      const Model &m = models[static_cast<size_t>(g.seat.who)];
+      const Lod &d = m.lod[far(g) < 10 ? 0 : far(g) < 22 ? 1 : 2];
+      glUniform1i(ghost_program.at("smooth_moves"), far(g) < 22 ? 1 : 0), glUniform1i(ghost_program.at("first_point"), m.first_point);
+      ghost_program.set("ghost_color", g.color), ghost_program.set("ghost_alpha", g.alpha);
+      seat_attributes(static_cast<int>(i), true, ghost_seats);
+      glEnable(GL_CULL_FACE);  // the inside of a coat showing through the front of it reads as a mistake, not a ghost
+      glDrawElementsInstancedBaseVertex(GL_TRIANGLES, static_cast<GLsizei>(d.solid), GL_UNSIGNED_SHORT, reinterpret_cast<void *>((static_cast<size_t>(m.first_index) + d.first) * 2), 1, m.first_point);
+      glDisable(GL_CULL_FACE);
+      if (d.hair) glDrawElementsInstancedBaseVertex(GL_TRIANGLES, static_cast<GLsizei>(d.hair), GL_UNSIGNED_SHORT, reinterpret_cast<void *>((static_cast<size_t>(m.first_index) + d.first + d.solid) * 2), 1, m.first_point);
+    }
+    glDisable(GL_BLEND), glDepthMask(GL_TRUE), glEnable(GL_CULL_FACE);
     glBindVertexArray(0);
   }
 
@@ -391,10 +420,10 @@ public:
   // Heads that need blurring, nearest first.
   template <typename Fn> void heads(const View &v, float limit, Fn &&found) const {
     raylib::Vector3 e = v.cam.position;
-    for (const Seat &s : near_seats) {
+    auto one = [&](const Seat &s) {
       float dx = s.x + s.sx - e.x, dz = s.z + s.sz - e.z, d = std::hypot(dx, dz);
-      if (d > limit) continue;
-      if ((std::sin(s.yaw) * -dx + std::cos(s.yaw) * -dz) < -.66f * d) continue;  // the back of a head has no face
+      if (d > limit) return;
+      if ((std::sin(s.yaw) * -dx + std::cos(s.yaw) * -dz) < -.66f * d) return;  // the back of a head has no face
       float luck = s.who - std::floor(s.who);
       const float frame = s.rest >= PLAYING ? static_cast<float>(walk_frames + idle_frames + sit_frames) + (s.rest - PLAYING) * 2 + s.idle
                           : s.rest == SITTING ? static_cast<float>(walk_frames + idle_frames) + s.idle : s.rest > .5f ? static_cast<float>(walk_frames) + s.idle : s.walk;
@@ -402,7 +431,9 @@ public:
       const auto &h = heads[static_cast<size_t>(frame) % heads.size()];
       float y = h.y + .066f - (s.rest == SITTING_WITH_PHONE ? models[static_cast<size_t>(s.who)].drop : 0.f), f = h.z + .035f, si = std::sin(s.yaw), co = std::cos(s.yaw), k = .95f + .1f * luck;
       found(raylib::Vector3{s.x + s.sx + (h.x * co + f * si) * k, s.y + y * k, s.z + s.sz + (f * co - h.x * si) * k});
-    }
+    };
+    for (const Seat &s : near_seats) one(s);
+    for (const Ghost &g : ghosts) one(g.seat);  // a ghost has no face either
   }
 
 private:
@@ -449,8 +480,23 @@ private:
     if (lowest < PHONE_UP) m.phone.clear();
   }
 
-  void seat_attributes(int from, bool both) const {
-    glBindBuffer(GL_ARRAY_BUFFER, seats);
+  // Everything a body needs to be drawn, whoever is drawing it.
+  void dress(const gpu::Program &p, const View &v, const LightGrid &grid) const {
+    const size_t kinds_n = models.size();
+    p.use();
+    p.set("vp", v.vp), p.set("cam", v.cam.position);
+    gpu::bind(0, GL_TEXTURE_2D_ARRAY, photos), gpu::bind(1, GL_TEXTURE_2D_ARRAY, motion);
+    p.set("photos", 0), p.set("motion", 1);
+    grid.apply(p, 2);
+    glUniform3fv(p.at("low"), static_cast<GLsizei>(kinds_n), lows.data()), glUniform3fv(p.at("size"), static_cast<GLsizei>(kinds_n), sizes.data());
+    glUniform3fv(p.at("sit_low"), static_cast<GLsizei>(kinds_n), sit_lows.data()), glUniform3fv(p.at("sit_size"), static_cast<GLsizei>(kinds_n), sit_sizes.data());
+    glUniform3fv(p.at("play_low"), static_cast<GLsizei>(kinds_n), play_lows.data()), glUniform3fv(p.at("play_size"), static_cast<GLsizei>(kinds_n), play_sizes.data());
+    glUniform3fv(p.at("tones"), static_cast<GLsizei>(kinds_n), tones.data()), glUniform1fv(p.at("drop"), static_cast<GLsizei>(kinds_n), drops.data()), glUniform4fv(p.at("plain"), static_cast<GLsizei>(kinds_n), plain.data());
+    p.set("clips", static_cast<float>(walk_frames), static_cast<float>(idle_frames), static_cast<float>(sit_frames));
+  }
+
+  void seat_attributes(int from, bool both, GLuint buffer = 0) const {
+    glBindBuffer(GL_ARRAY_BUFFER, buffer ? buffer : seats);
     size_t o = static_cast<size_t>(from) * sizeof(Seat);
     glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, sizeof(Seat), reinterpret_cast<void *>(o));
     if (both) glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(Seat), reinterpret_cast<void *>(o + 16));

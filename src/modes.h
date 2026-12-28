@@ -109,6 +109,10 @@ inline std::filesystem::path shelf(const Mode &m, const std::string &seed) {
   return m.id == "one_trip" ? ordinary : ordinary.parent_path() / (m.shelf.empty() ? m.id : m.shelf) / ordinary.filename();
 }
 
+// Finished once in this mode, on its own shelf. Ghosts wait for that, and an update never asks again.
+inline bool finished(const Mode &m, const std::string &seed) { return seed_finished(m.id + ":" + seed, shelf(m, seed)); }
+inline void note_finished(const Mode &m, const std::string &seed) { ::note_finished(m.id + ":" + seed); }
+
 // How packed it is depends on the trip, the same however a trip is reached.
 inline int crowd_for(const Seed &seed) { return 900 + static_cast<int>(seed.number() * 2654435761u >> 22) % 601; }
 

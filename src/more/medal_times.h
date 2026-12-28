@@ -3,6 +3,8 @@
 // Only on a trip finished at least once: the first time the station is the whole question,
 // and a row of targets is just more to read. After that the sign grows a row along its bottom.
 
+#include "trips.h"
+
 namespace medal_times {
 
 bool finished = false;
@@ -13,15 +15,8 @@ inline Idea idea{{
     .start =
         [](Game &g) {
           // A best tape, or a try in the trip's history. Either means it was finished once.
-          std::ifstream tape(Tape::shelf(g.options.seed.name), std::ios::binary);
-          uint32_t mark = 0, n = 0;
-          float seconds = 0;
-          tape.read(reinterpret_cast<char *>(&mark), 4), tape.read(reinterpret_cast<char *>(&n), 4), tape.read(reinterpret_cast<char *>(&seconds), 4);
-          finished = tape && mark == Tape::MARK && seconds > 0;
-          std::ifstream history(Tape::shelf(g.options.seed.name).replace_extension(".history"));
-          std::string word;
-          int rules = 0, race = 0, tries = 0;
-          if (history >> word >> rules >> race >> tries && word == "trips") finished |= tries > 0;
+          finished = Tape::took(modes::shelf(g.mode(), g.options.seed.name)) > 0;
+          finished |= !trips::read_file(modes::shelf(g.mode(), g.options.seed.name).replace_extension(".history")).tries.empty();
         },
     .hud =
         [](Game &g, Hud &h, float w, float high) {

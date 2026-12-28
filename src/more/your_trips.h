@@ -54,15 +54,18 @@ inline Idea idea{{
           if (!history.race && g.to_beat.over) house = g.to_beat;
           // The best run is proved in the background and can land after the choice was made.
           // A choice of last try or perfect run still wins; best is left to that proof.
+          if (!history.race && !g.to_beat.over && history.best.over && !g.watching) race(g, history.best);  // the splits as they were, proof or no proof
           if (history.race && !g.watching)
             if (const Splits *target = chosen(); target && !same(g.to_beat, *target)) race(g, *target);
+          if (put_away && g.trip.state == Trip::MADE_IT && g.trip.perfect > 0 && history.best.over && !history.best.gates.empty() && std::fabs(history.best.gates.back().time - g.trip.time) < .01f && history.medal != g.trip.medal())
+            history.medal = g.trip.medal(), trips::save_file(modes::shelf(g.mode(), g.options.seed.name).replace_extension(".history"), history);  // the perfect run can land after the card
           const Setting *practice = Setting::find("practice_mode");
           if (put_away || g.trip.state != Trip::MADE_IT || g.watching || !g.counts() || (practice && *practice > 0) || (!g.by_hand && !g.options.scripted)) return;
           put_away = true;
           history.tries.push_back(g.trip.time);
           if (history.tries.size() > 10) history.tries.erase(history.tries.begin(), history.tries.end() - 10);
           history.last = g.splits;
-          if (!history.best.over || history.best.gates.empty() || g.trip.time < history.best.gates.back().time) history.best = g.splits;
+          if (!history.best.over || history.best.gates.empty() || g.trip.time < history.best.gates.back().time) history.best = g.splits, history.medal = g.trip.perfect > 0 ? static_cast<int>(g.trip.medal()) : -1;
           trips::save_file(modes::shelf(g.mode(), g.options.seed.name).replace_extension(".history"), history);
           trips::made(g.station->name, g.floor->goals[g.trip.from].name);
           trips::made(g.station->name, g.floor->goals[g.trip.to].name);

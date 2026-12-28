@@ -16,6 +16,7 @@ struct History {
   std::vector<float> tries;  // the last ten finished times, oldest first
   Splits last, best;
   int race = 0;
+  int medal = -1;  // what the best run got, kept then, so an update never re-marks it. -1 from before this
 };
 
 inline std::filesystem::path shelf(const std::string &seed) { return Tape::shelf(seed).replace_extension(".history"); }
@@ -54,7 +55,9 @@ inline History read_file(const std::filesystem::path &file) {
   std::string word;
   int rules = 0;
   size_t tries = 0;
-  if (!(f >> word >> rules >> h.race >> tries) || word != "trips") return {};
+  if (!(f >> word >> rules >> h.race) || word != "trips") return {};
+  if (rules >= 2 && !(f >> h.medal)) return {};
+  if (!(f >> tries)) return {};
   h.race = std::clamp(h.race, 0, 2);
   for (size_t i = 0; i < tries; i++) {
     float t = 0;
@@ -69,7 +72,7 @@ inline void save_file(const std::filesystem::path &file, const History &h) {
   std::error_code failed;
   std::filesystem::create_directories(file.parent_path(), failed);
   std::ofstream f(file);
-  f << "trips 1 " << h.race << ' ' << h.tries.size();
+  f << "trips 2 " << h.race << ' ' << h.medal << ' ' << h.tries.size();
   for (float t : h.tries) f << ' ' << std::format("{:.3f}", t);
   f << '\n';
   put(f, h.last), put(f, h.best);

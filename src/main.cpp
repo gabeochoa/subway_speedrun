@@ -183,9 +183,10 @@ struct Game : Run {
   void learn(bool wait) {
     if (proof.valid() && (wait || !window || proof.wait_for(std::chrono::seconds(0)) == std::future_status::ready)) {
       Proof p = proof.get();
-      best.time = p.time;
-      if (best.time == 0) best = {};
-      else {
+      // Keys from a game where people walked another way are no proof any more, and nothing else
+      // about the run goes with them: the time, the trip and the ghost are still there.
+      best.proven = p.time > 0 && best.rules == Tape::WALKING;
+      if (p.time > 0) {
         mode_state.best = std::move(p.splits);
         if (mode_state.leg < static_cast<int>(mode_state.best.size())) to_beat = mode_state.best[static_cast<size_t>(mode_state.leg)], to_beat.teach(legs);
       }
@@ -201,7 +202,7 @@ struct Game : Run {
     watching = "Tool-assisted perfect run", you.alone = true, you.moves = perfect.moves;
   }
   void watch_best() {
-    if (best.steps.empty()) return;
+    if (best.steps.empty() || !best.proven) return;  // its keys only lead here in the game they were pressed in
     again();
     if (best.steps.empty()) return;
     watching = "Best human run", you.alone = false;
@@ -297,6 +298,7 @@ struct Game : Run {
       else if (you.alone) by_hand &= trip.state != Trip::WALKING && played() == tape.steps.size();
       else if (!over) tape.write(you);
       step(cores);
+      if (!watching && !over && !mode().chains) tape.note(*this);  // a chain has no ghost, and its clock is all five trips
       splits.follow(*this, watching && !you.alone ? nullptr : &to_beat, by_hand && !watching ? &legs : nullptr);
       Idea::each(&More::step, *this);
       if (riding() && mode().stepped) mode().stepped(*this);
@@ -309,7 +311,7 @@ struct Game : Run {
     if (options.scripted || trip.state != Trip::MADE_IT || !by_hand || watching || !counts() || tape.steps.size() != beat) return;
     if (best.time > 0 && best.time <= trip.time) return;
     if (proof.valid()) proof.wait(), proof = {};
-    best = std::move(tape), best.time = trip.time, best.seed = options.seed.name, best.save(modes::shelf(mode(), options.seed.name)), to_beat = splits;
+    best = std::move(tape), best.time = trip.time, best.seed = options.seed.name, best.name = your_name(), best.mode = mode().id, best.proven = true, best.save(modes::shelf(mode(), options.seed.name)), to_beat = splits;
   }
 
   // From the plan to where you really are, plus however far the train has taken you.
@@ -513,6 +515,12 @@ struct Game : Run {
     view.draw(v, station->light);
     station->rooms.draw_glass(v, station->light);
     sprites.draw(v);
+    if (!view.ghosts.empty()) {  // how far the real station is, so a ghost can melt where it meets a wall
+      film.scene.resolve();
+      film.scene.begin();
+      glEnable(GL_DEPTH_TEST);
+      view.draw_ghosts(v, station->light, film.scene.draw != film.scene.read ? film.scene.depth : 0, film.scene.w, film.scene.h);
+    }
     film.rolling.clear();
     for (size_t t = 0; t < floor->trains.size(); t++) {
       const Berth &b = floor->trains[t];
@@ -534,7 +542,7 @@ struct Game : Run {
     else if (typing) hud.ask(film.out, *typing);
     else if (riding() && options.words) {
       hud.wording = mode().words ? mode().words(*this) : Hud::Wording{.note = mode().note};
-      hud.draw(film.out, trip, *floor, shown_seed(), before_best, best.time, you.gate >= 0 && !you.paid && !you.alone, watching, splits, to_beat, [&](float w, float h) { Idea::each(&More::hud, *this, hud, w, h); });
+      hud.draw(film.out, trip, *floor, shown_seed(), before_best, best.proven ? best.time : 0.f, you.gate >= 0 && !you.paid && !you.alone, watching, splits, to_beat, [&](float w, float h) { Idea::each(&More::hud, *this, hud, w, h); });
     }
     write_over();
   }
@@ -793,6 +801,7 @@ static void play(Game &g) {
 }
 
 
+#include "ghosts.h"
 #include "all_more.h"
 #include "commands.h"
 #include "e2e.h"
