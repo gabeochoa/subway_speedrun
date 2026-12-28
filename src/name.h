@@ -132,3 +132,12 @@ inline std::string &your_name() {
   static std::string name = read_your_name();
   return name;
 }
+// A run somebody shared with you. It carries its name, seed and mode inside it; the file is
+// called for whoever ran it and the seed, Mara-seed-48.run, and that is the fallback for older ones.
+inline std::string run_file_name(const std::string &name, const std::string &seed) { return std::format("{}-seed-{}.run", clean_name(name), seed); }
+struct GivenRun { std::string name, seed; };
+inline GivenRun given_run(const std::filesystem::path &file) {
+  const std::string stem = file.stem().string();
+  if (const size_t at = stem.rfind("-seed-"); at != std::string::npos) return {clean_name(stem.substr(0, at)), Seed::clean(stem.substr(at + 6))};
+  return {clean_name(stem), ""};
+}

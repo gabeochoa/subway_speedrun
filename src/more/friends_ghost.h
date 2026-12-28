@@ -110,24 +110,6 @@ inline Idea idea{{
             if (afterhours::graphics::is_key_pressed(raylib::KEY_O) || (watching_other >= 0 && afterhours::graphics::is_key_pressed(raylib::KEY_RIGHT))) watch(g, 1);
             else if (watching_other >= 0 && afterhours::graphics::is_key_pressed(raylib::KEY_LEFT)) watch(g, -1);
           }
-          if (!g.window || !raylib::IsFileDropped()) return;
-          const raylib::FilePathList dropped = raylib::LoadDroppedFiles();
-          int kept = 0;
-          for (unsigned i = 0; i < dropped.count; i++) {
-            const std::filesystem::path file = dropped.paths[i];
-            if (file.extension() != ".run" || Tape::load(file).time == 0) continue;
-            std::error_code failed;
-            std::filesystem::create_directories(folder(), failed);
-            std::filesystem::copy_file(file, folder() / file.filename(), std::filesystem::copy_options::overwrite_existing, failed);
-            kept += !failed;
-          }
-          raylib::UnloadDroppedFiles(dropped);
-          if (!kept) return;
-          if (Setting *s = Setting::find("friends_ghost")) s->set(1);
-          Setting::save(settings_file());
-          said = kept == 1 ? "A run dropped in" : std::format("{} runs dropped in", kept);
-          said_until = g.crowd.time() + 6;
-          look(g);
         },
     .camera =
         [](Game &g, View &v, Zones &seen) {
@@ -154,6 +136,37 @@ inline Idea idea{{
           }
           if (!ghosts::on(g, "friends_ghost")) return;
           for (size_t i = 0; i < friends.size(); i++) ghosts::show(g, friends[i], friends[i].name, ghosts::palette(i), v, seen);
+        },
+    .heard =
+        [](Game &g, Sounds &, Sounds::Moment &) {
+          if (!g.window || !raylib::IsFileDropped()) return;
+          const raylib::FilePathList dropped = raylib::LoadDroppedFiles();
+          int kept = 0;
+          std::string dropped_seed, dropped_mode;
+          for (unsigned i = 0; i < dropped.count; i++) {
+            const std::filesystem::path file = dropped.paths[i];
+            const Tape run = Tape::load(file);
+            if (file.extension() != ".run" || run.time == 0) continue;
+            std::error_code failed;
+            std::filesystem::create_directories(folder(), failed);
+            std::filesystem::copy_file(file, folder() / file.filename(), std::filesystem::copy_options::overwrite_existing, failed);
+            kept += !failed;
+            if (!failed && dropped_seed.empty()) dropped_seed = run.seed.empty() ? given_run(file).seed : run.seed, dropped_mode = run.mode;
+          }
+          raylib::UnloadDroppedFiles(dropped);
+          if (!kept) return;
+          if (Setting *s = Setting::find("friends_ghost")) s->set(1);
+          Setting::save(settings_file());
+          said = kept == 1 ? "A run dropped in" : std::format("{} runs dropped in", kept);
+          said_until = g.crowd.time() + 6;
+          // Opening one is dropping it on the window, wherever you are: the game goes to its seed.
+          if (!dropped_seed.empty() && (dropped_seed != g.options.seed.name || (!dropped_mode.empty() && dropped_mode != g.mode().id))) {
+            const std::string words = said;
+            if (const modes::Mode *m = modes::by_id(dropped_mode)) modes::pick(*m);
+            g.options.seed = Seed(dropped_seed), g.options.room.clear(), g.menu.held.reset(), g.menu.hide(g);
+            g.people(g.options.people);
+            said = words, said_until = g.crowd.time() + 6;
+          } else look(g);
         },
     .hud =
         [](Game &g, Hud &h, float, float) {
