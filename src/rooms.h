@@ -2,6 +2,7 @@
 // Rooms are a few pieces drawn many times. Each piece carries its own baked light.
 #include "floor_plan.h"
 #include "gpu.h"
+#include "src/plugins/frustum.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -56,19 +57,9 @@ struct Piece {
 // What is in the picture: inside its four sides, and bigger than a dot.
 struct Sight {
   static constexpr float DOT = .0012f;
-  struct Side { float x, y, z, off; };
   raylib::Vector3 eye;
-  std::array<Side, 4> sides;
-  explicit Sight(const View &v) : eye(v.cam.position) {
-    const raylib::Matrix &m = v.vp;
-    const Side w{m.m3, m.m7, m.m11, m.m15}, across{m.m0, m.m4, m.m8, m.m12}, up{m.m1, m.m5, m.m9, m.m13};
-    auto side = [&](const Side &a, float s) {
-      const Side q{w.x + a.x * s, w.y + a.y * s, w.z + a.z * s, w.off + a.off * s};
-      const float n = 1 / std::sqrt(q.x * q.x + q.y * q.y + q.z * q.z);
-      return Side{q.x * n, q.y * n, q.z * n, q.off * n};
-    };
-    sides = {side(across, 1), side(across, -1), side(up, 1), side(up, -1)};
-  }
+  afterhours::Frustum frustum;  // only its four side planes: near and far would drop things drawn today
+  explicit Sight(const View &v) : eye(v.cam.position), frustum(afterhours::make_frustum(v.vp)) {}
   bool has(const Piece &p, const Placed &q) const {
     raylib::Vector3 m = p.middle;
     float big = std::max(p.round, p.reach);
@@ -81,8 +72,8 @@ struct Sight {
       m = {c * m.x + s * m.z, m.y, c * m.z - s * m.x}, m.y += q.lean_x * m.x + q.lean_z * m.z;
     }
     m = {m.x + q.x, m.y + q.y, m.z + q.z};
-    for (const Side &a : sides)
-      if (a.x * m.x + a.y * m.y + a.z * m.z + a.off < -big) return false;
+    for (int i = 0; i < 4; i++)
+      if (frustum.planes[i].distance(m.x, m.y, m.z) < -big) return false;
     const float x = m.x - eye.x, y = m.y - eye.y, z = m.z - eye.z;
     return big * big > DOT * DOT * (x * x + y * y + z * z);
   }
