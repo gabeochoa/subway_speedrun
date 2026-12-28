@@ -25,7 +25,7 @@ def paint():
     damp = np.clip((1.22 - dist) / .22, 0, 1) * (.34 + .2 * n2)
     ring = np.exp(-((dist - 1.08) / .045) ** 2) * np.clip(wob * 1.7 - .2, 0, 1)
     ring2 = np.exp(-((dist - .9) / .035) ** 2) * .55
-    a = np.clip(damp + ring * .6 + ring2 * .35, 0, .9)
+    a = np.clip(damp * .45 + ring * .25 + ring2 * .15, 0, .38)  # a thin film, tile shows through
     c = np.array((.16, .14, .11))[None, None] * (.85 + .3 * n2)[..., None]
     img = Image.fromarray((np.clip(np.dstack([c, a]), 0, 1) * 255).astype('u1'))
     d = ImageDraw.Draw(img)
@@ -47,5 +47,5 @@ def paint():
             sole = sole.rotate(-np.degrees(way) - 90, expand=True, resample=Image.BICUBIC)
             img.paste(sole, (int(px - sole.width / 2), int(py - sole.height / 2)), sole)
     wet = np.zeros((H, W, 4), 'f4'); wet[..., :3] = (.07, .07, .075)
-    wet[..., 3] = np.clip((.96 - dist) / .10, 0, 1) * .66
+    wet[..., 3] = np.clip((.96 - dist) / .10, 0, 1) * .30
     return {'decal_corridor_puddle': np.asarray(img).astype('f4') / 255, 'wet_corridor_puddle': wet}
