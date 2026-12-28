@@ -331,7 +331,7 @@ def open_stairs(low, high, st, floor, ceil, above, m='wall_plain', beside=lambda
 def treads(p, x0, x1, d0, n, rise, h0=0., run=.30):
     w = x1 - x0
     for i in range(n):
-        d, z = d0 + i * run, h0 + i * rise; p.quad((x0, d, z), (w, 0, 0), (0, 0, rise), 'tread', ((0, 0), (w / 1.6, 0), (0, .12)), 30); p.quad((x0, d, z + rise), (w, 0, 0), (0, run, 0), 'tread', ((0, .3), (w / 1.6, 0), (0, .2)), 30); p.box(x0, x1, d - .012, d + (.14 if i in (0,n-1) else .035), z + rise - .012, z + rise + .004, 'step_paint' if i in (0, n - 1) else 'dark', 1, 'h-x+x-d+', 12)
+        d, z = d0 + i * run, h0 + i * rise; p.quad((x0, d, z), (w, 0, 0), (0, 0, rise), 'step_paint' if i in (0, n - 1) else 'tread', ((0, 0), (w / 1.6, 0), (0, .12)), 30); p.quad((x0, d, z + rise), (w, 0, 0), (0, run, 0), 'tread', ((0, .3), (w / 1.6, 0), (0, .2)), 30); p.box(x0, x1, d - .012, d + (.10 if i in (0,n-1) else .08), z + rise - .012, z + rise + .004, 'step_paint' if i in (0, n - 1) else 'step_edge', 1, 'h-x+x-d+', 12)
 def rail(p, x, d0, d1, h0, h1, out=0, z=.92):
     """A handrail along a slope.  out is which side its brackets go, 0 stands it on posts."""
     p.rod((x, d0, h0 + z), (x, d1, h1 + z), .02, 'brushed', 8)
