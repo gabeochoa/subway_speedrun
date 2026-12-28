@@ -1,0 +1,2 @@
+block strip -23.60 72.60 0.32
+block strip -23.95 71.55 0.32
