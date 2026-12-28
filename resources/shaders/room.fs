@@ -1,4 +1,4 @@
-in vec3 P; in vec3 G; in vec3 N; in vec2 uv; in vec2 lm; in vec2 hm; flat in vec3 tint; flat in vec4 frame; flat in vec4 lifted; flat in vec2 climb; uniform float inner, dirt; uniform int is_glass, see_through, yellow, water, mezz, wall, door_count; uniform vec4 doors[24];
+in vec3 P; in vec3 G; in vec3 N; in vec2 uv; in vec2 lm; in vec2 hm; flat in vec3 tint; flat in vec4 frame; flat in vec4 lifted; flat in vec2 climb; uniform float inner, dirt; uniform int is_glass, see_through, yellow, water, mezz, wall, ceil, door_count; uniform vec4 doors[24];
 uniform sampler2D color, bumps, baked, hue; uniform float brightest; uniform vec3 cam; uniform vec4 look; uniform float metal, tinted; uniform int use_grid, is_lamp;
 uniform vec2 bay; uniform float ceiling, level; uniform vec4 walls, lie; uniform vec3 floor_c, wall_c, roof_c, lamp_c; uniform vec4 lamps[8]; uniform int lamp_count;
 out vec4 result;
@@ -90,6 +90,7 @@ void main() {
                            sin(w.y * 23.0 + sin(w.x * 6.0) * 2.0) + .5 * sin(w.y * 53.0 + w.x * 27.0)) * .0025);
   }
   vec3 L = light_here(), v = normalize(cam - P), r = reflect(-v, n);
+  if (ceil == 1) L = mix(L, vec3(dot(L, vec3(.33))), .38) * 4.0;  // light beige gray paint, measured in the walks, not brown
   if (mezz == 1) L *= 4.6 * pow(max(dot(L, vec3(.33)), .01), -.65);  // the real hall is evenly lit: no zebra stripes from the bake, and a floor well under the wall
   float nv = max(dot(n, v), 0.0), F = look.y + (1.0 - look.y) * pow(1.0 - nv, 5.0) * (1.0 - look.x * .8), lum = dot(L, vec3(.33));
   vec3 c = a * L * (1.0 + .35 * (n.y - g.y)) * (1.0 - metal * .92) + (mezz == 1 ? vec3(0) : shine_at(g, r, look.x, false)) * (.25 + 1.2 * min(lum, 1.0)) * mix(vec3(F), a * 2.7 * (.7 + .3 * F), metal);
