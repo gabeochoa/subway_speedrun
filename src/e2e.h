@@ -17,6 +17,7 @@
 //   expect_cameras N  at least N station camera cuts settled with a body in the picture, by the depth
 //   best_time SEED SECONDS  a finished trip on the shelf of the mode you picked
 //   mode NAME            pick how you play, the way the menu row does
+//   modifier NAME        turn one circle on or off
 //   run_for SECONDS      let it run this long from here, across trips if it has to
 //   until_over           let it run until the whole run is over, however many trips that is
 //   expect_stop N        the chain is on this stop
@@ -193,6 +194,7 @@ static int play_scripts(Game &g, int argc, char **argv) {
       if (!m) return cmd.fail(std::format("there is no mode called {}", id));
       modes::pick(*m), cmd.consume();
     });
+    register_command<std::string>(sm, "modifier", [&](PendingE2ECommand &cmd, std::string id) { const modes::Mode *m = modes::by_id(id); if (!m) return cmd.fail(id); modes::toggle(*m), cmd.consume(); });
     register_command<int>(sm, "expect_stop", [&](PendingE2ECommand &cmd, int n) { cmd.expect(g.mode_state.leg + 1 == n, std::format("stop {}, not {}", g.mode_state.leg + 1, n)); });
     register_command<float>(sm, "expect_pace_under", [&](PendingE2ECommand &cmd, float top) {
       const float fastest = g.crowd.pace.empty() ? 0.f : *std::ranges::max_element(g.crowd.pace);

@@ -1,0 +1,81 @@
+# Modifiers are circles, one or all. Each alone, all on, off again, and the order they were
+# turned on changes nothing. Old ordinary and five-trip records stay where they were.
+key T
+type 48
+key ENTER
+keep ordinary_starts
+best_time SEPARATE 88.42
+mode trip_after_trip
+best_time CHAIN48 110.9
+mode walk_only
+best_time WALKONLY 64.2
+expect_record one_trip SEPARATE
+expect_record trip_after_trip CHAIN48
+expect_record walk_only WALKONLY
+expect_no_record trip_after_trip+walk_only CHAIN48
+mode one_trip
+
+# Walking alone: shift is exactly not holding it, and nobody hurries.
+main_menu
+key ENTER
+key DOWN
+key RIGHT
+expect_text "Walking only"
+key ENTER
+key DOWN
+key DOWN
+key DOWN
+key ENTER
+type 48
+key ENTER
+expect_pace_under 1.58
+keep walking_starts
+hold_key W
+hold_key LEFT_SHIFT
+until 12
+release_key LEFT_SHIFT
+release_key W
+keep shifted
+key R
+hold_key W
+until 12
+release_key W
+expect_same shifted
+
+# All on, one order.
+mode trip_after_trip+walk_only
+key T
+type 48
+key ENTER
+expect_pace_under 1.58
+expect_text "1 of 5"
+key P
+run_for 10
+keep all_on
+
+# Off again, then on in the other order: the same run to the person.
+modifier trip_after_trip
+modifier walk_only
+modifier walk_only
+modifier trip_after_trip
+key T
+type 48
+key ENTER
+run_for 10
+expect_same all_on
+
+# None on is today, byte for byte.
+mode one_trip
+key T
+type 48
+key ENTER
+expect_same ordinary_starts
+
+# A whole walking trip, and the computer has walked it too.
+mode walk_only
+key T
+type 48
+key ENTER
+key P
+until_done
+expect_pace_under 1.58

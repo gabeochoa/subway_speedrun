@@ -85,6 +85,7 @@ key DOWN
 key DOWN
 key DOWN
 key DOWN
+key DOWN
 key ENTER
 expect_text "Round settings"
 expect_text "Next trip"
@@ -166,6 +167,7 @@ expect_text "Quit"
 
 # What you hear has its amounts first, in percent, and then the switches.
 key ENTER
+key DOWN
 key DOWN
 key DOWN
 key DOWN

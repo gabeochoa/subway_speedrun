@@ -48,7 +48,7 @@ struct Crowd {
   std::vector<PersonKind> kinds;
   unsigned seed = 1;
   float keep_right = .20f, friends = .22f;
-  float (*pace_rule)(float) = nullptr;  // a mode can say how fast the station goes, whoever comes in
+  std::function<float(float)> pace_rule;  // a mode can say how fast the station goes, whoever comes in
 
   struct Body { float x = 0, z = 0, vx = 0, vz = 0; bool here = false; } player;
 

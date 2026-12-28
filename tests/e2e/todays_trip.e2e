@@ -6,6 +6,7 @@ main_menu
 key ENTER
 key DOWN
 key DOWN
+key DOWN
 expect_text "Today #"
 expect_text "0:00:10"
 key ENTER

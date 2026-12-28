@@ -542,6 +542,8 @@ struct Game : Run {
     else if (typing) hud.ask(film.out, *typing);
     else if (riding() && options.words) {
       hud.wording = mode().words ? mode().words(*this) : Hud::Wording{.note = mode().note};
+      for (const modes::Mode *m : modes::modifiers())
+        if (mode().set & m->set) hud.wording.circles.push_back({m->id, m->color});
       hud.draw(film.out, trip, *floor, shown_seed(), before_best, best.proven ? best.time : 0.f, you.gate >= 0 && !you.paid && !you.alone, watching, splits, to_beat, [&](float w, float h) { Idea::each(&More::hud, *this, hud, w, h); });
     }
     write_over();
