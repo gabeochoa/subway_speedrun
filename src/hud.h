@@ -396,6 +396,20 @@ struct Hud {
         // Under your train, never across it or across the clock.
         const float pw = wide(bold, watching, 40);
         box(36, 212, pw + 48, 68, BOARD), box(36, 218, pw + 48, 3, CHALK), write(bold, watching, 60, 228, 40, CHALK);
+      } else if (trip.on >= 0 && !(trip.on == trip.boards && trip.on_service == trip.want) && (trip.on != trip.came || trip.clock > 2)) {
+        // Standing in a train is not the end until its doors close, so say which one it is
+        // while getting off is still free. Straight across the platform at Union Sq puts
+        // you on the opposite L without a word from the screen, and the card was the first
+        // thing that mentioned it. The train you came in on gets two seconds first.
+        const auto &services = plan.trains[static_cast<size_t>(trip.on)].services;
+        const Service &wrong = services[static_cast<size_t>(std::clamp(trip.on_service, 0, static_cast<int>(services.size()) - 1))];
+        const std::string words = "to " + wrong.toward + ". Wrong train, get off.";
+        float told = 36;
+        while (told > 22 && wide(bold, words, told) + 120 > w - 72) told -= 2;
+        const float ww = wide(bold, words, told) + 118, wx = (w - ww) / 2;
+        box(wx, 36, ww, 84, BOARD), box(wx, 42, ww, 3, ALERT);
+        bullet(wrong, wx + 44, 78, 26);
+        write(bold, words, wx + 86, 78 - told * .54f, told, CHALK);
       }
       if (at_gate) {
         const std::string tap = controls::prompt("tap") + " to tap";
