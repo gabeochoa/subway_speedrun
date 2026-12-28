@@ -5,6 +5,7 @@
 #include "rooms.h"
 #include <memory>
 
+inline raylib::Vector3 to_world(const Placed &p, float x, float d);
 struct Station {
   std::string name;
   Rooms rooms;
@@ -20,10 +21,29 @@ struct Station {
   std::vector<SomeThing> some_things;
   std::vector<SomeVoice> some_voices;
   std::vector<Voice> every_voice;
+  int dead_bank = -1; std::vector<uint8_t> belts_was;
 
   // What is there on this seed's day: the some-day things and sounds, and the floor their blocks leave.
   // Says whether anything changed, because clocks copied from placed things have to be copied again.
   bool by_the_seed(std::string_view seed, unsigned number) {
+    if (belts_was.empty()) belts_was = plan->belt;
+    plan->belt = belts_was, dead_bank = -1;
+    {  // about one trip in eight a long escalator stands still, before the crowd is worked out
+      uint32_t h = (number ^ 0x5eed) * 2654435769u; h ^= h >> 16; h *= 2246822519u; h ^= h >> 13;
+      bool kept = false;
+      for (std::string_view k : {"48", "8", "5", "11", "1", "4", "14", "51", "UNIONSQ", "K7MPXR", "ABCDEF"}) kept |= seed == k;
+      if (!kept && !escalators.empty() && h % 8 == 0) {
+        dead_bank = static_cast<int>((h >> 8) % escalators.size());
+        const Moving &e = escalators[static_cast<size_t>(dead_bank)];
+        for (size_t c = 0; c < plan->belt.size(); c++) {
+          if (!plan->belt[c]) continue;
+          const Spot shift = plan->shift[plan->zone[c]];
+          const float x = plan->x0 + (static_cast<float>(c % static_cast<size_t>(plan->w)) + .5f) * FloorPlan::CELL + shift.x;
+          const float z = plan->z0 + (static_cast<float>(c / static_cast<size_t>(plan->w)) + .5f) * FloorPlan::CELL + shift.z;
+          for (float d = 0; d <= e.shape.run; d += 1) { const raylib::Vector3 q = to_world(e.at, 0, d); if (std::hypot(x - q.x, z - q.z) < 1.1f) plan->belt[c] = 0; }
+        }
+      }
+    }
     bool changed = plan->by_the_seed(seed, number);
     const std::vector<std::string> groups = plan->chosen(seed, number);
     const auto today = [&](const Some &some) {
