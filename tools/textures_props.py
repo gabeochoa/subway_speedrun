@@ -129,32 +129,30 @@ for x0, head, lines, accent in ((8, 'HOLD\nTHE', ('HANDRAIL', ''), (240, 190, 30
     screws(e, [(12, 12), (156, 12), (12, 228), (156, 228)], 4)
     i.paste(q.rotate(-90, expand=True), (x0, 0))
 E[856:] = scuffs(ar(i), 120, 52, .2, pale=True)
-save('esc_steel', np.asarray(E, 'f4') * .92)
+save('esc_steel', np.asarray(E, 'f4') * .62)
 
 # ---- one step: tread, riser, and the dark metal under it. Cleats run front to back, yellow at the edges.
 S = np.zeros((512, 512, 3), 'f4')
-for y0, y1, base, seed, yellow in ((0, 208, (.40, .41, .415), 61, True), (208, 368, (.375, .38, .385), 62, False)):
+for y0, y1, base, seed, yellow in ((0, 208, (.10, .105, .11), 61, True), (208, 368, (.15, .155, .16), 62, False)):
     h = y1 - y0; p = metal(512, h, base, seed, across=False); p = dirt(p, seed + 2, .38, .18); i = im(p); d = ImageDraw.Draw(i)
     for x in range(0, 512, 8):
-        d.line((x, 0, x, h), fill=(52, 53, 55), width=3); d.line((x + 3, 0, x + 3, h), fill=(172, 176, 178), width=2); d.line((x + 5, 0, x + 5, h), fill=(112, 115, 117), width=1)
+        d.line((x, 0, x, h), fill=(52, 53, 55), width=3); d.line((x + 3, 0, x + 3, h), fill=(92, 95, 98), width=2); d.line((x + 5, 0, x + 5, h), fill=(62, 64, 66), width=1)
     if yellow:
-        for x0 in (0, 512 - 26):                # demarcation cleats down both sides
-            d.rectangle((x0, 0, x0 + 26, h), fill=(198, 150, 24))
+        for x0 in (0, 512 - 12):                # demarcation cleats down both sides
+            d.rectangle((x0, 0, x0 + 12, h), fill=(190, 145, 30))
             for x in range(x0 + 2, x0 + 26, 8): d.line((x, 0, x, h), fill=(92, 72, 18), width=3)
-        d.rectangle((26, 0, 486, 17), fill=(198, 150, 24))   # and across the back, so you can see where the step ends
+        d.rectangle((12, 0, 500, 8), fill=(190, 145, 30))   # and across the back, so you can see where the step ends
         for x in range(26, 486, 8): d.line((x, 0, x, 17), fill=(92, 72, 18), width=3)
         d.rectangle((0, h - 9, 512, h), fill=(66, 67, 69))
         r = np.random.default_rng(63)
         for _ in range(420):                    # paint worn off the yellow by shoes
             x = r.choice([r.uniform(0, 26), r.uniform(486, 512), r.uniform(26, 486)]); y = r.uniform(0, 17) if 26 < x < 486 else r.random() * h; s = r.uniform(1, 5)
             d.ellipse((x - s, y - s, x + s, y + s), fill=(126, 128, 129) if r.random() < .65 else (50, 48, 44))
-        gum(d, (30, 20, 482, h), 26, 64)
     else:
         d.rectangle((0, 0, 512, 8), fill=(38, 39, 41)); d.rectangle((0, h - 26, 512, h), fill=(44, 45, 47))
-        for x0 in (0, 486): d.rectangle((x0, 0, x0 + 26, h), fill=(150, 114, 22))
     S[y0:y1] = scuffs(ar(i), 80, seed + 5, .14, pale=yellow, ln=(4, 36))
 p = metal(512, 144, (.16, .16, .165), 71, rough=1.4); S[368:] = dirt(scuffs(p, 140, 72, .3, pale=True), 73, .4, .3)
-save('esc_step', np.asarray(S, 'f4') * .52)
+save('esc_step', np.asarray(S, 'f4'))
 
 # black rubber: handrails, bumpers, grips. Shiny from hands, grey where it is scuffed.
 p = painted(256, 256, (.075, .075, .08), 81, 1.4)

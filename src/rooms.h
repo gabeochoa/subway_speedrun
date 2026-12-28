@@ -188,7 +188,7 @@ class Rooms {
     if (m == "gate_screen") return {.15f, .05f, 1.6f, 0, 0};
     if (m == "entrance") return {.30f, .05f, 0, 0, 0, .5f};
     if (m == "esc_steel") return {.34f, .06f, 0, 0, .46f};
-    if (m == "esc_step") return {.44f, .05f, 0, 0, .36f};
+    if (m == "esc_step") return {1.25f, .004f, 0, 0, 0};
     if (m == "prop_rubber") return {.26f, .055f, 0, 0, 0};
     if (m == "prop_paint") return {.42f, .04f, 0, 0, 0};
     if (m == "prop_metal") return {.32f, .06f, 0, 0, .48f};
