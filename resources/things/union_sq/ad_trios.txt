@@ -1,0 +1,9 @@
+# Lit ad panels in threes. Every sign, clock, map, poster and frame in the plan and the
+# things files was read first: the west corridor wall already has a poster, so no group
+# there, and these two keep well over 25 cm of bare tile around every panel.
+thing ad_1 link_e 31.63 50.42 197
+thing ad_2 link_e 32.86 50.06 197
+thing ad_0 link_e 34.08 49.69 197
+thing ad_2 hall 5.34 38.38 275
+thing ad_0 hall 5.23 37.11 275
+thing ad_1 hall 5.12 35.83 275
