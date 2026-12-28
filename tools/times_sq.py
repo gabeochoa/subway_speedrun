@@ -611,7 +611,10 @@ def platform_flight(name, st):
             if k * d > 1.4: p.tube((x, float(d), 0), 'h', .045, k * d - .36, 'iron', 8, 12)
     upright(room, at_(x1 + .12, ln + .12), at_(x0 - .12, ln + .12), st.h0, st.h0 + ceil, LOOK[st.lower][1], 30)
     p.quad((.85, ln + .126, 1.32), (-1.7, 0, 0), (0, 0, .38), 'tablets', ((0, .5), (1, 0), (0, -.25)), 40)
-    soffit = lambda d: up if d <= hole else up + SOFFIT * (d - hole) / (ln - hole)
+    # The flat part is the underside of the hall slab, so it sits below the hall floor, not in it.
+    # Drawn in the same plane it shadowed that floor in the bake and every enclosed flight put a
+    # black rectangle in the hall over it, measured at no light at all in the 41 St hall.
+    soffit = lambda d: up - .07 if d <= hole else up - .07 + (SOFFIT + .07) * (d - hole) / (ln - hole)
     for x, way in ((x0 + .015, 1), (x1 - .015, -1)):   # tile cheeks inside the shaft, to the floor or the soffit over it
         upright(room, *[at_(x, d) for d in (m, ln)[::way]], lambda x, d: st.step(x, d) - .3,
             lambda x, d: st.h0 + (soffit(st.p.back(x, d)[1]) if shut else up), 'ts_hall_wall', 30, lambda x, d: st.h0, (hole - m,) if shut else (), .55)
@@ -623,15 +626,15 @@ def platform_flight(name, st):
         if beside(st.upper, *p.put(0, m - .35)[:2]): railing(room_of(st.upper), at_(x0 - .06, m - .06), at_(x1 + .06, m - .06), lambda x, d: st.h1)
         aprons(st, room); well_top(name, st, room); shaft_lamps(name, st, room); return
     e, top = ln + .3, up + SOFFIT   # the mouth stands a little proud of the top step, the way a tiled bulkhead does
-    if hole - m > .05: p.quad((x0, hole, up), (w, 0, 0), (0, m - hole, 0), 'ts_ceiling_old', ((0, 0), (w / 3, 0), (0, (m - hole) / 3)), 24)
-    p.quad((x0, ln, top), (w, 0, 0), (0, hole - ln, up - top), 'ts_hall_wall', ((0, 0), (w / 4.5, 0), (0, (hole - ln) / 4.5)), 30)
+    if hole - m > .05: p.quad((x0, hole, up - .07), (w, 0, 0), (0, m - hole, 0), 'ts_ceiling_old', ((0, 0), (w / 3, 0), (0, (m - hole) / 3)), 24)
+    p.quad((x0, ln, top), (w, 0, 0), (0, hole - ln, up - .07 - top), 'ts_hall_wall', ((0, 0), (w / 4.5, 0), (0, (hole - ln) / 4.5)), 30)
     p.quad((x0, e, top), (w, 0, 0), (0, ln - e, 0), 'ts_hall_wall', ((0, 0), (w / 4.5, 0), (0, (ln - e) / 4.5)), 30)
     # The cheeks go to the hall ceiling, the way the walks have them: a bulkhead that stopped at its own
     # sloped roof read as a ramp somebody had left in the hall, and the soffit belongs inside the mouth.
     lid = up + CLEAR[st.upper]
     for x, way in ((x0 - .12, -1), (x1 + .12, 1)):
         upright(room, *[at_(x, d) for d in (hole, e)[::way]], st.h1, st.h0 + lid, 'ts_hall_wall', 30)
-    p.quad((x0 - .12, hole, up), (w + .24, 0, 0), (0, 0, lid - up), 'ts_hall_wall', ((0, (lid - up) / 3.05), ((w + .24) / 4.5, 0), (0, -(lid - up) / 3.05)), 28)
+    p.quad((x0 - .12, hole, up - .07), (w + .24, 0, 0), (0, 0, lid - up + .07), 'ts_hall_wall', ((0, (lid - up + .07) / 3.05), ((w + .24) / 4.5, 0), (0, -(lid - up + .07) / 3.05)), 28)
     p.quad((x1 + .12, e, top), (-w - .24, 0, 0), (0, 0, lid - top), 'ts_hall_wall', ((0, .2), ((w + .24) / 4.5, 0), (0, -.2)), 30)
     for a, b in ((x0 - .12, x0 + .015), (x1 - .015, x1 + .12)):   # the jambs either side of the mouth
         p.quad((b, e, up), (a - b, 0, 0), (0, 0, lid - up), 'ts_hall_wall', ((0, (lid - up) / 3.05), (.04, 0), (0, -(lid - up) / 3.05)), 26)
