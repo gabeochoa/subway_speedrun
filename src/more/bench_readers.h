@@ -2,7 +2,7 @@
 // Two people on the Broadway benches are reading instead of looking at a phone: one has the paper open, one has a paperback.
 // The game picks seats nobody else took, so they never sit inside another person on a different seed.
 static Idea bench_readers({.name = "bench_readers",
-                           .about = "People are reading on the platform benches",
+                           .about = "People are reading on the platform benches", .part = true,
                            .people = [](Game &g, std::vector<CrowdView::Seat> &out) {
                              g.station->rooms.piece("bench_readers").placed.clear(), g.station->rooms.piece("bench_book").placed.clear();
                              if (!g.riding()) return;

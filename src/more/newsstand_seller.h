@@ -1,7 +1,7 @@
 #pragma once
 // The newsstand in the mezzanine has somebody behind its counter now, between the till and the shelves.
 static Idea newsstand_seller({.name = "newsstand_seller",
-                              .about = "Somebody works the newsstand counter",
+                              .about = "Somebody works the newsstand counter", .part = true,
                               .people = [](Game &g, std::vector<CrowdView::Seat> &out) {
                                 if (!g.riding()) return;
                                 CrowdView::Seat s = g.somebody(g.place("main", 79.50f, -0.80f), 328, 20.302192f);

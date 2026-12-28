@@ -1,7 +1,7 @@
 #pragma once
 // Dogs ride in bags here, and everybody pretends not to look. A few people have a small dog in a tote now, head out and paws on the edge.
 static Idea dog_in_bag({.name = "dog_in_bag",
-                    .about = "A small dog is riding in a bag",
+                    .about = "A small dog is riding in a bag", .part = true,
                     .things = [](Game &g, const View &, const Zones &) {
                       static constexpr const char *WHAT[] = {"dog_in_bag"};
                       for (const char *c : WHAT) g.station->rooms.piece(c).placed.clear();

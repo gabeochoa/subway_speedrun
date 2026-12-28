@@ -4,7 +4,7 @@
 namespace candy_kid { inline float x = 0, y = 0, z = 0, yaw = 0; inline size_t zone = 0; inline bool have = false; inline size_t train = SIZE_MAX; }
 static Idea candy_seller({
     .name = "candy_seller",
-    .about = "A kid selling candy on the train",
+    .about = "A kid selling candy on the train", .part = true,
     .people =
         [](Game &g, std::vector<CrowdView::Seat> &out) {
           if (!g.riding()) return;

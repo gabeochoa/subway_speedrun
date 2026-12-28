@@ -22,7 +22,7 @@ Pieces &pieces(Game &g) {
 }  // namespace bagsfeet
 
 static Idea bags_at_feet({.name = "bags_at_feet",
-                          .about = "Bags on the floor between sitting people's feet",
+                          .about = "Bags on the floor between sitting people's feet", .part = true,
                           .things = [](Game &g, const View &v, const Zones &seen) {
                             // hand_out_bags has just cleared these and given the walkers theirs, so these go on the same lists.
                             struct Kind { float up, share; };

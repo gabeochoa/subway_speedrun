@@ -114,7 +114,7 @@ inline constexpr Watcher CIRCLE[] = {
     {4.30f, .25f, -42, 3.82f, 0, 0, 0},        {-1.35f, 4.75f, 16, 13.44f, 0, 0, 0},
     {2.05f, 4.85f, 30, 17.27f, 0, 0, 0}};
 inline float facing(const Watcher &w) { return FACES - std::atan2(-w.x, -w.z) / DEG2RAD + w.off; }
-inline Idea idea{{.name = "lip_sync_singer", .about = "a singer under the mural at Times Sq, dancing, with people filming her",
+inline Idea idea{{.name = "lip_sync_singer", .about = "a singer under the mural at Times Sq, dancing, with people filming her", .part = true,
   .people = [](Game &g, std::vector<CrowdView::Seat> &out) {
     if (!here(g)) return;
     const Dance d = dance(g.crowd.time());

@@ -1,6 +1,7 @@
 # The settings are a page a player can read, with the station in groups behind one row. Nothing is lost in
 # the sorting, and the terminal still sets each one by name.
 every_setting_once
+expect_saved_settings
 
 # By name, including one that lives in a group now.
 key /
@@ -112,11 +113,9 @@ expect_no_text "Bags at feet"
 
 key DOWN
 key ENTER
-expect_text "Bags at feet"
-expect_text "Coffee cups"
+expect_no_text "Bags at feet"
+expect_no_text "Coffee cups"
 expect_no_text "Harder trips"
-key LEFT
-key RIGHT
 
 # Esc goes back one level at a time, and lands on the row you went in by.
 key ESC

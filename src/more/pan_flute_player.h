@@ -3,7 +3,7 @@
 // track out of two speakers on the floor. You hear him from either end of the mezzanine.
 namespace pan_flute_player {
 inline bool here(Game &g) { return g.riding() && musicians::there("pan_flute_player", g.station->name, g.options.seed.number()); }
-inline Idea idea{{.name = "pan_flute_player", .about = "a flute player at the railing in the hall",
+inline Idea idea{{.name = "pan_flute_player", .about = "a flute player at the railing in the hall", .part = true,
   .people = [](Game &g, std::vector<CrowdView::Seat> &out) {
     if (here(g)) { auto s = g.somebody(g.place("hall", -14.09f, 36.42f), 70, 25.50f, CrowdView::FLUTE); s.idle = std::fmod(g.crowd.time() / 3.243f, 2.f); out.push_back(s); }
   },

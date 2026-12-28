@@ -1,7 +1,7 @@
 #pragma once
 // It is the end of December and Union Sq is a shopping station. People who were carrying nothing else may have a big store bag now.
 static Idea shopping_bags({.name = "shopping_bags",
-                    .about = "People are carrying big shopping bags",
+                    .about = "People are carrying big shopping bags", .part = true,
                     .things = [](Game &g, const View &, const Zones &) {
                       static constexpr const char *WHAT[] = {"shopping_bags", "shopping_bag_green", "shopping_bag_cream", "shopping_bag_red"};
                       for (const char *c : WHAT) g.station->rooms.piece(c).placed.clear();

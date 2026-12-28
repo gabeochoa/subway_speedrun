@@ -7,7 +7,7 @@ inline float cx = 0, cy = 0, cz = 0; inline size_t zone = 0; inline bool have = 
 }  // namespace pigeon_detail
 
 static Idea platform_pigeons({.name = "platform_pigeons",
-                              .about = "Pigeons on the platforms that scatter for trains",
+                              .about = "Pigeons on the platforms that scatter for trains", .part = true,
                               .things =
                                   [](Game &g, const View &, const Zones &seen) {
                                     if (!g.riding()) return;

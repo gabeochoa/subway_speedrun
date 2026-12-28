@@ -1,7 +1,7 @@
 #pragma once
 // A rolled mat diagonal across somebody's back is part of the evening crowd here. A few people with nothing on their back have one now, in a strap.
 static Idea yoga_mats({.name = "yoga_mats",
-                    .about = "People are carrying yoga mats",
+                    .about = "People are carrying yoga mats", .part = true,
                     .things = [](Game &g, const View &, const Zones &) {
                       static constexpr const char *WHAT[] = {"yoga_mats", "yoga_mat_teal", "yoga_mat_plum"};
                       for (const char *c : WHAT) g.station->rooms.piece(c).placed.clear();

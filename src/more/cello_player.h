@@ -2,7 +2,7 @@
 // A cellist sitting in the gallery over the 4 5 6, where a low line can hum the whole corridor.
 namespace cello_player {
 inline bool here(Game &g) { return g.riding() && musicians::there("cello_player", g.station->name, g.options.seed.number()); }
-inline Idea idea{{.name = "cello_player", .about = "a cellist in the gallery",
+inline Idea idea{{.name = "cello_player", .about = "a cellist in the gallery", .part = true,
   .people = [](Game &g, std::vector<CrowdView::Seat> &out) {
     if (here(g)) { auto s = g.somebody(g.place("gallery_d", 42.5f, 69.0f), 180, 9.52f, CrowdView::BOWING_SITTING); s.idle = std::fmod(g.crowd.time() / 2.308f, 2.f); out.push_back(s); }
   },

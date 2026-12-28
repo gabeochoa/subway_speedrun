@@ -2,7 +2,7 @@
 // A drummer sits on a crate in the corridor east, playing buckets. You can hear him well before you turn the corner.
 namespace bucket_drummer {
 inline bool here(Game &g) { return g.riding() && musicians::there("bucket_drummer", g.station->name, g.options.seed.number()); }
-inline Idea idea{{.name = "bucket_drummer", .about = "A drummer plays buckets in the corridor east",
+inline Idea idea{{.name = "bucket_drummer", .about = "A drummer plays buckets in the corridor east", .part = true,
   .people = [](Game &g, std::vector<CrowdView::Seat> &out) {
     if (here(g)) { auto s = g.somebody(g.place("link_e", 23.10f, 51.85f), 194, 24.50f, CrowdView::DRUMMING); s.idle = std::fmod(g.crowd.time() / .577f, 2.f); out.push_back(s); }
   },

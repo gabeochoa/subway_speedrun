@@ -32,7 +32,7 @@ inline std::pair<float, float> in_the_song(float now) {
 }
 inline Idea idea{
     {.name = "harmony_singers",
-     .about = "five a cappella singers with a beatboxer in the hall at Times Sq",
+     .about = "five a cappella singers with a beatboxer in the hall at Times Sq", .part = true,
      .people =
          [](Game &g, std::vector<CrowdView::Seat> &out) {
            if (!here(g)) return;

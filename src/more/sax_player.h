@@ -2,7 +2,7 @@
 // A saxophone player has the wall in the hall over Broadway, case open in front of him. His tune carries a long way in tile.
 namespace sax_player {
 inline bool here(Game &g) { return g.riding() && musicians::there("sax_player", g.station->name, g.options.seed.number()); }
-inline Idea idea{{.name = "sax_player", .about = "A saxophone player plays in the hall",
+inline Idea idea{{.name = "sax_player", .about = "A saxophone player plays in the hall", .part = true,
   .people = [](Game &g, std::vector<CrowdView::Seat> &out) {
     if (here(g)) { auto s = g.somebody(g.place("hall", -9.49f, 57.81f), 246, 20.50f, CrowdView::FLUTE); s.idle = std::fmod(g.crowd.time() / 1.667f, 2.f); out.push_back(s); }
   },

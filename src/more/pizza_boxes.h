@@ -1,7 +1,7 @@
 #pragma once
 // Somebody is always taking a whole pizza home on the train, flat on one hand like a tray. A few free hands have one now, and some have two.
 static Idea pizza_boxes({.name = "pizza_boxes",
-                    .about = "People are carrying pizzas home",
+                    .about = "People are carrying pizzas home", .part = true,
                     .things = [](Game &g, const View &, const Zones &) {
                       static constexpr const char *WHAT[] = {"pizza_boxes", "pizza_box_red", "pizza_boxes_two"};
                       for (const char *c : WHAT) g.station->rooms.piece(c).placed.clear();
