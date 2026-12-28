@@ -11,12 +11,14 @@ struct Player {
   static constexpr float WALK = 2.8f, HURRY = 4;  // metres a second
   static constexpr float PUFF = 20, REST = 7;     // seconds of hurrying in you, and seconds to get it all back
   static constexpr float GIRTH = .24f, SIDEWAYS = .15f;  // how wide you are, from the middle, and when nothing else gets you through
+  static constexpr float SQUEEZED = .08f;  // and in a gap that is one cell of the floor plan wide, which everybody else walks through
 
   float x = 0, z = 0, vx = 0, vz = 0, yaw = 0, pitch = 0, steps = 0, time = 0;
   float last_x = 0, last_z = 0, last_steps = 0;
   float shaken = 0;             // 1 just after a hit, back to 0 over the next few seconds
   float since_hit = 9, hit_side = 0;
   float breath = 1;             // what is left for hurrying
+  float jammed = 0;             // for how long nothing has got you any further
   bool winded = false;
   float stopped = 1;            // arms down: 0 walking, 1 standing
   float back = ARM;             // how far behind the camera you are. With a wall at your back, the camera goes forward instead
@@ -131,8 +133,24 @@ struct Player {
     }
     return true;
   }
+  // How far somebody gets from there who only pushes that way for so many steps. For the tests: you yourself stay where you are.
+  float shove(Crowd &c, float px, float pz, float wx, float wz, int times) const {
+    Player other = *this;
+    other.x = px, other.z = pz, other.jammed = 0;
+    for (int i = 0; i < times; i++) other.vx = wx, other.vz = wz, other.close.clear(), other.move(c, 0);
+    return exact::hypot(other.x - px, other.z - pz);
+  }
+  // Is what you touch from here behind you, going this way? Nothing on your way and everything on it are both no.
+  static bool leads_away(const Crowd &c, float px, float pz, float hx, float hz) {
+    float on = 0;
+    int touched = 0;
+    for (const Spot &r : RING)
+      if (!c.walkable(px + r.x * SIDEWAYS, pz + r.z * SIDEWAYS)) on += r.x * hx + r.z * hz, touched++;
+    return touched && on < 0;
+  }
 
 private:
+  static constexpr std::array<float, 9> TURNS{0.f, .35f, -.35f, .7f, -.7f, 1.05f, -1.05f, 1.35f, -1.35f};  // straight on, or along whatever is in the way
   struct Near { size_t who; float x, z; };  // and how far to move them, if they are across an edge from us
   std::vector<Near> close, seen;
 
@@ -329,12 +347,22 @@ private:
     if (step > 1e-6f) {
       bool free = false;
       for (float wide : {GIRTH, SIDEWAYS})
-        for (float turn : {0.f, .35f, -.35f, .7f, -.7f, 1.05f, -1.05f, 1.35f, -1.35f}) {
+        for (float turn : TURNS) {
           const float co = exact::cos(turn), si = exact::sin(turn), ux = (dx * co + dz * si) / step, uz = (dz * co - dx * si) / step, rx = ux * step * co, rz = uz * step * co;
           if (free || !fits(c, x + rx, z + rz, ux, uz, wide)) continue;
           if (const float along = vx * ux + vz * uz; turn != 0) vx = ux * along, vz = uz * along;
           x += rx, z += rz, free = true;
         }
+      // Still nothing, and not for the first moment. Then slowly, sideways through a gap with floor behind it, or away from whatever you touch: there is always a way back out.
+      const bool squeeze = !free && jammed > .4f;
+      jammed = std::clamp(jammed + (free ? -2 : 1) * STEP, 0.f, 1.f);
+      for (float turn : TURNS) {
+        if (free || !squeeze) break;
+        const float co = exact::cos(turn), si = exact::sin(turn), ux = (dx * co + dz * si) / step, uz = (dz * co - dx * si) / step, rx = ux * step * co * .5f, rz = uz * step * co * .5f;
+        const bool gap = c.walkable(x + ux * .3f, z + uz * .3f) && fits(c, x + rx, z + rz, ux, uz, SQUEEZED);
+        if (!gap && !(c.walkable(x + rx, z + rz) && leads_away(c, x, z, ux, uz))) continue;
+        x += rx, z += rz, free = true;
+      }
       if (!free) vx = vz = 0;
     }
     const bool east = c.walkable(x + GIRTH, z), west = c.walkable(x - GIRTH, z), south = c.walkable(x, z + GIRTH), north = c.walkable(x, z - GIRTH);
