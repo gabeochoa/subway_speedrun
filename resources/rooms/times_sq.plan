@@ -28427,6 +28427,7 @@ door bmt_down/local 59.525 210.834
 goal bmt_down_local 8 train bmt_down/local
 train bmt_down/w 1 8 -1 tr_bmt_down_w Times_Sq-42_St r68
 service bmt_down/w W #F6BC26 circle #000000 Whitehall_St Downtown 10 r68
+service bmt_down/w N #F6BC26 circle #000000 Coney_Island Downtown 11 r68
 seat bmt_down/w 43.435 3.808
 seat bmt_down/w 44.413 8.190
 seat bmt_down/w 45.640 13.690
@@ -28502,7 +28503,6 @@ door bmt_down/w 83.980 178.394
 share bmt_down/w bmt_down/local
 goal bmt_down_w 7 train bmt_down/w
 train bmt_down/express -1 8 -1 tr_bmt_down_express Times_Sq-42_St r68
-service bmt_down/express N #F6BC26 circle #000000 Coney_Island Downtown 11 r68
 service bmt_down/express Q #F6BC26 circle #000000 Coney_Island Downtown 12 r46
 seat bmt_down/express 30.039 21.665
 seat bmt_down/express 31.017 26.047
@@ -28578,7 +28578,6 @@ door bmt_down/express 66.332 191.431
 door bmt_down/express 67.558 196.926
 goal bmt_down_express 15 train bmt_down/express
 train bmt_up/express 1 8 1 tr_bmt_up_express Times_Sq-42_St r68
-service bmt_up/express N #F6BC26 circle #000000 Astoria-Ditmars_Blvd Uptown 13 r68
 service bmt_up/express Q #F6BC26 circle #000000 96_St Uptown 14 r46
 seat bmt_up/express 33.142 23.899
 seat bmt_up/express 34.161 28.272
@@ -28748,6 +28747,7 @@ door bmt_up/local 50.278 209.042
 goal bmt_up_local 8 train bmt_up/local
 train bmt_up/w -1 8 1 tr_bmt_up_w Times_Sq-42_St r68
 service bmt_up/w W #F6BC26 circle #000000 Astoria-Ditmars_Blvd Uptown 16 r68
+service bmt_up/w N #F6BC26 circle #000000 Astoria-Ditmars_Blvd Uptown 13 r68
 seat bmt_up/w 5.530 41.711
 seat bmt_up/w 6.550 46.083
 seat bmt_up/w 7.829 51.571
