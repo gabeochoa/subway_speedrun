@@ -7,7 +7,7 @@ static Idea guitar_cases({.name = "guitar_cases",
                       for (const char *c : WHAT) g.station->rooms.piece(c).placed.clear();
                       if (!g.riding()) return;
                       for (const CrowdView::Seat &s : g.view.close_up()) {
-                        if (s.rest > 1 && s.rest < CrowdView::BUSY) continue;
+                        if (g.view.by_name(s) || (s.rest > 1 && s.rest < CrowdView::BUSY)) continue;
                         const uint32_t dice = Crowd::scramble(std::bit_cast<uint32_t>(s.who));
                         if (Crowd::share(dice, 0) < .67f || Crowd::share(dice, 45) > .16f) continue;
                         const CrowdView::Hold h = g.view.hold(s, false);

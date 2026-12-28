@@ -9,7 +9,7 @@ def load(path): had = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=p
 def sit_down(name, i):
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.fps = 30
     new = load(f'dl/av/{name}/{name}.fbx'); arm = next(o for o in new if o.type == 'ARMATURE'); body = max((o for o in new if o.type == 'MESH'), key=lambda o: len(o.data.polygons)); arm.animation_data_clear()
-    m = body.data; uv = m.uv_layers[0].data; part = [0 if 'body' in x.name else 1 if 'head' in x.name else 2 for x in m.materials]; seen = {}; points = []; m.calc_loop_triangles()
+    m = body.data; uv = m.uv_layers[0].data; part = [0 if 'body' in x.name or len(m.materials) == 1 else 1 if 'head' in x.name else 2 for x in m.materials]; seen = {}; points = []; m.calc_loop_triangles()
     for tri in m.loop_triangles:
         for l in tri.loops:
             v, u = m.loops[l].vertex_index, uv[l].uv; key = (v, round(u[0], 5), round(u[1], 5), part[tri.material_index])
@@ -31,4 +31,4 @@ def sit_down(name, i):
     turn = lambda a: np.stack([a[..., 0], a[..., 2], -a[..., 1]], -1).astype('f4')   # from Blender's axes to the game's
     with open(f'{OUT}/{name}.sit', 'wb') as f: f.write(struct.pack('<3I', 0x54495331, len(points), FRAMES)); [f.write(turn(np.stack(a)).tobytes()) for a in (heads, shape, facing)]
     print('SITTING', name, clip, len(points), 'points', flush=True)
-for i, name in enumerate(sys.argv[sys.argv.index('--') + 1:]): sit_down(name, i)
+for i, name in enumerate(sys.argv[sys.argv.index('--') + 1:]): sit_down(name.split(':')[0], int(name.split(':')[1]) if ':' in name else i)  # NAME:WHERE, as in people.py

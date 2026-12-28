@@ -391,10 +391,10 @@ struct Game : Run {
     q.sx = p.to.x, q.floor = p.at.y, q.sz = p.to.z, q.own = static_cast<float>(p.zone + 1);
     return q;
   }
-  // Somebody there. who: which body, in the order of resources/people, and what comes after the point picks their clothes. rest: 0 walks,
+  // Somebody there. who: which body, in the order of resources/people/people.txt (view.named says), and what comes after the point picks their clothes. rest: 0 walks,
   // 1 stands, CrowdView::SITTING sits, and CrowdView::BOWING and its neighbours play. steps: how many they have taken, if they walk.
   CrowdView::Seat somebody(const Place &p, float faces, float who, float rest = 1, float steps = 0) const {
-    const float luck = who - std::floor(who), beat_ = crowd.time() / view.kinds[static_cast<size_t>(who)].idle_time + luck * 7, idle = rest >= CrowdView::PLAYING ? std::fmod(crowd.time() * .8f + luck * 2, 2.f) : rest == CrowdView::SITTING ? std::fmod(crowd.time() * .5f + luck * 8, 8.f) : (beat_ - std::floor(beat_)) * 24;
+    const float luck = who - std::floor(who), beat_ = crowd.time() / view.idle_time(static_cast<size_t>(who)) + luck * 7, idle = rest >= CrowdView::PLAYING ? std::fmod(crowd.time() * .8f + luck * 2, 2.f) : rest == CrowdView::SITTING ? std::fmod(crowd.time() * .5f + luck * 8, 8.f) : (beat_ - std::floor(beat_)) * 24;
     return {p.at.x - p.to.x, p.at.y, p.at.z - p.to.z, PI_F - faces * DEG2RAD, (steps / 2 - std::floor(steps / 2)) * 24, idle, rest, who, p.to.x, p.to.z};
   }
 
@@ -455,7 +455,7 @@ struct Game : Run {
     const CrowdView::Footing on = CrowdView::footing(*floor, bx, bz, you.yaw);
     view.you = {bx, (menu.open ? -200.f : on.y + real.up), bz, you.yaw + real.turn, (steps * .5f - std::floor(steps * .5f)) * 24, std::fmod(you.time, 8.f) * 3, you.stopped, static_cast<float>(view.you_kind) + .45f, real.at.x, real.at.z, on.slope};
     if (cut) film.you_before = view.you, film.cut = true;
-    if (riding()) take_seats(*this, options.seed.number(), view.kinds, v.cam.position, seen, view.sitters);
+    if (riding()) take_seats(*this, options.seed.number(), view, v.cam.position, seen, view.sitters);
     else view.sitters.clear();
     Idea::each(&More::people, *this, view.sitters);
     view.prepare(crowd, v, (static_cast<float>((beat + 3) % 4) + part) / 4, 1080.f / static_cast<float>(std::max(720, film.out.h)), cores, gone, seen);

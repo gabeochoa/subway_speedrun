@@ -39,7 +39,7 @@ def octahedral(n):
 def playing(name, i, out_dir):
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.fps = 30
     new = load(f'dl/av/{name}/{name}.fbx'); arm = next(o for o in new if o.type == 'ARMATURE'); body = max((o for o in new if o.type == 'MESH'), key=lambda o: len(o.data.polygons)); arm.animation_data_clear()
-    m = body.data; uv = m.uv_layers[0].data; part = [0 if 'body' in x.name else 1 if 'head' in x.name else 2 for x in m.materials]; seen = {}; points = []; uvs = []; m.calc_loop_triangles()
+    m = body.data; uv = m.uv_layers[0].data; part = [0 if 'body' in x.name or len(m.materials) == 1 else 1 if 'head' in x.name else 2 for x in m.materials]; seen = {}; points = []; uvs = []; m.calc_loop_triangles()
     for tri in m.loop_triangles:
         for l in tri.loops:
             v, u = m.loops[l].vertex_index, uv[l].uv; c = part[tri.material_index]; key = (v, round(u[0], 5), round(u[1], 5), c)

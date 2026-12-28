@@ -2,6 +2,8 @@
 #include "crowd.h"
 #include <bit>
 #include <cstdio>
+#include <filesystem>
+#include <map>
 
 static FloorPlan hall() {
   FloorPlan f(-2, -62, 92, 2);
@@ -33,7 +35,39 @@ static void check(bool ok, const char *what) {
   failures += !ok;
 }
 
+// The bodies are not the crowd. A seed draws the kinds it always drew, by their place in people.txt, and
+// another body for a kind has to move exactly like it or the feet would slide and the phone would miss the hand.
+static void bodies() {
+  struct Listed { std::string name, stands_for; float share = 0; };
+  std::vector<Listed> listed;
+  for (std::ifstream in("resources/people/people.txt"); in;) {
+    std::string line;
+    std::getline(in, line);
+    std::istringstream words(line.substr(0, line.find('#')));
+    if (Listed one; words >> one.name) words >> one.stands_for >> one.share, listed.push_back(one);
+  }
+  std::string kinds;
+  std::map<std::string, std::array<float, 3>> measures;
+  bool whole = true;
+  for (const Listed &one : listed) {
+    if (one.stands_for.empty()) kinds += one.name + " ";
+    for (const char *end : {".person", ".clothes", ".sitting", ".playing", ".tex"}) whole &= std::filesystem::exists("resources/people/" + one.name + end);
+    std::ifstream f("resources/people/" + one.name + ".person", std::ios::binary);
+    f.seekg(24), f.read(reinterpret_cast<char *>(measures[one.name].data()), 12);
+  }
+  check(kinds == "Business_Female_01 Business_Female_02 Business_Female_04 Business_Male_01 Business_Male_02 Business_Male_05 Business_Male_07 Delivery_Male_01 Female_Adult_02 Female_Adult_04 Female_Adult_05 Female_Adult_06 Female_Adult_07 Female_Adult_09 Female_Adult_11 Female_Adult_12 Female_Adult_13 Female_Adult_14 Female_Adult_15 Female_Adult_17 Male_Adult_02 Male_Adult_03 Male_Adult_04 Male_Adult_05 Male_Adult_06 Male_Adult_07 Male_Adult_08 Male_Adult_09 Male_Adult_10 Male_Adult_11 Male_Adult_12 Male_Adult_13 Male_Adult_17 Male_Adult_18 Male_Adult_20 ",
+        "a seed still draws the same 35 kinds, in the same places");
+  std::map<std::string, float> shares;
+  bool same = true;
+  for (const Listed &one : listed)
+    if (!one.stands_for.empty() && one.stands_for != "nobody") same &= measures[one.name] == measures[one.stands_for] && one.share > 0, shares[one.stands_for] += one.share;
+  for (const auto &[kind, share] : shares) same &= share <= 1;
+  check(same, "and every other body walks, stands and strides exactly like its kind");
+  check(whole, "and everybody has a body, clothes, a seat, an instrument and a photo");
+}
+
 int main() {
+  bodies();
   {
     Workers w(7);
     std::vector<int> ran(5000);
