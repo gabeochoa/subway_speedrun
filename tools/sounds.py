@@ -48,6 +48,11 @@ def shape(x, low=None, high=None, order=2):
     return np.fft.irfft(np.fft.rfft(x, axis=0) * g.reshape(-1, *([1] * (x.ndim - 1))), len(x), axis=0)
 
 def band(x, lo, hi, order=2): return shape(x, low=hi, high=lo, order=order)
+def less_top(x, hz=1800, keep=.4):
+    # Against the walks: rooms and concrete take the top off, without turning a thing into mud.
+    f = np.fft.rfftfreq(len(x), 1 / SR)
+    g = 1 - (1 - keep) / (1 + (hz / np.maximum(f, 1)) ** 2)
+    return np.fft.irfft(np.fft.rfft(x, axis=0) * g.reshape(-1, *([1] * (x.ndim - 1))), len(x), axis=0)
 def rms(x): return float(np.sqrt((x ** 2).mean()))
 def level(x, target): return x * (target / max(rms(x), 1e-9))
 def peak(x, target): return x * (target / max(np.abs(x).max(), 1e-9))
@@ -83,8 +88,8 @@ def room(x, wet=0.25, seconds=1.5):
     n = secs(seconds); t = t_of(n)
     out = np.zeros((len(x) + n, 2))
     for c in range(2):
-        ir = rng.normal(0, 1, n) * np.exp(-t / 0.42) * np.minimum(1, t / 0.012)
-        ir = band(ir[:, None], 170, 4200)[:, 0]
+        ir = rng.normal(0, 1, n) * np.exp(-t / 0.27) * np.minimum(1, t / 0.012)
+        ir = band(ir[:, None], 170, 2700)[:, 0]
         for when, how in [(0.017, .5), (0.031, .38), (0.052, .3), (0.079, .22), (0.117, .15), (0.168, .1)]:
             ir[secs(when + c * 0.004)] += how * (1 if c else -0.8)
         size = 1 << int(np.ceil(np.log2(len(x) + n)))
@@ -154,27 +159,27 @@ def steps():
         save(f'step{i}.wav', fade(np.tanh(x * 1.2) / 1.2, 0.0005, 0.06))
 
 def loops():
-    crowd = shape(load(f'{DL}/crowd.wav'), high=75)
+    crowd = less_top(shape(load(f'{DL}/crowd.wav'), high=75), 1500, .20)
     crowd = loop_from(np.tanh(crowd * 6) / 6, 2.0, 28.0, 3.0)  # steady stretch, avoids a clap near 38s
     save('crowd.ogg', level(crowd, .18))
     # The same loop through a train wall, in step with it, so going inside is a crossfade.
     save('crowd_inside.ogg', level(shape(crowd, low=430, order=3), .18))
 
     train = load(f'{DL}/train.ogg')
-    train = shape(train, high=32) + shape(train, low=150) * 1.1  # phones lose the bottom; put some back
+    train = less_top(shape(train, high=32), 1800, .26) + shape(train, low=150) * 1.1  # phones lose the bottom; put some back
     train = loop_from(even_out(train), 12.0, 7.0, 2.0)  # rolling at speed, past the traction whine
     save('train.ogg', level(np.tanh(train * 3) / 3, .22))
 
     # Station air: vents, the mains hum under them, and a slow swell from somewhere down the tunnel.
     n = secs(16); t = t_of(n)
-    air = level(noise_loop(16, 850, 45), .75) + level(noise_loop(16, 5200, 1400), .10) + level(noise_loop(16, 110, 30), .55)
+    air = level(noise_loop(16, 850, 45), .75) + level(noise_loop(16, 2800, 1400), .015) + level(noise_loop(16, 110, 30), .55)
     air *= (1 + .14 * np.sin(2 * np.pi * 2 * t / 16 + 1) + .07 * np.sin(2 * np.pi * 5 * t / 16))[:, None]
     hum = sum(np.sin(2 * np.pi * f * t + p) * a for f, a, p in [(60, .16, 0), (120, .10, 1.3), (180, .035, 2.1), (240, .02, .6)])
     save('air.ogg', np.roll(level(air + hum[:, None], .13), secs(3.7), axis=0))  # rolled so the seam sits where the hum is quiet
 
     # Inside a car the air conditioning is most of what you hear, with the electrics under it.
     t = t_of(secs(12))
-    car = level(noise_loop(12, 4500, 260), .8) + level(noise_loop(12, 300, 40), .5)
+    car = level(noise_loop(12, 1700, 260), .8) + level(noise_loop(12, 300, 40), .5)
     car *= (1 + .06 * np.sin(2 * np.pi * 3 * t / 12))[:, None]
     hum = sum(np.sin(2 * np.pi * f * t + p) * a for f, a, p in [(120, .10, 0), (240, .045, 1), (360, .02, 2)])
     save('car.ogg', level(car + hum[:, None], .15))
@@ -208,8 +213,8 @@ def one_shots():
     seconds = 4.2; t = t_of(secs(seconds))
     env = np.minimum(1, t / .7) ** 1.5 * np.minimum(1, np.maximum(0, (seconds - t) / .9)) ** .7
     env *= .78 + .22 * np.sin(2 * np.pi * (2.1 * t + .5 * np.sin(2 * np.pi * .7 * t)))
-    x = sum(tone(seconds, f, f * .72, attack=.01) * a for f, a in [(2860, 1), (2897, .55), (4310, .34), (5740, .22), (1430, .18), (8620, .07)])
-    x = x * env[:, None] + band(noise(seconds), 2200, 7500) * env[:, None] * .22
+    x = sum(tone(seconds, f, f * .72, attack=.01) * a for f, a in [(2860, 1), (2897, .55), (4310, .18), (5740, .09), (1430, .18), (8620, .02)])
+    x = x * env[:, None] + band(noise(seconds), 2200, 5200) * env[:, None] * .12
     save('brake.wav', peak(room(mix((0, x), (3.55, hiss(.7, 2500, 10000) * .5)), wet=.4), .72))
 
     # Our own two notes, a fifth apart, struck softly. No real system's chime.
