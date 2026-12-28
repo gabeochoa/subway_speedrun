@@ -8,6 +8,7 @@
 #include "src/plugins/math3d.h"
 
 #include "player.h"
+#include <filesystem>
 
 static int failures = 0;
 static void check(bool ok, const char *what) {
@@ -18,6 +19,7 @@ static void check(bool ok, const char *what) {
 int main() {
   // Downstairs is 20 by 30 at 0 0. Upstairs is really right above it, but its sheet sits 40 m to the side, the stairs
   // are on a sheet at 80 and the escalator at 100.
+  std::filesystem::create_directories("output");
   {
     std::ofstream f("output/two_floors.plan");
     f << R"(
