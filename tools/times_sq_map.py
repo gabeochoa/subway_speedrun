@@ -131,45 +131,51 @@ ROOMS = {
 
 STAIRS = {}
 # Stair tops sit inside the surveyed halls, near the map's tread candidates where a straight flight can reach them.
-# Platform flights are 2.2 m wide, which is where the candidates sit and what leaves a real strip between
-# the cheeks and a closed train door beside them. At 2.7 and 2.8 that strip pinched to about a metre at
-# the sills, and a walker at the platform edge could not get round a door that was shut. The
-# 1 2 3 also gets the end stairs into the 42 St hall, which the old bands put over open platform.
+# The long flights to the upper halls are 2.7 m wide. At 2.2 m a trainload coming down one left no line past
+# it, and the walker in the jam test could spend half a minute on a flight or wait out a whole train at its foot.
+# The short 40 St and lower-mezzanine flights stay at 2.2 m, because their door sills sit where a wider flight
+# pinched the platform strip to about a metre and a walker at the edge could not get round a door that was shut;
+# times_sq_check.py still measures those strips. The 1 2 3 also gets the end stairs into the 42 St hall, which
+# the old bands put over open platform.
 for n in ('irt_down', 'irt_up'):
     STAIRS[n + '_40'] = along(n, 5, 11.5, 2.2, n, 'irt_40')
     STAIRS[n + '_lower'] = along(n, 104, 98, 2.2, 'lower', n)
-    STAIRS[n + '_upper0'] = along(n, 106, 114.5, 2.2, n, 'upper_41')
-STAIRS['irt_down_upper1'] = along('irt_down', 84, 92.5, 2.2, 'irt_down', 'upper_41')
-STAIRS['irt_down_upper2'] = along('irt_down', 158, 166.5, 2.2, 'irt_down', 'hall42_w')
-STAIRS['irt_up_upper1'] = along('irt_up', 129, 137.5, 2.2, 'irt_up', 'upper_7ave')
-STAIRS['irt_up_upper2'] = along('irt_up', 158, 166.5, 2.2, 'irt_up', 'hall42')
+    STAIRS[n + '_upper0'] = along(n, 106, 114.5, 2.7, n, 'upper_41')
+STAIRS['irt_down_upper1'] = along('irt_down', 84, 92.5, 2.7, 'irt_down', 'upper_41')
+STAIRS['irt_down_upper2'] = along('irt_down', 158, 166.5, 2.7, 'irt_down', 'hall42_w')
+STAIRS['irt_up_upper1'] = along('irt_up', 129, 137.5, 2.7, 'irt_up', 'upper_7ave')
+STAIRS['irt_up_upper2'] = along('irt_up', 158, 166.5, 2.7, 'irt_up', 'hall42')
 STAIRS['bmt_down_40'] = along('bmt_down', 58, 65.5, 2.2, 'bmt_down', 'bmt_40')
 STAIRS['bmt_up_40'] = along('bmt_up', 54, 61.5, 2.2, 'bmt_up', 'bmt_40')
-STAIRS['bmt_down_upper2'] = along('bmt_down', 128, 142, 2.2, 'bmt_down', 'upper_41', -.8)
-STAIRS['bmt_down_upper0'] = along('bmt_down', 158, 172, 2.2, 'bmt_down', 'upper_bway')
-STAIRS['bmt_down_upper1'] = along('bmt_down', 182, 196, 2.2, 'bmt_down', 'upper_bway')
-STAIRS['bmt_up_upper0'] = along('bmt_up', 152, 166, 2.2, 'bmt_up', 'upper_bway')
-STAIRS['bmt_up_upper1'] = along('bmt_up', 178, 192, 2.2, 'bmt_up', 'upper_bway')
+STAIRS['bmt_down_upper2'] = along('bmt_down', 128, 142, 2.7, 'bmt_down', 'upper_41', -.8)
+STAIRS['bmt_down_upper0'] = along('bmt_down', 158, 172, 2.7, 'bmt_down', 'upper_bway')
+STAIRS['bmt_down_upper1'] = along('bmt_down', 182, 196, 2.7, 'bmt_down', 'upper_bway')
+STAIRS['bmt_up_upper0'] = along('bmt_up', 152, 166, 2.7, 'bmt_up', 'upper_bway')
+STAIRS['bmt_up_upper1'] = along('bmt_up', 178, 192, 2.7, 'bmt_up', 'upper_bway')
 # The 7 gets its two long escalator banks as walkable flights for now. A moving step needs a rise per escalator in the
-# engine, so gray does not fake the Union Sq escalator at the wrong height.
-STAIRS['seven_esc_w'] = along('seven', 78, 98, 3.2, 'seven', 'upper_41')
-STAIRS['seven_esc_e'] = along('seven', 134, 154, 3.2, 'seven', 'upper_41')
-STAIRS['seven_lower_w'] = along('seven', 110, 116.5, 2.2, 'seven', 'lower')
-STAIRS['seven_lower_e'] = along('seven', 124, 130.5, 2.2, 'seven', 'lower')
-STAIRS['seven_pa'] = along('seven', 38, 47, 2.2, 'seven', 'pa_passage')
+# engine, so gray does not fake the Union Sq escalator at the wrong height. Each bank is 3.6 m across, which gives
+# its two lanes room to pass somebody standing still, and the east lower-mezzanine stair sits a little further west
+# so the gap between its top and the east escalator's foot can hold the people boarding there.
+STAIRS['seven_esc_w'] = along('seven', 78, 98, 3.6, 'seven', 'upper_41')
+STAIRS['seven_esc_e'] = along('seven', 134, 154, 3.6, 'seven', 'upper_41')
+STAIRS['seven_lower_w'] = along('seven', 110, 116.5, 2.5, 'seven', 'lower')
+STAIRS['seven_lower_e'] = along('seven', 122.5, 129, 2.5, 'seven', 'lower')
+STAIRS['seven_pa'] = along('seven', 38, 47, 2.5, 'seven', 'pa_passage')
 STAIRS['shuttle_w1'] = flight((4270, 1480), (4425, 1605), 2.9, 'hall42', 'shuttle')
 STAIRS['shuttle_w2'] = flight((4250, 1620), (4455, 1725), 2.9, 'hall42', 'shuttle')
 
-# One flight, one street zone and one goal for each open way out in the gray station.
+# One flight, one street zone and one goal for each open way out in the gray station. The street flights carry
+# two directions at once and are where a trip starts, so they get the width of a real sidewalk stair rather than
+# the slit the top-down map draws.
 EXITS = {
-    'ex_42_7w': (flight((2450, 980), (2300, 760), 3.4, 'hall42_w', 'up_42_7w'), '42 St & 7 Av', 10),
-    'ex_42_north': (flight((3880, 920), (3945, 690), 3.4, 'north_ent', 'up_42_north'), '42 St & Broadway', 12),
-    'ex_42_bway': (flight((4120, 1390), (4230, 1180), 3.2, 'hall42', 'up_42_bway'), '42 St & Broadway', 9),
-    'ex_41_7': (flight((2260, 2060), (2110, 2280), 3.2, 'upper_41', 'up_41_7'), '41 St & 7 Av', 8),
-    'ex_41_bway': (flight((3260, 2790), (3190, 3010), 3.0, 'upper_41', 'up_41_bway'), '41 St & Broadway', 6),
-    'ex_40_7': (flight((1360, 3410), (1180, 3230), 3.2, 'irt_40', 'up_40_7'), '40 St & 7 Av', 7),
-    'ex_40_bway_w': (flight((3000, 4120), (2820, 3940), 3.2, 'bmt_40', 'up_40_bway_w'), '40 St & Broadway', 8),
-    'ex_40_bway_e': (flight((3480, 4240), (3660, 4420), 3.2, 'bmt_40', 'up_40_bway_e'), '40 St & Broadway', 8),
+    'ex_42_7w': (flight((2450, 980), (2300, 760), 3.8, 'hall42_w', 'up_42_7w'), '42 St & 7 Av', 10),
+    'ex_42_north': (flight((3880, 920), (3945, 690), 3.8, 'north_ent', 'up_42_north'), '42 St & Broadway', 12),
+    'ex_42_bway': (flight((4120, 1390), (4230, 1180), 3.6, 'hall42', 'up_42_bway'), '42 St & Broadway', 9),
+    'ex_41_7': (flight((2260, 2060), (2110, 2280), 3.6, 'upper_41', 'up_41_7'), '41 St & 7 Av', 8),
+    'ex_41_bway': (flight((3260, 2790), (3190, 3010), 3.4, 'upper_41', 'up_41_bway'), '41 St & Broadway', 6),
+    'ex_40_7': (flight((1360, 3410), (1180, 3230), 3.6, 'irt_40', 'up_40_7'), '40 St & 7 Av', 7),
+    'ex_40_bway_w': (flight((3000, 4120), (2820, 3940), 3.6, 'bmt_40', 'up_40_bway_w'), '40 St & Broadway', 8),
+    'ex_40_bway_e': (flight((3480, 4240), (3660, 4420), 3.6, 'bmt_40', 'up_40_bway_e'), '40 St & Broadway', 8),
 }
 MOVING, FARE, ELEVATORS, STEPS = {}, {}, {}, {}
 PLACES = {'(S) platform': ('shuttle',), 'Downtown (123)': ('irt_down',), 'Uptown (123)': ('irt_up',),
