@@ -31,9 +31,9 @@ def flat_normal(n, w=64, h=64): Image.new('RGB', (w, h), (128, 128, 255)).save(O
 # ---- walls, 4.5 m by 3.05 m, the bay the kit's wall() and upright() expect. Heights are metres off the floor.
 W, H, ACROSS, TALL = 2048, 1388, 4.5, 3.05
 TEAL, DEEPTEAL, PURPLE, GOLD, CREAM, SLATE, WINE, GREEN = rgb(.13, .36, .36), rgb(.05, .18, .20), rgb(.25, .13, .38), rgb(.72, .54, .18), rgb(.82, .78, .65), rgb(.16, .20, .28), rgb(.42, .08, .12), rgb(.07, .24, .16)
-def tiles(tw, th, base, seed, half=True, line=.0016, tone=.016):
-    y, x = np.mgrid[0:H, 0:W].astype('f4'); X, Z = x / W * ACROSS, TALL - y / H * TALL; row = np.floor(Z / th); xo = (X + (row % 2) * tw / 2 * half) % ACROSS; col = np.floor(xo / tw + 1e-4); e = np.minimum(np.minimum(xo - col * tw, tw - xo + col * tw), np.minimum(Z - row * th, th - Z + row * th))
-    glaze = np.clip((e - line) / .0016, 0, 1); r = np.random.default_rng(seed); tid = (row * 47 + col).astype(int) % 2003; t = r.normal(0, 1, 2003)[tid]; c = base[None, None] * (1 + tone * t)[..., None]; c[r.random(2003)[tid] < .008] *= .90; return X, Z, c, glaze, t
+def tiles(tw, th, base, seed, half=True, line=.0016, tone=.016, upright=1.):
+    y, x = np.mgrid[0:H, 0:W].astype('f4'); X, Z = x / W * ACROSS, TALL - y / H * TALL; row = np.floor(Z / th); xo = (X + (row % 2) * tw / 2 * half) % ACROSS; col = np.floor(xo / tw + 1e-4); ex = np.minimum(xo - col * tw, tw - xo + col * tw); ez = np.minimum(Z - row * th, th - Z + row * th)
+    glaze = np.minimum(np.clip((ez - line) / .0016, 0, 1), 1 - upright * (1 - np.clip((ex - line) / .0012, 0, 1))); r = np.random.default_rng(seed); tid = (row * 47 + col).astype(int) % 2003; t = r.normal(0, 1, 2003)[tid]; c = base[None, None] * (1 + tone * t)[..., None]; c[r.random(2003)[tid] < .008] *= .90; return X, Z, c, glaze, t
 def age(c, glaze, X, Z, seed, grime=.35):
     n1 = noise(H, W, [(700, 1), (240, .6), (70, .35), (20, .2)], seed + 1); n2 = noise(H, W, [(34, 1), (10, .7), (4, .4)], seed + 2); c = c * glaze[..., None] + rgb(.62, .60, .54) * (.72 + .42 * n2[..., None]) * (1 - glaze[..., None])
     run = blur(np.where(noise(4, W, [(60, 1), (14, .8)], seed + 5)[:1] > .72, 1., 0.).repeat(H, 0) * np.clip((TALL - .5 - Z) * .9, 0, 1) * np.clip((Z - .2) * .8, 0, 1), 5)
@@ -60,9 +60,9 @@ def warning(im):
 def baseboard(im, c=(104, 97, 86), top=.17):
     d = ImageDraw.Draw(im); d.rectangle((*px(0, top), *px(ACROSS, 0)), fill=c); d.rectangle((*px(0, top + .008), *px(ACROSS, top)), fill=tuple(int(v * .55) for v in c))
     for i in range(16): a, _ = px(i * .30, top); d.line((a, px(0, top)[1], a, H), fill=tuple(int(v * .72) for v in c), width=2)
-def wall(name, tw, th, base, seed, dress, grime=.35, half=True):
+def wall(name, tw, th, base, seed, dress, grime=.35, half=True, upright=1., tone=.016):
     if not want(name): return
-    X, Z, c, g, t = tiles(tw, th, base, seed, half); im = Image.fromarray((np.clip(c, 0, 1) * 255).astype('u1')); dress(im, g); normal(name, blur(g, 1.1) + t * .010 * g, 1.6); save(name, age(np.asarray(im).astype('f4') / 255, g, X, Z, seed, grime))
+    X, Z, c, g, t = tiles(tw, th, base, seed, half, tone=tone, upright=upright); im = Image.fromarray((np.clip(c, 0, 1) * 255).astype('u1')); dress(im, g); normal(name, blur(g, 1.1) + t * .010 * g, 1.6); save(name, age(np.asarray(im).astype('f4') / 255, g, X, Z, seed, grime))
 def tee(d, w, h):
     d.rectangle((0, 0, w, h), fill=I8(DEEPTEAL)); c = (w / 2, h / 2)
     for r, col in ((.52, GOLD), (.46, PURPLE), (.39, TEAL)): d.polygon([(c[0] + r * w * math.cos(math.radians(a + 30)), c[1] + r * h * math.sin(math.radians(a + 30))) for a in range(0, 360, 60)], fill=I8(col))
@@ -122,7 +122,7 @@ def dress_shuttle(im, g):
         a, _ = px(i * 1.5 + .75, 3); d.rectangle((a - 3, px(0, 2.35)[1], a + 3, px(0, .25)[1]), fill=(150, 152, 150))
     warning(im)
 wall('ts_shuttle_wall', .20, .10, rgb(.88, .88, .86), 37, dress_shuttle, .16)
-# Halls: cream tiles a foot long under a molded border. Passages: white tile with the green stripe at hand height.
+# Halls: cream tiles a foot long under a molded border.
 def dress_hall(im, g):
     d = ImageDraw.Draw(im); lo, hi = 2.28, 2.62
     for i in range(10):
@@ -130,12 +130,25 @@ def dress_hall(im, g):
     for z in (lo, hi): d.rectangle((*px(0, z + .012), *px(ACROSS, z - .012)), fill=(128, 120, 104))
     g[(np.mgrid[0:H, 0:W][0] > px(0, hi)[1]) & (np.mgrid[0:H, 0:W][0] < px(0, lo)[1])] = 1; baseboard(im)
 wall('ts_hall_wall', .30, .1017, rgb(.84, .815, .74), 43, dress_hall, .26)
+# The lower rooms are one flat tile everywhere, a foot long and three inches high: the level
+# joints carry through walls, piers and the white column, and the uprights are barely there.
+# A green mosaic band runs over the figures' heads, and the foot is light blue and green tile,
+# not the black brick a dark baseboard under brick grout used to make.
+LOWER_TILE = dict(upright=.22, tone=.007)
 def dress_passage(im, g):
-    d = ImageDraw.Draw(im); d.rectangle((*px(0, 1.64), *px(ACROSS, 1.50)), fill=(18, 72, 52)); d.rectangle((*px(0, 1.68), *px(ACROSS, 1.64)), fill=(22, 24, 24)); d.rectangle((*px(0, 1.50), *px(ACROSS, 1.46)), fill=(22, 24, 24))
-    for i in range(31):
-        a, _ = px(i * .15, 1.6); d.line((a, px(0, 1.64)[1], a, px(0, 1.50)[1]), fill=(12, 52, 38), width=2)
-    baseboard(im, (52, 54, 54), .20)
-wall('ts_passage_wall', .15, .075, rgb(.85, .85, .82), 53, dress_passage, .34)
+    lo, hi = 2.02, 2.20
+    def paint(x, z):
+        if z < lo + .018 or z > hi - .018: return rgb(.13, .17, .15)
+        if z < lo + .036 or z > hi - .036: return GOLD * .82
+        u, v = abs(x % 1.5 - .75), abs(z - (lo + hi) / 2)
+        if u / .10 + v / .052 < 1: return rgb(.62, .25, .12)
+        if u / .19 + v / .072 < 1: return CREAM
+        if abs(x % .375 - .1875) < .011: return rgb(.04, .22, .20)
+        return rgb(.07, .36, .28) * (1.12 if int(x / .09 + z / .06) % 3 == 0 else .92)
+    band(im, g, lo, hi, paint, .018); checker_base(im, .15, ((92, 150, 148), (128, 178, 168), (72, 128, 142), (152, 192, 180), (104, 164, 142)), .15)
+    y = np.mgrid[0:H, 0:W][0]; g[y > px(0, .17)[1]] = 1   # no brick grout through the foot tiles
+wall('ts_passage_wall', .30, .07625, rgb(.88, .88, .85), 53, dress_passage, .16, **LOWER_TILE)
+wall('ts_plain_wall', .30, .07625, rgb(.88, .88, .85), 57, lambda im, g: None, .16, **LOWER_TILE)   # the same tile with no band, for stair shafts where the joints still run level
 
 # ---- one face per hall. The bands sit just under the ceiling that hall really gets in times_sq.py, so a low hall
 # does not lose its frieze and a high one does not wear it at chest height.
@@ -171,10 +184,8 @@ def dress_41(im, g):
 wall('ts_41_wall', .15, .075, rgb(.85, .85, .82), 73, dress_41, .20)
 def dress_irt_hall(im, g): band(im, g, 2.18, 2.56, frieze((TEAL, DEEPTEAL, PURPLE), 2.18, 2.56)); checker_base(im, .22)
 wall('ts_irt_hall', .1524, .0762, rgb(.84, .82, .77), 79, dress_irt_hall, .34)
-def dress_pa(im, g):
-    # the long passage: plain white tile, the green stripe up by the ceiling, teal checks where shoes hit it
-    stripes(im, (2.24, 2.42, (14, 92, 78)), (2.19, 2.24, (26, 30, 30)), (2.42, 2.46, (26, 30, 30))); checker_base(im, .26)
-wall('ts_pa_wall', .20, .10, rgb(.87, .87, .84), 83, dress_pa, .24)
+# The ramp and the long passage wear the lower rooms' tile and band too, column included.
+wall('ts_pa_wall', .30, .07625, rgb(.88, .88, .85), 83, dress_passage, .18, **LOWER_TILE)
 def dress_bryant(im, g):
     # white square tile with thin colored lines let into it, a few to a bay and never quite evenly spaced
     d = ImageDraw.Draw(im); cols = ((196, 42, 44), (30, 110, 160), (240, 180, 36), (28, 140, 96), (128, 58, 150), (232, 106, 40))
@@ -194,6 +205,9 @@ def floor(name, base, seed, tile=.30, speck=.05, gum=90, vary=.075, joint=.40):
     normal(name, blur(g, 1.2) * .9 + n2 * .22 + t[tid] * .05, 1.1); save(name, np.asarray(im).astype('f4') / 255)
 floor('ts_floor', rgb(.145, .138, .126), 71, .30, .035, 70, vary=.008, joint=.78)
 floor('ts_hall_floor', rgb(.240, .210, .172), 83, .35, speck=.10, gum=40, vary=.008, joint=.82)
+# About twice the old lower floor in linear light, against the walks' floor over wall: dark
+# gray square tile that still gives the lamps something to shine in, not a black slab.
+floor('ts_lower_floor', rgb(.194, .186, .176), 71, .30, .028, 55, vary=.030, joint=.58)
 floor('ts_passage_floor', rgb(.190, .170, .150), 97, .15, .070, 90)
 floor('ts_shuttle_floor', rgb(.375, .330, .270), 103, .30, .015, 20, vary=0.0, joint=.84)
 def ceiling(name, base, seed, panel=None, tint=None):

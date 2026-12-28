@@ -46,6 +46,21 @@ for n in EXIT: PIECE_OF[STAIR[n].upper] = 'ts_' + STAIR[n].upper
 ROOMS = {n: Room(.32) for n in sorted(set(PIECE_OF.values()))}
 room_of = lambda n: ROOMS[PIECE_OF[n]]
 CLEAR = {n: 3.2 for n in RING}; CLEAR.update(seven=3., hall42_w=2.80, hall42=3.08, north_ent=3.62, upper_bway=2.86, upper_41=2.76, upper_7ave=2.68, lower=2.62, pa_ramp=2.78, pa_passage=2.72, bryant=3.00, irt_40=2.96, bmt_40=2.84)
+# The lower rooms in the 7's own frame: s metres east from its west end, t metres south of its
+# middle, as in the map. A Place in that frame takes x for t, d for s and an absolute height.
+SEVEN_A, SEVEN_B = at(S.PLATFORMS['seven'][0]), at(S.PLATFORMS['seven'][1])
+seven_place = lambda room: toward(room, SEVEN_A, SEVEN_B)[0]
+seven_xy = lambda s, t: tuple(seven_place(BLANK).put(t, s)[:2])
+seven_st = lambda x, d: seven_place(BLANK).back(x, d)[::-1]
+seven_ring = lambda s0, t0, s1, t1: [seven_xy(s, t) for s, t in ((s0, t0), (s1, t0), (s1, t1), (s0, t1))]
+# White utility rooms north of the wells, between the cross passages, and the elevator between
+# the 7 stairs. Without them the lower level is a floor plate again, however straight its walls are.
+LOWER_BLOCKS = ((94.8, -7.6, 104.6, -4.4), (111.0, -7.6, 116.8, -4.4), (124.1, -7.6, 132.5, -4.4),
+    (134.5, -7.6, 140.6, -5.4))
+LOWER_ELEVATOR = (116.3, -5.0, 118.1, -1.7)
+def in_lower_block(x, d, room=0.):
+    s, t = seven_st(x, d)
+    return any(s0 - room < s < s1 + room and t0 - room < t < t1 + room for s0, t0, s1, t1 in (*LOWER_BLOCKS, LOWER_ELEVATOR))
 # A stair only needs a hole where somebody on it would hit the slab, and the two slabs over a platform flight
 # are not at one height. The platform ceiling is cut where the kit's open stair cut it, but the hall floor
 # over the bottom of an enclosed flight stays floor until there is only the headroom under it that the sloped
@@ -58,12 +73,20 @@ PLATFORM_FLIGHTS = {n for n, st in STAIR.items() if st.lower in ('irt_down', 'ir
 ENCLOSED = {n for n in PLATFORM_FLIGHTS if STAIR[n].upper != 'upper_bway'}
 SOFFIT = 2.20   # over the steps, low the way the walks have it, with room for its tiled fascia under a hall ceiling
 def mouth(st): return min(st.ln - 1., max(.2, (CLEAR[st.lower] - 1.98) / st.k))
-OPENING = {n: (0., st.ln) if n.startswith('shuttle_') else (mouth(st), st.ln) for n, st in STAIR.items()}
-HOLE = {n: (min(st.ln - 1.2, max(OPENING[n][0], st.ln - SOFFIT / st.k)), st.ln) if n in ENCLOSED else OPENING[n] for n, st in STAIR.items()}
+FIXED = ('lower_41_w', 'lower_41_e')
+OPENING = {n: (0., st.ln) if n.startswith('shuttle_') else (.8, st.ln) if n in FIXED else (mouth(st), st.ln) for n, st in STAIR.items()}
+# A fixed stair to the 41 St hall leaves the low lower ceiling almost at once, but the hall floor
+# over it stays floor until there is only headroom under it. Cutting that floor by the ceiling
+# mouth would open a fifteen-metre pit in the hall beside each escalator.
+HOLE = {n: (min(st.ln - 1.2, max(OPENING[n][0], st.ln - (2.30 if n in FIXED else SOFFIT) / st.k)), st.ln)
+    if n in ENCLOSED or n in FIXED else OPENING[n] for n, st in STAIR.items()}
 stair_ring = lambda n, grow=0., at=None: STAIR[n].p.area(STAIR[n].x0 - grow, STAIR[n].x1 + grow, (at or OPENING)[n][0], (at or OPENING)[n][1])
 MAP_HOLES = {n: [[at(p) for p in h] for h in S.HOLES.get(n, [])] for n in RING}
 FLOOR_HOLES = {n: MAP_HOLES[n] + [stair_ring(k, at=HOLE) for k, st in STAIR.items() if st.upper == n] for n in RING}
 LID_HOLES = {n: [stair_ring(k) for k, st in STAIR.items() if st.lower == n and not k.startswith('shuttle_')] for n in RING}
+# The east escalator comes up through the lower rooms in its own railed well. It is nobody's stair
+# there, so the floor is cut round it and the ceiling only where the steps reach it.
+FLOOR_HOLES['lower'].append(seven_ring(133.7, -1.92, 140.7, 1.92)); LID_HOLES['lower'].append(seven_ring(140.2, -1.92, 140.7, 1.92))
 # The top-down rings cut a slit where a flight hides the hall under it, and a straight flight from a platform
 # does not always meet that slit squarely. These ends landed in the slit itself: about a metre of floor past
 # the top step, then a wall, with the hall off to one side through a gap one person wide. A real landing goes
@@ -82,8 +105,11 @@ def plugs(n, a, b):
     middle of the piece decides, because a wall that only clips a stair corner with one end is still the wall
     closing the hall beside that stair."""
     for k, st in STAIR.items():
+        if n == 'lower' and k == 'seven_esc_e':
+            q = st.p.back((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+            if st.x0 - .12 < q[0] < st.x1 + .12 and q[1] > st.ln - 14: return True   # the escalator leaves the lower rooms through their east wall
         if n not in (st.lower, st.upper): continue
-        lo, hi = (0., st.ln) if n == st.lower else (HOLE[k][0], st.ln + (.3 if k in ENCLOSED else 0.))
+        lo, hi = (-.25 if k in FIXED else 0., st.ln) if n == st.lower else (HOLE[k][0], st.ln + (.3 if k in ENCLOSED else 0.))
         rects = [(st.x0 + .18, st.x1 - .18, lo, hi)]; foot, top = LANDINGS.get(k, (0., 0.))
         if foot and n == st.lower: rects.append((st.x0 - LANDING_WIDE + .18, st.x1 + LANDING_WIDE - .18, -foot, 0.))
         if top and n == st.upper: rects.append((st.x0 - LANDING_WIDE + .18, st.x1 + LANDING_WIDE - .18, st.ln, st.ln + top))
@@ -127,7 +153,7 @@ LOOK = {'hall42_w': ('ts_hall_floor', 'ts_main_wall', 'ts_ceiling_old', 'ts_crea
     'upper_7ave': ('ts_hall_floor', 'ts_irt_hall', 'ts_ceiling_old', 'ts_cream'),
     'irt_40': ('ts_hall_floor', 'ts_irt_hall', 'ts_ceiling_old', 'ts_green'),
     'bmt_40': ('ts_hall_floor', 'ts_bway_hall', 'ts_ceiling_old', 'ts_cream'),
-    'lower': ('ts_floor', 'ts_passage_wall', 'ts_dark_ceiling', 'ts_green'),
+    'lower': ('ts_lower_floor', 'ts_passage_wall', 'ts_ceiling_old', 'ts_green'),
     'pa_ramp': ('ts_passage_floor', 'ts_pa_wall', 'ts_ceiling_old', 'ts_green'),
     'pa_passage': ('ts_passage_floor', 'ts_pa_wall', 'ts_ceiling_old', 'ts_green'),
     'bryant': ('ts_shuttle_floor', 'ts_bryant_wall', 'ts_dark_ceiling', 'ts_charcoal'),
@@ -327,7 +353,9 @@ for n in HALLS:
     turn = math.radians(FACE[n][1])
     slab(room, [ring, *earlier, *FLOOR_HOLES[n]], lambda i: i[0] and not any(i[1:]), HIGH[n], LOOK[n][0], turn)
     slab(room, [ring, *earlier, *LID_HOLES[n]], lambda i: i[0] and not any(i[1:]), lambda x, d, n=n: HIGH[n](x, d) + CLEAR[n], LOOK[n][2], turn, True, 26)
-    overhead(n, room, ring, clear, earlier + LID_HOLES[n] + [stair_ring(k, .3, HOLE) for k in ENCLOSED if STAIR[k].upper == n])   # a beam does not cross a stair soffit
+    # The lower ceiling is a flat pale slab in the walks, with its own cream beams west and
+    # green steel round its wells, below. A beam grid over the whole level made it a black field.
+    if n != 'lower': overhead(n, room, ring, clear, earlier + LID_HOLES[n] + [stair_ring(k, .3, HOLE) for k in ENCLOSED if STAIR[k].upper == n])   # a beam does not cross a stair soffit
     PLAN.floor(n, ring, HIGH[n], holes=FLOOR_HOLES[n])
     mine = [s for s in SHOPS if s[0] == n]
     for a, b, s, t in WALLS[n]:
@@ -359,19 +387,19 @@ for n in HALLS:
     # of metres past a stair top is enough to turn two streams of people into one standing queue.
     _, _, kind, wide, _, grid, _ = FACE[n]; f = frame_of(n, room); local = [f.back(*q) for q in ring]
     xs, ds = [q[0] for q in local], [q[1] for q in local]; at_ = lambda x, d: tuple(f.put(x, d)[:2])
-    if kind:
+    if kind and n != 'lower':   # the lower columns stand on the wells, below, not wherever a grid crosses a room
         for lx in np.arange(math.ceil(min(xs) / grid) * grid, max(xs), grid):
             for ld in np.arange(math.ceil(min(ds) / grid) * grid, max(ds), grid):
                 x, d = at_(lx, ld)
                 if inside((x, d), ring) and not any(inside((x, d), r) for r in earlier) and all(beside(n, *at_(lx + a, ld + b)) for a, b in ((2.3, 0), (-2.3, 0), (0, 2.3), (0, -2.3))) and not any(inside((x, d), h) for h in FLOOR_HOLES[n] + LID_HOLES[n]) and not near_stair(n, x, d, 3.0) and not near_fare(n, x, d, 1.15, True):
                     draw_column(Place(room, x, d, HIGH[n](x, d), turn), clear, n, kind, wide, int(abs(lx + ld)) % 2 if kind != 'round' else None,
                         int(abs(lx * 3 + ld)) % 4 if int(abs(lx + ld * 2)) % 6 == 2 else None); COLUMNS.append((n, float(x), float(d)))
-    if n not in ('pa_ramp', 'pa_passage', 'bryant'):
+    if n not in ('pa_ramp', 'pa_passage', 'bryant', 'lower'):   # the lower lamps are its own transverse rows, below
         for lx in np.arange((math.floor(min(xs) / grid) + .5) * grid, max(xs), grid):
             for ld in np.arange((math.floor(min(ds) / grid) + .5) * grid, max(ds), grid):
                 for o in (-grid / 4, grid / 4):
                     q = at_(lx + o, ld)
-                    if all(inside(at_(lx + o + k, ld), ring) and not any(inside(at_(lx + o + k, ld), r) for r in earlier + LID_HOLES[n]) for k in (-1.0, 0, 1.0)) and not near_stair(n, *q, .1):
+                    if all(inside(at_(lx + o + k, ld), ring) and not any(inside(at_(lx + o + k, ld), r) for r in earlier + LID_HOLES[n]) for k in (-1.0, 0, 1.0)) and not near_stair(n, *q, .1) and not (n == 'lower' and in_lower_block(*q, .3)):
                         drop = .55 if n == 'north_ent' else .22; lamp(Place(room, *q, HIGH[n](*q), turn), 0, 0, clear - drop, clear, True, grid / 2 - .25)
     built.append(n)
 
@@ -572,6 +600,18 @@ def shuttle_ends(p, ln, x):
     for q in (1.35, 2.75): shuttle_door(p, q, 103.14 - .102 * (q - .27), slope=-.102)
 
 INNER = {'irt_down': 1, 'irt_up': -1, 'bmt_down': 1, 'bmt_up': -1}
+def track_runs(n, p, lo, hi, a, b):
+    """The 1 2 3 levels are squeezed over the lower rooms: a full-depth track there put its
+    ties and rails at head height in the corridor, a black grid through the boards. Where a
+    track crosses those rooms its invert shallows to just over their ceiling instead, dark
+    bed, ties and steel and all, and goes back to full depth either side."""
+    if not n.startswith('irt'): return [(a, b, -1.15)]
+    over = lambda d: any(inside(tuple(p.put(x, d + o)[:2]), RING['lower']) for x in np.arange(lo, hi + .01, .5) for o in (-.6, 0., .6))
+    cuts_, state = [a], over(a)
+    for d in np.arange(a + .25, b, .25):
+        if over(float(d)) != state: cuts_.append(float(d)); state = not state
+    cuts_.append(b)
+    return [(q, r, S.LOWER + CLEAR['lower'] + .04 - S.IRT if over((q + r) / 2) else -1.15) for q, r in zip(cuts_, cuts_[1:]) if r - q > .05]
 for n, (p, ln, w) in FRAME.items():
     clear, x = CLEAR[n], w / 2; floor_holes = [local_box(p, r) for r in FLOOR_HOLES[n]]; lid_holes = [local_box(p, r) for r in LID_HOLES[n]]
     if n == 'shuttle':
@@ -624,9 +664,11 @@ for n, (p, ln, w) in FRAME.items():
         slab(p.room, [p.area(max(-x, ob[0]), min(x, ob[1]), max(0., ob[2]), min(ln, ob[3])), OVAL, *[p.area(*r) for r in lid_holes]], lambda i: i[0] and not any(i[1:]), lambda x, d: h, LOOK[n][2], tile_angle(p), True, 34)
     for sgn in (-1, 1):
         inner = INNER.get(n) == sgn; far = sgn * (x + (3.3 if n.startswith('irt') and inner else 4.0 if inner else 4.1)); lo, hi = sorted((sgn * x, far))
-        bed(p, lo, hi, sgn * (x + (1.63 if n.startswith('bmt') else 1.46)), -15, ln + 15, sgn, bway=n.startswith('bmt'))
-        track_roof(n, p, lo, hi, -15, ln + 15, clear + .16); lip(p, sgn * x, sgn, 0 if n == 'shuttle' else -15, ln + 2.8 if n == 'shuttle' else ln + 15, clear)
-        inner or track_wall(p, far, sgn, -15, ln + 15, clear + .16, LOOK[n][1], tab=TABLET[n], post=LOOK[n][3])
+        track_roof(n, p, lo, hi, -15, ln + 15, clear + .16)
+        for a, b, low in track_runs(n, p, lo, hi, -15, ln + 15):
+            bed(p, lo, hi, sgn * (x + (1.63 if n.startswith('bmt') else 1.46)), a, b, sgn, bway=n.startswith('bmt'), low=low)
+            lip(p, sgn * x, sgn, max(a, 0) if n == 'shuttle' else a, min(b, ln + 2.8) if n == 'shuttle' else b, clear, low)
+            inner or track_wall(p, far, sgn, a, b, clear + .16, LOOK[n][1], tab=TABLET[n], post=LOOK[n][3], low=low)
         [cap(p, lo, hi, q, way, clear + .16) for q, way in ((ln + 15, 1), (-15, -1))]
     if n == 'shuttle': plate(p, -x, x, ln + 2.8, ln + 15, -.02, 'dark', den=6); shuttle_ends(p, ln, x)
     else: end_wall(n, p, x, ln, clear); end_wall(n, p, x, 0., clear)
@@ -700,6 +742,7 @@ def well_top(name, st, room):
     slab(room, [st.p.area(st.x0 - .12, st.x1 + .12, m, end), *rings], lambda i: i[0] and not any(i[1:]), lambda x, d: top, LOOK[st.upper][2], tile_angle(st.p, 0, st.ln), True, 26)
     floor_at = lambda q: (math.floor(q[0] / .25), math.floor(q[1] / .25)) in PLAN.on[PLAN.sheet[st.upper]]
     for x, way, out in ((st.x0, 1, -1), (st.x1, -1, 1)):
+        if name.startswith('seven_esc') and x == st.x1: continue   # the fixed stair is that side of the well, not a bulkhead
         for a, b in cuts(max(0., m - 1.5), end, .8):
             if floor_at(st.p.put(x + out * .4, (a + b) / 2)[:2]): continue
             upright(room, *(st.p.put(x, d)[:2] for d in (a, b)[::way]), st.h1, top, LOOK[st.upper][1], 28)
@@ -742,21 +785,29 @@ def escalator(name, st):
     ceil, above = st.h0 + CLEAR[st.lower], st.h1; d1 = min(ln - .02, max(m, (CLEAR[st.lower] - .12) / st.k)); a, b = x0 - .12, x1 + .12; at_ = lambda x, d: tuple(p.put(x, d)[:2])
     for x, way in ((x0, 1), (x1, -1)):
         run = lambda s, t: [at_(x, d) for d in (s, t)[::way]]
-        upright(room, *run(m, d1), ceil, above, 'cream', 20); upright(room, *run(d1, ln), lambda x, d: st.step(x, d) - .3, above, LOOK[st.lower][1], 32, st.step)
+        # The south shaft wall stops where the fixed stair shares the well: west of the ramp
+        # stair at the west bank, and past the lower rooms at the east one. A wall the whole
+        # way hid each stair from the other side of its own escalator.
+        shared = (7., ln) if name == 'seven_esc_w' and x == x1 else (m, 7.) if name == 'seven_esc_e' and x == x1 else None
+        for a_, b_, lo, mat, lift in ((m, d1, ceil, 'cream', None), (d1, ln, lambda x, d: st.step(x, d) - .3, LOOK[st.lower][1], st.step)):
+            parts = [(a_, b_)]
+            if shared: parts = [q for p_, q_ in parts for q in ((p_, min(q_, shared[0])), (max(p_, shared[1]), q_)) if q[1] - q[0] > .03]
+            for s_, t_ in parts: upright(room, *run(s_, t_), lo, above, mat, 20 if mat == 'cream' else 32, lift)
     for x, way in ((a, -1), (b, 1)):
         run = lambda s, t: [at_(x, d) for d in (s, t)[::way]]
         upright(room, *run(0, d1), st.h0, lambda x, d: st.step(x, d) + .12, LOOK[st.lower][1], 32); upright(room, *run(d1, ln + .12), st.h0, ceil, LOOK[st.lower][1], 32)
     upright(room, at_(b, ln + .12), at_(a, ln + .12), st.h0, ceil, LOOK[st.lower][1], 32); upright(room, at_(x1, m), at_(x0, m), ceil, above, 'cream', 30)
     for x, out in ((x0 - .06, -1), (x1 + .06, 1)):
         for s, t in cuts(m, ln, 2.):
-            if beside(st.upper, *p.put(x + out * .35, (s + t) / 2)[:2]): railing(room_of(st.upper), at_(x, s), at_(x, t), lambda x, d: st.h1)
+            q = p.put(x + out * .35, (s + t) / 2)[:2]
+            if (math.floor(q[0] / .25), math.floor(q[1] / .25)) in PLAN.on[PLAN.sheet[st.upper]]: railing(room_of(st.upper), at_(x, s), at_(x, t), lambda x, d: st.h1)
     if beside(st.upper, *p.put(0, m - .35)[:2]): railing(room_of(st.upper), at_(x0 - .06, m - .06), at_(x1 + .06, m - .06), lambda x, d: st.h1)
     aprons(st, room); well_top(name, st, room); shaft_lamps(name, st, room)
 def open_flight(name, st):
     """The kit's open stair, for the 7 and the lower mezzanine: tiled cheeks, a brow where the ceiling stops,
     shaft walls through the void and rails round the hole in the floor above."""
     room = room_of(st.lower)
-    open_stairs(room, room_of(st.upper), st, lambda x, d: st.h0, lambda x, d: st.h0 + CLEAR[st.lower], lambda x, d: st.h1, LOOK[st.lower][1], beside=lambda x, d: beside(st.upper, x, d))
+    open_stairs(room, room_of(st.upper), st, lambda x, d: st.h0, lambda x, d: st.h0 + CLEAR[st.lower], lambda x, d: st.h1, 'ts_plain_wall' if st.lower == 'lower' else LOOK[st.lower][1], beside=lambda x, d: beside(st.upper, x, d))
     aprons(st, room); well_top(name, st, room); shaft_lamps(name, st, room)
 def platform_flight(name, st):
     """A 1 2 3 or N Q R W flight the way the walks meet it. From the platform it is steps, not a box: three yellow
@@ -816,6 +867,65 @@ def platform_flight(name, st):
     for d in np.arange(m + 1.0, ln - 1.2, 3.2):   # light in the shaft itself, or an enclosed flight bakes black
         z = soffit(float(d)); lamp(p, 0, float(d), z - .16, z, True, min(1.9, w - .4))
     aprons(st, room); well_top(name, st, room)
+def fixed_flight(name, st):
+    """A fixed stair beside a 7 escalator, from the low rooms to the 41 St hall. The escalator
+    side stays open green truss, the way the walks read it, with the bank itself beyond it. Tile
+    closes the south side, a flat soffit carries the hall floor over the bottom of the flight,
+    and the hall is only cut where somebody on the steps needs the headroom. Rails go round
+    that cut where there is hall floor, and a tiled bulkhead where the hall stops beside it."""
+    room = room_of(st.lower); p = st.stand(room); x0, x1, ln, k, up = st.x0, st.x1, st.ln, st.k, st.up; w = x1 - x0
+    m, hole = OPENING[name][0], HOLE[name][0]; at_ = lambda x, d: tuple(p.put(x, d)[:2])
+    beneath(st, st.lower); guard(st, st.upper, hole, ln)
+    treads(p, x0, x1, 0, st.n, up / st.n, run=ln / st.n)
+    p.quad((x0, ln, up - .34), (w, 0, 0), (0, -ln, -up), 'iron', ((0, 0), (w / 2, 0), (0, -ln / 3)), 12)
+    for x in (x0 + .07, x1 - .07): stair_rails(p, x, 0, ln, 0, up)
+    rail(p, 0, 0, ln, 0, up)
+    for x, way in ((x0 - .035, -1), (x1 + .035, 1)):
+        upright(room, *[at_(x, d) for d in (0, ln)[::way]], lambda x, d: st.step(x, d) - .42, lambda x, d: st.step(x, d) + .07, 'iron', 20, lambda x, d: st.h0)
+    # Tile up the south side as far as a hand reaches, its joints level while the steps climb
+    # under them, and a painted shaft over it to the soffit.
+    upright(room, at_(x1 + .07, hole), at_(x1 + .07, -.1), lambda x, d: st.step(x, d) - .3,
+        lambda x, d: min(st.h1 - .07, st.step(x, d) + 2.25), 'ts_plain_wall', 30, lambda x, d: st.h0, (), .55)
+    upright(room, at_(x1 + .07, hole), at_(x1 + .07, -.1), lambda x, d: st.step(x, d) + 2.25, st.h1 - .07, 'ts_cream', 18, lambda x, d: st.h0, (), .55)
+    upright(room, at_(x1 + .07, ln), at_(x1 + .07, hole), lambda x, d: st.step(x, d) - .3, lambda x, d: st.step(x, d) + .12, 'ts_plain_wall', 30, lambda x, d: st.h0, (), .55)
+    # Green truss on the escalator side: posts on the stringer, both chords and the crosses
+    # between them, stopping at the hall floor where the flight comes up through it.
+    x = x0 + .02; posts = [float(d) for d in np.arange(0, ln, 2.5)] + [ln]; chord = lambda d: min(up - .07, k * d + 2.38)
+    for d in posts: p.box(x - .055, x + .055, d - .055, d + .055, k * d - .34, chord(d), 'ts_green', .8, 'h+h-', 16)
+    for a, b in zip(posts, posts[1:]):
+        p.rod((x, a, k * a - .18), (x, b, chord(b) - .08), .042, 'ts_green', 6, 12)
+        p.rod((x, a, chord(a) - .08), (x, b, k * b - .18), .032, 'ts_green', 6, 12)
+        p.rod((x, a, chord(a)), (x, b, chord(b)), .050, 'ts_green', 6, 12)
+        p.rod((x, a, k * a - .30), (x, b, k * b - .30), .050, 'ts_green', 6, 12)
+    # The cut face of the low ceiling, the hall slab over the flight, its beams and pipes.
+    # The soffit sits below the hall floor, never in it, for the reason the platform flights give.
+    ceil = HIGH[st.lower](*at_(0, m)) + CLEAR[st.lower]
+    upright(room, at_(x1, m), at_(x0, m), ceil, st.h1 - .07, 'ts_cream', 18, lambda x, d: st.h0)
+    p.box(x0, x1, m - .07, m + .07, ceil - st.h0 - .02, ceil - st.h0 + .16, 'ts_charcoal', .8, 'x+x-', 14)
+    p.quad((x0 - .08, hole + .2, up - .07), (w + .16, 0, 0), (0, m - hole - .4, 0), 'ts_ceiling_old', ((0, 0), ((w + .16) / 3, 0), (0, (m - hole - .4) / 3)), 24)
+    for d in np.arange(m + 1.4, hole - .4, 3.6):
+        p.box(x0 - .05, x1 + .05, float(d) - .09, float(d) + .09, up - .42, up - .08, 'ts_cream', 1.2, 'x+x-h+', 14)
+        p.box(x0 - .05, x1 + .05, float(d) - .15, float(d) + .15, up - .46, up - .42, 'ts_cream', 1.2, 'x+x-', 14)
+    for o, z, r, mat in ((.14, .20, .045, 'ts_cream'), (.26, .16, .030, 'steel'), (.34, .24, .024, 'ts_cream'), (.20, .34, .018, 'dark')):
+        p.rod((x1 - o, m, up - z), (x1 - o, hole, up - z), r, mat, 6, 8)
+    for d in np.arange(2.2, hole - .3, 3.4):
+        z = min(up - .35, k * float(d) + 2.62); lamp(p, 0, float(d), z, up - .07, True, 1.9)
+    # A ceiling over the part of the landing the surveyed hall does not cover, rails where
+    # its floor is, and the bulkhead where it is not. No wall on the escalator side: that
+    # well is the room the flight shares, and a wall there would shut both of them in.
+    top, end = st.h1 + CLEAR[st.upper], ln + .8
+    rings = [RING[o] for o in RING if PLAN.sheet[o] == PLAN.sheet[st.upper] and o not in S.PLATFORMS]
+    slab(room, [st.p.area(x0 - .12, x1 + .12, hole, end), *rings], lambda i: i[0] and not any(i[1:]), lambda x, d: top, LOOK[st.upper][2], tile_angle(st.p, 0, st.ln), True, 26)
+    floor_at = lambda q: (math.floor(q[0] / .25), math.floor(q[1] / .25)) in PLAN.on[PLAN.sheet[st.upper]]
+    for x, way, out in ((x0, 1, -1), (x1, -1, 1)):
+        for a, b in cuts(hole, ln, 1.5):
+            if floor_at(st.p.put(x + out * .4, (a + b) / 2)[:2]): railing(room_of(st.upper), at_(x + out * .06, a), at_(x + out * .06, b), lambda x, d: st.h1)
+            elif x == x1: upright(room, *(at_(x, d) for d in (a, b)[::way]), st.h1, top, LOOK[st.upper][1], 28)
+    for a, b in cuts(x0, x1, .7):
+        if floor_at(st.p.put((a + b) / 2, hole - .4)[:2]): railing(room_of(st.upper), at_(a, hole - .06), at_(b, hole - .06), lambda x, d: st.h1)
+    for a, b in cuts(x0, x1, .6):
+        if not floor_at(st.p.put((a + b) / 2, end + .4)[:2]): upright(room, at_(a, end), at_(b, end), st.h1, top, LOOK[st.upper][1], 28)
+    aprons(st, room)
 def shuttle_flight(name, st):
     """A short open flight in the main hall, with tiled cheeks and rails round the part of it that is already
     in the shuttle platform."""
@@ -859,6 +969,7 @@ for n, st in STAIR.items():
     if n in EXIT: EXIT_MOUTH[n] = exit_flight(n, st)
     elif n.startswith('seven_esc'): escalator(n, st)
     elif n.startswith('shuttle_'): shuttle_flight(n, st)
+    elif n in FIXED: fixed_flight(n, st)
     elif n in PLATFORM_FLIGHTS: platform_flight(n, st)
     else: open_flight(n, st)
 # The streets keep the planes the screens were built for, about 14 m ahead of the stair top and 16 m to each side,
@@ -1157,19 +1268,179 @@ def ads(zone, a, b, first=5.):
         k = (i * 3 + len(zone)) % 8; u, v = k % 4 / 4, k // 4 / 2
         panel(zone, a, b, .85, 1.35, 'ads', trim=(t, ln - t - 1.8), uv=((u + .004, v + .494), (.242, 0), (0, -.488)), frame='steel')
 ads('upper_bway', (3346, 2498), (3526, 1672)); ads('north_ent', (3693, 1145), (3772, 825), 3.); ads('upper_41', (2706, 2220), (3255, 2514))
-# The ramp everybody runs down: dark strips across it and a rail down each wall, both following the slope.
-room = room_of('pa_ramp'); south = [V(*at(q)) for q in ((2022, 2125), (1706, 1941))]; north = [V(*at(q)) for q in ((2104, 1983), (1799, 1818))]
-along = lambda e, t: e[0] + (e[1] - e[0]) * t
-for t in np.arange(.05, .98, .065):
-    q = [along(south, t) + (along(north, t) - along(south, t)) * .04, along(north, t) - (along(north, t) - along(south, t)) * .04, along(north, t + .007) - (along(north, t + .007) - along(south, t + .007)) * .04, along(south, t + .007) + (along(north, t + .007) - along(south, t + .007)) * .04]
-    room.face(*[(*v, HIGH['pa_ramp'](*v) + .012) for v in q], 'ts_slate', ((0, 0), (4, 0), (4, .1), (0, .1)), 18)
-for e, other in ((south, north), (north, south)):
-    pts = []
-    for t in np.arange(.02, 1.0, .12):
-        v = along(e, t) + (along(other, t) - along(e, t)) * .025; pts.append(V(*v, HIGH['pa_ramp'](*v)))
-    for v in pts: room.tube(tuple(v), 'h', .021, .92, 'brushed', 7, 12)
-    for a, b in zip(pts, pts[1:]):
-        for z, r in ((.92, .021), (.52, .015)): room.rod(tuple(a + V(0, 0, z)), tuple(b + V(0, 0, z)), r, 'brushed', 7, 12)
+# The lower rooms themselves. The ring gives the corridor and the cross passages; white utility
+# rooms north of the wells, the elevator, green columns on the well lines and the truss round the
+# east escalator are what stop it reading as one floor plate with straight walls. Coordinates are
+# the 7 frame throughout: s east from its west end, t south of its middle. The ramp keeps its
+# slope and its lamps, and loses the transverse strips no walk shows: a pipe bundle over its
+# south wall, rails close on both sides, and the white column and shutter at its top instead.
+LOWER_DRESS = {}
+def lower_rooms():
+    room = room_of('lower'); q = seven_place(room); floor, ceil = S.LOWER, S.LOWER + CLEAR['lower']
+    wall = lambda a, b, lo=floor, hi=ceil, m='ts_passage_wall': upright(room, seven_xy(*a), seven_xy(*b), lo, hi, m, 28, lambda x, d: floor)
+    def face(a, b, z0, z1, m, uv=None, den=28):
+        q.quad((a[1], a[0], z0), (b[1] - a[1], b[0] - a[0], 0), (0, 0, z1 - z0), m, uv or ((0, 1), (1, 0), (0, -1)), den)
+    def door(s, t, i=0):
+        """A cream utility door flush in a north room's tile, the way the walks meet it: a
+        hairline steel frame, a kick plate, a lever and one small notice, nothing standing
+        proud of the wall and no black window or louver cut into it."""
+        face((s - .56, t + .010), (s + .56, t + .010), floor, floor + 2.16, 'steel', ((0, 2), (1, 0), (0, -2)), 18)
+        face((s - .505, t + .018), (s + .505, t + .018), floor + .015, floor + 2.105, 'ts_cream', ((0, 2), (.8, 0), (0, -2)), 24)
+        face((s - .46, t + .024), (s + .46, t + .024), floor + .02, floor + .15, 'brushed', ((0, 1), (1, 0), (0, -1)), 14)
+        face((s - .13, t + .024), (s + .13, t + .024), floor + 1.88, floor + 1.96, 'dark', ((0, 1), (1, 0), (0, -1)), 12)
+        face((s - .10, t + .026), (s + .10, t + .026), floor + 1.34, floor + 1.60, 'notice', ((i % 4 / 4, 1), (.25, 0), (0, -1)), 42)
+        q.box(t + .018, t + .065, s + .34, s + .40, floor + .97, floor + 1.08, 'dark', .4, '', 10)
+        q.rod((t + .075, s + .37, floor + 1.025), (t + .075, s + .23, floor + 1.025), .011, 'brushed', 6, 10)
+    def shutter(s0, s1, t):
+        q.box(t - .03, t + .10, s0 - .09, s1 + .09, floor + 2.22, floor + 2.48, 'ts_charcoal', .8, 'h-d+d-', 16)
+        for s in (s0, s1): q.box(t - .03, t + .09, s - .07, s + .07, floor, floor + 2.30, 'ts_charcoal', .6, 'h-', 14)
+        face((s0, t + .045), (s1, t + .045), floor + .03, floor + 2.24, 'ts_shutter', ((0, 1), (1, 0), (0, -1)), 30)
+        q.box(t + .03, t + .10, s0, s1, floor, floor + .09, 'steel', .8, 'h-d+d-', 12)
+    for s0, t0, s1, t1 in LOWER_BLOCKS:
+        wall((s0, t1), (s1, t1)); wall((s0, t0), (s0, t1)); wall((s1, t1), (s1, t0))
+        q.box(t1 - .04, t1 + .05, s0, s1, ceil - .16, ceil, 'ts_green', 1.2, 'h+d+d-', 12)   # the steel the tile stops against
+        PLAN.block('lower', seven_ring(s0, t0, s1, t1), .04)
+    shutter(96.8, 100.0, -4.4); door(102.5, -4.4, 1); door(113.8, -4.4, 2)
+    shutter(125.8, 129.0, -4.4); door(131.0, -4.4, 3); door(137.4, -5.4, 0)
+    # The same flush cream door in the wall that closes the corridor east of the fixed stair.
+    face((132.59, 5.64), (132.59, 6.76), floor, floor + 2.16, 'steel', ((0, 2), (1, 0), (0, -2)), 18)
+    face((132.582, 5.695), (132.582, 6.705), floor + .015, floor + 2.105, 'ts_cream', ((0, 2), (.8, 0), (0, -2)), 24)
+    face((132.576, 5.74), (132.576, 6.66), floor + .02, floor + .15, 'brushed', ((0, 1), (1, 0), (0, -1)), 14)
+    face((132.576, 6.07), (132.576, 6.33), floor + 1.88, floor + 1.96, 'dark', ((0, 1), (1, 0), (0, -1)), 12)
+    face((132.574, 6.10), (132.574, 6.30), floor + 1.34, floor + 1.60, 'notice', ((.25, 1), (.25, 0), (0, -1)), 42)
+    q.box(6.54, 6.60, 132.515, 132.582, floor + .97, floor + 1.08, 'dark', .4, '', 10)
+    q.rod((6.57, 132.505, floor + 1.025), (6.43, 132.505, floor + 1.025), .011, 'brushed', 6, 10)
+    # The elevator between the 7 stairs. It does not run, and its yellow gate is shut across
+    # the doors, so there is no route here for a board to promise and no board is hung for it.
+    s0, t0, s1, t1 = LOWER_ELEVATOR
+    face((s0, t0 + .10), (s1, t0 + .10), floor, ceil, 'ts_charcoal', ((0, 2), (2, 0), (0, -2)), 16)
+    for s, a, b in ((s0, t0, t1), (s1, t1, t0)):   # glass sides, in stainless frames
+        face((s, a), (s, b), floor + .12, ceil - .34, 'glass', ((0, 1), (1, 0), (0, -1)), 8)
+        q.box(min(a, b), max(a, b), s - .045, s + .045, floor, floor + .12, 'brushed', .7, 'h-', 14)
+        q.box(min(a, b), max(a, b), s - .045, s + .045, ceil - .34, ceil, 'brushed', .7, 'h+d+d-', 14)
+        for t in np.linspace(t0, t1, 4): q.box(float(t) - .035, float(t) + .035, s - .05, s + .05, floor, ceil, 'brushed', .7, 'h+h-', 14)
+    q.box(t1 - .08, t1 + .04, s0 - .05, s1 + .05, ceil - .42, ceil, 'brushed', .8, 'h+d+d-', 16)
+    q.box(t1 - .05, t1 + .02, s0, s1, floor, floor + .05, 'steel', .8, 'h-d+d-', 12)
+    for s in (s0 + .04, (s0 + s1) / 2, s1 - .04): q.box(t1 - .07, t1 + .04, s - .045, s + .045, floor, ceil - .38, 'brushed', .7, 'h+h-', 14)
+    for a, b in ((s0 + .10, (s0 + s1) / 2 - .035), ((s0 + s1) / 2 + .035, s1 - .10)):
+        face((a, t1 - .015), (b, t1 - .015), floor + .05, ceil - .46, 'brushed', ((0, 2), (.7, 0), (0, -2)), 24)
+        face(((a + b) / 2 - .09, t1 - .005), ((a + b) / 2 + .09, t1 - .005), floor + 1.05, floor + 1.78, 'dark', ((0, 1), (1, 0), (0, -1)), 14)
+    q.box(t1 + .02, t1 + .09, s1 + .10, s1 + .24, floor + .95, floor + 1.35, 'ts_charcoal', .4, 'h-', 12)   # the call plate, past the gate
+    gate = t1 + .24
+    for s in (s0 + .02, s1 - .02): q.tube((gate, s, floor), 'h', .035, 1.18, 'step_paint', 8, 14)
+    for z in (.10, 1.14): q.rod((gate, s0 + .02, floor + z), (gate, s1 - .02, floor + z), .026, 'step_paint', 7, 12)
+    bars = [float(s) for s in np.linspace(s0 + .06, s1 - .06, 13)]
+    for a, b in zip(bars, bars[1:]):
+        q.rod((gate, a, floor + .12), (gate, b, floor + 1.12), .016, 'step_paint', 6, 10)
+        q.rod((gate, a, floor + 1.12), (gate, b, floor + .12), .016, 'step_paint', 6, 10)
+    PLAN.block('lower', seven_ring(s0, t0, s1, gate + .06), .04)
+    # Green columns on both well lines, clear of every stair foot and cross opening. A grid
+    # over the whole level put them in utility rooms and in front of boards instead.
+    columns = [(s, 2.05) for s in (96.5, 101.0, 104.8, 111.2, 115.8, 123.8, 128.2)] + \
+        [(s, -2.05) for s in (96.5, 101.0, 104.8, 111.2, 115.8, 123.8, 128.2)]
+    for i, (s, t) in enumerate(columns):
+        draw_column(Place(room, *seven_xy(s, t), floor, math.radians(-29)), CLEAR['lower'], 'lower', 'green', .18,
+            None, i % 4 if i % 5 == 2 else None)
+    # Plate girders over the 7 wells, under the ceiling the wells are cut beside.
+    for name in ('seven_lower_w', 'seven_lower_e'):
+        st = STAIR[name]; a = seven_st(*st.f)[0] + OPENING[name][0] - .8; b = seven_st(*st.t)[0] + .6
+        for t in (-1.52, 1.52):
+            q.box(t - .10, t + .10, a, b, ceil - .40, ceil - .04, 'ts_green', 1.2, 'h+d+d-', 14)
+            q.box(t - .17, t + .17, a, b, ceil - .44, ceil - .40, 'ts_green', 1.2, 'h+d+d-', 14)
+        for s in (a + .4, b - .4): q.box(-1.52, 1.52, s - .08, s + .08, ceil - .34, ceil - .04, 'ts_green', 1.2, 'h+x+x-', 12)
+    # The east escalator passes through a railed green truss well, not into the floor. Its
+    # cheeks stop under this level, so the well gets its own walls down to them, rails round
+    # the north and west, posts and crosses on the north line, and a brow where the bank
+    # leaves through the east wall. Tile closes that wall under the fixed stair beside it.
+    for a, b in (((133.7, -1.92), (140.7, -1.92)), ((140.7, 1.92), (133.7, 1.92)), ((133.7, 1.92), (133.7, -1.92))):
+        wall(a, b, 2.55, floor + .02, 'ts_seven_wall')
+    railing(room, seven_xy(133.5, -2.04), seven_xy(140.6, -2.04), lambda x, d: floor, ('lower',))
+    railing(room, seven_xy(133.5, 1.88), seven_xy(133.5, -2.04), lambda x, d: floor, ('lower',))
+    q.box(-2.16, -1.92, 133.4, 140.7, ceil - .42, ceil - .04, 'ts_green', 1.2, 'h+d+d-', 14)
+    posts = [133.5, 135.9, 138.3, 140.55]
+    for s in posts: q.box(-2.12, -1.96, s - .08, s + .08, floor, ceil - .04, 'ts_green', .8, 'h+h-', 16)
+    for a, b in zip(posts, posts[1:]):
+        q.rod((-2.04, a, floor + 1.12), (-2.04, b, ceil - .48), .042, 'ts_green', 6, 12)
+        q.rod((-2.04, a, ceil - .48), (-2.04, b, floor + 1.12), .032, 'ts_green', 6, 12)
+    wall((140.6, 1.92), (140.6, 4.75))
+    q.box(-1.98, 1.98, 140.48, 140.66, ceil - .20, ceil, 'ts_green', 1.0, 'h+x+x-', 12)
+    PLAN.block('lower', seven_ring(133.5, -2.10, 140.7, 1.92), .02)
+    # Mosaic people on the south wall and in both cross passages: six of our own, life size
+    # and solid, in groups with blank tile between them. They are spoken for before the
+    # wall things below, so nothing stands in front of a figure.
+    people = [(s, 7.79, 270, c) for s, c in ((98.2, 'a'), (100.7, 'b'), (111.8, 'f'), (114.3, 'c'), (124.9, 'd'), (127.9, 'e'))]
+    people += [(105.45, -9.2, 180, 'c'), (105.45, -11.6, 180, 'a'), (110.15, -10.3, 0, 'e'),
+        (118.75, -9.3, 180, 'd'), (118.75, -11.8, 180, 'f'), (123.25, -10.4, 0, 'b')]
+    for s, t, turn, c in people:
+        prop(q, f'ts_person_{c}', t, s, 'lower', turn=turn, h=floor)
+        PANELS.append(('lower', seven_xy(s, t), 1.05 if c == 'd' else .85))
+    # The ramp, contained south of the escalator and its fixed stair.
+    ramp = lambda s, t=6.: HIGH['pa_ramp'](*seven_xy(s, t))
+    for o, z, r, mat in ((.12, .18, .058, 'ts_cream'), (.24, .14, .046, 'ts_cream'), (.35, .20, .040, 'steel'),
+            (.45, .15, .032, 'ts_cream'), (.54, .23, .028, 'ts_cream'), (.62, .18, .024, 'dark'),
+            (.18, .34, .038, 'ts_cream'), (.30, .38, .030, 'steel'), (.42, .36, .026, 'ts_cream'),
+            (.52, .42, .020, 'dark'), (.24, .52, .024, 'ts_cream'), (.38, .55, .018, 'steel')):
+        pts = [(8.2 - o, float(s), ramp(float(s)) + CLEAR['pa_ramp'] - z) for s in np.arange(72., 94.1, 2.75)]
+        for a, b in zip(pts, pts[1:]): q.rod(a, b, r, mat, 7, 8)
+    for s in np.arange(74., 94., 4.5):
+        z = ramp(float(s)) + CLEAR['pa_ramp']
+        q.box(7.48, 8.2, float(s) - .025, float(s) + .025, z - .62, z - .58, 'steel', .7, 'h+h-x+', 8)
+        q.tube((7.56, float(s), z - .62), 'h', .010, .62, 'steel', 5, 8)
+    def rails(s0, s1, t):
+        pts = [float(s) for s in np.arange(s0, s1 + .1, 2.2)]
+        if pts[-1] < s1 - .2: pts.append(s1)
+        for s in pts: q.tube((t, s, ramp(s, t)), 'h', .021, .92, 'brushed', 7, 12)
+        for a, b in zip(pts, pts[1:]):
+            for z, r in ((.92, .021), (.55, .015), (.22, .012)):
+                q.rod((t, a, ramp(a, t) + z), (t, b, ramp(b, t) + z), r, 'brushed', 7, 12)
+    rails(72.3, 93.8, 8.02); rails(72.3, 84.7, 2.20); rails(85.3, 93.8, 4.95)
+    # The white column where the passage widens at the top, and a shutter in the south wall.
+    s, t, h = 74.6, 4.95, ramp(74.6, 4.95)
+    for a, b in (((s - .30, t + .30), (s + .30, t + .30)), ((s + .30, t - .30), (s - .30, t - .30)),
+            ((s - .30, t - .30), (s - .30, t + .30)), ((s + .30, t + .30), (s + .30, t - .30))):
+        upright(room, seven_xy(*a), seven_xy(*b), h - .05, h + CLEAR['pa_ramp'], 'ts_pa_wall', 28, lambda x, d: h)
+    q.box(t - .37, t + .37, s - .37, s + .37, h + CLEAR['pa_ramp'] - .22, h + CLEAR['pa_ramp'], 'ts_cream', .7, 'h+', 14)
+    PLAN.block('pa_ramp', seven_ring(s - .32, t - .32, s + .32, t + .32), .05)
+    a, b = 75.8, 79.2
+    q.face((8.16, b, ramp(b) + .04), (8.16, a, ramp(a) + .04), (8.16, a, ramp(a) + 2.24), (8.16, b, ramp(b) + 2.24),
+        'ts_shutter', ((0, 1), (1, 1), (1, 0), (0, 0)), 30)
+    for s in (a, b): q.box(8.08, 8.20, s - .07, s + .07, ramp(s), ramp(s) + 2.34, 'ts_charcoal', .6, 'h-', 14)
+    q.rod((8.12, a, ramp(a) + 2.34), (8.12, b, ramp(b) + 2.34), .075, 'ts_charcoal', 8, 12)
+    lamp(q, 6.5, 90.6, ramp(90.6) + CLEAR['pa_ramp'] - .28, ramp(90.6) + CLEAR['pa_ramp'], False, 2.4)
+    # Conduit tight to the south ceiling edge and down both cross passages, where the
+    # walks have it, and bins against two well columns.
+    for o, z, r, mat in ((.16, .14, .040, 'ts_cream'), (.28, .11, .028, 'steel'), (.37, .18, .022, 'dark'), (.22, .30, .018, 'ts_cream')):
+        q.rod((7.8 - o, 94.2, ceil - z), (7.8 - o, 132.4, ceil - z), r, mat, 7, 8)
+    for s in (105.75, 119.05):
+        for o, z, r, mat in ((0., .14, .036, 'ts_cream'), (.14, .11, .024, 'steel'), (.24, .19, .018, 'dark')):
+            q.rod((-12.4, s + o, ceil - z), (-4.2, s + o, ceil - z), r, mat, 7, 8)
+    for s, t in ((101.0, 2.68), (128.2, 2.68)): prop(q, 'bin', t, s, 'lower', foot=(.6, .6), h=floor)
+    # Cream steel only where the walks have it, over the west corridor, with small brackets
+    # to the south wall and the column line. East of it the ceiling is flat. One row of
+    # broad transverse fixtures runs the corridor, between the beams where there are beams
+    # and clear of every board; the cross passages get the same fixtures across them, and
+    # the north aisle short ones of its own. A grid of little tubes in two rows was neither.
+    beams = (96.8, 100.3, 103.8, 107.3)
+    for s in beams:
+        q.box(1.95, 7.8, s - .14, s + .14, ceil - .32, ceil, 'ts_cream', 1.2, 'h+', 16)
+        q.box(1.95, 7.8, s - .20, s + .20, ceil - .365, ceil - .32, 'ts_cream', 1.2, 'h+', 16)
+        for t in (3.2, 4.7, 6.2): q.box(t - .025, t + .025, s - .18, s + .18, ceil - .32, ceil - .04, 'ts_cream', .7, 'h+h-', 10)
+        q.rod((7.72, s, ceil - .80), (6.82, s, ceil - .35), .046, 'ts_cream', 6, 12)
+        q.box(7.68, 7.80, s - .16, s + .16, ceil - .90, ceil - .60, 'ts_cream', .6, 'h+h-', 12)
+        q.rod((2.08, s, ceil - .72), (2.88, s, ceil - .35), .040, 'ts_cream', 6, 12)
+    def fixture(s, t, ln, across=True):
+        a, b = (ln / 2, .17) if across else (.17, ln / 2); c, d = (ln / 2 - .09, .115) if across else (.115, ln / 2 - .09)
+        q.box(t - a, t + a, s - b, s + b, ceil - .155, ceil - .025, 'ts_cream', 1.2, 'h+', 16)
+        q.box(t - c, t + c, s - d, s + d, ceil - .178, ceil - .148, 'lamp', 1, 'h+', 12)
+        q.box(t - (.014 if across else .12), t + (.014 if across else .12), s - (.12 if across else .014), s + (.12 if across else .014), ceil - .182, ceil - .148, 'steel', .4, '', 8)
+        for o in (-ln / 3, ln / 3): q.tube((t + o if across else t, s if across else s + o, ceil - .025), 'h', .012, .025, 'steel', 5, 8)
+    fixtures = [(s, 4.7, 4.4, True) for s in (98.6, 102.1, 105.6, 110.0, 114.6, 119.2, 123.8, 128.0)]
+    fixtures += [(s, t, 3.2, False) for s in (107.8, 121.0) for t in (-11.2, -8.2, -5.2)]
+    fixtures += [(112.5, -3.2, 1.9, True), (126.5, -3.2, 1.9, True), (137.5, -3.8, 2.3, True)]
+    for args in fixtures: fixture(*args)
+    LOWER_DRESS.update(blocks=len(LOWER_BLOCKS), columns=len(columns), people=len(people), elevator=LOWER_ELEVATOR,
+        well=(133.5, -2.10, 140.7, 1.92), ramp_column=(74.6, 4.95), beams=beams, fixtures=fixtures)
+lower_rooms()
 def lamps_along(zone, a, b, every=4., offsets=(0.,)):
     """Rows of tubes down a corridor. The hall grid is axis-aligned, so a diagonal passage can slip between it."""
     a, b = V(*a), V(*b); ln = float(np.linalg.norm(b - a)); u = (b - a) / ln; n = V(-u[1], u[0]); clear = CLEAR[zone]
@@ -1194,9 +1465,8 @@ def wall_quad(n, a, u, c, w, lo, tall, m, uv, off=.035):
     PANELS.append((n, along_wall(a, u, c), w / 2 + .3))
 def free_wall(n, a, u, c, w):
     q = along_wall(a, u, c)
-    return not near_stair(n, *q, 1.2) and not any(math.dist(q, m) < r + w / 2 + .5 for z, m, r in PANELS if z == n)
-for n, kind, lo in (('hall42_w', 0, 2.10), ('upper_bway', 1, 2.14), ('upper_7ave', 0, 2.04), ('lower', 3, 1.86),
-        ('irt_40', 0, 2.08), ('bmt_40', 2, 2.12), ('pa_passage', 3, 1.92)):
+    return not near_stair(n, *q, 1.2) and not (n == 'lower' and in_lower_block(*q, .25)) and not any(math.dist(q, m) < r + w / 2 + .5 for z, m, r in PANELS if z == n)
+for n, kind, lo in (('hall42_w', 0, 2.10), ('upper_bway', 1, 2.14), ('upper_7ave', 0, 2.04), ('irt_40', 0, 2.08), ('bmt_40', 2, 2.12), ('pa_passage', 3, 1.92)):
     for a, u, s, t in STRETCHES[n]:
         for c in np.arange(s + 4.5, t - 3, 13.5):
             if n == 'pa_passage' and math.dist(along_wall(a, u, c), (-105.78, 47.09)) < 3.41:
@@ -1249,7 +1519,7 @@ for n, walls in HALL_WALLS.items():
                 if t - s < w + .5 or at_ > s + 2: continue
                 at_ = (s + t) / 2
             q = (a[0] + u[0] * at_, a[1] + u[1] * at_); front = (q[0] + inn[0] * (off + .8), q[1] + inn[1] * (off + .8))
-            if not on_floor(n, front) or (name in ('machine', 'newsstand', 'newspaper_rack') and not on_floor(n, (q[0] + inn[0] * (off + 2.6), q[1] + inn[1] * (off + 2.6)))) or near_stair(n, *q, .7) or near_fare(n, *q, 1.7) or any(math.dist(q, m) < 3.4 for m in mouths(n)) or any(math.dist(q, c) < r + w / 2 + .6 for z, c, r in PANELS if z == n) or any(math.dist(q, o) < 4.2 for o in placed): continue
+            if not on_floor(n, front) or (name in ('machine', 'newsstand', 'newspaper_rack') and not on_floor(n, (q[0] + inn[0] * (off + 2.6), q[1] + inn[1] * (off + 2.6)))) or (n == 'lower' and in_lower_block(*front, .25)) or near_stair(n, *q, .7) or near_fare(n, *q, 1.7) or any(math.dist(q, m) < 3.4 for m in mouths(n)) or any(math.dist(q, c) < r + w / 2 + .6 for z, c, r in PANELS if z == n) or any(math.dist(q, o) < 4.2 for o in placed): continue
             for o in (0., 1.05, -1.05) if name == 'machine' and s + .8 < at_ - 1.05 and at_ + 1.05 < t - .8 else (0.,):
                 c = (q[0] + u[0] * o, q[1] + u[1] * o); place = Place(room_of(n), c[0] + inn[0] * off, c[1] + inn[1] * off, HIGH[n](*c), math.atan2(inn[0], -inn[1])); prop(place, name, 0, 0, n)
                 if name in ('machine', 'newsstand', 'newspaper_rack'): PLAN.block(n, place.area(-w / 2, w / 2, -.35, .35), .05)
@@ -1317,6 +1587,17 @@ for n, st in STAIR.items():
     if st.lower == 'hall42': above(st, long_board(3.2, 'v', 'Exit', '(1237NQRW)', to=[('v', ('irt_down', 'irt_up', 'bmt_down', 'bmt_up', 'seven'))]))
     if st.upper in ('irt_40', 'bmt_40'): below(st, long_board(2.8, '^', 'Exit', '40 St'))
     if st.upper == 'pa_passage': below(st, long_board(2.8, '^', 'Port Authority'))
+# The fixed stairs and the ramp foot, with boards already on the sheet and no new words.
+# The full boards the walks show, every route and the 7 down and left at the ramp foot, need
+# new sign faces of their own. These say less and still tell the truth: the west stair
+# comes up by the 41 St and 7 Avenue way out, the east stair is the way to the shuttle and the
+# N Q R W, and the 1 2 3 and shuttle really are straight on from the ramp foot. The east
+# stair's top already gets the 7 board every lower stair gets above. The west top gets none,
+# because the escalator beside it is the honest way down to the 7 from there.
+below(STAIR['lower_41_w'], long_board(2.8, '^', 'Exit', '41 St & 7 Av'))
+below(STAIR['lower_41_e'], long_board(3.1, '^', 'Exit', '(SNQRW)', to=[('^', ('shuttle', 'bmt_down', 'bmt_up'))]))
+hang('pa_ramp', *seven_xy(92.8, 6.5), math.atan2(-STAIR['lower_41_w'].u[0], STAIR['lower_41_w'].u[1]),
+    long_board(3.1, '^', 'Exit', '(123S)', to=[('^', ('irt_down', 'irt_up', 'shuttle'))]), 3.1)
 def hall_sign(n, a, b, board):
     a, b = at(a), at(b); f = (b[0] - a[0], b[1] - a[1]); hang(n, *a, math.atan2(-f[0], f[1]), board, 3.1)
 hall_sign('hall42', (3400, 1320), (4300, 1500), long_board(3.1, '^', '(S)', 'Grand Central', to=[('^', ('shuttle',))]))

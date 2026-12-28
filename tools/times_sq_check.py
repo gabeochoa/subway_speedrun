@@ -164,6 +164,40 @@ if len(FARE_FENCES) != 4 or any(not .10 <= pitch <= .12 or ornaments != panels f
 if sum(t.startswith('prop ts_emergency_gate ') for t, *_ in PLAN.after) != 5:
     raise SystemExit('an old emergency gate is not the mesh door')
 
+# The lower mezzanine is rooms in the plan, not only in the pictures. The ramp throat, both
+# cross passages, the corridor and the north side of the east well are one piece of floor;
+# the utility rooms, the shut elevator and the escalator well are not floor at all. Both
+# fixed stairs keep the long-flight width, leave the low ceiling at once and cut the hall
+# floor only where headroom needs it, and their tops are already counted among the paid
+# transfer mouths above, so neither one can land in a fare forecourt or a wall.
+lower_cell = lambda s, t: (lambda q: (math.floor(q[0] / .25), math.floor(q[1] / .25)))(seven_xy(s, t))
+lower_pieces = fare_components(PLAN.sheet['lower'])
+lower_spots = {'ramp top': (74, 5), 'ramp throat': (90, 6.5), 'west stair foot': (83.5, 3.3), 'lower west': (96, 4),
+    'downtown cross': (107.8, -10), 'uptown cross': (120.9, -10), 'corridor': (122, 5),
+    'east stair foot': (130.5, 3.3), 'east well north': (138, -3.5)}
+lower_marks = {n: lower_pieces.get(lower_cell(*q)) for n, q in lower_spots.items()}
+lower_shut = {n: q for n, q in {'utility room': (100, -6), 'elevator': (117.5, -3.3), 'escalator well': (137, 0),
+    'south of the corridor': (115, 9), 'north of the rooms': (115, -10)}.items() if lower_cell(*q) in PLAN.on[PLAN.sheet['lower']]}
+fixed = {n: (round(STAIR[n].x1 - STAIR[n].x0, 2), OPENING[n][0], round(HOLE[n][0], 2), round(STAIR[n].ln, 2)) for n in FIXED}
+print('lower rooms', LOWER_DRESS, 'fixed stairs', fixed, 'spots', list(lower_spots), 'shut', lower_shut)
+if len(set(lower_marks.values())) != 1 or None in lower_marks.values() or lower_shut:
+    raise SystemExit(f"the lower rooms do not join up, or a shut room is floor: {lower_marks} {lower_shut}")
+if LOWER_DRESS.get('blocks') != 4 or LOWER_DRESS.get('columns', 0) < 12 or LOWER_DRESS.get('people', 0) < 12:
+    raise SystemExit(f"the lower rooms have lost their utility rooms, columns or mosaic people: {LOWER_DRESS}")
+if any(w < 2.7 or m > 1.0 or hole < 9.5 for w, m, hole, _ in fixed.values()):
+    raise SystemExit(f"a fixed stair is narrow again, or cuts the hall floor the whole way: {fixed}")
+
+# Nothing of the 1 2 3 tracks may hang in the lower rooms again, and their ceiling keeps
+# its shape: cream beams west, flat east, one transverse lamp row clear of the boards.
+under = [(m, round(float(c[2]), 2)) for P, U, W, m, *_ in ROOMS['ts_irt'].q
+    for c in [P + U / 2 + W / 2] if inside(tuple(c[:2]), RING['lower']) and c[2] < S.LOWER + CLEAR['lower']]
+boards_lower = [seven_st(at_[0], at_[1]) for _, at_, _, _, _, _, _, zone in READABLE if zone == 'lower']
+cut_boards = [(args, tuple(round(float(v), 1) for v in q)) for args in LOWER_DRESS['fixtures'] for q in boards_lower
+    if abs(args[0] - q[0]) < (.9 if args[3] else args[2] / 2) and abs(args[1] - q[1]) < (args[2] / 2 if args[3] else .9)]
+print('lower ceiling', LOWER_DRESS['beams'], len(LOWER_DRESS['fixtures']), 'fixtures, track in the rooms', under[:6], 'boards cut', cut_boards)
+if under or cut_boards or max(LOWER_DRESS['beams']) > 109 or len(LOWER_DRESS['fixtures']) != 17:
+    raise SystemExit(f"the lower ceiling has the tracks or a lamp grid back in it: {under[:6]} {cut_boards} {LOWER_DRESS}")
+
 sees = {s[0]: [s[0]] + s[1:] for s in PLAN.sees}; cache = {}; total = miss = 0; bad = []
 dirs = [(math.cos(p) * math.sin(i * math.pi / 8), math.cos(p) * math.cos(i * math.pi / 8), math.sin(p)) for p in (-.65, -.35, -.12, 0, .15, .38, .7) for i in range(16)]
 for zone in PLAN.names:

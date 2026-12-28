@@ -5,9 +5,9 @@
 # Coordinates are pixels in its top-down view, 16.6 to the metre. place() turns them into metres, x east and d north, with
 # the 7 platform at height 0. Platform ends, widths and the shuttle curve come from the traced envelopes. Hall outlines are
 # the traced grey polygons, cut only where zones or levels meet. The top-down picture cannot survey the lower mezzanine
-# where the 41 St hall covers it, so that one keeps the visible corridor footprint, shortened to the central level the
-# map's exploded view shows. Published depths put the shuttle, 1 2 3, N Q R W and 7 about 20, 40, 50 and 60 feet below
-# the street.
+# where the 41 St hall covers it, so that level is read from the map's exploded and side views and checked against walks
+# through it: a corridor south of the 7 wells, cross passages north to both 1 2 3 islands, and fixed stairs beside both
+# escalator banks. Published depths put the shuttle, 1 2 3, N Q R W and 7 about 20, 40, 50 and 60 feet below the street.
 import math
 
 PX = 16.6
@@ -46,9 +46,18 @@ def along(name, foot, top, wide, lower, upper, off=0.):
     q = lambda s: (a[0] + u[0] * s * PX - u[1] * off * PX, a[1] + u[1] * s * PX + u[0] * off * PX)
     return flight(q(foot), q(top), wide, lower, upper)
 
+def seven_at(s, t):
+    """Map pixels s metres east from the west end of the 7 and t metres south of its middle. The covered
+    lower level is easiest to read, and hardest to get wrong, in the frame of the platform under it."""
+    a, b, *_ = PLATFORMS['seven']; n = math.dist(a, b); u = ((b[0] - a[0]) / n, (b[1] - a[1]) / n)
+    return a[0] + (u[0] * s - u[1] * t) * PX, a[1] + (u[1] * s + u[0] * t) * PX
+
 # Grey polygons from the mapwork, with small furniture and stair slits filled and each ring simplified by about .6 m. The
 # straight edges left in a ring are cuts between game zones or levels, plus the closed ends of the two long passages. HOLES
-# keeps the Broadway mezzanine's oval cut over the tracks; covered lower walls are the one inferred part named above.
+# keeps the Broadway mezzanine's oval cut over the tracks. The lower ring is the rooms named above, not a grey polygon:
+# its south wall runs straight past the 7 wells, the only fingers north are the two 1 2 3 cross passages, and the east
+# end closes round the escalator well and the fixed stair. The ramp is south of the west escalator and its fixed stair,
+# widening only west of that stair's foot, where the long passage meets it.
 # The 41 St ring also had the slit the top-down view cuts where the uptown 1 2 3 stair hides the hall under it,
 # and that bite left about a metre between the stair rail and the wall. Seed 2 jammed there for fifteen seconds,
 # so the two slit points are out and the landing is the wide floor the side views show.
@@ -84,15 +93,10 @@ OUTLINES = {
     'upper_7ave': [(3058, 1501), (3095, 1531), (3321, 1643), (3308, 1519), (3277, 1503), (3305, 1499), (3300, 1450), (2985, 1408),
         (2987, 1441), (2893, 1611), (2794, 1633), (2774, 1665), (2717, 1783), (2757, 1803), (2816, 1695), (2839, 1701), (2662,
         2027), (2745, 2076)],
-    'lower': [(2169, 2209), (2251, 2060), (2281, 2073), (2275, 2095), (2311, 2117), (2312, 2133), (2293, 2154), (2250, 2138), (2155,
-        2311), (2194, 2333), (2246, 2237), (2263, 2241), (2283, 2254), (2278, 2269), (2411, 2331), (2357, 2435), (2395, 2456),
-        (2449, 2359), (2471, 2365), (2410, 2466), (2429, 2478), (2488, 2384), (2525, 2409), (2474, 2504), (2497, 2517), (2539,
-        2451), (2764, 2570), (2779, 2544), (2674, 2484), (2698, 2443), (2857, 2538), (2962, 2357), (2706, 2220), (2715, 2194),
-        (2689, 2179), (2757, 2054), (2674, 2005), (2624, 2096), (2598, 2085), (2647, 1990), (2612, 1969), (2556, 2060), (2402,
-        1963), (2449, 1875), (2411, 1852), (2397, 1878), (2230, 1766), (2199, 1843), (2117, 1962), (2132, 1970), (2129, 1997),
-        (2104, 1983), (2020, 2127)],
-    'pa_ramp': [(1771, 1865), (1755, 1856), (1706, 1941), (2022, 2125), (2104, 1983), (1799, 1818), (1791, 1833), (1811, 1855),
-        (1784, 1845)],
+    'lower': [seven_at(s, t) for s, t in ((94, 7.8), (132.6, 7.8), (132.6, 4.75), (140.6, 4.75), (140.6, -7.6),
+        (123.3, -7.6), (123.3, -12.6), (118.7, -12.6), (118.7, -7.6), (110.2, -7.6), (110.2, -12.6),
+        (105.4, -12.6), (105.4, -7.6), (94, -7.6))],
+    'pa_ramp': [seven_at(s, t) for s, t in ((72, 2.0), (85, 2.0), (85, 4.75), (94, 4.75), (94, 8.2), (72, 8.2))],
     'pa_passage': [(1432, 1679), (1450, 1634), (1192, 1489), (1162, 1543), (1139, 1530), (1124, 1548), (1062, 1516), (814, 1363),
         (674, 1205), (614, 1177), (547, 1292), (1093, 1617), (1700, 1951), (1755, 1856)],
     'bryant': [(5722, 2514), (5691, 2573), (5746, 2599), (5781, 2544), (6274, 2812), (6273, 2752), (5750, 2468), (5750, 2460)],
@@ -183,6 +187,13 @@ STAIRS['seven_lower_e'] = along('seven', 122.5, 129, 2.5, 'seven', 'lower')
 STAIRS['seven_pa'] = along('seven', 38, 47, 2.5, 'seven', 'pa_passage')
 STAIRS['shuttle_w1'] = flight((4270, 1480), (4425, 1605), 2.9, 'hall42', 'shuttle')
 STAIRS['shuttle_w2'] = flight((4250, 1620), (4455, 1725), 2.9, 'hall42', 'shuttle')
+# The fixed stairs beside the 7 escalators, south of both banks in the map and in every walk that uses
+# one. The west stair starts where the ramp meets the lower rooms and climbs east to the 41 St hall;
+# the east stair starts at the end of the lower corridor and climbs east beside its escalator. Each is
+# one straight flight here, where the station has landings, the same reading as the platform stairs.
+# They go last, so every board they need exists already and no sign already on the sheet moves.
+STAIRS['lower_41_w'] = along('seven', 85, 100, 2.7, 'pa_ramp', 'upper_41', off=3.3)
+STAIRS['lower_41_e'] = along('seven', 132, 147, 2.7, 'lower', 'upper_41', off=3.3)
 
 # One flight, one street zone and one goal for each open way out in the gray station. The street flights carry
 # two directions at once and are where a trip starts, so they get the width of a real sidewalk stair rather than
