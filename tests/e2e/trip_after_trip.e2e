@@ -101,7 +101,7 @@ key R
 until 10
 key P
 until 46
-expect_text "Next one in"
+expect_text "next Downtown W in"
 expect_stop 1
 key P
 until_done

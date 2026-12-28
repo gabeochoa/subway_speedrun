@@ -377,7 +377,11 @@ struct Hud {
       write(plain, to.bound, x + 174, y + 152 + size * .46f, 38, SOFT);
     } else if (trip.state == Trip::WALKING) {
       float until = trip.next_leaves() - trip.clock;
-      const std::string late = out_to ? "You are late" : "You missed it. Next one in " + left(until), soon = (out_to ? "Be out in " : "7:05, leaves in ") + left(until), status = trip.missed ? late : soon;
+      // The station's signs mostly say the direction, not the last stop, so the board keeps
+      // it for the whole trip. Whitehall St is on no hanging sign until its own platform;
+      // Downtown is on every sign that leads there. A missed train still names itself,
+      // because "next one" at the wrong platform sounds like a reason to wait there.
+      const std::string way = out_to || to.bound == to.toward ? "" : to.bound + " ", late = out_to ? "Late, keep going" : "Missed it, next " + way + to.letter + " in " + left(until), soon = out_to ? "Be out in " + left(until) : (way.empty() ? "" : to.bound + ", ") + "7:05 in " + left(until), status = trip.missed ? late : soon;
       float size = 46;
       while (size > 30 && wide(bold, to.toward, size) + 166 > w - 72) size -= 2;
       const float bw = std::max(wide(bold, to.toward, size) + 118, 119 + wide(plain, status, 30));
