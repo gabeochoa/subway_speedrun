@@ -29,3 +29,5 @@ licence was not on its own page, and nothing that needed an account to download.
 
 The buckets, the crate, the cymbal, the cases, the bow, the sticks and the stands are
 ours. The free ones were toys at a metre, or the wrong bucket.
+
+Chrome is never painted: take our own station from where the shiny thing stands in six 90-degree directions at 128 by 128, sample that cube map along the reflected eye ray at about .75 plus a little of the base, and put the ribs and rims in the geometry so the reflection breaks where the metal does.

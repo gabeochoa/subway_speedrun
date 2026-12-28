@@ -35,7 +35,7 @@ struct Piece {
     GLsizei count; size_t first; Surface look; GLuint color, bumps; std::string name;
     // What the shader has to know about it, worked out once.
     Layer layer = name == "glass" ? GLASS : name.starts_with("decal_") || name.starts_with("wet_") ? DECALS : name.starts_with("frame_") ? HOLES : SOLID;
-    bool lamp = name == "lamp", yellow = name == "tactile", water = name.starts_with("wet_"), mezz = name == "floor_mezz" || name == "floor_edge" || name == "floor_tile" || name == "floor_bway" || name == "ts_passage_floor" || name == "ts_floor" || name == "ts_hall_floor" || name == "ts_shuttle_floor", wall = name.contains("wall"), ceil = name == "ceiling_mezz" || name == "pipe_paint" || name == "ts_ceiling" || name == "ts_ceiling_old" || name == "ts_ceiling_new" || name == "ts_cream" || name == "ts_gray" || name == "ts_dark_ceiling" || name == "ts_shuttle_ceiling";
+    bool lamp = name == "lamp", yellow = name == "tactile", water = name.starts_with("wet_"), mezz = name == "floor_mezz" || name == "floor_edge" || name == "floor_tile" || name == "floor_bway" || name == "ts_passage_floor" || name == "ts_floor" || name == "ts_hall_floor" || name == "ts_shuttle_floor", wall = name.contains("wall"), ceil = name == "ceiling_mezz" || name == "pipe_paint" || name == "ts_ceiling" || name == "ts_ceiling_old" || name == "ts_ceiling_new" || name == "ts_cream" || name == "ts_gray" || name == "ts_dark_ceiling" || name == "ts_shuttle_ceiling", chrome = name.starts_with("steel_pan_");
     float tinted = name == "band" || name == "cloth" ? 1.f : name == "enamel" ? .22f : 0.f;
     float rows = name == "car_sign" || name == "car_led" ? 18.f : name == "screens" ? 8.f : 1.f, next = name == "signs" ? 1 / 16.f : name == "screens" ? -1 / rows : rows > 1 ? 1 / rows : 0.f;
   };
@@ -95,7 +95,7 @@ struct Shine {  // what a glossy surface sees: one bay of lamps, repeated
 
 class Rooms {
   std::map<std::string, GLuint> pictures;
-  GLuint blank = 0;
+  GLuint blank = 0, cube = 0;
   std::array<GLuint, 8> bound{};  // which picture is where
   // A number in the shader. Looking one up and sending it again is most of the work of drawing something small, so it is only sent when it is another one.
   struct Dial {
@@ -106,7 +106,7 @@ class Rooms {
   };
   struct Brush {
     gpu::Program program;
-    Dial look{program.at("look")}, metal{program.at("metal")}, dirt{program.at("dirt")}, yellow{program.at("yellow")}, sheet{program.at("sheet")}, tinted{program.at("tinted")}, is_lamp{program.at("is_lamp")}, see_through{program.at("see_through")}, water{program.at("water")}, mezz{program.at("mezz")}, wall{program.at("wall")}, ceil{program.at("ceil")}, spins{program.at("spins")}, use_grid{program.at("use_grid")}, brightest{program.at("brightest")};
+    Dial look{program.at("look")}, metal{program.at("metal")}, dirt{program.at("dirt")}, yellow{program.at("yellow")}, sheet{program.at("sheet")}, tinted{program.at("tinted")}, is_lamp{program.at("is_lamp")}, see_through{program.at("see_through")}, water{program.at("water")}, chrome{program.at("chrome")}, mezz{program.at("mezz")}, wall{program.at("wall")}, ceil{program.at("ceil")}, spins{program.at("spins")}, use_grid{program.at("use_grid")}, brightest{program.at("brightest")};
     int shine = -1;  // whose lamps it knows
   };
   Brush plain{{"room.vs", "room.fs", "light.glsl"}}, holes{{"room.vs", "room.fs", "light.glsl", "HOLES"}}, cut{{"room.vs", "room.fs", "light.glsl", "DOORS"}}, *brush = &plain;
@@ -116,6 +116,17 @@ class Rooms {
     if (!fresh) return it->second;
     const std::string here = "resources/tex/" + own + n + ".tex";
     return it->second = gpu::upload(gpu::read_picture(!own.empty() && std::filesystem::exists(here) ? here : "resources/tex/" + n + ".tex"));
+  }
+
+  // The Broadway platform from where the steel pans stand, a metre up, six ways at ninety
+  // degrees with nobody in it. Chrome mirrors this; it is our own station, taken once.
+  GLuint mirror() {
+    if (!cube) {
+      std::vector<gpu::Picture> faces;
+      for (int i = 0; i < 6; i++) faces.push_back(gpu::read_picture(std::format("resources/tex/steel_pan_cube_{}.tex", i)));
+      cube = gpu::upload_cube(faces);
+    }
+    return cube;
   }
 
   static Surface look(const std::string &m) {
@@ -400,7 +411,8 @@ private:
   void begin(Brush &b, const View &v, const LightGrid &grid) {
     brush = &b, b.shine = -1, bound = {}, b.program.use();
     b.program.set("vp", v.vp), b.program.set("cam", v.cam.position);
-    b.program.set("color", 0), b.program.set("bumps", 1), b.program.set("baked", 2), b.program.set("hue", 6), b.program.set("border", 7); show(7, picture("dark_border"));
+    b.program.set("color", 0), b.program.set("bumps", 1), b.program.set("baked", 2), b.program.set("hue", 6), b.program.set("border", 7), b.program.set("cubemap", 8); show(7, picture("dark_border"));
+    gpu::bind(8, GL_TEXTURE_CUBE_MAP, mirror());
     grid.apply(b.program, 3);
     b.program.set("door_count", static_cast<int>(std::min<size_t>(doors.size(), 24)));
     if (!doors.empty()) glUniform4fv(b.program.at("doors"), static_cast<GLsizei>(std::min<size_t>(doors.size(), 24)), doors[0].data());
@@ -430,7 +442,7 @@ private:
       if (q.layer != which || (walls < 0 && q.wall) || (walls > 0 && !q.wall)) continue;
       show(0, q.color), show(1, q.bumps);
       if (b.look.turned({q.look.rough, q.look.shine, q.look.glow, q.look.bump})) glUniform4fv(b.look.at, 1, b.look.now.data());
-      turn(b.metal, q.look.metal), turn(b.dirt, q.look.dirt), turn(b.yellow, q.yellow ? 1 : 0), turn(b.sheet, 1 / q.rows, q.next), turn(b.tinted, q.tinted), turn(b.is_lamp, q.lamp ? 1 : 0), turn(b.see_through, which == Piece::DECALS ? 1 : 0), turn(b.water, q.water ? 1 : 0), turn(b.mezz, q.mezz ? 1 : 0), turn(b.wall, q.wall ? 1 : 0), turn(b.ceil, q.ceil ? 1 : 0);
+      turn(b.metal, q.look.metal), turn(b.dirt, q.look.dirt), turn(b.yellow, q.yellow ? 1 : 0), turn(b.sheet, 1 / q.rows, q.next), turn(b.tinted, q.tinted), turn(b.is_lamp, q.lamp ? 1 : 0), turn(b.see_through, which == Piece::DECALS ? 1 : 0), turn(b.water, q.water ? 1 : 0), turn(b.mezz, q.mezz ? 1 : 0), turn(b.wall, q.wall ? 1 : 0), turn(b.ceil, q.ceil ? 1 : 0), turn(b.chrome, q.chrome ? 1 : 0);
       glDrawElementsInstanced(GL_TRIANGLES, q.count, GL_UNSIGNED_INT, reinterpret_cast<void *>(q.first), static_cast<GLsizei>(p.shown.size()));
     }
   }

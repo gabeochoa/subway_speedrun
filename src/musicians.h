@@ -39,6 +39,7 @@ inline constexpr Act ROSTER[] = {
     {"guitar_and_harmonica", "union_sq", "l_platform"},
     {"bucket_drummer", "union_sq", "corridor_east"},
     {"hare_krishna", "union_sq", "main_mezzanine"},
+    {"steel_pan", "union_sq", "bway_platform"},
     {"harmony_singers", "times_sq", "main_hall_east"},
     {"lip_sync_singer", "times_sq", "mural"},
 };

@@ -1,5 +1,5 @@
-in vec3 P; in vec3 G; in vec3 N; in vec2 uv; in vec2 lm; in vec2 hm; flat in vec3 tint; flat in vec4 frame; flat in vec4 lifted; flat in vec2 climb; uniform float inner, dirt; uniform int is_glass, see_through, yellow, water, mezz, wall, ceil, door_count; uniform vec4 doors[24];
-uniform sampler2D color, bumps, baked, hue, border; uniform float brightest; uniform vec3 cam; uniform vec4 look; uniform float metal, tinted; uniform int use_grid, is_lamp;
+in vec3 P; in vec3 G; in vec3 N; in vec2 uv; in vec2 lm; in vec2 hm; flat in vec3 tint; flat in vec4 frame; flat in vec4 lifted; flat in vec2 climb; uniform float inner, dirt; uniform int is_glass, see_through, yellow, water, mezz, wall, ceil, door_count, chrome; uniform vec4 doors[24];
+uniform sampler2D color, bumps, baked, hue, border; uniform samplerCube cubemap; uniform float brightest; uniform vec3 cam; uniform vec4 look; uniform float metal, tinted; uniform int use_grid, is_lamp;
 uniform vec2 bay; uniform float ceiling, level; uniform vec4 walls, lie; uniform vec3 floor_c, wall_c, roof_c, lamp_c; uniform vec4 lamps[8]; uniform int lamp_count;
 out vec4 result;
 // What a shiny surface sees: a box with the bay's lamps repeated along it.
@@ -94,6 +94,7 @@ void main() {
   if (mezz == 1) L *= 3.1 * pow(max(dot(L, vec3(.33)), .01), -.38);  // slow pools under the lamps, dark between them, as measured in the walks
   float nv = max(dot(n, v), 0.0), F = look.y + (1.0 - look.y) * pow(1.0 - nv, 5.0) * (1.0 - look.x * .8), lum = dot(L, vec3(.33));
   if (yellow == 1) F = look.y + (F - look.y) * .12;  // rubber full of little domes is no mirror, not even along it
+  if (chrome == 1) { result = vec4(texture(cubemap, r).rgb * .75 + a * L * .12, 1); return; }   // the station itself, in the direction the eye is mirrored to
   vec3 c = a * L * (1.0 + .35 * (n.y - g.y)) * (1.0 - metal * .92) + (mezz == 1 ? vec3(0) : shine_at(g, r, look.x, false)) * (.25 + 1.2 * min(lum, 1.0)) * mix(vec3(F), a * 2.7 * (.7 + .3 * F), metal);
   if (mezz == 1) {  // replaced tiles by place, one small spot in about sixty square metres
     vec2 tile = floor(P.xz / .45); float hash = fract(sin(dot(floor(tile / 2.0), vec2(127.1, 311.7))) * 43758.5453);
