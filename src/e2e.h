@@ -173,7 +173,7 @@ static int play_scripts(Game &g, int argc, char **argv) {
       const int was_at = m.at;
       std::map<std::string, int> seen;
       size_t first = 0;
-      for (Menu::Page page : {Menu::Settings, Menu::SoundPage, Menu::Accessibility}) {
+      for (Menu::Page page : {Menu::Settings, Menu::SoundPage, Menu::CameraPage, Menu::GhostsPage, Menu::Accessibility}) {
         m.page = page, m.rebuild(g);
         if (page == Menu::Settings) first = m.choices.size();
         for (const Choice &c : m.choices)

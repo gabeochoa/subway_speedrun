@@ -7,11 +7,13 @@ gamepad_button 0 LEFT_FACE_DOWN
 gamepad_button 0 LEFT_FACE_DOWN
 gamepad_button 0 RIGHT_FACE_DOWN
 expect_text "Controls"
-gamepad_button 0 LEFT_FACE_DOWN
-gamepad_button 0 LEFT_FACE_DOWN
-gamepad_button 0 LEFT_FACE_DOWN
-gamepad_button 0 LEFT_FACE_DOWN
-gamepad_button 0 LEFT_FACE_DOWN
+gamepad_button 0 RIGHT_FACE_DOWN
+expect_text "Everything"
+gamepad_button 0 LEFT_FACE_LEFT
+expect_text "95%"
+gamepad_button 0 LEFT_FACE_RIGHT
+expect_text "100%"
+gamepad_button 0 RIGHT_FACE_RIGHT
 gamepad_button 0 LEFT_FACE_DOWN
 gamepad_button 0 LEFT_FACE_DOWN
 gamepad_button 0 LEFT_FACE_DOWN

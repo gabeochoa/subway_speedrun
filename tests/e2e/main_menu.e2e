@@ -44,31 +44,31 @@ key DOWN
 key ENTER
 expect_text "Sound"
 expect_no_text "The menu itself"
-expect_text "Camera effects"
+expect_text "Camera"
 expect_text "Accessibility"
 key DOWN
+key ENTER
 key DOWN
 key LEFT
 key RIGHT
+key ESC
 
 # What helps more people to play has a page of its own, and Esc comes back to its row.
 key DOWN
 key DOWN
 key DOWN
-key DOWN
-key DOWN
 key ENTER
-expect_text "Sound captions"
-expect_text "Colorblind"
+expect_text "Captions for sounds"
+expect_text "Blue and orange splits"
 expect_text "Keys on screen"
-expect_text "Keys on your first trip"
+expect_text "First-trip hints"
 expect_no_text "Camera effects"
 key RIGHT
 expect_text "On"
 key LEFT
 expect_text "Off"
 key ESC
-expect_text "Camera effects"
+expect_text "Camera"
 key ESC
 
 # Play, then Start, starts a trip at once.

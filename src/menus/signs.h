@@ -63,7 +63,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
       const float top = main ? 310.f : 202.f;
       // One usual thing, big and first. The rest stand in groups, and Back is quiet at the end.
       auto primary = [&](size_t i) { return i == 0 && (main || m.page == Menu::PlayPage); };
-      auto row_h = [&](size_t i) { return primary(i) ? 100.f : main ? 86.f : m.page == Menu::Daily ? 72.f : 60.f; };
+      auto row_h = [&](size_t i) { return primary(i) ? 100.f : main ? 86.f : m.page == Menu::Daily ? 72.f : m.page == Menu::Controls || m.page == Menu::PlayPage ? 60.f : 82.f; };
       auto lead = [&](size_t i) { return !m.choices[i].section.empty() ? 44.f : m.choices[i].kind == Choice::Back && i ? 8.f : 0.f; };
       auto height_of = [&](size_t i) { return lead(i) + row_h(i); };
       auto offset_of = [&](float at) {
@@ -87,7 +87,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
           c.text(ch.section, x + 36, y0 + 16, 32, soft, false, 1.2f);
         } else if (i && !primary(i)) c.rect(x + 34, y, w - 68, 1, {128, 128, 128, 42});
         const bool quiet = ch.kind == Choice::Back || ch.kind == Choice::Quit;
-        const Ink ink = mix(quiet ? distance : white, black, close_by), dim = mix(distance, {84, 84, 86, 255}, close_by);
+        const Ink ink = mix(quiet ? distance : white, black, close_by);
         float label_x = x + 36;
         if (ch.kind == Choice::ModeRow) {
           const auto every = modes::modifiers();
@@ -97,28 +97,31 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
         }
         const float size = c.fits(ch.label, primary(i) ? 56 : main ? 52 : 42, (ch.value.empty() && ch.kind != Choice::Today ? w - 90 : value_x - label_x - 18) - (ch.station.empty() ? 0.f : 150.f));
         c.text(ch.label, label_x, y + row / 2 - size * .58f, size, ink, true, -.5f);
-        if (!ch.station.empty()) c.text(ch.station, label_x + c.wide(ch.label, size, true, -.5f) + 18, y + row / 2 - 16, 30, dim, false);
-        if (ch.kind == Choice::Today) c.text(daily::countdown() + " left", value_x, y + row / 2 - 18, 34, daily::seconds_left() <= 600 ? Ink{226, 62, 48, 255} : dim, false);
+        if (!ch.station.empty()) c.text(ch.station, label_x + c.wide(ch.label, size, true, -.5f) + 18, y + row / 2 - 16, 30, mix(Ink{205, 207, 205, 255}, black, close_by), false);
+        const Ink readable = mix(Ink{205, 207, 205, 255}, black, close_by);
+        const bool slider = ch.kind == Choice::SettingRow && (ch.id.ends_with("_volume") || ch.id == "setting:volume" || ch.id == "setting:look_speed");
+        if (slider) {
+          const Setting &one = *Setting::all()[static_cast<size_t>(ch.index)];
+          const float sx = x + 420, sw = 300, knob = 28, v = (static_cast<float>(one) - one.low) / (one.high - one.low), kx = sx + v * (sw - knob);
+          m.sliders.push_back({static_cast<int>(i), sx, y + row / 2 - 14, sw, 28});
+          c.rounded(sx, y + row / 2 - 5, sw, 10, 5, mix(Ink{86, 88, 92, 255}, Ink{190, 190, 190, 255}, close_by));
+          c.rounded(sx, y + row / 2 - 5, kx - sx + knob / 2, 10, 5, ink);
+          c.circle({kx + knob / 2, y + row / 2}, knob / 2, ink), c.ring({kx + knob / 2, y + row / 2}, knob / 2 - 2, knob / 2, readable);
+          c.text(ch.value, sx + sw + 28, y + row / 2 - 22, 38, readable, close_by > .5f);
+        } else if (ch.kind == Choice::Today) c.text(daily::countdown() + " left", value_x, y + row / 2 - 18, 34, daily::seconds_left() <= 600 ? Ink{226, 62, 48, 255} : readable, false);
         else if (!ch.value.empty()) {
-          // The value sits in one column next to the names. A switch looks like one, and
-          // a row nobody changed stays quiet.
-          const bool changed = ch.changed || close_by > .5f;
-          const Ink value_ink = changed ? ink : dim;
-          float at = value_x;
-          if (ch.value == "On" || ch.value == "Off") {
-            const bool on = ch.value == "On";
-            c.rounded(at, y + row / 2 - 14, 54, 28, 14, on && ch.changed ? mix(Ink{28, 160, 98, 255}, Ink{18, 110, 68, 255}, close_by) : on ? mix(Ink{96, 98, 96, 255}, Ink{130, 132, 130, 255}, close_by) : mix(Ink{62, 62, 64, 255}, Ink{170, 170, 166, 255}, close_by));
-            c.circle({at + (on ? 40.f : 14.f), y + row / 2}, 10, white);
-            at += 70;
+          // One way to show a choice: the word, with its arrows always there and brighter on the picked row.
+          const Ink value_ink = ch.value == "On" ? ink : readable;
+          const float vs = c.fits(ch.value, 38, x + w - value_x - 90);
+          if (ch.turns()) {
+            const Ink arrow = close_by > .5f ? ink : readable;
+            c.shape({{value_x - 28, y + row / 2}, {value_x - 12, y + row / 2 - 12}, {value_x - 12, y + row / 2 + 12}}, arrow);
+            c.shape({{value_x + c.wide(ch.value, vs) + 28, y + row / 2}, {value_x + c.wide(ch.value, vs) + 12, y + row / 2 - 12}, {value_x + c.wide(ch.value, vs) + 12, y + row / 2 + 12}}, arrow);
           }
-          const float vs = c.fits(ch.value, 38, x + w - at - 56);
-          if (ch.turns() && close_by > .5f) {
-            c.shape({{value_x - 26, y + row / 2}, {value_x - 12, y + row / 2 - 10}, {value_x - 12, y + row / 2 + 10}}, dim);
-            c.shape({{at + c.wide(ch.value, vs) + 26, y + row / 2}, {at + c.wide(ch.value, vs) + 12, y + row / 2 - 10}, {at + c.wide(ch.value, vs) + 12, y + row / 2 + 10}}, dim);
-          }
-          c.text(ch.value, at, y + row / 2 - vs * .58f, vs, value_ink, changed);
-        } else if (!quiet && !primary(i) && ch.kind != Choice::None)
-          c.shape({{x + w - 38, y + row / 2}, {x + w - 52, y + row / 2 - 11}, {x + w - 52, y + row / 2 + 11}}, dim);
+          c.text(ch.value, value_x, y + row / 2 - vs * .58f, vs, value_ink, ch.value == "On" || close_by > .5f);
+        }
+        if (!ch.turns() && !quiet && !primary(i) && ch.kind != Choice::None && ch.kind != Choice::DailyRow && ch.kind != Choice::ControlRow)
+          c.shape({{x + w - 38, y + row / 2}, {x + w - 54, y + row / 2 - 13}, {x + w - 54, y + row / 2 + 13}}, readable);
         if (y >= top && y + row <= top + tall) c.hit(static_cast<int>(i), x, y, w, row);
       }
       c.unclip();

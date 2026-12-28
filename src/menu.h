@@ -64,10 +64,10 @@ struct PersonalSetting { const char *name, *label, *detail; };
 // Four more of the player's own, on a page behind one row.
 inline const std::array<PersonalSetting, 4> &accessibility_settings() {
   static constexpr std::array<PersonalSetting, 4> all{{
-      {"sound_captions", "Sound captions", ""},
-      {"colorblind", "Colorblind", "Blue and orange splits, with a shape as well as a color"},
+      {"sound_captions", "Captions for sounds", ""},
+      {"colorblind", "Blue and orange splits", "Blue and orange splits, with a shape as well as a color"},
       {"keys_on_screen", "Keys on screen", ""},
-      {"first_run_keys", "Keys on your first trip", ""},
+      {"first_run_keys", "First-trip hints", ""},
   }};
   return all;
 }
@@ -79,7 +79,7 @@ struct Look;
 inline std::vector<const Look *> &looks();
 
 struct Choice {
-  enum Kind { None, Continue, Play, Today, GoSeed, GoTrips, GoSettings, Quit, Back, StartSeed, ModeRow, StationRow, LookRow, CameraRow, SettingRow, TripRow, DailyRow, GoAccessibility, GoSound, GoPlay, NextTripRow, PracticeRow, GoControls, ControlRow };
+  enum Kind { None, Continue, Play, Today, GoSeed, GoTrips, GoSettings, Quit, Back, StartSeed, ModeRow, StationRow, LookRow, CameraRow, SettingRow, TripRow, DailyRow, GoAccessibility, GoSound, GoCamera, GoGhosts, GoPlay, NextTripRow, PracticeRow, GoControls, ControlRow };
   Kind kind = None;
   std::string id, label, detail, value;
   int index = -1;              // which setting, for a setting
@@ -108,7 +108,7 @@ struct Look {
 };
 
 struct Menu {
-  enum Page { Main, Daily, SeedPage, YourTrips, Settings, Accessibility, SoundPage, PlayPage, Controls };
+  enum Page { Main, Daily, SeedPage, YourTrips, Settings, Accessibility, SoundPage, CameraPage, GhostsPage, PlayPage, Controls };
   bool open = false;
   Page page = Main, was_page = Main;
   std::vector<Choice> choices;
@@ -157,13 +157,16 @@ struct Menu {
   bool paused() const { return held.has_value(); }
   // The first row of a list this many rows tall, moving smoothly rather than a page at a time.
   float scroll(int showing) const { return std::clamp(pos - static_cast<float>(showing - 1) / 2, 0.f, std::max(0.f, static_cast<float>(choices.size()) - static_cast<float>(showing))); }
-  static const char *page_name(Page p) { return p == Main ? "Main menu" : p == Daily ? "Today's trip" : p == SeedPage ? "Seed" : p == YourTrips ? "Your trips" : p == Settings ? "Settings" : p == Accessibility ? "Accessibility" : p == PlayPage ? "Play" : p == Controls ? "Controls" : "Sound"; }
+  static const char *page_name(Page p) { return p == Main ? "Main menu" : p == Daily ? "Today's trip" : p == SeedPage ? "Seed" : p == YourTrips ? "Your trips" : p == Settings ? "Settings" : p == Accessibility ? "Accessibility" : p == PlayPage ? "Play" : p == Controls ? "Controls" : p == CameraPage ? "Camera" : p == GhostsPage ? "Ghosts" : "Sound"; }
   // What this page is called, which on a group page is the group's own name. A look that only knows the
   // pages still gets a sensible name from page_name.
   std::string title() const { return page_name(page); }
 
   struct Hit { int at; float x, y, w, h; };
-  std::vector<Hit> hits;       // where the last picture put the choices, for the mouse
+  std::vector<Hit> hits;
+  struct Slider { int at; float x, y, w, h; };
+  std::vector<Slider> sliders;  // where the last picture put each amount, for dragging
+  int dragging = -1;       // where the last picture put the choices, for the mouse
   std::map<std::pair<bool, int>, raylib::Font> fonts;
   std::map<std::string, raylib::RenderTexture2D> layers;
   std::optional<Run> ambient;
@@ -247,28 +250,30 @@ struct Menu {
       for (auto [name, label] : {std::pair{"crowd_volume", "Crowd"}, {"train_volume", "Trains"}, {"your_volume", "You"}})
         if (const Setting *one = Setting::find(name)) setting_row(*one, label, "");
       choices.push_back({Choice::Back, "back", "Back", "", ""});
+    } else if (page == CameraPage) {
+      if (const Setting *one = Setting::find("look_speed")) setting_row(*one, "Look speed", "");
+      Choice camera{Choice::CameraRow, "camera", "Camera effects", "", g.film.on ? "On" : "Off"};
+      camera.changed = !g.film.on;
+      choices.push_back(camera);
+      setting_row(steps_in_camera_setting, "Camera bob", "");
+      choices.push_back({Choice::Back, "back", "Back", "", ""});
+    } else if (page == GhostsPage) {
+      for (auto [name, label] : {std::pair{"best_ghost", "Your ghost"}, {"friends_ghost", "Their ghosts"}})
+        if (const Setting *one = Setting::find(name)) setting_row(*one, label, "");
+      choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == Settings) {
+      // A short list of big rows. Each opens a small page, apart from Next trip, which is one value.
       Choice sound{Choice::GoSound, "sound", "Sound", "", amount(volume_setting)};
       sound.changed = static_cast<float>(volume_setting) != volume_setting.usual;
       choices.push_back(sound);
-      if (const Setting *one = Setting::find("look_speed")) setting_row(*one, "Look speed", "");
-      Choice camera{Choice::CameraRow, "camera", "Camera effects", "", g.film.on ? "On" : "Off"};
-      camera.section = "Camera", camera.changed = !g.film.on;
-      choices.push_back(camera);
-      setting_row(steps_in_camera_setting, "Camera bob", "");
+      choices.push_back({Choice::GoCamera, "camera_page", "Camera", "", ""});
+      choices.push_back({Choice::GoGhosts, "ghosts", "Ghosts", "", ""});
+      choices.push_back({Choice::GoControls, "controls", "Controls", "", ""});
+      choices.push_back({Choice::GoAccessibility, "accessibility", "Accessibility", "", ""});
       const Setting *ride = Setting::find("ride_between"), *itself = Setting::find("ride_by_itself");
       Choice next{Choice::NextTripRow, "next_trip", "Next trip", "", !ride || *ride <= 0 ? "Off" : itself && *itself > 0 ? "By itself" : "When I press Enter"};
-      next.section = "After a trip", next.changed = ride && itself && (static_cast<float>(*ride) != ride->usual || static_cast<float>(*itself) != itself->usual);
+      next.changed = ride && itself && (static_cast<float>(*ride) != ride->usual || static_cast<float>(*itself) != itself->usual);
       choices.push_back(next);
-      for (auto [name, label] : {std::pair{"best_ghost", "Your ghost"}, {"friends_ghost", "Their ghosts"}})
-        if (const Setting *one = Setting::find(name)) {
-          setting_row(*one, label, "");
-          if (name == std::string_view("best_ghost")) choices.back().section = "Ghosts";
-        }
-      Choice access{Choice::GoAccessibility, "accessibility", "Accessibility", "", ""};
-      access.section = "More";
-      choices.push_back(access);
-      choices.push_back({Choice::GoControls, "controls", "Controls", "", ""});
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == Controls) {
       for (size_t i = 0; i < controls::all().size(); i++) {
@@ -324,7 +329,7 @@ struct Menu {
     const int i = static_cast<int>(std::ranges::find(Setting::all(), &s) - Setting::all().begin());
     const bool ghost = s.name == "best_ghost" || s.name == "friends_ghost";
     const bool locked = ghost && mode_here && (mode_here->chains || !modes::finished(*mode_here, seed_here));
-    Choice c{Choice::SettingRow, "setting:" + s.name, std::move(label), std::move(detail), locked ? mode_here->chains ? "One trip" : "Finish it once" : amount(s), i};
+    Choice c{Choice::SettingRow, "setting:" + s.name, std::move(label), std::move(detail), locked ? mode_here->chains ? "One trip only" : "After you finish" : amount(s), i};
     c.changed = !locked && static_cast<float>(s) != s.usual;
     choices.push_back(c);
   }
@@ -580,7 +585,7 @@ template <class G> void stand(G &g, View &v, Zones &seen, std::string_view zone,
 template <class G> void Menu::draw(G &g) {
   Canvas c(*this, &g.film.out);
   c.lens = g.film.on;
-  hits.clear();
+  hits.clear(), sliders.clear();
   c.begin();
   if (riding) {
     // The ride to the other station: a window, tunnel lights going past, and the names of both ends.
@@ -652,7 +657,7 @@ template <class G> void Menu::keys(G &g, float dt) {
     // Coming back lands on the row you went in by, however many levels down you were.
     const std::string keep = to == Main ? (was_page == PlayPage ? "play" : was_page == YourTrips ? "trips" : was_page == Settings ? "settings" : "")
                              : to == PlayPage ? (was_page == Daily ? "today" : was_page == SeedPage ? "seed" : "")
-                             : to == Settings ? (was_page == Accessibility ? "accessibility" : was_page == Controls ? "controls" : was_page == SoundPage ? "sound" : "")
+                             : to == Settings ? (was_page == Accessibility ? "accessibility" : was_page == Controls ? "controls" : was_page == SoundPage ? "sound" : was_page == CameraPage ? "camera_page" : was_page == GhostsPage ? "ghosts" : "")
                              : "";
     rebuild(g);
     for (size_t i = 0; i < choices.size(); i++)
@@ -680,7 +685,7 @@ template <class G> void Menu::keys(G &g, float dt) {
     noises.push_back({Noise::Move, at});
   };
   // One level up, which is what Back and Esc both do. A page added to the settings only has to say its own parent here.
-  auto up = [&] { return page == Daily || page == SeedPage ? PlayPage : page == SoundPage || page == Accessibility || page == Controls ? Settings : page == YourTrips ? trips_return : Main; };
+  auto up = [&] { return page == Daily || page == SeedPage ? PlayPage : page == SoundPage || page == CameraPage || page == GhostsPage || page == Accessibility || page == Controls ? Settings : page == YourTrips ? trips_return : Main; };
   // Left and right say which way: off or on, less or more. Picking a row flips a switch, and walks an
   // amount up and round again, so the mouse on its own can set everything on the page.
   auto turn = [&](int by, bool picking = false) {
@@ -757,7 +762,7 @@ template <class G> void Menu::keys(G &g, float dt) {
     noises.push_back({c.kind == Choice::Back ? Noise::Back : Noise::Pick, at});
     if (c.kind == Choice::GoTrips) trips_return = page;
     // A Go row opens its page, and Back goes one level up. New pages in the settings join this line.
-    go(c.kind == Choice::Today ? Daily : c.kind == Choice::GoSeed ? SeedPage : c.kind == Choice::GoTrips ? YourTrips : c.kind == Choice::GoSettings ? Settings : c.kind == Choice::GoAccessibility ? Accessibility : c.kind == Choice::GoControls ? Controls : c.kind == Choice::GoPlay ? PlayPage : c.kind == Choice::GoSound ? SoundPage : up());
+    go(c.kind == Choice::Today ? Daily : c.kind == Choice::GoSeed ? SeedPage : c.kind == Choice::GoTrips ? YourTrips : c.kind == Choice::GoSettings ? Settings : c.kind == Choice::GoAccessibility ? Accessibility : c.kind == Choice::GoControls ? Controls : c.kind == Choice::GoPlay ? PlayPage : c.kind == Choice::GoSound ? SoundPage : c.kind == Choice::GoCamera ? CameraPage : c.kind == Choice::GoGhosts ? GhostsPage : up());
   };
 
   if (typing) {
@@ -795,6 +800,25 @@ template <class G> void Menu::keys(G &g, float dt) {
   mouse_was = mouse;
   const bool mouse_was_moving = mouse_moved;
   const bool clicked = afterhours::testing::platform_input::is_mouse_button_pressed(MOUSE_BUTTON_LEFT);
+  // Cartographer's journal slider over Afterhours' own: grab anywhere on it, drag, the knob follows.
+  if (clicked)
+    for (const Slider &sl : sliders)
+      if (mouse.x >= sl.x - 4 && mouse.x <= sl.x + sl.w + 4 && mouse.y >= sl.y - 6 && mouse.y <= sl.y + sl.h + 6) dragging = sl.at, at = sl.at, pos = ring = ring_to = static_cast<float>(at);
+  if (!afterhours::testing::platform_input::is_mouse_button_down(MOUSE_BUTTON_LEFT)) {
+    if (dragging >= 0 && g.window) Setting::save(Tape::shelf("any").parent_path().parent_path() / "settings.txt");
+    dragging = -1;
+  }
+  if (dragging >= 0 && dragging < static_cast<int>(choices.size())) {
+    for (const Slider &sl : sliders)
+      if (sl.at == dragging && choices[static_cast<size_t>(dragging)].kind == Choice::SettingRow) {
+        Setting &one = *Setting::all()[static_cast<size_t>(choices[static_cast<size_t>(dragging)].index)];
+        const float knob = 28, usable = std::max(1.f, sl.w - knob);
+        one.set(std::round((one.low + std::clamp((mouse.x - sl.x - knob / 2) / usable, 0.f, 1.f) * (one.high - one.low)) * 100) / 100);
+        const int keep = at;
+        rebuild(g), at = keep, pos = ring = ring_to = static_cast<float>(at);
+      }
+    return;
+  }
   if (mouse_moved || clicked)
     for (const Hit &hit : hits)
       if (mouse.x >= hit.x && mouse.x <= hit.x + hit.w && mouse.y >= hit.y && mouse.y <= hit.y + hit.h) {
