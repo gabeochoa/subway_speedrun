@@ -4,7 +4,23 @@
 #   blender -b --python tools/times_sq.py -- TEXTURE_DIR OUT_DIR [0 for the plan alone, -1 for flat rooms, samples for light]
 import os, sys; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from station_kit import *
-import times_sq_map as S
+import station_kit, times_sq_map as S
+def treads(p, x0, x1, d0, n, rise, h0=0., run=.30):
+    """Times Sq steps, in place of the kit's for this station only. Yellow is not every step: the walks show
+    three bands, on the bottom step, the landing edge a third of the way up and the top step, each the whole riser and
+    five centimetres over the top, worn through the middle where everybody walks. Every other step is plain
+    worn gray concrete with a dull edge. A straight flight has no flat landing in it, so its band goes on
+    that step, where the landing edge reads from the platform under the hanging board."""
+    w = x1 - x0
+    for i in range(n):
+        d, z = d0 + i * run, h0 + i * rise
+        p.quad((x0, d, z), (w, 0, 0), (0, 0, rise), 'tread', ((0, 0), (w / 1.6, 0), (0, .12)), 30)
+        p.quad((x0, d, z + rise), (w, 0, 0), (0, run, 0), 'tread', ((0, .3), (w / 1.6, 0), (0, .2)), 30)
+        if i in (0, round(n / 3), n - 1):
+            p.quad((x0, d - .004, z), (w, 0, 0), (0, 0, rise), 'step_paint', ((0, 1), (1, 0), (0, -1)), 30)
+            p.quad((x0, d, z + rise + .004), (w, 0, 0), (0, .05, 0), 'step_paint', ((0, 1), (1, 0), (0, -1)), 30)
+        else: p.box(x0, x1, d - .012, d + .03, z + rise - .012, z + rise + .004, 'dark', 1, 'h-x+x-d+', 12)
+station_kit.treads = treads   # the kit's open stair too, so the 7, lower, shuttle and street flights in this station all read the same way
 A = sys.argv[sys.argv.index('--') + 1:]; TEX, OUT = os.path.abspath(A[0]), A[1]; SPP = int(A[2]) if len(A) > 2 else 0
 at = lambda p: S.place(*p)
 mid = lambda a, b: ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
@@ -30,15 +46,23 @@ for n in EXIT: PIECE_OF[STAIR[n].upper] = 'ts_' + STAIR[n].upper
 ROOMS = {n: Room(.32) for n in sorted(set(PIECE_OF.values()))}
 room_of = lambda n: ROOMS[PIECE_OF[n]]
 CLEAR = {n: 3.2 for n in RING}; CLEAR.update(seven=3., hall42_w=2.80, hall42=3.08, north_ent=3.62, upper_bway=2.86, upper_41=2.76, upper_7ave=2.68, lower=2.62, pa_ramp=2.78, pa_passage=2.72, bryant=3.00, irt_40=2.96, bmt_40=2.84)
-# A stair only needs a hole where somebody on it would hit the slab. That is the mouth open_stairs works out in the
-# kit, so the floor over the bottom of a flight stays floor, and the hole is exactly as wide as the shaft walls.
-# The shuttle's two short flights rise 1.2 m in the open hall, so only its platform floor is cut, by the traced
+# A stair only needs a hole where somebody on it would hit the slab, and the two slabs over a platform flight
+# are not at one height. The platform ceiling is cut where the kit's open stair cut it, but the hall floor
+# over the bottom of an enclosed flight stays floor until there is only the headroom under it that the sloped
+# soffit then keeps all the way to the mouth. Cutting both by the ceiling mouth was what turned every hall
+# stair into a long railed pit with the platform on show. The Broadway flights come up in the open wells over
+# the tracks and keep the long hole and its rails, and so do the 7, the lower mezzanine and the exits. The
+# shuttle's two short flights rise 1.2 m in the open hall, so only its platform floor is cut, by the traced
 # diagonal itself, and no ceiling is.
+PLATFORM_FLIGHTS = {n for n, st in STAIR.items() if st.lower in ('irt_down', 'irt_up', 'bmt_down', 'bmt_up')}
+ENCLOSED = {n for n in PLATFORM_FLIGHTS if STAIR[n].upper != 'upper_bway'}
+SOFFIT = 2.20   # over the steps, low the way the walks have it, with room for its tiled fascia under a hall ceiling
 def mouth(st): return min(st.ln - 1., max(.2, (CLEAR[st.lower] - 1.98) / st.k))
 OPENING = {n: (0., st.ln) if n.startswith('shuttle_') else (mouth(st), st.ln) for n, st in STAIR.items()}
-stair_ring = lambda n, grow=0.: STAIR[n].p.area(STAIR[n].x0 - grow, STAIR[n].x1 + grow, OPENING[n][0], OPENING[n][1])
+HOLE = {n: (min(st.ln - 1.2, max(OPENING[n][0], st.ln - SOFFIT / st.k)), st.ln) if n in ENCLOSED else OPENING[n] for n, st in STAIR.items()}
+stair_ring = lambda n, grow=0., at=None: STAIR[n].p.area(STAIR[n].x0 - grow, STAIR[n].x1 + grow, (at or OPENING)[n][0], (at or OPENING)[n][1])
 MAP_HOLES = {n: [[at(p) for p in h] for h in S.HOLES.get(n, [])] for n in RING}
-FLOOR_HOLES = {n: MAP_HOLES[n] + [stair_ring(k) for k, st in STAIR.items() if st.upper == n] for n in RING}
+FLOOR_HOLES = {n: MAP_HOLES[n] + [stair_ring(k, at=HOLE) for k, st in STAIR.items() if st.upper == n] for n in RING}
 LID_HOLES = {n: [stair_ring(k) for k, st in STAIR.items() if st.lower == n and not k.startswith('shuttle_')] for n in RING}
 # The top-down rings cut a slit where a flight hides the hall under it, and a straight flight from a platform
 # does not always meet that slit squarely. These ends landed in the slit itself: about a metre of floor past
@@ -59,7 +83,7 @@ def plugs(n, a, b):
     closing the hall beside that stair."""
     for k, st in STAIR.items():
         if n not in (st.lower, st.upper): continue
-        lo, hi = (0., st.ln) if n == st.lower else (OPENING[k][0], st.ln)
+        lo, hi = (0., st.ln) if n == st.lower else (HOLE[k][0], st.ln + (.3 if k in ENCLOSED else 0.))
         rects = [(st.x0 + .18, st.x1 - .18, lo, hi)]; foot, top = LANDINGS.get(k, (0., 0.))
         if foot and n == st.lower: rects.append((st.x0 - LANDING_WIDE + .18, st.x1 + LANDING_WIDE - .18, -foot, 0.))
         if top and n == st.upper: rects.append((st.x0 - LANDING_WIDE + .18, st.x1 + LANDING_WIDE - .18, st.ln, st.ln + top))
@@ -276,7 +300,7 @@ for n in HALLS:
     turn = math.radians(FACE[n][1])
     slab(room, [ring, *earlier, *FLOOR_HOLES[n]], lambda i: i[0] and not any(i[1:]), HIGH[n], LOOK[n][0], turn)
     slab(room, [ring, *earlier, *LID_HOLES[n]], lambda i: i[0] and not any(i[1:]), lambda x, d, n=n: HIGH[n](x, d) + CLEAR[n], LOOK[n][2], turn, True, 26)
-    overhead(n, room, ring, clear, earlier + LID_HOLES[n])
+    overhead(n, room, ring, clear, earlier + LID_HOLES[n] + [stair_ring(k, .3, HOLE) for k in ENCLOSED if STAIR[k].upper == n])   # a beam does not cross a stair soffit
     PLAN.floor(n, ring, HIGH[n], holes=FLOOR_HOLES[n])
     mine = [s for s in SHOPS if s[0] == n]
     for a, b, s, t in WALLS[n]:
@@ -448,9 +472,13 @@ for n, (p, ln, w) in FRAME.items():
         prop(p, 'bench', 0, float(q), n, foot=(.65, 2.4)); prop(p, 'bin', .75, float(q + 1.7), n, foot=(.6, .6)); prop(p, 'dome_cam', 0, float(q), n, h=clear - .06)  # a station camera over every platform, as there is
         for k in (-.9, -.3, .3, .9):
             for s_ in (-1, 1): PLAN.spot(f'stool {n} @ ' + ' '.join(f'{c:.3f}' for c in (p.put(s_, q)[:2] - p.put(0, q)[:2])), n, *p.put(s_ * .25, q + k)[:2])
-    for q in np.arange(28, ln - 8, 48.): prop(p, 'clock', 0, q, n)
+    # A clock or a name board that lands on a flight goes, rather than hanging in the stair somebody is reading
+    # the Exit board over. The flights that turned round moved their feet into two of these spots.
+    for q in np.arange(28, ln - 8, 48.):
+        if n not in ('irt_down', 'irt_up', 'bmt_down', 'bmt_up') or not near_stair(n, *p.put(0, q)[:2], .8): prop(p, 'clock', 0, q, n)
     name = long_board(3.2, '|', 'Times Sq-42 St', '|')
-    for q in np.arange(18, ln - 8, 44.): sign(p, 0, q, name, name, clear, 2.18, None, 3.2)
+    for q in np.arange(18, ln - 8, 44.):
+        if n not in ('irt_down', 'irt_up', 'bmt_down', 'bmt_up') or not near_stair(n, *p.put(0, q)[:2], .8): sign(p, 0, q, name, name, clear, 2.18, None, 3.2)
 
 # The main hall and the shuttle are one concourse, but their surveyed rings stop a few metres apart round the
 # track ends. The strip between them gets the hall's floor and ceiling, cut by both rings and by both flights.
@@ -494,7 +522,7 @@ def well_top(name, st, room):
     """Where a well or its landing comes up beside the surveyed floor instead of in it: a ceiling over that
     part, and walls from the floor to it round the stretches where the plan has no floor to rail off. The plan
     is the test, because a landing that only the climb put there still has people on it."""
-    m, top, end = OPENING[name][0], st.h1 + CLEAR[st.upper], st.ln + .8
+    m, top, end = HOLE[name][0], st.h1 + CLEAR[st.upper], st.ln + .8
     rings = [RING[st.upper]] if st.upper in S.PLATFORMS else [RING[o] for o in RING if PLAN.sheet[o] == PLAN.sheet[st.upper] and o not in S.PLATFORMS]
     slab(room, [st.p.area(st.x0 - .12, st.x1 + .12, m, end), *rings], lambda i: i[0] and not any(i[1:]), lambda x, d: top, LOOK[st.upper][2], tile_angle(st.p, 0, st.ln), True, 26)
     floor_at = lambda q: (math.floor(q[0] / .25), math.floor(q[1] / .25)) in PLAN.on[PLAN.sheet[st.upper]]
@@ -552,12 +580,66 @@ def escalator(name, st):
     if beside(st.upper, *p.put(0, m - .35)[:2]): railing(room_of(st.upper), at_(x0 - .06, m - .06), at_(x1 + .06, m - .06), lambda x, d: st.h1)
     aprons(st, room); well_top(name, st, room); shaft_lamps(name, st, room)
 def open_flight(name, st):
-    """The kit's open stair: tiled cheeks you can see over on the platform, a brow where the ceiling stops, shaft
-    walls through the void and rails round the hole in the floor above. A walled flight with a sloped roof
-    showed the hall its inside-out roof and nothing else, because the game draws one side of a sheet."""
+    """The kit's open stair, for the 7 and the lower mezzanine: tiled cheeks, a brow where the ceiling stops,
+    shaft walls through the void and rails round the hole in the floor above."""
     room = room_of(st.lower)
     open_stairs(room, room_of(st.upper), st, lambda x, d: st.h0, lambda x, d: st.h0 + CLEAR[st.lower], lambda x, d: st.h1, LOOK[st.lower][1], beside=lambda x, d: beside(st.upper, x, d))
     aprons(st, room); well_top(name, st, room); shaft_lamps(name, st, room)
+def platform_flight(name, st):
+    """A 1 2 3 or N Q R W flight the way the walks meet it. From the platform it is steps, not a box: three yellow
+    bands, two centre rails, steel stringers and tube rails over a tiled curb, on posts
+    where it has climbed clear of the floor, so the flight can be read from beside its top as well as from its
+    foot. The tiled back under the hall keeps a name tablet. Upstairs an enclosed flight is a walled mouth,
+    not a railed pit: the hall floor runs over the bottom of it, tile cheeks carry a soffit that slopes with
+    the steps from where that floor has to stop, and a DOWNTOWN TRAINS or UPTOWN TRAINS tablet sits on the
+    soffit inside the mouth, under the hanging board. The cheeks carry on to the hall ceiling, so a
+    bulkhead is read as a tiled wall rather than as a ramp left in the hall. The Broadway flights come up
+    in the wells over the tracks, so those keep an open well and its rails instead of a bulkhead."""
+    room = room_of(st.lower); p = st.stand(room); x0, x1, ln, k, up = st.x0, st.x1, st.ln, st.k, st.up; w = x1 - x0
+    m, hole, ceil, shut = OPENING[name][0], HOLE[name][0], CLEAR[st.lower], name in ENCLOSED; at_ = lambda x, d: tuple(p.put(x, d)[:2])
+    beneath(st, st.lower); guard(st, st.upper, hole, ln + .3 if shut else ln)
+    treads(p, x0, x1, 0, st.n, up / st.n, run=ln / st.n)
+    p.quad((x0, ln, up - .34), (w, 0, 0), (0, -ln, -up), 'iron', ((0, 0), (w / 2, 0), (0, -ln / 3)), 12)   # the underside, so an open side never looks through the flight
+    for x in (x0 + .07, x1 - .07): stair_rails(p, x, 0, ln, 0, up)
+    for x in (-w / 6, w / 6): rail(p, x, 0, ln, 0, up)
+    for x, way in ((x0 - .12, -1), (x1 + .12, 1)):
+        run_ = lambda s, t, x=x, way=way: [at_(x, d) for d in (s, t)[::way]]
+        upright(room, *run_(0, ln + .12), st.h0, lambda x, d: st.h0 + min(.48, max(.12, st.p.back(x, d)[1] * k + .12)), LOOK[st.lower][1], 30, None, (), .6)
+    for x, way in ((x0 - .045, -1), (x1 + .045, 1)):
+        upright(room, *[at_(x, d) for d in (0, ln)[::way]], lambda x, d: st.step(x, d) - .40, lambda x, d: st.step(x, d) + .07, 'iron', 20, lambda x, d: st.h0)
+        for d in np.arange(2.8, ln - .5, 3.4):
+            if k * d > 1.4: p.tube((x, float(d), 0), 'h', .045, k * d - .36, 'iron', 8, 12)
+    upright(room, at_(x1 + .12, ln + .12), at_(x0 - .12, ln + .12), st.h0, st.h0 + ceil, LOOK[st.lower][1], 30)
+    p.quad((.85, ln + .126, 1.32), (-1.7, 0, 0), (0, 0, .38), 'tablets', ((0, .5), (1, 0), (0, -.25)), 40)
+    soffit = lambda d: up if d <= hole else up + SOFFIT * (d - hole) / (ln - hole)
+    for x, way in ((x0 + .015, 1), (x1 - .015, -1)):   # tile cheeks inside the shaft, to the floor or the soffit over it
+        upright(room, *[at_(x, d) for d in (m, ln)[::way]], lambda x, d: st.step(x, d) - .3,
+            lambda x, d: st.h0 + (soffit(st.p.back(x, d)[1]) if shut else up), 'ts_hall_wall', 30, lambda x, d: st.h0, (hole - m,) if shut else (), .55)
+    upright(room, at_(x1, m), at_(x0, m), st.h0 + ceil, st.h1, 'ts_hall_wall', 28, lambda x, d: st.h0)   # the cut face of the platform ceiling
+    if not shut:
+        for x, out in ((x0 - .06, -1), (x1 + .06, 1)):
+            for s, t in cuts(m, ln, 2.):
+                if beside(st.upper, *p.put(x + out * .35, (s + t) / 2)[:2]): railing(room_of(st.upper), at_(x, s), at_(x, t), lambda x, d: st.h1)
+        if beside(st.upper, *p.put(0, m - .35)[:2]): railing(room_of(st.upper), at_(x0 - .06, m - .06), at_(x1 + .06, m - .06), lambda x, d: st.h1)
+        aprons(st, room); well_top(name, st, room); shaft_lamps(name, st, room); return
+    e, top = ln + .3, up + SOFFIT   # the mouth stands a little proud of the top step, the way a tiled bulkhead does
+    if hole - m > .05: p.quad((x0, hole, up), (w, 0, 0), (0, m - hole, 0), 'ts_ceiling_old', ((0, 0), (w / 3, 0), (0, (m - hole) / 3)), 24)
+    p.quad((x0, ln, top), (w, 0, 0), (0, hole - ln, up - top), 'ts_hall_wall', ((0, 0), (w / 4.5, 0), (0, (hole - ln) / 4.5)), 30)
+    p.quad((x0, e, top), (w, 0, 0), (0, ln - e, 0), 'ts_hall_wall', ((0, 0), (w / 4.5, 0), (0, (ln - e) / 4.5)), 30)
+    # The cheeks go to the hall ceiling, the way the walks have them: a bulkhead that stopped at its own
+    # sloped roof read as a ramp somebody had left in the hall, and the soffit belongs inside the mouth.
+    lid = up + CLEAR[st.upper]
+    for x, way in ((x0 - .12, -1), (x1 + .12, 1)):
+        upright(room, *[at_(x, d) for d in (hole, e)[::way]], st.h1, st.h0 + lid, 'ts_hall_wall', 30)
+    p.quad((x0 - .12, hole, up), (w + .24, 0, 0), (0, 0, lid - up), 'ts_hall_wall', ((0, (lid - up) / 3.05), ((w + .24) / 4.5, 0), (0, -(lid - up) / 3.05)), 28)
+    p.quad((x1 + .12, e, top), (-w - .24, 0, 0), (0, 0, lid - top), 'ts_hall_wall', ((0, .2), ((w + .24) / 4.5, 0), (0, -.2)), 30)
+    for a, b in ((x0 - .12, x0 + .015), (x1 - .015, x1 + .12)):   # the jambs either side of the mouth
+        p.quad((b, e, up), (a - b, 0, 0), (0, 0, lid - up), 'ts_hall_wall', ((0, (lid - up) / 3.05), (.04, 0), (0, -(lid - up) / 3.05)), 26)
+    which = 2 if st.lower.endswith('down') else 3   # on the soffit, where the hanging board over the mouth cannot hide it
+    a, b = ln - .28, ln - .68; p.quad((.82, b, soffit(b) - .015), (-1.64, 0, 0), (0, a - b, soffit(a) - soffit(b)), 'tablets', ((0, (which + 1) / 4), (1, 0), (0, -.25)), 44)
+    for d in np.arange(m + 1.0, ln - 1.2, 3.2):   # light in the shaft itself, or an enclosed flight bakes black
+        z = soffit(float(d)); lamp(p, 0, float(d), z - .16, z, True, min(1.9, w - .4))
+    aprons(st, room); well_top(name, st, room)
 def shuttle_flight(name, st):
     """A short open flight in the main hall, with tiled cheeks and rails round the part of it that is already
     in the shuttle platform."""
@@ -601,6 +683,7 @@ for n, st in STAIR.items():
     if n in EXIT: EXIT_MOUTH[n] = exit_flight(n, st)
     elif n.startswith('seven_esc'): escalator(n, st)
     elif n.startswith('shuttle_'): shuttle_flight(n, st)
+    elif n in PLATFORM_FLIGHTS: platform_flight(n, st)
     else: open_flight(n, st)
 # The streets keep the planes the screens were built for, about 14 m ahead of the stair top and 16 m to each side,
 # and the real corner happens inside that box. Manhattan's grid runs 29 degrees east of north and Broadway only
@@ -941,8 +1024,8 @@ for name, edge, drives, cars, busy in BERTHS:
 WHAT = {'irt_down': ('(123)', 'Downtown'), 'irt_up': ('(123)', 'Uptown'), 'bmt_down': ('(NQRW)', 'Downtown'),
     'bmt_up': ('(NQRW)', 'Uptown'), 'seven': ('(7)', 'Flushing &\nHudson Yards'), 'shuttle': ('(S)', 'Grand Central')}
 def hang(n, x, d, angle, board, w=2.8): sign(Place(room_of(n), x, d, HIGH[n](x, d), angle), 0, 0, board, None, CLEAR[n] - .08, min(2.05, CLEAR[n] - .62), n, w)
-def above(st, board):   # an escalator's sign hangs over a lane, not over the balustrade between them
-    q = st.p.put(-.75 if st.name.startswith('seven_esc') else 0, st.ln + .3); hang(st.upper, q[0], q[1], math.atan2(st.u[0], -st.u[1]), board)
+def above(st, board):   # an escalator's sign hangs over a lane, and an enclosed flight's stands clear of its tiled mouth and tablet
+    q = st.p.put(-.75 if st.name.startswith('seven_esc') else 0, st.ln + (1.15 if st.name in ENCLOSED else .3)); hang(st.upper, q[0], q[1], math.atan2(st.u[0], -st.u[1]), board)
 def below(st, board):
     q = st.p.put(.75 if st.name.startswith('seven_esc') else 0, -.45); hang(st.lower, q[0], q[1], math.atan2(-st.u[0], st.u[1]), board)
 for n, st in STAIR.items():
