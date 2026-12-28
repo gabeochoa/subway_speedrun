@@ -4,6 +4,7 @@
 // circle has stopped for her and three of them are filming. The hall is wide there, and everybody
 // else still has plenty of room to walk behind them.
 namespace lip_sync_singer {
+inline bool here(Game &g) { return g.riding() && musicians::there("lip_sync_singer", g.station->name, g.options.seed.number()); }
 // She starts a metre off the mural wall. Her left runs along the wall and her front points out
 // into the hall, so everything below is said in metres to her left and in front of her.
 inline constexpr float AT_X = 9.135f, AT_D = 78.982f, FACES = 212.5f;
@@ -115,7 +116,7 @@ inline constexpr Watcher CIRCLE[] = {
 inline float facing(const Watcher &w) { return FACES - std::atan2(-w.x, -w.z) / DEG2RAD + w.off; }
 inline Idea idea{{.name = "lip_sync_singer", .about = "a singer under the mural at Times Sq, dancing, with people filming her",
   .people = [](Game &g, std::vector<CrowdView::Seat> &out) {
-    if (g.station->name != "times_sq") return;
+    if (!here(g)) return;
     const Dance d = dance(g.crowd.time());
     const int way = (static_cast<int>(std::floor(d.chain)) % 5 + 5) % 5;
     auto s = g.somebody(local(g, d.x, d.z), FACES + d.faces, 16.492f, CrowdView::PLAYING + static_cast<float>(way));
@@ -130,7 +131,9 @@ inline Idea idea{{.name = "lip_sync_singer", .about = "a singer under the mural 
   .things = [](Game &g, const View &, const Zones &) {
     for (const char *name : {"sing_dress", "sing_skirt", "sing_hem", "sing_sneaker", "sing_hair", "sing_hair_fall", "sing_mic", "sing_phone", "sing_film_phone"})
       g.station->rooms.piece(name).placed.clear();
-    if (g.station->name != "times_sq") return;
+    g.station->rooms.piece("lip_sync_singer").placed.clear();
+    if (!here(g)) return;
+    g.station->rooms.piece("lip_sync_singer").placed.push_back(Game::stands(g.place("hall42", AT_X, AT_D), FACES));
     const float time = g.crowd.time();
     const Dance d = dance(time), skirt = dance(time - .05f), hem = dance(time - .10f), hair = dance(time - .13f);
     // Her bodice goes with her chest, and the skirt, the hem and the fall of her hair are the same
@@ -162,7 +165,7 @@ inline Idea idea{{.name = "lip_sync_singer", .about = "a singer under the mural 
     }
   },
   .sound = [](Game &g, Sounds &s, float) {
-    if (g.station->name != "times_sq") return;
+    if (!here(g)) return;
     // The song comes out of the little speaker beside her, not out of her, so that is where it is
     // placed and it sounds the same whichever way you are facing. It is asked for every frame,
     // however far away you are, so the song and the dance start together and stay together.

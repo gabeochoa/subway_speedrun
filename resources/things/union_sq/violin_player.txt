@@ -1,0 +1,8 @@
+# Against the plain tile west of the children's drawings, case open in front of her. The hall is
+# eight metres wide there, nothing is in a doorway or a stair mouth, and people walk past in
+# front of the case the way they do in the footage. She herself is put in by
+# src/more/violin_player.h, because she moves.
+musician violin_player
+block main 47.80 -1.68 0.38
+block main 48.05 -1.00 0.36
+block main 47.17 -1.87 0.30

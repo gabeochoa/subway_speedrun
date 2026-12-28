@@ -9,6 +9,7 @@
 // the beat, and the crowd gets a second and a half of steps before a trip starts, which is why the
 // music does too.
 namespace hare_krishna {
+inline bool here(Game &g) { return g.riding() && musicians::there("hare_krishna", g.station->name, g.options.seed.number()); }
 // Beats into the 91.1 second recording: sixty slow ones, forty as it gathers, sixty four fast.
 inline float beats_at(float now) {
   const float t = std::fmod(std::fmod(now, 91.1f) + 91.1f, 91.1f);
@@ -22,7 +23,7 @@ inline std::pair<int, float> chain(float beats, float a_pose, bool smooth = true
 }
 inline Idea idea{{.name = "hare_krishna", .about = "the Hare Krishna group over the 4 5 6",
   .people = [](Game &g, std::vector<CrowdView::Seat> &out) {
-    if (!g.riding() || g.station->name != "union_sq") return;
+    if (!here(g)) return;
     const float b = beats_at(g.crowd.time() - 1.5f);
     const auto lead = chain(b - .02f, 1), drum = chain(b, .5f, false), orange = chain(b - .05f, 1);
     // x, d, which way they face, the body (luck .50, so their own triangles are where the clothes
@@ -56,7 +57,9 @@ inline Idea idea{{.name = "hare_krishna", .about = "the Hare Krishna group over 
     for (const char *name : names) g.station->rooms.piece(name).placed.clear();
     for (int i = 0; i < 8; i++) if (i != 6) for (int k = 0; k < (i == 1 || i == 2 || i == 5 ? 12 : 7); k++) g.station->rooms.piece(std::format("hk_worn_{}_{}", i, k)).placed.clear();
     for (int k = 0; k < 7; k++) g.station->rooms.piece(std::format("hk_worn_book_{}", k)).placed.clear();
-    if (!g.riding() || g.station->name != "union_sq") return;
+    g.station->rooms.piece("hare_krishna").placed.clear();
+    if (!here(g)) return;
+    g.station->rooms.piece("hare_krishna").placed.push_back(Game::stands(g.place("main", 62.9f, 3.6f), 0));
     const float b = beats_at(g.crowd.time() - 1.5f);
     auto put = [&](const std::string &name, float dx, float dd, float dh, float turn = 0) {
       const float c = std::cos(turn * DEG2RAD), s = std::sin(turn * DEG2RAD);
@@ -92,7 +95,7 @@ inline Idea idea{{.name = "hare_krishna", .about = "the Hare Krishna group over 
     put("hk_book", -.030f + .060f * book, .055f - .110f * book, -.035f + .070f * book, -25);
   },
   .sound = [](Game &g, Sounds &s, float) {
-    if (g.station->name != "union_sq") return;
+    if (!here(g)) return;
     const Game::Place at = g.place("main", 62.9f, 3.9f);
     const Game::Ear ear = g.ear(at.at.x, at.at.z, at.zone, 13);
     const Berth::Moved me = g.where();

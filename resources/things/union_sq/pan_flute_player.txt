@@ -1,4 +1,4 @@
-thing pan_flute_player hall -14.09 36.42 70
+musician pan_flute_player
 block hall -14.09 36.42 0.55
 block hall -13.94 35.36 0.85
 block hall -13.75 34.75 0.55

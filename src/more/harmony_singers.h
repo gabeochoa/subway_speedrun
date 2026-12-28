@@ -7,6 +7,7 @@
 // drop steps them out, and the drums stopping is something you can see from down the hall. The
 // crowd gets a second and a half of steps before a trip starts, which is why the music does too.
 namespace harmony_singers {
+inline bool here(Game &g) { return g.riding() && musicians::there("harmony_singers", g.station->name, g.options.seed.number()); }
 // Where somebody is in the song: which two posed frames, and how far between them. The ways are
 // quiet to sway, quiet to the low gather, and the gather up into the drop, the last chorus or a
 // step (tools/playing/harmony_singers.py), so parts only ever change where two ways share a
@@ -34,7 +35,7 @@ inline Idea idea{
      .about = "five a cappella singers with a beatboxer in the hall at Times Sq",
      .people =
          [](Game &g, std::vector<CrowdView::Seat> &out) {
-           if (!g.riding() || g.station->name != "times_sq") return;
+           if (!here(g)) return;
            const float now = g.crowd.time() - 1.5f;
            // Almost a straight line a step off the tile, the way groups stand when they have to
            // hear each other over a station: the ends turned in, the lead out of it a little.
@@ -61,9 +62,15 @@ inline Idea idea{
            out.push_back(g.somebody(g.place("hall42", 34.40f, 64.40f), 340, 18.67f));
            out.push_back(g.somebody(g.place("hall42", 36.20f, 65.60f), 309, 30.44f));
          },
+     .things =
+         [](Game &g, const View &, const Zones &) {
+           auto &placed = g.station->rooms.piece("harmony_singers").placed;
+           placed.clear();
+           if (here(g)) placed.push_back(Game::stands(g.place("hall42", 33.03f, 67.55f), 180));
+         },
      .sound =
          [](Game &g, Sounds &s, float) {
-           if (g.station->name != "times_sq") return;
+           if (!here(g)) return;
            const Game::Place at = g.place("hall42", 33.f, 67.8f);
            const Game::Ear ear = g.ear(at.at.x, at.at.z, at.zone, 10);
            const Berth::Moved me = g.where();

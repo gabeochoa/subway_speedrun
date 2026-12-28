@@ -27,5 +27,13 @@ licence was not on its own page, and nothing that needed an account to download.
 - `cowbell.obj`: a museum scan of a hand cowbell, 150,000 triangles down to 1,800,
   its own red paint at 256. The builder leaves the handle off and clamps it to a stand.
 
+- `violin.obj`: a modelled violin, 393,911 triangles down to 17,388, its bow and rope
+  thick strings left out. It lay six degrees off its own axes in the file, so it was
+  straightened and scaled by its body alone: 35.5 cm of body, 20.4 across the lower bout,
+  the bridge 16.1 cm up it, which is a real violin without any part being pulled. It came
+  with no colours, so the varnish is painted in `tools/things/violin_player.py`, and the
+  strings, the bow, the shoulder rest and the case are ours. Its f-holes are holes and its
+  scroll turns over properly, which is why it is here instead of one of ours.
+
 The buckets, the crate, the cymbal, the cases, the bow, the sticks and the stands are
 ours. The free ones were toys at a metre, or the wrong bucket.
