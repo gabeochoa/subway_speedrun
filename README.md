@@ -19,18 +19,18 @@ Every trip has a seed, up to eight letters and numbers, shown beside the clock. 
 
 Play a seed again and you race your best run on it. Every time you come into another part of the station you see how far ahead or behind you are, and it works whichever way you go.
 
-One row in the menu says how you play. One trip is the game above. In Five trips in a row the seed decides five train trips in its station, so everybody who types it runs the same stops through the same crowds. The next starts a second after you catch your train, missing one means waiting for the next with the clock running, and the card shows the total with a split for every stop. Each mode keeps its own best times.
+Behind Play there is a circle for every way to make it harder, and you can light as many of them as you like. Five trips in a row: the seed decides five train trips in its station, so everybody who types it runs the same stops through the same crowds. The next starts a second after you catch your train, missing one means waiting for the next with the clock running, and the card shows the total with a split for every stop. Walking only: shift does nothing, and nobody else in the station hurries either. No signs: every board, plate and clock is blank. Each combination keeps its own best times.
 
 Press G and that run walks it again beside you, as a ghost with your name over it. Nobody in the station can see it, so the crowd is the crowd it always was. The first time on a trip you are alone. Once you have finished it, ghosts can be turned on for it, and the name over yours is your Steam name.
 
-Everybody else can be there too, once you have finished the trip once. A run somebody sent you goes in the friends folder, or dropped on the window, and everyone with a run on the seed walks it at the same time as you, each in a color of their own with their name over their head. When you are in and some of them are not, O watches the rest of them home. The folder starts empty: everybody in it is somebody real.
+Everybody else can be there too, once you have finished the trip once. A run somebody sent you goes in the friends folder, or dropped on the window, and everyone with a run on the seed walks it at the same time as you, as a faint gray shape with a name over it at the start and whenever it is far ahead. When you are in and some of them are not, O watches the rest of them home. The folder starts empty: everybody in it is somebody real.
 
 | Key | What it does |
 |---|---|
 | W A S D and mouse, or a controller | Walk and look |
 | Shift | Hurry, until you run out of breath |
 | Space or click | Tap in at a turnstile, in the last couple of steps before the bar. Going out is free |
-| R | Start again, same people in the same places |
+| R | Start again, same people in the same places. Hold it, and the trip waits until you let go |
 | N | A new trip |
 | T | Type a seed |
 | / | Type a command, to try things out: `station times-sq` goes there, `route l-brooklyn w-downtown` starts a trip between those two, `go hall` puts you there. `help` lists them all, and Tab finishes a word |
@@ -43,6 +43,10 @@ Everybody else can be there too, once you have finished the trip once. A run som
 | P | Let it walk by itself |
 | C | Camera effects on or off |
 | Esc | The main menu. Your trip waits there |
+
+Every key can be changed in the settings, under Controls.
+
+`make demo` packs the game for somebody else: a zip with a Mac app, and a zip for Windows, both built on a Mac.
 
 `zig build bench` shows how the frame rate holds up as the crowd grows. `zig build test` checks the crowd, plays whole trips, checks the map, and plays the real game from the scripts in [tests/e2e](tests/e2e). `zig build e2e` does only the scripts. `make` still works and does the same things.
 
