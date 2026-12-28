@@ -1,0 +1,7 @@
+# Against the west wall of the hall, south of the stairs, where the mezzanine opens out and
+# everybody coming off the Broadway trains has to pass within a few steps of it. The blocks are
+# the cart and the woman behind it, no more.
+thing churro_cart hall -21.52 32.92 73
+block hall -21.49 32.41 0.46
+block hall -21.61 32.81 0.46
+block hall -21.73 33.21 0.46
