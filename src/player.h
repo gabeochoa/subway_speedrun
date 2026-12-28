@@ -152,6 +152,11 @@ struct Player {
 
 private:
   static constexpr std::array<float, 9> TURNS{0.f, .35f, -.35f, .7f, -.7f, 1.05f, -1.05f, 1.35f, -1.35f};  // straight on, or along whatever is in the way
+  inline static const std::array<Spot, 9> TURNED = [] {
+    std::array<Spot, 9> all{};
+    for (size_t i = 0; i < TURNS.size(); i++) all[i] = {exact::cos(TURNS[i]), exact::sin(TURNS[i])};
+    return all;
+  }();
   struct Near { size_t who; float x, z; };  // and how far to move them, if they are across an edge from us
   std::vector<Near> close, seen;
 
@@ -196,6 +201,56 @@ private:
   }
   void settled() { anchor_x = x, anchor_z = z, stood = 0, escape.clear(), out_for = 0; }  // waiting on purpose is not being trapped
 
+  // Coming up to the ticket gates: pick a lane on the right with nobody in it, and line up with it.
+  float gate_way(const Crowd &c, size_t route, size_t here, float to, float &snug) const {
+    const FloorPlan &f = *c.plan;
+    float least = 1e9f;
+    for (const FloorPlan::Gate &g : f.gates) {
+      const float gap = g.past(x, z), on = g.out.x * exact::sin(to) + g.out.z * exact::cos(to) > 0 ? 1.f : -1.f, off = g.aside(x, z);  // on: out or in
+      if (std::fabs(off) > 7 || std::fabs(gap) > 4 || (gap * on > 0 && std::fabs(gap) > .9f)) continue;
+      const float nearer = f.left(route, here) - f.left(route, static_cast<size_t>(f.cell(g.x, g.z)));
+      if (nearer < -1.5f || nearer > exact::hypot(off, gap) * 1.5f + 1) continue;  // just the other side of a wall, or not on the way
+      float busy = 0;
+      for (const Near &i : close) busy += std::fabs(g.aside(c.x[i.who] + i.x, c.z[i.who] + i.z)) < .5f && std::fabs(g.past(c.x[i.who] + i.x, c.z[i.who] + i.z)) < 2.2f;
+      const float cost = std::fabs(off) + busy * .8f + (c.wrong_half(static_cast<size_t>(f.cell(g.x, g.z)), g.out.x * on, g.out.z * on) ? 4.f : 0.f);
+      if (cost < least) least = cost, to = exact::atan2(g.x + g.out.x * on * 1.1f - x, g.z + g.out.z * on * 1.1f - z), snug = std::fabs(gap) < 2 ? .1f : 1.f;
+    }
+    return to;
+  }
+
+  // How far the middle of somebody is from anything solid: the nearest cell with no floor, measured
+  // to the cell itself rather than to its middle, and across a sheet edge where the floor goes on
+  // somewhere else. Inside a train there is nothing to keep clear of.
+public:
+  static float solid_clear(const Crowd &c, float px, float pz) {
+    const FloorPlan &f = *c.plan;
+    const size_t here = static_cast<size_t>(f.cell(px, pz));
+    if (f.car[f.zone[here]] >= 0 || f.wall[here] > GIRTH + .06f + 2 * FloorPlan::CELL) return 1;
+    const auto &over = f.hops[f.twin_at(here, c.doors)];
+    const auto sheet = [&](float sx, float sz) {
+      float best = 1;
+      const int cx = static_cast<int>((sx - f.x0) / FloorPlan::CELL), cz = static_cast<int>((sz - f.z0) / FloorPlan::CELL);
+      for (int j = cz - 2; j <= cz + 2; j++)
+        for (int i = cx - 2; i <= cx + 2; i++) {
+          if (i < 0 || j < 0 || i >= f.w || j >= f.h) continue;
+          const float ax = f.x0 + static_cast<float>(i) * FloorPlan::CELL, az = f.z0 + static_cast<float>(j) * FloorPlan::CELL;
+          const size_t cell = static_cast<size_t>(j * f.w + i);
+          const auto floor = [&](size_t n) { return f.open[n] && (f.onto[n][0] ? f.leads_into(n, c.doors) > 0 : !f.door[n] || !c.doors.shut[f.door[n] - 1u]); };
+          if (floor(cell) || (over.cells && c.walkable(ax + FloorPlan::CELL / 2 + over.x, az + FloorPlan::CELL / 2 + over.z))) continue;  // solid on both sheets, or it is the edge itself
+          best = std::min(best, exact::hypot(std::max({ax - sx, 0.f, sx - ax - FloorPlan::CELL}), std::max({az - sz, 0.f, sz - az - FloorPlan::CELL})));
+        }
+      return best;
+    };
+    float best = sheet(px, pz);
+    // A turnstile lane is 72 cm of room between the bodies, but the plan is quarter-metre cells
+    // and a diagonal row of them leaves a staircase 28 cm wide, which nobody could walk through.
+    // In a lane the room is the lane's own, measured from its middle.
+    if (best < .35f) for (const FloorPlan::Gate &g : f.gates)
+      if (std::fabs(g.x - px) < 1.5f && std::fabs(g.z - pz) < 1.5f && std::fabs(g.aside(px, pz)) < .475f && std::fabs(g.past(px, pz)) < .9f) best = std::max(best, .36f - std::fabs(g.aside(px, pz)));
+    return best;
+  }
+private:
+
   // Tries a fan of directions and takes the one that costs least: off course, near a wall, or into somebody.
   void find_way(const Crowd &c) {
     const FloorPlan &f = *c.plan;
@@ -221,18 +276,7 @@ private:
     }
     float to = static_cast<float>(f.way(static_cast<size_t>(goal) * f.tastes, here)) / 254.f * 2 * PI_F, best = 1e9f, take = to, pace = 0;
     float now = exact::atan2(vx, vz), snug = 1;
-    // Coming up to the ticket gates: pick a lane on the right with nobody in it, and line up with it.
-    float least = 1e9f;
-    for (const FloorPlan::Gate &g : f.gates) {
-      const float gap = g.past(x, z), on = g.out.x * exact::sin(to) + g.out.z * exact::cos(to) > 0 ? 1.f : -1.f, off = g.aside(x, z);  // on: out or in
-      if (std::fabs(off) > 7 || std::fabs(gap) > 4 || (gap * on > 0 && std::fabs(gap) > .9f)) continue;
-      const float nearer = f.left(static_cast<size_t>(goal) * f.tastes, here) - f.left(static_cast<size_t>(goal) * f.tastes, static_cast<size_t>(f.cell(g.x, g.z)));
-      if (nearer < -1.5f || nearer > exact::hypot(off, gap) * 1.5f + 1) continue;  // just the other side of a wall, or not on the way
-      float busy = 0;
-      for (const Near &i : close) busy += std::fabs(g.aside(c.x[i.who] + i.x, c.z[i.who] + i.z)) < .5f && std::fabs(g.past(c.x[i.who] + i.x, c.z[i.who] + i.z)) < 2.2f;
-      const float cost = std::fabs(off) + busy * .8f + (c.wrong_half(static_cast<size_t>(f.cell(g.x, g.z)), g.out.x * on, g.out.z * on) ? 4.f : 0.f);
-      if (cost < least) least = cost, to = exact::atan2(g.x + g.out.x * on * 1.1f - x, g.z + g.out.z * on * 1.1f - z), snug = std::fabs(gap) < 2 ? .1f : 1.f;
-    }
+    to = gate_way(c, static_cast<size_t>(goal) * f.tastes, here, to, snug);
     if (const float left = f.left(static_cast<size_t>(goal) * f.tastes, here); std::fabs(left - was_left) > .5f) was_left = left, waited = 0;
     waited += STEP;
     const float manners = 5.5f / (1 + 2 * std::max(0.f, waited - 1.5f));  // nobody dances round somebody for ever
@@ -278,24 +322,71 @@ private:
     push = 0;
     if (bound >= 0 && f.car[f.zone[here]] != bound && f.left(route, here) < 4.7f && (c.doors.shut[static_cast<size_t>(bound)] || c.doors.showing[static_cast<size_t>(bound)] != want)) return settled();
     keys.hurry = can_hurry && (f.steep[here] || !s.save_breath);
-    if (const Spot *step = recovery(c, 4 * STEP)) { take = exact::atan2(step->x - x, step->z - z), push = 1; return; }
+    const Spot *out = recovery(c, 4 * STEP);
     boxed = exact::hypot(vx, vz) < .6f ? boxed + 4 * STEP : 0.f;
-    const float care = 7 / (1 + 2 * boxed);  // nobody waits for ever
-    const float to = static_cast<float>(f.way(route, here)) / 254 * 2 * PI_F, now = exact::atan2(vx, vz), climb = f.steep[here] ? .85f : 1.f, top = (keys.hurry && !winded && breath > .03f ? HURRY : WALK) * legs() * climb;
-    const Spot carry = f.belts[f.belt[here]];
+    const float care = 3 / (1 + 2 * boxed);  // nobody waits for ever
+    float to = out ? exact::atan2(out->x - x, out->z - z) : static_cast<float>(f.way(route, here)) / 254 * 2 * PI_F;
+    float snug = 1;
+    // The whole body only has to be played out where something solid could reach it before the
+    // next decision or two. In an open hall this is the old fan, at the old price.
+    const bool careful = out || f.wall[here] < 1.4f || std::ranges::any_of(close, [&](const Near &i) { return (c.x[i.who] + i.x - x) * (c.x[i.who] + i.x - x) + (c.z[i.who] + i.z - z) * (c.z[i.who] + i.z - z) < .64f; });
+    if (f.wall[here] < 1.4f && !out) to = gate_way(c, route, here, to, snug);
+    std::array<Near, 64> near_close; size_t near_n = 0;
+    if (careful) for (const Near &i : close) if (near_n < near_close.size() && (c.x[i.who] + i.x - x) * (c.x[i.who] + i.x - x) + (c.z[i.who] + i.z - z) * (c.z[i.who] + i.z - z) < 6.25f) near_close[near_n++] = i;
+    const float legs_now = legs(), ease = 1 - std::pow(1 - STEP * 8, 4.f);
+    const float now = exact::atan2(vx, vz), climb = f.steep[here] ? .85f : 1.f, top = (keys.hurry && !winded && breath > .03f ? HURRY : WALK) * legs() * climb;
     float best = 1e9f;
-    for (int k = -13; k <= 13; k++)
-      for (float share : {1.f, .5f}) {
-        const float a = to + static_cast<float>(k) * .13f, ux = exact::sin(a) * top * share, uz = exact::cos(a) * top * share;
-        float px = x, pz = z, cost = std::fabs(std::remainder(a - now, 2 * PI_F)) * .12f + (share < 1 ? .1f : 0.f);
-        const int steps = 1 + static_cast<int>(top * share * s.ahead / .2f);  // short enough not to step over a wall
-        for (int i = 0; i < steps; i++) {
-          const float nx = px + (ux + carry.x) * s.ahead / static_cast<float>(steps), nz = pz + (uz + carry.z) * s.ahead / static_cast<float>(steps);
-          if (fits(c, nx, pz, nx - px, 0, SIDEWAYS, 2)) px = nx;  // and slide along what it runs into, the way you do
-          if (fits(c, px, nz, 0, nz - pz, SIDEWAYS, 2)) pz = nz;
-          if (const uint8_t e = f.hop_at(static_cast<size_t>(f.cell(px, pz)), c.doors)) px += f.hops[e].x, pz += f.hops[e].z;
+    const std::array<float, 3> shares = careful ? std::array<float, 3>{1.f, .75f, .5f} : std::array<float, 3>{1.f, .5f, 0};
+    for (int k = careful ? -18 : -13; k <= (careful ? 18 : 13); k++)
+      for (int si = 0; si < (careful ? 3 : 2); si++) {
+        const float share = shares[static_cast<size_t>(si)];
+        const float a = to + static_cast<float>(k) * (careful ? .09f : .13f), sa = exact::sin(a), ca = exact::cos(a), ux = sa * top * share, uz = ca * top * share;
+        float px = x, pz = z, wx = vx, wz = vz, cost = std::fabs(std::remainder(a - now, 2 * PI_F)) * .12f + (share < 1 ? .1f : 0.f);
+        // The way it would really go, with the legs it really has: still carrying the speed it came
+        // in with, carried by an escalator, and shoved by whoever is right there. Every place along
+        // it is charged for how much of the body would be inside something solid, and the worst
+        // place most of all, so a corner is laid wide enough for the whole body and a little over.
+        // People are only in the crowd cost below, so squeezing past somebody stays allowed.
+        const float horizon = std::max(s.ahead, .8f), dt = 4 * STEP;
+        float worst = 1;
+        if (!careful) {
+          const Spot carry = f.belts[f.belt[here]];
+          const int steps = 1 + static_cast<int>(top * share * s.ahead / .2f);
+          for (int i = 0; i < steps; i++) {
+            const float nx = px + (ux + carry.x) * s.ahead / static_cast<float>(steps), nz = pz + (uz + carry.z) * s.ahead / static_cast<float>(steps);
+            if (fits(c, nx, pz, nx - px, 0, SIDEWAYS, 2)) px = nx;
+            if (fits(c, px, nz, 0, nz - pz, SIDEWAYS, 2)) pz = nz;
+            if (const uint8_t e = f.hop_at(static_cast<size_t>(f.cell(px, pz)), c.doors)) px += f.hops[e].x, pz += f.hops[e].z;
+          }
         }
-        cost += f.left_from(route, px, pz) + std::max(0.f, .30f - f.wall[static_cast<size_t>(f.cell(px, pz))]) * 1.5f;
+        for (float t = dt; careful && t <= horizon + 1e-4f; t += dt) {
+          const size_t cell = static_cast<size_t>(f.cell(px, pz));
+          const Spot carry = f.belts[f.belt[cell]];
+          const float speed = (keys.hurry && !winded && breath > .03f ? HURRY : WALK) * legs_now * (f.steep[cell] ? keys.hurry ? .85f : .72f : 1.f) * share;
+          wx += (sa * speed - wx) * ease, wz += (ca * speed - wz) * ease;
+          float nx = px + (wx + carry.x) * dt, nz = pz + (wz + carry.z) * dt;
+          for (size_t ni = 0; ni < near_n; ni++) { const Near &i = near_close[ni];
+            float dx = nx - (c.x[i.who] + i.x + c.vx[i.who] * t), dz = nz - (c.z[i.who] + i.z + c.vz[i.who] * t);
+            if (dx * dx + dz * dz < .25f) if (const float d = exact::hypot(dx, dz); d > 1e-4f) nx += dx / d * (.5f - d) * .27f, nz += dz / d * (.5f - d) * .27f;
+          }
+          // And sliding along whatever is in the way, the way moving does it, because that slide
+          // is where most of the cutting through colliders came from.
+          const float dx = nx - px, dz = nz - pz, step = exact::hypot(dx, dz);
+          bool free = step <= 1e-6f;
+          for (float wide : {GIRTH, SIDEWAYS})
+            for (const Spot turn : TURNED) {
+              const float co = turn.x, si = turn.z, ux2 = (dx * co + dz * si) / step, uz2 = (dz * co - dx * si) / step, rx = ux2 * step * co, rz = uz2 * step * co;
+              if (free || !fits(c, px + rx, pz + rz, ux2, uz2, wide, 2)) continue;
+              if (const float along = wx * ux2 + wz * uz2; si != 0) wx = ux2 * along, wz = uz2 * along;
+              px += rx, pz += rz, free = true;
+            }
+          if (!free) wx = wz = 0;
+          if (const uint8_t e = f.hop_at(static_cast<size_t>(f.cell(px, pz)), c.doors)) px += f.hops[e].x, pz += f.hops[e].z;
+          const float clear = solid_clear(c, px, pz);
+          if (t < .55f) worst = std::min(worst, clear);
+          cost += std::max(0.f, GIRTH + .06f - clear) * (t < .5f ? 120.f : 16.f) * dt + std::max(0.f, GIRTH - clear) * (t < .5f ? 1600.f : 120.f) * dt;
+        }
+        cost += f.left_from(route, px, pz) + (careful ? std::max(0.f, GIRTH + .03f - worst) * 35.f : std::max(0.f, .30f - f.wall[static_cast<size_t>(f.cell(px, pz))]) * 1.5f);
         for (const Near &i : close) {
           const float dx = c.x[i.who] + i.x - x, dz = c.z[i.who] + i.z - z, wx = ux - c.vx[i.who], wz = uz - c.vz[i.who], fast = wx * wx + wz * wz, t = std::clamp((dx * wx + dz * wz) / (fast + .03f), 0.f, s.ahead + .3f), miss = exact::hypot(dx - wx * t, dz - wz * t), soon = 1 - t / (s.ahead + 1);
           if (miss < s.room) cost += (s.room - miss) * care * soon;
