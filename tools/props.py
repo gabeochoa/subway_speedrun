@@ -602,31 +602,39 @@ GATE = {'steel': reg(0, 0, 1024, 420), 'bar': reg(300, 200, 90, 3), 'entry': reg
 def turnstile_cabinet(reader=True):
     """A New York turnstile, from the walk through this station.  You come from -d with the passage on your left, so the
     reader, the arms and the green arrow are on your right.  The dull pipe over the passage lands on the next cabinet, 1.0 away."""
-    m = Mesh(); S = GATE['steel']; a, b, wide = -.14, .14, .21; steel = ('gate', S, 1.7); tw = .135
+    m = Mesh(); S = GATE['steel']; a, b, wide = -.14, .14, .21; steel = ('gate', S, 1.7); tw = .110
     def strip(x0, x1, p, q, r, x2=None, x3=None): x2, x3 = (x0, x1) if x2 is None else (x2, x3); m.poly([(x0, *p), (x1, *p), (x3, *q), (x2, *q)], 'gate', corners_uv(r))
     def flat(x, pts):   # a piece of one side, corners as (d, h)
         P = [(x, *p) for p in pts]; uv = [((p[0] + .8) / 1.7, p[1] / 1.6 * S[3]) for p in pts]
         if normal_of([V3(q) for q in P])[0] * x < 0: P, uv = P[::-1], uv[::-1]
         m.poly(P, 'gate', uv)
-    front = .98 if reader else .86
-    cut = lambda d, t: [(a, d, 0), (a, d, t), (b, d, t), (b, d, .62), (wide, d, .50), (wide, d, 0)]     # there is a wide foot on the side of the next passage
-    for D in (((-.50, front), (-.28, .98)), ((.34, .98), (.72, .98))): loft(m, [cut(*q) for q in D], [steel] * 6, [q[0] + .8 for q in D], caps=('gate', S))
-    m.box(a, wide, -.28, .34, 0, .10, 'gate', r=S, skip='d+d-h-'); m.box(a, b, -.28, .34, .80, .98, 'gate', r=S, skip='d+d-')   # open below the arms
-    m.side(-.05, -.28, .34, .10, .80, 'gate', S, -1); m.side(b, -.28, .34, .62, .80, 'gate', S, 1); m.side(wide, -.28, .34, .10, .50, 'gate', S, 1)
-    m.quad((b, .34, .62), (0, -.62, 0), (wide - b, 0, -.12), 'gate', ((0, .2), (.4, 0), (0, .05)))
+    m.box(-.14,.14,-.50,.72,.035,.98,'steel_turnstile',r=(0,.5,.5,1))  # straight cabinet, brushed one way
+    m.box(-.14,.21,-.50,.72,0,.10,'brushed',scale=.6)
+    for s_ in (-1,1):
+        x=s_*.143
+        for d in (-.42,.28,.66): m.box(min(x,x+s_*.006),max(x,x+s_*.006),d-.004,d+.004,.08,.94,'car_dark',scale=.2)
+        m.box(min(x,x+s_*.006),max(x,x+s_*.006),-.42,.66,.90,.912,'car_dark',scale=.2)
+        rod(m,(x+s_*.01,.58,.72),(x+s_*.03,.58,.72),.018,'steel',10)  # door lock
+    m.box(-.02,.13,-.48,-.10,.98,1.015,'brushed',scale=.3)  # raised card strip
     for x in (-tw, tw): flat(x, [(.30, .98), (.72, .98), (.72, 1.42), (.35, 1.42)]); flat(x, [(.35, 1.42), (.72, 1.42), (.72, 1.56), (.56, 1.56)])
     strip(-tw, tw, (.30, 1.04), (.35, 1.42), GATE['entry'] if reader else S); strip(-tw, tw, (.22, .98), (.30, 1.04), S); strip(-tw, tw, (.35, 1.42), (.56, 1.56), S); strip(-tw, tw, (.56, 1.56), (.72, 1.56), S)
     m.front(.722, -tw, tw, 1.0, 1.56, 'gate', GATE['exit'] if reader else S, 1)
     m.box(a - .012, wide + .012, -.512, .732, 0, .035, 'gate', r=GATE['black'], skip='h-')
+    # the tall anti-jump fin: stainless sheet from the tower to the front, serrated along the top
+    for x in (.098,.128):
+        pts=[]
+        for i in range(25):
+            d=-.36+i*(.71/24); h=1.08+.48*((d+.36)/.71)+(.008*math.sin(i*2.2)); pts.append((x,d,h))
+        for a,b in zip(pts,pts[1:]):
+            q=[(a[0],a[1],.96),(b[0],b[1],.96),b,a]; u0,u1=(a[1]+.36)/.71*.5,(b[1]+.36)/.71*.5; uv=[(u0,.5),(u1,.5),(u1,0),(u0,0)]; m.poly(q if x<.11 else q[::-1],'steel_turnstile',uv if x<.11 else uv[::-1])
     if not reader: return m
     strip(-.05, .05, (.243, 1.001), (.284, 1.031), GATE['black'])                       # the little window that says go
     m.box(-.01, .12, -.46, -.13, .98, .990, 'gate', r=S, skip='h-')                    # where a MetroCard goes
-    for x0, x1, d0 in ((.005, .040, -.45), (.068, .103, -.42)): m.box(x0, x1, d0, -.15, .990, 1.030, 'gate', r=S, skip='h-')
     strip(-.075, .075, (-.535, .05), (-.715, .785), GATE['beak'], -.105, .105)
     for x in (-1, 1): P = [(x * .075, -.50, .05), (x * .105, -.50, .80), (x * .105, -.715, .785), (x * .075, -.535, .05)]; m.poly(P if x < 0 else P[::-1], 'gate', corners_uv(S))
     slab(m, (-.118, -.750, .800), (.236, 0, 0), (0, .252, .192), (0, .030, -.050), 'gate', r=GATE['black'], faces={'f': ('gate_screen', (0, 0, 1, 1))})
     hub = V3((-.165, .03, .87)); tube(m, (-.05, .03, .87), 'x', .050, -.115, 'gate', 10, rr=GATE['black']); ball(m, hub, (.052, .052, .052), 'gate', GATE['black'], 10, 6)
-    for q in ((-1, 0, .02), (-.25, .612, -.75), (-.25, -.612, -.75)): e = hub + V3(q) * .515; rod(m, hub, e, .0195, 'gate', 9, rr=GATE['bar']); ball(m, e, (.0205,) * 3, 'gate', GATE['bar'], 9, 4)
+    for q in ((-1, 0, .02), (-.25, .612, -.75), (-.25, -.612, -.75)): e = hub + V3(q) * .515; rod(m, hub, e, .015, 'brushed', 10); ball(m, e, (.016,) * 3, 'brushed', (0,0,1,1), 9, 4)
     arch = [(-.055, 1.55), (-.055, 1.80), (-.070, 1.875), (-.115, 1.935), (-.190, 1.96)]; arch += [(-1 - x, h) for x, h in arch[::-1]]
     for p, q in zip(arch, arch[1:]): rod(m, (p[0], .64, p[1]), (q[0], .64, q[1]), .020, 'steel', 9)
     return m

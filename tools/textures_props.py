@@ -852,3 +852,13 @@ if not ONLY or 'pier_face' in ONLY:
     for x in range(0,512,32): d.line((x,0,x,896),fill=(170,165,150))
     for y in range(0,896,32): d.line((0,y,512,y),fill=(170,165,150))
     save('pier_face',ar(i))
+if not ONLY or 'steel_turnstile' in ONLY:
+    # no pattern: one soft hall reflection per face. fin, tower, cabinet side, top
+    a=np.zeros((512,512,3),'f4'); y,x=np.mgrid[0:256,0:256].astype('f4')/255
+    quads=[60+140*np.exp(-(((x+y-1)/.42)**2)), 220-140*y, 60+60*(1-y)+55*np.exp(-(((x-.45)/.3)**2+((y-.35)/.3)**2)), 80+130*(1-x)]
+    for i,q in enumerate(quads):
+        q=np.clip(q,40,235)/255; c=np.stack([q*.96,q*.99,q*1.03],-1)
+        c[128:]*=np.array([1.06,1.0,.90])  # floor beige low down
+        c[:3]=.92; c[-3:]=.18; c[:,:3]=.85; c[:,-3:]=.2
+        a[(i//2)*256:(i//2+1)*256,(i%2)*256:(i%2+1)*256]=c
+    save('steel_turnstile',np.clip(a,0,1))
