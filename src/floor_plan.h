@@ -158,6 +158,9 @@ struct FloorPlan {
   std::vector<uint8_t> beside;            // close to that edge: one of those trains, because people are felt through open doors
   std::vector<float> rise;                // height of the floor
   std::vector<float> wall;                // metres to the nearest wall, up to 2
+  std::vector<float> edge;                // metres back from the nearest platform edge. 2.6 anywhere else, and under .62 is the yellow strip
+  std::vector<int8_t> edge_train;         // which train that edge belongs to, the first of two that share a track, or -1
+  std::vector<int8_t> edge_x, edge_z;     // and which way the platform is from there, -127 to 127
   std::vector<int8_t> side_x, side_z;     // where this is between the walls, -127 to 127, going along x and along z
   std::vector<Hop> hops{1};               // hop and twin point in here, 0 is nowhere
   std::vector<Spot> sides{1};             // from the middle of some stairs towards one side of them
@@ -207,6 +210,17 @@ struct FloorPlan {
     if (onto[c][0]) return leads_into(c, d) > 0;
     return !door[c] || !d.shut[door[c] - 1u];
   }
+  // A train is only got into or out of through its own open doors. The floor of a car and the floor of a curved
+  // platform meet in a cell or two beside a few door sills, because the plan is quarter-metre cells, and a step
+  // from one to the other there looks like ordinary floor to everything that only asks where somebody is going.
+  bool through_the_doors(float from_x, float from_z, float to_x, float to_z, const Doors &d) const {
+    const size_t a = static_cast<size_t>(cell(from_x, from_z)), b = static_cast<size_t>(cell(to_x, to_z));
+    const int in = car[zone[a]], on = car[zone[b]];
+    if (in == on) return true;
+    if (in >= 0 && on >= 0) return false;
+    const int t = std::max(in, on);
+    return !d.shut[static_cast<size_t>(t)] && (door[a] == t + 1 || door[b] == t + 1);
+  }
   // The train a step past the edge of the platform takes you into, counting from 1.
   uint8_t leads_into(size_t c, const Doors &d) const {
     for (uint8_t t : onto[c])
@@ -216,7 +230,11 @@ struct FloorPlan {
   // Where stepping here takes you: over the edge of a sheet, or through the doors of a train.
   uint8_t hop_at(size_t c, const Doors &d) const {
     const uint8_t t = leads_into(c, d);
-    return t ? trains[t - 1u].into : hop[c];
+    if (t) return trains[t - 1u].into;
+    // The strip inside a shared train's doors leads back to the platform, and only while they are open.
+    // Left alone it put people who had stopped in the doorway out onto the tracks after the train had gone.
+    if (const int in = car[zone[c]]; in >= 0 && d.shut[static_cast<size_t>(in)]) return 0;
+    return hop[c];
   }
   // The other sheet people here are felt on. For a train that is only while its doors are open.
   uint8_t twin_at(size_t c, const Doors &d) const {
@@ -435,7 +453,7 @@ struct FloorPlan {
             if (!known[i] && was[static_cast<size_t>(n)]) rise[i] = rise[static_cast<size_t>(n)], known[i] = 1;
         }
     }
-    find_slits(), find_sides(), find_splits(), find_leaps();
+    find_slits(), find_sides(), find_splits(), find_leaps(), find_edges();
     floors.clear();   // a floor that changes with the seed is found again, not laid over the last one
     slot.assign(open.size(), -1);
     for (int i = 0; i < w * h; i++)
@@ -567,6 +585,51 @@ private:
     std::ranges::sort(leaps, {}, [](const Leap &l) { return std::pair{l.to, l.from}; });
     lands.assign(open.size(), 0);
     for (const Leap &l : leaps) lands[static_cast<size_t>(l.to)] = 1;
+  }
+
+  // How far back from each platform edge a cell is, and which way the platform is. The track says where the
+  // edge runs, but not quite how far across it is, because a curved platform stands a little further off and
+  // two kinds of train on one track stand further off still, so the plan is asked: along the train, the first
+  // plain platform floor you meet walking out of the track is the edge, and the middle of those answers is the
+  // one for the whole platform. Wall distance cannot say this, because a doorway is a hole in that wall and a
+  // column is another wall a metre behind it, and both are exactly where people wait.
+  void find_edges() {
+    edge.assign(open.size(), 2.6f), edge_train.assign(open.size(), -1), edge_x.assign(open.size(), 0), edge_z.assign(open.size(), 0);
+    for (size_t t = 0; t < trains.size(); t++) {
+      const Berth &b = trains[t];
+      if (b.path.size() < 2 || (b.shares >= 0 && b.shares < static_cast<int>(t))) continue;  // one track, one edge
+      const Car &kind = cars[static_cast<size_t>(b.car)];
+      const float length = static_cast<float>(b.cars) * kind.pitch;
+      auto across = [&](float s, float r) {
+        const Stand at = b.track(s);
+        const Spot out{exact::cos(at.at.turn) * b.side, -exact::sin(at.at.turn) * b.side};
+        return std::pair{Spot{at.at.x + b.home.x + out.x * r, at.at.z + b.home.z + out.z * r}, out};
+      };
+      std::vector<float> found;
+      for (float s = 0; s <= length; s += 2)
+        for (float r = kind.half - .25f; r < kind.half + .75f; r += .02f) {
+          const Spot at = across(s, r).first;
+          if (!walkable(at.x, at.z)) continue;
+          const size_t c = static_cast<size_t>(cell(at.x, at.z));
+          if (!door[c] && !onto[c][0] && car[zone[c]] < 0) { found.push_back(r); break; }
+        }
+      if (found.empty()) continue;
+      std::ranges::sort(found);
+      const float lip = found[found.size() / 2];
+      for (float s = -15; s <= length + 15; s += .1f)
+        for (float r = lip - .6f; r <= lip + 2.4f; r += .1f) {
+          const auto [at, out] = across(s, r);
+          if (!(at.x >= x0 && at.z >= z0 && at.x < x0 + static_cast<float>(w) * CELL && at.z < z0 + static_cast<float>(h) * CELL)) continue;
+          const size_t c = static_cast<size_t>(cell(at.x, at.z));
+          if (!open[c]) continue;
+          // Measured to the middle of the cell, so two samples in one cell agree about it.
+          const float cx = x0 + (static_cast<float>(c % static_cast<size_t>(w)) + .5f) * CELL, cz = z0 + (static_cast<float>(c / static_cast<size_t>(w)) + .5f) * CELL;
+          const float back = r - lip + (cx - at.x) * out.x + (cz - at.z) * out.z;
+          if (back >= edge[c]) continue;
+          edge[c] = back, edge_train[c] = static_cast<int8_t>(t);
+          edge_x[c] = static_cast<int8_t>(out.x * 127), edge_z[c] = static_cast<int8_t>(out.z * 127);
+        }
+    }
   }
 
   // The way splits in every part of the station that leads on to at least two others, besides the one you came from.
