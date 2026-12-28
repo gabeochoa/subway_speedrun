@@ -195,7 +195,7 @@ boards_lower = [seven_st(at_[0], at_[1]) for _, at_, _, _, _, _, _, zone in READ
 cut_boards = [(args, tuple(round(float(v), 1) for v in q)) for args in LOWER_DRESS['fixtures'] for q in boards_lower
     if abs(args[0] - q[0]) < (.9 if args[3] else args[2] / 2) and abs(args[1] - q[1]) < (args[2] / 2 if args[3] else .9)]
 print('lower ceiling', LOWER_DRESS['beams'], len(LOWER_DRESS['fixtures']), 'fixtures, track in the rooms', under[:6], 'boards cut', cut_boards)
-if under or cut_boards or max(LOWER_DRESS['beams']) > 109 or len(LOWER_DRESS['fixtures']) != 17:
+if under or cut_boards or max(LOWER_DRESS['beams']) > 109 or len(LOWER_DRESS['fixtures']) != 18:
     raise SystemExit(f"the lower ceiling has the tracks or a lamp grid back in it: {under[:6]} {cut_boards} {LOWER_DRESS}")
 
 sees = {s[0]: [s[0]] + s[1:] for s in PLAN.sees}; cache = {}; total = miss = 0; bad = []

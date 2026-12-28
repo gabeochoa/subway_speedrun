@@ -865,7 +865,8 @@ def platform_flight(name, st):
     which = 2 if st.lower.endswith('down') else 3   # on the soffit, where the hanging board over the mouth cannot hide it
     a, b = ln - .28, ln - .68; p.quad((.82, b, soffit(b) - .015), (-1.64, 0, 0), (0, a - b, soffit(a) - soffit(b)), 'tablets', ((0, (which + 1) / 4), (1, 0), (0, -.25)), 44)
     for d in np.arange(m + 1.0, ln - 1.2, 3.2):   # light in the shaft itself, or an enclosed flight bakes black
-        z = soffit(float(d)); lamp(p, 0, float(d), z - .16, z, True, min(1.9, w - .4))
+        d = max(float(d), m + 2.4)   # the first lamp clear of the brow board's eye down the flight: a metre in, its trough cut the top row at 40 St
+        z = soffit(d); lamp(p, 0, d, z - .16, z, True, min(1.9, w - .4))
     aprons(st, room); well_top(name, st, room)
 def fixed_flight(name, st):
     """A fixed stair beside a 7 escalator, from the low rooms to the 41 St hall. The escalator
@@ -1418,8 +1419,10 @@ def lower_rooms():
     # Cream steel only where the walks have it, over the west corridor, with small brackets
     # to the south wall and the column line. East of it the ceiling is flat. One row of
     # broad transverse fixtures runs the corridor, between the beams where there are beams
-    # and clear of every board; the cross passages get the same fixtures across them, and
-    # the north aisle short ones of its own. A grid of little tubes in two rows was neither.
+    # and clear of every board. The 1 2 3 split board's bay gets a fixture either side of it,
+    # because its beams shut the rest of the row out and one face baked near black; the
+    # cross-passage rows stop north of their mouth boards. The cross passages get the same
+    # fixtures across them, and the north aisle short ones of its own. A grid of little tubes in two rows was neither.
     beams = (96.8, 100.3, 103.8, 107.3)
     for s in beams:
         q.box(1.95, 7.8, s - .14, s + .14, ceil - .32, ceil, 'ts_cream', 1.2, 'h+', 16)
@@ -1434,8 +1437,8 @@ def lower_rooms():
         q.box(t - c, t + c, s - d, s + d, ceil - .178, ceil - .148, 'lamp', 1, 'h+', 12)
         q.box(t - (.014 if across else .12), t + (.014 if across else .12), s - (.12 if across else .014), s + (.12 if across else .014), ceil - .182, ceil - .148, 'steel', .4, '', 8)
         for o in (-ln / 3, ln / 3): q.tube((t + o if across else t, s if across else s + o, ceil - .025), 'h', .012, .025, 'steel', 5, 8)
-    fixtures = [(s, 4.7, 4.4, True) for s in (98.6, 102.1, 105.6, 110.0, 114.6, 119.2, 123.8, 128.0)]
-    fixtures += [(s, t, 3.2, False) for s in (107.8, 121.0) for t in (-11.2, -8.2, -5.2)]
+    fixtures = [(s, 4.7, 4.4, True) for s in (98.6, 100.85, 103.0, 105.6, 110.0, 114.6, 119.2, 123.8, 128.0)]
+    fixtures += [(s, t, 3.2, False) for s in (107.8, 121.0) for t in (-11.2, -8.8, -6.4)]
     fixtures += [(112.5, -3.2, 1.9, True), (126.5, -3.2, 1.9, True), (137.5, -3.8, 2.3, True)]
     for args in fixtures: fixture(*args)
     LOWER_DRESS.update(blocks=len(LOWER_BLOCKS), columns=len(columns), people=len(people), elevator=LOWER_ELEVATOR,
@@ -1592,17 +1595,13 @@ for n, st in STAIR.items():
     if st.lower == 'hall42': above(st, long_board(3.2, 'v', 'Exit', '(1237NQRW)', to=[('v', ('irt_down', 'irt_up', 'bmt_down', 'bmt_up', 'seven'))]))
     if st.upper in ('irt_40', 'bmt_40'): below(st, long_board(2.8, '^', 'Exit', '40 St'))
     if st.upper == 'pa_passage': below(st, long_board(2.8, '^', 'Port Authority'))
-# The fixed stairs and the ramp foot, with boards already on the sheet and no new words.
-# The full boards the walks show, every route and the 7 down and left at the ramp foot, need
-# new sign faces of their own. These say less and still tell the truth: the west stair
-# comes up by the 41 St and 7 Avenue way out, the east stair is the way to the shuttle and the
-# N Q R W, and the 1 2 3 and shuttle really are straight on from the ramp foot. The east
-# stair's top already gets the 7 board every lower stair gets above. The west top gets none,
-# because the escalator beside it is the honest way down to the 7 from there.
+# The fixed stairs, with boards already on the sheet and no new words. They say less than the walks
+# and still tell the truth: the west stair comes up by the 41 St and 7 Avenue way out, and the east
+# stair is the way to the shuttle and the N Q R W. The ramp foot's full board is in times_sq_signs.py,
+# over the contained ramp, so no short copy hangs beside it. Neither fixed top gets a board of its
+# own: the walks show the escalator mouths signed, not a separate fixed-stair board in the hall.
 below(STAIR['lower_41_w'], long_board(2.8, '^', 'Exit', '41 St & 7 Av'))
 below(STAIR['lower_41_e'], long_board(3.1, '^', 'Exit', '(SNQRW)', to=[('^', ('shuttle', 'bmt_down', 'bmt_up'))]))
-hang('pa_ramp', *seven_xy(92.8, 6.5), math.atan2(-STAIR['lower_41_w'].u[0], STAIR['lower_41_w'].u[1]),
-    long_board(3.1, '^', 'Exit', '(123S)', to=[('^', ('irt_down', 'irt_up', 'shuttle'))]), 3.1)
 def hall_sign(n, a, b, board):
     a, b = at(a), at(b); f = (b[0] - a[0], b[1] - a[1]); hang(n, *a, math.atan2(-f[0], f[1]), board, 3.1)
 

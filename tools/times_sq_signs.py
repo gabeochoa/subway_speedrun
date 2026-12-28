@@ -10,8 +10,8 @@
 # this file enforces them: no board is wider than the column bay it hangs in, and at least 2.30 m of air
 # stays under it. Boards over tracks span bays the way the real long boards do, because the columns stand
 # on the island and nobody walks under a track board; there the checker asks for train clearance instead.
-# The shuttle is not here yet. Its rooms are being rebuilt with two column rows, and its boards hang from
-# those columns, so they come when the rooms do.
+# The shuttle rooms are here now, with their two column rows, but their real boards are later work, as
+# the note at the bottom says. Nothing below pretends the old generic boards are those boards.
 import sign_faces as F
 from sheets import around
 
@@ -39,11 +39,11 @@ def hang_board(p, x, d, front, back, up, h=2.30, zone=None, label='board', bay=4
     way, with their own words: the groups swap ends on a real board, so the back is never a mirror."""
     w, hh = front['wide'], front['tall']
     READABLE.append((p.room, p.put(x, d + .03), p.put(x + 1, d) - p.put(x, d), p.put(x, d + 1) - p.put(x, d), w / 2, p.put(x, d)[2] + h, p.put(x, d)[2] + h + hh, zone or 'sign'))
-    for (spec, P, U, way), come in zip(((front, (x - w / 2, d, h), (w, 0, 0), 1), (back, (x + w / 2, d + .06, h), (-w, 0, 0), -1)), how):
+    for (spec, P, U, way), come, from_ in zip(((front, (x - w / 2, d, h), (w, 0, 0), 1), (back, (x + w / 2, d + .06, h), (-w, 0, 0), -1)), how, approach if isinstance(approach, list) else (approach, approach)):
         if spec is not None:
             p.quad(P, U, (0, 0, hh), 'ts_sign_faces', face_uv(register(spec)), 50); promise(p, x, d, spec, way, zone)
             sight_face(label + (' front' if way > 0 else ' back'), zone, 'walk', p.put(x, d if way > 0 else d + .06),
-                p.put(x + way, d) - p.put(x, d), p.put(x, d - way) - p.put(x, d), w, p.put(x, d)[2] + h, p.put(x, d)[2] + h + hh, come, approach)
+                p.put(x + way, d) - p.put(x, d), p.put(x, d - way) - p.put(x, d), w, p.put(x, d)[2] + h, p.put(x, d)[2] + h + hh, come, from_)
     p.box(x - w / 2, x + w / 2, d, d + .06, h, h + hh, 'dark', 1, 'd+d-' if back is not None else 'd-', 20)
     for q in (-w / 2 + .35, w / 2 - .35) if w < 4.5 else (-w / 2 + .4, 0., w / 2 - .4):
         if up > h + hh + .015: p.tube((x + q, d + .03, h + hh), 'h', .011, up - h - hh, 'steel', 5, 12)
@@ -124,12 +124,13 @@ def column_plate(p, x, d, spec, side, h=1.55, zone=None):
     p.box(min(x, x - side * .018), max(x, x - side * .018), d - w / 2, d + w / 2, h, h + hh, 'dark', .4, 'x+' if side > 0 else 'x-', 16)
 # Measured nudges from the sightline checker, (metres farther from the mouth, metres to the stair's own
 # side) by (flight, at its top). A jaw of the bulkhead, a column or a pipe was in front of an end of each of
-# these at the plain spot; none of them moves a board off its flight, and none brings one nearer the mouth,
+# these at the plain spot; only the fare pocket moves one off its flight's middle, and none brings one nearer the mouth,
 # because the route test stands .8 m in front of each face and that spot has to stay on the floor.
-STAIR_NUDGE = {('irt_down_upper0', True): (0., -.4), ('irt_down_upper2', True): (0., .4),
+STAIR_NUDGE = {('irt_down_upper0', True): (0., -1.7),   # east of the 41 St fare pocket: centred, its bars and gates stood in every south eye
+    ('irt_down_upper2', True): (0., .4),
     ('irt_up_upper0', True): (.3, -.4), ('irt_up_upper2', True): (.3, 0.),
     ('bmt_down_upper0', True): (0., -.8), ('ex_41_bway', False): (1.5, .8), ('ex_40_7', False): (.3, -.4),
-    ('ex_40_bway_e', False): (.3, 1.6), ('seven_esc_e', True): (0., -.4), ('seven_lower_e', True): (0., -.8),
+    ('ex_40_bway_e', False): (.3, 1.6), ('seven_esc_e', True): (0., -.4), ('seven_lower_e', True): (.45, 0.),   # just east of the well girder's end, centred on the top
     ('irt_down_upper1', False): (0., .4), ('irt_up_upper2', False): (0., .4),
     ('bmt_down_40', False): (0., .4), ('bmt_down_40n', False): (0., .4), ('bmt_up_40', False): (0., -.4),
     ('seven_esc_w', False): (0., -.4), ('bmt_down_upper1', True): (1.0, -1.2)}   # Place 3: the north downtown board sits in the bay west of the 31.99 column, not behind it from the bridge
@@ -142,7 +143,9 @@ def stair_board(name, top, front, back, bottom=2.30, aside=0.):
     else:
         q = st.p.put(aside, -.65 - out); angle = math.atan2(-st.u[0], st.u[1])
     p = Place(room_of(zone), q[0], q[1], HIGH[zone](q[0], q[1]), angle)
-    mouth = st.p.put(0, st.p.back(q[0], q[1])[1])   # people come to the flight, even when its board hangs in the bay beside a column
+    # People come to the flight, even when its board hangs in the bay beside a column, unless a fare
+    # pocket has taken the flight's own line: the west downtown top is read from the paid hall east of it.
+    mouth = st.p.put(0, st.p.back(q[0], q[1])[1]); mouth = [q, mouth] if name == 'irt_down_upper0' else mouth
     hang_board(p, 0, 0, front, back, CLEAR[zone], bottom, zone, f'{"top" if top else "foot"} {name}', FACE[zone][5] if zone in FACE else 4.57, how=('auto', 'centre'), approach=mouth)   # the back is for whoever comes off the flight itself, not for an aisle round its cheek
 def stair_top(name, front, back, **k): stair_board(name, True, front, back, **k)
 def stair_foot(name, front, back, **k): stair_board(name, False, front, back, **k)
@@ -345,7 +348,8 @@ for name in ('bmt_up_upper0', 'bmt_up_upper1'):
 stair_top('bmt_down_upper1', *F.pair(F.beam(F.arrow('v', .18), F.circles(.17, 'NQRW'), tall=.25, between=.08,
         to=[('v', ('bmt_down',))]),
     F.beam(F.exit_(.13), F.words(.085, 'Times Square'), F.circles(.13, '123S'), tall=.25, between=.07)))
-# ---- street stairs.  The fare lines are not built, so no fascia hangs over gates that are not there.  The words
+# ---- street stairs.  The fare lines stand now, but their paid-side Exit fascia is later work, written
+# down at the bottom; this join only gets the boards below out of the bars' way.  The words
 # go on the stair a rider can actually take, and the back is the entry side, read at the north entrance and the
 # honest reverse everywhere else.  The north entrance says 43 Street, because that is where it comes out.
 def street_stair(name, lines, goal, routes='1237'):
@@ -858,14 +862,16 @@ stair_top('seven_pa', *F.pair(_s7_service_face(), _s7_name_face()))
 # The first hanging 7 countdown on this side, just east of the stair top over the passage's walking line.
 live_countdown_across('pa_passage', _s7_at(52.5, 4.8), _s7_east, 1.3, 2, 'seven', label='countdown pa stair top')
 
-# ---- the ramp foot, the clearest board on the transfer route.  It hangs on the ramp itself at q 88.5, five
-# metres short of where the ramp meets the lower mezzanine, half a metre off the ramp's walking line at x 3.5,
-# where neither the red pipe and tray along the ramp nor a lamp is in front of the 7 and its arrow.  Eastbound it splits the choice in two, the 7 down and to the
+# ---- the ramp foot, the clearest board on the transfer route.  It hangs over the contained ramp at
+# q 83.5, x 6.0, where the ramp is still wide before the fixed stair beside the west escalator, and
+# clear of the pipe bundle on the south wall; at the old q 88.5, x 3.5 it stood across that stair, a
+# hand's breadth over its treads, and further east its ends meet that stair's wall and the pipes.
+# Eastbound it splits the choice in two, the 7 down and to the
 # left where the north line goes, then Exit straight on for everything else with the newer circles, the
 # 6 Avenue routes included.  Westbound the same physical board names 8 Avenue and the bus terminal, with
 # the circles after the words.  There may be a second board over the ramp mouth at the other end carrying
 # those same westbound words; the walks never show both in one pass, so this treats it as one board.
-across('pa_ramp', _s7_at(88.5, 3.5), _s7_east, *F.pair(
+across('pa_ramp', _s7_at(83.5, 6.0), _s7_east, *F.pair(
     F.hanging(F.arrow('v<', .21), F.circles(.14, '7'), F.rule(), F.arrow('^', .21), F.exit_(.155),
         F.words(.072, 'Times Sq', '7 Avenue', 'Broadway', pitch=.088),
         F.circles(.125, '123S', 'NQRW'), F.rule(), F.circles(.125, 'BD', 'FM'),
@@ -874,17 +880,19 @@ across('pa_ramp', _s7_at(88.5, 3.5), _s7_east, *F.pair(
         F.words(.082, '8 Avenue & 42 Street', 'Port Authority Bus Terminal', pitch=.105),
         F.circles(.15, 'ACE'), between=.07, to=[('^', ('port_authority',))])), label='ramp foot')
 
-# ---- the lower mezzanine, west to east along the north line.  First the board where the 1 2 3 choices
-# split, at q 101.8, before the downtown flight crosses the floor at q 108.  The real corridor puts a left
-# arrow on downtown because its cross passage leaves that way; here the downtown flight's foot is ahead and
-# to the right of the walking line, so the arrow says so, while Exit keeps its unusual place in the middle
-# of the board.  The back points back to 8 Avenue, which is what the walks read there.
-across('lower', _s7_at(101.8, -5.3), _s7_east, *F.pair(
-    F.hanging(F.words(.078, 'Downtown', '& Brooklyn', pitch=.098), F.circles(.125, '123'),
-        F.arrow('^>', .21), F.exit_(.155), F.arrow('^', .21),
+# ---- the lower mezzanine, west to east along the south corridor, the only line wide enough for these
+# boards now that utility rooms and a shut elevator close the north side.  They centre at x 4.7, between
+# the well columns and the mosaic wall, at spots the beams and transverse fixtures leave them.  First the
+# board where the 1 2 3 choices split, at q 101.9, before the downtown flight crosses the floor at q 108.
+# The cross passage leaves to the left from here, so downtown takes the real board's left arrow again,
+# while Exit keeps its unusual place in the middle of the board.  The back points back to 8 Avenue, which
+# is what the walks read there.
+across('lower', _s7_at(101.9, 4.7), _s7_east, *F.pair(
+    F.hanging(F.arrow('<', .21), F.words(.078, 'Downtown', '& Brooklyn', pitch=.098), F.circles(.125, '123'),
+        F.exit_(.155), F.arrow('^', .21),
         F.words(.078, 'Uptown &', 'The Bronx', pitch=.098),
         F.circles(.115, '123', 'NQRW'), F.rule(), F.circles(.115, 'BD', 'FM'), F.circles(.115, 'S', align='top'),
-        between=.05, pad=.055, to=[('^>', ('irt_down',)), ('^', ('irt_up', 'bmt_down', 'bmt_up', 'shuttle'))]),
+        between=.05, pad=.055, to=[('<', ('irt_down',)), ('^', ('irt_up', 'bmt_down', 'bmt_up', 'shuttle'))]),
     _s7_pa_face()), label='lower split')
 
 # The two flights up to the 1 2 3 get the big-circle mouth boards the cross passages carry, each over the
@@ -893,9 +901,11 @@ across('lower', _s7_at(101.8, -5.3), _s7_east, *F.pair(
 def _s7_irt_mouth(name, words_, zone):
     # Hung by hand rather than through stair_foot(), which treats a flight up through a platform floor as
     # met at its top and would put this board on the 1 2 3 platform above.  It stands well clear of the
-    # mouth, over the north walking line, so somebody coming down has stepped out of the flight before
-    # they read the back and turn either way along the mezzanine.
-    st = STAIR[name]; q = st.p.put(0, -1.8)
+    # mouth, in the cross passage, so somebody coming down has stepped out of the flight before
+    # they read the back and turn either way along the mezzanine.  A metre out, not nearly two: the
+    # utility rooms have taken the line behind it, and the uptown back's 7 arrow has to leave along
+    # the north aisle rather than through a room.
+    st = STAIR[name]; q = st.p.put(0, -1.0)
     across('lower', tuple(float(v) for v in q[:2]), math.atan2(-st.u[0], st.u[1]), *F.pair(
         F.hanging(F.arrow('^', .21), F.exit_(.155), F.words(.085, *words_, pitch=.105),
             F.circles(.19, '123'), between=.07, to=[('^', (zone,))]),
@@ -907,19 +917,20 @@ def _s7_irt_mouth(name, words_, zone):
 _s7_irt_mouth('irt_down_lower', ('Downtown', '& Brooklyn'), 'irt_down')
 _s7_irt_mouth('irt_up_lower', ('Uptown &', 'The Bronx'), 'irt_up')
 
-# A few metres east of the west 7 stair's line, the corridor board with the wheelchair symbol and the two
-# long rows of circles.  It hangs at q 112.5, where straight on still reaches the uptown flight and
-# everything beyond it; any further east and an Exit arrow would be pointing past the last turnoff this
-# floor has.  Westbound it is the Port Authority face again.  The 7 countdown follows at q 114.5, just
-# before the turn down to the west stair.
-across('lower', _s7_at(112.5, -5.3), _s7_east, *F.pair(
-    F.hanging(F.arrow('^', .21), F.exit_(.155), F.chair(.08),
+# South of the west 7 well, the corridor board with the two long rows of circles.  The walks put a
+# wheelchair symbol on it, but the elevator beside this corridor is shut in the game, so the symbol
+# stays off rather than promise a route nobody can take.  It hangs at q 112.5, where straight on still
+# reaches the uptown flight, the east fixed stair and everything beyond them.  Westbound it is the Port
+# Authority face again.  The 7 countdown follows at q 117.0, by the west stair's top and clear of the
+# fixtures either side of it.
+across('lower', _s7_at(112.5, 4.7), _s7_east, *F.pair(
+    F.hanging(F.arrow('^', .21), F.exit_(.155),
         F.words(.072, 'Times Square', '42 St, 7 Av &', 'Broadway', pitch=.088),
         F.circles(.10, '123BDFM', 'NQRWS'), between=.06, to=[('^', _TSQ)]),
     _s7_pa_face()), label='lower times sq')
-live_countdown_across('lower', _s7_at(115.0, -4.8), _s7_east, 1.3, 2, 'seven', label='countdown lower west stair')
-# The small 1 2 3 screen doesn't go up here: every spot before the uptown foot leaves both faces unreadable
-# behind the flights and track steel drawn through this low corridor, and a case nobody can read is clutter.
+live_countdown_across('lower', _s7_at(117.0, 4.7), _s7_east, 1.3, 2, 'seven', label='countdown lower west stair')
+# The small 1 2 3 screen doesn't go up here: the corridor boards and the 7 case already carry this
+# stretch, and a case squeezed between them would be clutter.
 
 # The west 7 stair well keeps the full service board, and its back carries on east to the uptown flight,
 # which is where somebody coming up here for the street or Broadway really goes in this geometry.
@@ -928,24 +939,27 @@ stair_top('seven_lower_w', *F.pair(_s7_service_face(),
         F.words(.072, 'Uptown &', 'The Bronx', 'Times Sq', pitch=.088),
         between=.07, to=[('^', ('irt_up', 'bmt_down', 'bmt_up', 'shuttle'))])))
 
-# Past the uptown flight the honest eastbound board changes, because this game has no fixed stair beside
-# the east escalator and no way out at the east end of the lower mezzanine.  The real board near the east
-# 7 stair promises Exit, Broadway and the 6 Avenue lines straight on; here straight on is the east 7
-# stair and a dead end, so the eastbound face sends people down to the 7 and the westbound face does the
-# real work, the 1 2 3 first and Port Authority beyond them.  Putting the real Exit face up at this spot
-# would fail the route test, and it would deserve to.
-across('lower', _s7_at(126.2, -5.3), _s7_east, *F.pair(
-    F.hanging(F.circles(.17, '7'),
-        F.words(.072, '5 Av, Grand Central', 'Mets-Willets Pt & Main St, Qns', '34 St-Hudson Yards', pitch=.088),
-        F.arrow('v>', .21), between=.07, to=[('v>', ('seven',))]),
+# Past the uptown flight the real eastbound board can stand at last, because the fixed stair beside the
+# east escalator is in the game: the 7 down and to the left, then Exit straight on to 7 Avenue, Broadway
+# and the 6 Avenue lines by that stair.  Its wheelchair symbol stays off for the shut elevator's sake.
+# Westbound, the 1 2 3 first and Port Authority beyond them.
+across('lower', _s7_at(126.2, 4.7), _s7_east, *F.pair(
+    F.hanging(F.arrow('v<', .21), F.circles(.14, '7'), F.rule(), F.arrow('^', .21), F.exit_(.155),
+        F.words(.072, '7 Avenue', 'Broadway', 'Times Sq', pitch=.088),
+        F.circles(.11, '123S', 'NQRW'), F.rule(), F.circles(.11, 'BD', 'FM'),
+        between=.055, pad=.06, to=[('v<', ('seven',)), ('^', _TSQ)]),
     F.hanging(F.arrow('^', .21), F.exit_(.155), F.circles(.125, '123'), F.rule(), F.circles(.125, 'ACE'),
         F.words(.072, '8 Avenue', 'Port Authority', 'Bus Terminal', pitch=.088),
         between=.06, to=[('^', ('irt_down', 'irt_up', 'port_authority'))])), label='lower east')
 
-# The east 7 stair well gets the same service board as the west one.  Its back is the station name and
-# nothing else, for the reason above: every transfer from here starts with turning round, and the
-# westbound board at q 126.2 is waiting on that line once somebody does.
-stair_top('seven_lower_e', *F.pair(_s7_service_face(), _s7_name_face()))
+# The east 7 stair well gets the same service board as the west one.  Its back is for somebody coming
+# up here now: the fixed stair to the 41 St hall is ahead and to the right, not a turn round to a dead
+# end.  The walks show no separate board at that fixed stair's top in the hall, only the escalator
+# mouth's, so none is invented there.
+stair_top('seven_lower_e', *F.pair(_s7_service_face(),
+    F.hanging(F.arrow('^>', .21), F.exit_(.155),
+        F.words(.072, 'Times Square', '41 St, 42 St', 'Broadway', pitch=.088),
+        F.circles(.11, 'NQRW', 'S'), between=.06, to=[('^>', ('bmt_down', 'bmt_up', 'shuttle'))])))
 
 # ---- the escalator tops in the 41 St hall.  The walks couldn't read the board over the east mouth, so
 # both tops take the stair-well service board the other 7 flights carry; that much is inferred.  The backs
@@ -1030,10 +1044,12 @@ for _side in (1, -1):
     _s7_girder_exit(_side, 66., *_PA, east=False)
     _s7_girder_exit(_side, 118., *_BWAY, east=True)
 
-# Skipped here on purpose,  the shuttle and Bryant Park platform boards are
-# parked for the builder rooms, the fixed-stair boards beside both escalators need stairs this game does
-# not have, the small 8 Av and Port Authority board over a 7 stair could not be placed from one frame, and
-# the column plates and mosaics the kit already draws correctly are left alone.
+# Later, written down so this join does not smuggle it in: a paid-side Exit fascia over every fare line
+# (the walks read them at 43 St, both 41 St lines, 42 St and both 40 St halls, and today a paid rider
+# meets the street board only beyond the gates), and the shuttle and Bryant Park platform boards in
+# their column rows, countdowns included.  Skipped here on purpose, the small 8 Av and Port Authority
+# board over a 7 stair could not be placed from one frame, and the column plates and mosaics the kit
+# already draws correctly are left alone.
 
 # The kit lifts a lamp against the ceiling where it would hang in front of a readable board, the way Union
 # Sq already does it. Times Square never called it, which is why a lamp cut the top third off the 7 Avenue
