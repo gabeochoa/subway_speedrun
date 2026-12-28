@@ -6,8 +6,7 @@ A file is python, and says
                                          x is to the right, d is away from you and h is up, in metres. The front looks toward -d, and it stands on h 0
     def paint(): return {'flat_NAME': picture}
                                          a picture for each material of its own: an Image, or a grid of (red, green, blue) from 0 to 1. What it is
-                                         made of comes first in the name: flat_ print or paint, glow_ a lit screen, steel_, wood_, soft_ cloth, paper
-                                         or fur, shiny_ glazed or wet, decal_ something thin lying on something else, and wet_ a puddle. The last two may
+                                         made of comes first in the name: flat_ print or paint, glow_ a lit screen, steel_, wood_, soft_ paper or fur, cloth_ cotton with no highlight at all, shiny_ glazed or wet, decal_ something thin lying on something else, and wet_ a puddle. The last two may
                                          be see-through. Sides that are 128, 256, 512 or 1024 dots
     def hear(): return {'NAME.ogg': samples, 'other.wav': samples}
                                          sounds, 48000 numbers a second from -1 to 1, in one column or in two for left and right. An ogg is a loop, so its
@@ -49,7 +48,7 @@ elif __name__ == '__main__':
         except NameError as e: got = {} ; print(f'{name}: {e}, which only exists in Blender. Keep it inside build()') ; sys.exit(1)
         for piece, picture in (got['paint']() if 'paint' in got else {}).items():
             if not isinstance(picture, Image.Image): picture = Image.fromarray((np.clip(np.asarray(picture, 'f4'), 0, 1) * 255 + .5).astype('u1'))
-            if piece.split('_')[0] not in ('flat', 'glow', 'steel', 'wood', 'soft', 'shiny', 'decal', 'wet'): sys.exit(f'{piece}: say what it is made of first, see the top of tools/things.py')
+            if piece.split('_')[0] not in ('flat', 'glow', 'steel', 'wood', 'soft', 'cloth', 'shiny', 'decal', 'wet'): sys.exit(f'{piece}: say what it is made of first, see the top of tools/things.py')
             see_through = piece.startswith(('decal_', 'wet_')); picture = picture.convert('RGBA' if see_through else 'RGB'); png = os.path.join(WORK, piece + '.png'); picture.save(png)
             sp.run([packer, png, os.path.join(GAME, 'resources/tex', piece + '.tex'), 'alpha' if see_through else 'color', str(min(1024, picture.width))], check=True, stdout=sp.DEVNULL); print('painted', piece, *picture.size)
         for sound, x in (got['hear']() if 'hear' in got else {}).items():

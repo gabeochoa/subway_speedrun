@@ -29,8 +29,9 @@
 
 **Code:** [Afterhours](https://github.com/gabeochoa/afterhours), [raylib](https://www.raylib.com) (zlib licence). The art tools use [meshoptimizer](https://github.com/zeux/meshoptimizer) (MIT) and [stb](https://github.com/nothings/stb) (public domain).
 
-**Sounds:** the recordings below are all CC0, checked on their own pages. `tools/sounds.py` fetches them from the original urls, re-cuts them, and makes everything else in `resources/sounds` from scratch.
+**Sounds:** the recordings below are all CC0, checked on their own pages. `tools/sounds.py` fetches them from the original urls, re-cuts them, and makes everything else in `resources/sounds` from scratch, except the kirtan, which `tools/things/hare_krishna.py` fetches and cuts.
 
 - The crowd is [large crowd, medium distance, stereo](https://commons.wikimedia.org/wiki/File:360703_eguobyte_large-crowd-medium-distance-stereo.wav) by eguobyte, CC0 1.0.
 - The train is [Desiro train departing](https://commons.wikimedia.org/wiki/File:DesiroTrainDeparting.ogg) by Bert76, CC0 1.0.
 - The footsteps layer [Footsteps](https://opengameart.org/content/footsteps-0) by GboxMikeFozzy, recorded walking through a subway, with [Fantozzi's footsteps](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) by Fantozzi. Both CC0.
+- The kirtan is one stretch of [Kirtan Mela - Antwerp - 2013](https://archive.org/details/kirtan-mela-antwerp-2013) by Uddhava das, CC0 1.0.

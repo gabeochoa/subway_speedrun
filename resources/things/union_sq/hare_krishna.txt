@@ -1,0 +1,11 @@
+# On the mezzanine over the 4 5 6, backs to the stainless railing between two columns, book table
+# past the east column. The mats are about four and a half metres wide and the mezzanine is wide
+# there, so people walk past in front of them the way they do in the footage. Nothing is in a
+# stair mouth. The people themselves are put in by src/more/hare_krishna.h, because they move.
+thing hare_krishna main 62.9 3.6 0
+block main 61.2 3.85 0.68
+block main 62.3 3.85 0.68
+block main 63.4 3.85 0.68
+block main 64.5 3.85 0.68
+block main 66.55 3.7 0.62
+block main 62.35 4.80 0.18
