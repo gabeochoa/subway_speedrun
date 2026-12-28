@@ -115,7 +115,7 @@ inline const std::array<SettingGroup, 8> &setting_groups() {
 
 // The menu, the station and the mode are picked where a player picks them, and the books that are kept for
 // the pages of the menu are nothing to switch off. None of these is filed away in a group.
-inline bool not_listed(std::string_view name) { return std::string_view(" menu station mode todays_trip your_trips volume_settings ride_between ride_by_itself hands_that_play pigeon_camera ").contains(" " + std::string(name) + " "); }
+inline bool not_listed(std::string_view name) { return std::string_view(" menu station mode todays_trip your_trips volume_settings ride_between ride_by_itself hands_that_play pigeon_camera with_a_suitcase ").contains(" " + std::string(name) + " "); }
 // Which group a setting is in, or -1 for one that is not in the groups at all: those, and the player's own.
 inline int setting_group(std::string_view name) {
   if (not_listed(name)) return -1;

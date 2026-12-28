@@ -29,7 +29,7 @@ struct Mode {
   std::string label, detail;
   bool counts = true;     // runs in it are kept at all
   bool chains = false;    // one trip runs into the next, on one clock
-  bool can_hurry = true;  // you, and the computer when it plays your trip
+  bool can_hurry = true, suitcase = false;  // you, and the computer when it plays your trip
   std::function<float(float)> pace;  // what this mode does to the speed somebody was given
   std::string note;       // the one word beside the clock, when the mode needs one and it never changes
   // Medals on the best times page, against the shortest way at a good walk. The perfect run
@@ -90,7 +90,7 @@ inline const Mode &composite(int bits) {
   out.set = bits, out.counts = true;
   for (const Mode *m : mine) {
     out.id += (out.id.empty() ? "" : "+") + m->id, out.label += (out.label.empty() ? "" : " + ") + m->label;
-    out.counts &= m->counts, out.chains |= m->chains, out.can_hurry &= m->can_hurry;
+    out.counts &= m->counts, out.chains |= m->chains, out.can_hurry &= m->can_hurry, out.suitcase |= m->suitcase;
     for (size_t i = 0; i < out.medal.size(); i++) out.medal[i] = std::max(out.medal[i], m->medal[i]);
     if (!out.check) out.check = m->check;
   }

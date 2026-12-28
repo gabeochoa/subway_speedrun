@@ -248,7 +248,7 @@ struct Hud {
       const std::string which = std::format("Seed {}", seed);
       const std::string keys = "R  again   N  new trip   T  type a seed";
       float fits = 34;
-      while (wide(bold, keys, fits) + wide(bold, which, fits) > Card::W - 270) fits -= .5f;
+      while (wide(bold, keys, fits) + wide(bold, which, fits) > Card::W - 270 - std::max(0.f, static_cast<float>(wording.circles.size()) * 38 - 128)) fits -= .5f;
       write(bold, keys, std::max(206.f, 78 + static_cast<float>(wording.circles.size()) * 38), Card::END + 23 - fits * .5f, fits, CHALK), write(bold, which, Card::W - 30 - wide(bold, which, fits), Card::END + 23 - fits * .5f, fits, CHALK);
       for (size_t i = 0; i < wording.circles.size(); i++) modifier_icon(wording.circles[i].first, (52 + static_cast<float>(i) * 38) * u, (Card::END + 23) * u, 16 * u, wording.circles[i].second);
     });

@@ -19,8 +19,8 @@ struct Run {
 
   // Sets out a trip, with everyone in their places.
   void begin(const FloorPlan &plan, const std::vector<PersonKind> &kinds, unsigned seed, int people, Spot start, Workers &cores) {
-    const bool alone = you.alone, hurry = you.can_hurry;
-    floor = &plan, you = Player{}, you.alone = alone, you.can_hurry = hurry, behind = 0, beat = 0;
+    const bool alone = you.alone, hurry = you.can_hurry, case_ = you.suitcase;
+    floor = &plan, you = Player{}, you.alone = alone, you.can_hurry = hurry, you.suitcase = case_, behind = 0, beat = 0;
     crowd.plan = floor, crowd.kinds = kinds;
     if (riding()) {
       trip.plan(plan, seed);

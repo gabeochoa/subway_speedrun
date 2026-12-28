@@ -25,7 +25,7 @@ struct Player {
   int hits = 0, goal = 0, want = -1;  // want: which of the trains at that platform
   bool alone = true;
   bool held = false;            // on a moving train, or before the doors open: look, but do not walk
-  bool can_hurry = true;        // a mode can say nobody hurries, and the computer plays by it too
+  bool can_hurry = true, suitcase = false;        // a mode can say nobody hurries, and the computer plays by it too
   struct Keys { float forward = 0, right = 0; bool hurry = false, tap = false; } keys;
 
   // Ways to play for a computer that is trying its best. A tool-assisted run is a list of these, one for every two seconds.
@@ -58,6 +58,7 @@ struct Player {
     else if (alone && !moves.empty()) race(c);
     else if (alone) find_way(c);
     else drive(c);
+    if (suitcase && !held) { const float drag = c.plan->steep[static_cast<size_t>(c.plan->cell(x, z))] ? .988f : .997f; vx *= drag, vz *= drag; }
     move(c, between);
     float room = ARM - .03f;
     while (room > 0 && !c.walkable(x - exact::sin(yaw) * (room + .12f), z - exact::cos(yaw) * (room + .12f))) room -= .05f;
@@ -185,9 +186,10 @@ private:
     if (stood > 1.5f) {
       const FloorPlan &f = *c.plan;
       const int in = f.car[f.zone[static_cast<size_t>(f.cell(x, z))]], bound = f.goals[static_cast<size_t>(goal)].train;
+      const bool yours = bound >= 0 && !c.doors.shut[static_cast<size_t>(bound)] && (want < 0 || c.doors.showing[static_cast<size_t>(bound)] == want);  // the berth is not the train: another letter there is a wrong train, signs or no signs
       escape = f.way_out(static_cast<size_t>(goal) * f.tastes, x, z, c.doors, [&](size_t cell, Spot at) {
         const int car = f.car[f.zone[cell]];
-        return c.walkable(at.x, at.z) && (car < 0 || car == in || car == bound) && std::ranges::none_of(close, [&](const Near &n) { return exact::hypot(c.x[n.who] + n.x - at.x, c.z[n.who] + n.z - at.z) < .3f; });
+        return c.walkable(at.x, at.z) && (car < 0 || car == in || (car == bound && yours)) && std::ranges::none_of(close, [&](const Near &n) { return exact::hypot(c.x[n.who] + n.x - at.x, c.z[n.who] + n.z - at.z) < .3f; });
       });
       out_for = 20, stood = -5;
     }
@@ -361,7 +363,7 @@ private:
     for (const Near &i : close) {
       size_t j = i.who;
       float dx = nx - i.x - (c.last_x[j] + (c.x[j] - c.last_x[j]) * between), dz = nz - i.z - (c.last_z[j] + (c.z[j] - c.last_z[j]) * between), d = exact::hypot(dx, dz);
-      if (d > .5f || d < 1e-4f || held) continue;  // nobody shoves you before it has started
+      if (d > (suitcase ? .64f : .5f) || d < 1e-4f || held) continue;  // nobody shoves you before it has started
       dx /= d, dz /= d;
       float rx = vx - c.vx[j], rz = vz - c.vz[j], fast = exact::hypot(rx, rz);
       if (d < .41f && fast > 1.5f && since_hit > .9f && rx * dx + rz * dz < .2f) {
@@ -370,9 +372,14 @@ private:
         c.bump(j, -dx * .9f + vx * .2f, -dz * .9f + vz * .2f);
         vx = vx * .2f + dx * .55f, vz = vz * .2f + dz * .55f;
       }
-      nx += dx * (.5f - d) * std::min(1.f, STEP * 9), nz += dz * (.5f - d) * std::min(1.f, STEP * 9);
+      nx += dx * ((suitcase ? .64f : .5f) - d) * std::min(1.f, STEP * 9), nz += dz * ((suitcase ? .64f : .5f) - d) * std::min(1.f, STEP * 9);
       float into = -(vx * dx + vz * dz);
       if (into > 0) vx += dx * into * std::min(1.f, STEP * 7), vz += dz * into * std::min(1.f, STEP * 7);
+    }
+    if (alone) {  // the computer knows which train is its own, signs or no signs, and never steps into another letter
+      const int bound = f.goals[static_cast<size_t>(goal)].train, in = f.car[f.zone[static_cast<size_t>(f.cell(x, z))]], there = f.car[f.zone[static_cast<size_t>(f.cell(nx, nz))]];
+      const bool yours = bound >= 0 && !c.doors.shut[static_cast<size_t>(bound)] && (want < 0 || c.doors.showing[static_cast<size_t>(bound)] == want);
+      if (there >= 0 && there != in && !(there == bound && yours)) nx = x, nz = z, vx = vz = 0;
     }
     if (!f.gates.empty()) gates(f, nx, nz);
     if (!c.walkable(x, z)) squeeze_out(c, nx, nz);
@@ -380,7 +387,7 @@ private:
     const float dx = nx - x, dz = nz - z, step = exact::hypot(dx, dz);
     if (step > 1e-6f) {
       bool free = false;
-      for (float wide : {GIRTH, SIDEWAYS})
+      for (float wide : {GIRTH + (suitcase ? .10f : 0.f), SIDEWAYS + (suitcase ? .05f : 0.f)})
         for (float turn : TURNS) {
           const float co = exact::cos(turn), si = exact::sin(turn), ux = (dx * co + dz * si) / step, uz = (dz * co - dx * si) / step, rx = ux * step * co, rz = uz * step * co;
           if (free || !fits(c, x + rx, z + rz, ux, uz, wide)) continue;

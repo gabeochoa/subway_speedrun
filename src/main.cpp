@@ -247,7 +247,7 @@ struct Game : Run {
     }
     const int crowd_size = n > 0 ? options.people : modes::crowd_for(options.seed);
     if (watching) you.alone = false;
-    you.can_hurry = mode().can_hurry, crowd.pace_rule = mode().pace;
+    you.can_hurry = mode().can_hurry, you.suitcase = mode().suitcase, crowd.pace_rule = mode().pace;
     begin(*station->plan, view.kinds, options.seed.number(), crowd_size, station->start, cores);
     if (riding()) drop_litter(*floor, options.seed.number(), station->rooms);
     fresh = true, over = false, splits = {}, hud.pages.now = 0;
