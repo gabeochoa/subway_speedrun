@@ -14,7 +14,7 @@ inline Idea idea{{.name = "seven_deep", .about = "the 7 far below, and its escal
   const float where = zone == "seven" ? .45f : zone.starts_with("seven_") ? 1.f : zone.starts_with("hall42") || zone == "lower" || zone.starts_with("pa_") ? .62f : 0.f;
   if (fast > .02f && where) s.loop("seven_rumble", .45f * where * std::min(1.f, fast * 1.25f), .5f, .82f + .25f * std::min(1.f, fast));
   Game::Ear best{0, .5f};
-  for (const Station::Moving &e : g.station->escalators) {
+  for (size_t n = 0; n < g.station->escalators.size(); n++) { const Station::Moving &e = g.station->escalators[n]; if (static_cast<int>(n) == dead_escalator::chosen(g)) continue;  // a dead bank does not hum
     if (e.shape.rise < 8) continue;
     const Game::Ear heard = g.ear(e.at.x, e.at.z, static_cast<size_t>(e.at.own) - 1, 16);
     if (heard.volume > best.volume) best = heard;
