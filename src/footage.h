@@ -103,7 +103,7 @@ private:
     glBindVertexArray(nothing);
     const gpu::Program &p = it->second;
     p.use(), gpu::bind(0, GL_TEXTURE_2D, out.color), gpu::bind(2, GL_TEXTURE_2D, scene.depth);
-    p.set("picture", 0), p.set("depth", 2), p.set("lens", bend1, bend2, zoom), p.set("back", afterhours::matrix_invert(v.vp)), p.set("eye", v.cam.position), p.set("aspect", v.aspect), p.set("time", time), p.set("size", static_cast<float>(out.w), static_cast<float>(out.h)), p.set("amount", one.amount, one.more);
+    p.set("picture", 0), p.set("depth", 2), on ? p.set("lens", bend1, bend2, zoom) : p.set("lens", 0.f, 0.f, 1.f), p.set("back", afterhours::matrix_invert(v.vp)), p.set("eye", v.cam.position), p.set("aspect", v.aspect), p.set("time", time), p.set("size", static_cast<float>(out.w), static_cast<float>(out.h)), p.set("amount", one.amount, one.more);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     glBindFramebuffer(GL_READ_FRAMEBUFFER, spare.read), glBindFramebuffer(GL_DRAW_FRAMEBUFFER, out.draw);
     glBlitFramebuffer(0, 0, out.w, out.h, 0, 0, out.w, out.h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
