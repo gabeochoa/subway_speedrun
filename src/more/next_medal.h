@@ -11,7 +11,7 @@ bool asked = false;
 
 inline Idea idea{{
     .name = "next_medal",
-    .about = "the stretch between you and the next medal",
+    .about = "the stretch between you and the next medal", .part = true,
     .settle = [](Game &) { if (soon.valid()) soon.wait(); },
     .start =
         [](Game &g) {

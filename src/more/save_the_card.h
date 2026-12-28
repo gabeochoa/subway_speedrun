@@ -9,7 +9,7 @@ float from = 0;
 
 inline Idea idea{{
     .name = "save_the_card",
-    .about = "K saves the HurryCard as a picture",
+    .about = "K saves the HurryCard as a picture", .part = true,
     .start = [](Game &) { saved.clear(); },
     .keys =
         [](Game &g) {

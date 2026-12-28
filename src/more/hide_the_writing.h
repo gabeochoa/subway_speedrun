@@ -8,7 +8,7 @@ bool hidden = false;
 
 inline Idea idea{{
     .name = "hide_the_writing",
-    .about = "F1 hides everything on the screen",
+    .about = "F1 hides everything on the screen", .part = true,
     .keys =
         [](Game &g) {
           if (!controls::pressed("hide")) return;

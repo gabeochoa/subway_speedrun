@@ -9,7 +9,7 @@ static float amount = 0, last = -1, was_yaw = 0, was_pitch = 0;
 
 static Idea zoom_signs_idea{{
     .name = "zoom_signs",
-    .about = "Hold the right mouse button to look closer",
+    .about = "Hold the right mouse button to look closer", .part = true,
     .start = [](Game &) { zoom_signs::amount = 0, zoom_signs::last = -1; },
     .keys =
         [](Game &g) {

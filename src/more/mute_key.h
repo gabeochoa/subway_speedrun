@@ -3,7 +3,7 @@
 namespace mute_key {
 inline bool muted = false;
 inline float said = -9;
-inline Idea idea{{.name = "mute_key", .about = "M mutes everything",
+inline Idea idea{{.name = "mute_key", .about = "M mutes everything", .part = true,
   .keys = [](Game &g) {
     if (controls::pressed("mute")) muted = !muted, said = g.crowd.time();
   },

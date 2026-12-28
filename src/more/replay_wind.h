@@ -28,7 +28,7 @@ void go(Game &g, float clock) {
 
 inline Idea idea{{
     .name = "replay_wind",
-    .about = "wind a replay back and forward",
+    .about = "wind a replay back and forward", .part = true,
     .start = [](Game &) { moments.clear(), was = nullptr, paused = false, longest = 0; },
     .step =
         [](Game &g) {

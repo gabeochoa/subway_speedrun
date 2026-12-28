@@ -235,7 +235,7 @@ static void caught(const Hud &h) {
 
 static Idea idea{{
     .name = "ride_between",
-    .about = "Ride on to the next trip after you made it",
+    .about = "Ride on to the next trip after you made it", .part = true,
     .start =
         [](Game &g) {
           g.hud.instead = nullptr;

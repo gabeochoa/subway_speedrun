@@ -90,15 +90,18 @@ key DOWN
 key ENTER
 expect_text "Round settings"
 expect_text "Next trip"
-key LEFT
+key RIGHT
 key /
+type "set ride_by_itself"
+key ENTER
+expect_terminal_output_contains "ride_by_itself is 1"
 type "set ride_between"
 key ENTER
-expect_terminal_output_contains "ride_between is 0"
+expect_terminal_output_contains "ride_between is 1"
 type "set volume 1"
 key ENTER
 key ESC
-key RIGHT
+key LEFT
 
 # The groups are on the same page, and none of the switches themselves.
 expect_text "People"
