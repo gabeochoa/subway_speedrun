@@ -215,6 +215,7 @@ class Rooms {
     if (m == "plywood" || m == "rat") return {.72f, .018f, 0, 0, 0};
     if (m == "newsstand") return {.38f, .045f, .06f, 0, 0};
     if (m == "prop_screens") return {.16f, .05f, 1.05f, 0, 0};
+    if (m == "tread" || m == "step_edge") return {1.25f, .003f, 0, .8f, 0};  // concrete does not mirror
     if (m == "bench_wood") return {.42f, .045f, 0, 0, 0};
     return {.75f, .02f, 0, .8f, 0};
   }

@@ -137,7 +137,7 @@ if want('ceiling_us', 'ceiling_flat', 'ceiling_mezz'):
 if want('steel'):
     a = np.asarray(Image.open(O + 'green.png').convert('RGB')).astype('f4') / 255; l = a.mean(-1, keepdims=True); l = l / l.mean()
     for n, c, k in (('ochre', rgb(.72, .58, .14), .5), ('tan', rgb(.54, .40, .21), .16), ('slate', rgb(.150, .205, .235), .5), ('grass', rgb(.150, .305, .185), .5), ('navy', rgb(.125, .165, .275), .55), ('cream', rgb(.74, .71, .63), .40), ('tie', rgb(.135, .108, .082), .8), ('red_steel', rgb(.34, .055, .07), .6), ('iron', rgb(.062, .060, .060), .5), ('housing', rgb(.60, .60, .585), .10), ('white_paint', rgb(.86, .85, .82), .08), ('pipe_paint', rgb(.75, .71, .625), .10)): save(n, c * (1 - k + k * l))
-if want('tread'): save('tread', np.asarray(Image.open(O + 'stair.png').convert('RGB')).astype('f4') / 255 * rgb(1.14, 1.07, .98))   # dirty concrete
+if want('tread'): save('tread', np.asarray(Image.open(O + 'stair.png').convert('RGB')).astype('f4') / 255 * rgb(1.08, 1.04, .88))   # dirty concrete
 
 # ---- riveted steel, 0.36 m wide and 0.72 m tall: two rows of round heads under a lot of paint
 if want('rivets'):
@@ -432,6 +432,12 @@ if want('frame_leaves'):
         a, b = r.normal(256, 105), r.normal(256, 105); s = r.uniform(7, 20); c = (int(r.uniform(34, 86)), int(r.uniform(62, 112)), int(r.uniform(30, 58)), 255); d.ellipse((a-s,b-s*.45,a+s,b+s*.45), fill=c)
     S.save(O + 'frame_leaves.png')
 if want('step_paint'):
-    i=Image.new('RGB',(512,128),(220,170,30)); d=ImageDraw.Draw(i); r=np.random.default_rng(8)
-    for _ in range(300): x,y=r.normal(256,90),r.random()*128; d.ellipse((x-8,y-3,x+8,y+3),fill=(105,95,82))
+    i=Image.new('RGB',(512,128),(196,148,26)); d=ImageDraw.Draw(i); r=np.random.default_rng(8)
+    for _ in range(900): x,y=r.normal(256,75),r.random()*128; d.ellipse((x-8,y-3,x+8,y+3),fill=(105,95,82))
     save('step_paint',np.asarray(i).astype('f4')/255)
+
+if want('step_edge'):
+    i=Image.new('RGB',(512,128),(30,31,32)); d=ImageDraw.Draw(i); r=np.random.default_rng(9)
+    for x in range(-20,540,10): d.line((x,128,x+24,0),fill=(52,54,56),width=3); d.line((x+4,128,x+28,0),fill=(34,34,36),width=3)
+    for _ in range(260): x=r.choice([r.normal(170,45),r.normal(342,45)]); y=r.random()*128; d.line((x,y,x+8,y-42),fill=(92,95,98),width=2)
+    save('step_edge',np.asarray(i).astype('f4')/255)
