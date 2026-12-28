@@ -182,7 +182,7 @@ inline std::unique_ptr<Station> real_station(const std::string &name) {
       Placed q{x + to.x, level + up, -d + to.z, turn * DEG2RAD};
       q.sx = to.x, q.floor = level, q.sz = to.z, q.own = static_cast<float>(z + 1);
       s->rooms.piece(name).placed.push_back(q);
-      if (name == "plain_door") s->rooms.doors.push_back({q.x, q.z, q.turn, q.floor});
+      if (name == "plain_door") s->rooms.doors.push_back({q.x, q.z, q.turn, q.floor}), s->rooms.door_zones.set(z);
       if (name == "escalator_long") s->escalators.push_back({q, {}, 1});
     }
     if (word == "steps") {  // only the moving steps: how high they climb and how far they get, up or down, then where the climb starts and which way it looks

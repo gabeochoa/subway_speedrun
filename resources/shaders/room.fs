@@ -66,10 +66,12 @@ vec3 scuffed(vec3 a) {
   a *= dice(floor(G.xz / .61) * .731 + 3.1) > .8 ? 1.08 : .84; return mix(a * (1.0 - .16 * old), vec3(.05, .045, .035), .7 * near * pits + .10 * (1.0 - near) * old);
 }
 void main() {
+#ifdef DOORS  // only walls with a service door near them pay for discard
   if (wall == 1) for (int i = 0; i < door_count; i++) {  // a real opening where a service door stands
     vec2 q = P.xz - doors[i].xy; float c = cos(doors[i].z), s = sin(doors[i].z);
     if (abs(c * q.x - s * q.y) < .58 && abs(s * q.x + c * q.y) < .20 && P.y > doors[i].w - .05 && P.y < doors[i].w + 2.27) discard;
   }
+#endif
   if (is_lamp == 1) { result = vec4(lamp_c * .62, 1); return; }
   if (is_glass == 1) {
     vec3 n = normalize(N), v = normalize(cam - P), r = reflect(-v, n); float F = .07 + .93 * pow(1.0 - max(dot(n, v), 0.0), 4.0);
