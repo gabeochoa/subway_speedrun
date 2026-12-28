@@ -42,7 +42,7 @@ inline bool on(const Game &g, const char *what) {
 }
 // G, for all of them at once. The menu and the terminal have them one at a time.
 inline void keys(Game &g) {
-  if (!afterhours::graphics::is_key_pressed(raylib::KEY_G) || g.mode().chains || !modes::finished(g.mode(), g.options.seed.name)) return;
+  if (!controls::pressed("ghost") || g.mode().chains || !modes::finished(g.mode(), g.options.seed.name)) return;
   std::vector<Setting *> all;
   for (const char *what : {"best_ghost", "friends_ghost"})
     if (Setting *s = Setting::find(what)) all.push_back(s);

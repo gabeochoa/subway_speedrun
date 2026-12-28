@@ -30,16 +30,17 @@ inline Idea idea{{
     .keys =
         [](Game &g) {
           if (g.watching) return;
-          if (stage == 0 && (graphics::is_key_down(raylib::KEY_W) || graphics::is_key_down(raylib::KEY_A) || graphics::is_key_down(raylib::KEY_S) || graphics::is_key_down(raylib::KEY_D))) learned(1);
-          else if (stage == 1 && graphics::is_key_down(raylib::KEY_LEFT_SHIFT)) learned(2);
-          else if (stage == 2 && graphics::is_key_pressed(raylib::KEY_R)) learned(3);
+          if (stage == 0 && (controls::down("forward") || controls::down("left") || controls::down("back") || controls::down("right") || g.you.keys.forward != 0 || g.you.keys.right != 0)) learned(1);
+          else if (stage == 1 && controls::down("hurry")) learned(2);
+          else if (stage == 2 && controls::pressed("again")) learned(3);
         },
     .hud =
         [](Game &g, Hud &h, float w, float high) {
           if (stage >= 3 || (stage == 1 && !g.mode().can_hurry) || g.trip.state != Trip::WALKING || g.watching) return;
           if (shown < 0) shown = g.trip.lasted();
-          const std::vector<std::string> caps = stage == 0 ? std::vector<std::string>{"W", "A", "S", "D"} : std::vector<std::string>{stage == 1 ? "Shift" : "R"};
-          const std::string words = stage == 0 ? "walk, and look with the mouse" : stage == 1 ? "hurry, until you run out of breath" : "start the same trip again, any time";
+          const bool pad = controls::last == afterhours::input::Device::Gamepad;
+          const std::vector<std::string> caps = stage == 0 && pad ? std::vector<std::string>{"Left stick"} : stage == 0 ? std::vector<std::string>{controls::prompt("forward"), controls::prompt("left"), controls::prompt("back"), controls::prompt("right")} : std::vector<std::string>{controls::prompt(stage == 1 ? "hurry" : "again")};
+          const std::string words = stage == 0 && pad ? "walk, and look with the right stick" : stage == 0 ? "walk, and look with the mouse" : stage == 1 ? "hurry, until you run out of breath" : "start the same trip again, any time";
           float caps_wide = 0;
           for (const std::string &c : caps) caps_wide += std::max(52.f, h.wide(h.bold, c, 32) + 28) + 10;
           const float wide = caps_wide + h.wide(h.plain, words, 32) + 64, x = w / 2 - wide / 2, y = high - 150;

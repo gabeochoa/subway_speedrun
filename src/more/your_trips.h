@@ -72,7 +72,7 @@ inline Idea idea{{
         },
     .keys =
         [](Game &g) {
-          if (!graphics::is_key_pressed(raylib::KEY_I) || g.watching || g.mode().chains) return;
+          if (!controls::pressed("race") || g.watching || g.mode().chains) return;
           for (int tries = 0; tries < 3; tries++) {
             history.race = (history.race + 1) % 3;
             if (history.race == 2 && !perfect.over) {

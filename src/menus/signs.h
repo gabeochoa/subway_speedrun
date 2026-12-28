@@ -120,7 +120,8 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
         c.rounded(x + w + 14, top + 15 + (track - thumb) * first / std::max(1.f, static_cast<float>(m.choices.size() - showing)), 7, thumb, 3, {255, 255, 255, 190});
       }
     }
-    c.text(m.page == Menu::SeedPage ? "Enter starts it      Esc goes back" : m.page == Menu::Main && !m.held ? "Up and down choose      Enter picks      Esc closes" : m.page == Menu::Main ? "Up and down choose      Enter picks      Esc back to the trip" : "Up and down choose      Enter picks      Esc goes back", 92, c.h - 62, 28, {214, 216, 214, 210}, false);
+    const bool pad = controls::last == afterhours::input::Device::Gamepad;
+    c.text(pad ? (m.page == Menu::SeedPage ? "A starts it      B goes back" : m.page == Menu::Main && !m.held ? "Up and down choose      A picks      B closes" : m.page == Menu::Main ? "Up and down choose      A picks      B back to the trip" : "Up and down choose      A picks      B goes back") : (m.page == Menu::SeedPage ? "Enter starts it      Esc goes back" : m.page == Menu::Main && !m.held ? "Up and down choose      Enter picks      Esc closes" : m.page == Menu::Main ? "Up and down choose      Enter picks      Esc back to the trip" : "Up and down choose      Enter picks      Esc goes back"), 92, c.h - 62, 28, {214, 216, 214, 210}, false);
     c.vignette(66, 220);
   }}};
 

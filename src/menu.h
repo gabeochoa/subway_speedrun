@@ -137,7 +137,7 @@ struct Look;
 inline std::vector<const Look *> &looks();
 
 struct Choice {
-  enum Kind { None, Continue, Play, Today, GoSeed, GoTrips, GoSettings, Quit, Back, StartSeed, ModeRow, StationRow, LookRow, CameraRow, SettingRow, TripRow, DailyRow, GoAccessibility, GoRound, GroupRow, GoPlay, NextTripRow, PracticeRow };
+  enum Kind { None, Continue, Play, Today, GoSeed, GoTrips, GoSettings, Quit, Back, StartSeed, ModeRow, StationRow, LookRow, CameraRow, SettingRow, TripRow, DailyRow, GoAccessibility, GoRound, GroupRow, GoPlay, NextTripRow, PracticeRow, GoControls, ControlRow };
   Kind kind = None;
   std::string id, label, detail, value;
   int index = -1;              // which setting, for a setting
@@ -164,7 +164,7 @@ struct Look {
 };
 
 struct Menu {
-  enum Page { Main, Daily, SeedPage, YourTrips, Settings, Accessibility, Round, Group, PlayPage };
+  enum Page { Main, Daily, SeedPage, YourTrips, Settings, Accessibility, Round, Group, PlayPage, Controls };
   bool open = false;
   Page page = Main, was_page = Main;
   std::vector<Choice> choices;
@@ -191,6 +191,10 @@ struct Menu {
   // page can open it for one station and say where Esc goes back to.
   std::string trips_station;  // empty is all of them, otherwise a Seed::STATIONS id
   Page trips_return = Main;
+  int waiting_key = -1;
+  std::string refused;
+  int refused_at = -1;
+  float refused_time = -9;
   struct TripPage {
     struct One {
       std::string seed, station, where, medal, mode;
@@ -209,7 +213,7 @@ struct Menu {
   bool paused() const { return held.has_value(); }
   // The first row of a list this many rows tall, moving smoothly rather than a page at a time.
   float scroll(int showing) const { return std::clamp(pos - static_cast<float>(showing - 1) / 2, 0.f, std::max(0.f, static_cast<float>(choices.size()) - static_cast<float>(showing))); }
-  static const char *page_name(Page p) { return p == Main ? "Main menu" : p == Daily ? "Daily trip" : p == SeedPage ? "Seed" : p == YourTrips ? "Your trips" : p == Settings ? "Settings" : p == Accessibility ? "Accessibility" : p == PlayPage ? "Play" : "Round settings"; }
+  static const char *page_name(Page p) { return p == Main ? "Main menu" : p == Daily ? "Daily trip" : p == SeedPage ? "Seed" : p == YourTrips ? "Your trips" : p == Settings ? "Settings" : p == Accessibility ? "Accessibility" : p == PlayPage ? "Play" : p == Controls ? "Controls" : "Round settings"; }
   // What this page is called, which on a group page is the group's own name. A look that only knows the
   // pages still gets a sensible name from page_name.
   std::string title() const { return page == Group ? setting_groups()[static_cast<size_t>(group)].name : page_name(page); }
@@ -291,6 +295,15 @@ struct Menu {
         if (const Setting *s = Setting::find(p.name)) setting_row(*s, p.label, p.detail);
       }
       choices.push_back({Choice::GoAccessibility, "accessibility", "Accessibility", "", ""});
+      choices.push_back({Choice::GoControls, "controls", "Controls", "", ""});
+      choices.push_back({Choice::Back, "back", "Back", "", ""});
+    } else if (page == Controls) {
+      for (size_t i = 0; i < controls::all().size(); i++) {
+        auto &a = controls::all()[i];
+        const std::string pad = controls::button_of(a);
+        Choice c{Choice::ControlRow, "control:" + std::string(a.id), a.label, "", (waiting_key == static_cast<int>(i) ? std::string("...") : refused_at == static_cast<int>(i) && time - refused_time < 1 ? refused : controls::short_key_name(controls::key_of(a))) + (pad.empty() ? "" : "   " + pad), static_cast<int>(i)};
+        choices.push_back(c);
+      }
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == Round) {
       const Setting *ride = Setting::find("ride_between"), *itself = Setting::find("ride_by_itself");
@@ -420,7 +433,8 @@ struct Canvas {
   }
   float wide(const std::string &s, float size, bool bold = true, float tracking = 0) { return s.empty() ? 0.f : raylib::MeasureTextEx(font(bold, size), s.c_str(), size * u, tracking * u).x / u; }
   // y is the top of the line, the way raylib has it. align: 0 left, 1 middle, 2 right.
-  float text(const std::string &s, float x, float y, float size, Ink c, bool bold = true, float tracking = 0, int align = 0) {
+  float text(const std::string &was, float x, float y, float size, Ink c, bool bold = true, float tracking = 0, int align = 0) {
+    const std::string &s = was;
     if (s.empty() || c.a == 0) return 0;
     const float across = wide(s, size, bold, tracking);
     x -= align == 1 ? across / 2 : align == 2 ? across : 0.f;
@@ -681,11 +695,21 @@ template <class G> void Menu::sound(G &g, Sounds &s, float dt) {
 
 template <class G> void Menu::keys(G &g, float dt) {
   if (riding) return;
+  if (waiting_key >= 0) {
+    if (afterhours::input::is_gamepad_button_pressed(0, raylib::GAMEPAD_BUTTON_RIGHT_FACE_RIGHT)) { waiting_key = -1; const int keep = at; rebuild(g); at = keep; return; }
+    if (const int k = afterhours::graphics::get_key_pressed()) {
+      (void)afterhours::input::is_key_pressed(k);
+      if (k != raylib::KEY_ESCAPE) refused_at = waiting_key, refused_time = time, refused = controls::rebind(controls::all()[static_cast<size_t>(waiting_key)], k);
+      waiting_key = -1;
+      const int keep = at; rebuild(g); at = std::min(keep, static_cast<int>(choices.size()) - 1); pos = ring = ring_to = static_cast<float>(at);
+    }
+    return;
+  }
   namespace input = afterhours::graphics;
   using namespace raylib;
   auto pressed = [](std::initializer_list<int> any) { return std::ranges::any_of(any, [](int k) { return input::is_key_pressed(k) || input::is_key_pressed_repeat(k); }); };
   auto once = [](std::initializer_list<int> any) { return std::ranges::any_of(any, [](int k) { return input::is_key_pressed(k); }); };
-  auto pad = [](int b) { return IsGamepadAvailable(0) && IsGamepadButtonPressed(0, b); };
+  auto pad = [](int b) { const bool yes = afterhours::input::is_gamepad_available(0) && afterhours::input::is_gamepad_button_pressed(0, static_cast<GamepadButton>(b)); if (yes) controls::last = afterhours::input::Device::Gamepad; return yes; };
   const bool typing = page == SeedPage;
 
   auto go = [&](Page to) {
@@ -693,7 +717,7 @@ template <class G> void Menu::keys(G &g, float dt) {
     // Coming back lands on the row you went in by, however many levels down you were.
     const std::string keep = to == Main ? (was_page == PlayPage ? "play" : was_page == YourTrips ? "trips" : was_page == Settings ? "settings" : "")
                              : to == PlayPage ? (was_page == Daily ? "today" : was_page == SeedPage ? "seed" : was_page == Round ? "round" : "")
-                             : to == Settings && was_page == Accessibility ? "accessibility"
+                             : to == Settings && was_page == Accessibility ? "accessibility" : was_page == Controls ? "controls"
                              : to == Round && was_page == Group ? "group:" + std::string(setting_groups()[static_cast<size_t>(group)].id) : "";
     rebuild(g);
     for (size_t i = 0; i < choices.size(); i++)
@@ -721,7 +745,7 @@ template <class G> void Menu::keys(G &g, float dt) {
     noises.push_back({Noise::Move, at});
   };
   // One level up, which is what Back and Esc both do. A page added to the settings only has to say its own parent here.
-  auto up = [&] { return page == Group ? Round : page == Round || page == Daily || page == SeedPage ? PlayPage : page == Accessibility ? Settings : page == YourTrips ? trips_return : Main; };
+  auto up = [&] { return page == Group ? Round : page == Round || page == Daily || page == SeedPage ? PlayPage : page == Accessibility || page == Controls ? Settings : page == YourTrips ? trips_return : Main; };
   // Left and right say which way: off or on, less or more. Picking a row flips a switch, and walks an
   // amount up and round again, so the mouse on its own can set everything on the page.
   auto turn = [&](int by, bool picking = false) {
@@ -778,6 +802,7 @@ template <class G> void Menu::keys(G &g, float dt) {
   std::function<void()> pick = [&] {
     const Choice c = here();
     picked = time, picked_at = at;
+    if (c.kind == Choice::ControlRow) { waiting_key = c.index, refused.clear(); while (afterhours::graphics::get_key_pressed()) {} const int keep = at; rebuild(g); at = keep; pos = ring = ring_to = static_cast<float>(at); return; }
     if (c.turns()) return turn(1, true);
     if (c.kind == Choice::None) return noises.push_back({Noise::Denied, at});
     if (c.kind == Choice::Continue) {
@@ -798,7 +823,7 @@ template <class G> void Menu::keys(G &g, float dt) {
     if (c.kind == Choice::GroupRow) group = c.index;
     if (c.kind == Choice::GoTrips) trips_return = page;
     // A Go row opens its page, and Back goes one level up. New pages in the settings join this line.
-    go(c.kind == Choice::Today ? Daily : c.kind == Choice::GoSeed ? SeedPage : c.kind == Choice::GoTrips ? YourTrips : c.kind == Choice::GoSettings ? Settings : c.kind == Choice::GoAccessibility ? Accessibility : c.kind == Choice::GoPlay ? PlayPage : c.kind == Choice::GoRound ? Round : c.kind == Choice::GroupRow ? Group : up());
+    go(c.kind == Choice::Today ? Daily : c.kind == Choice::GoSeed ? SeedPage : c.kind == Choice::GoTrips ? YourTrips : c.kind == Choice::GoSettings ? Settings : c.kind == Choice::GoAccessibility ? Accessibility : c.kind == Choice::GoControls ? Controls : c.kind == Choice::GoPlay ? PlayPage : c.kind == Choice::GoRound ? Round : c.kind == Choice::GroupRow ? Group : up());
   };
 
   if (typing) {
@@ -818,8 +843,9 @@ template <class G> void Menu::keys(G &g, float dt) {
   if (pressed({KEY_LEFT}) || (!typing && pressed({KEY_A})) || pad(GAMEPAD_BUTTON_LEFT_FACE_LEFT)) page == YourTrips ? race(-1) : here().turns() ? turn(-1) : move(-1);
   if (pressed({KEY_RIGHT}) || (!typing && pressed({KEY_D})) || pad(GAMEPAD_BUTTON_LEFT_FACE_RIGHT)) page == YourTrips ? race(1) : here().turns() ? turn(1) : move(1);
   stick_wait -= dt;
-  if (IsGamepadAvailable(0) && stick_wait <= 0) {
-    const float y = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_Y), x = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X);
+  if (afterhours::input::is_gamepad_available(0) && stick_wait <= 0) {
+    const float y = afterhours::input::get_gamepad_axis_mvt(0, GAMEPAD_AXIS_LEFT_Y), x = afterhours::input::get_gamepad_axis_mvt(0, GAMEPAD_AXIS_LEFT_X);
+    if (std::fabs(y) > .55f || std::fabs(x) > .55f) controls::last = afterhours::input::Device::Gamepad;
     if (std::fabs(y) > .55f || std::fabs(x) > .55f) (std::fabs(y) >= std::fabs(x) ? move(y > 0 ? 1 : -1) : (page == YourTrips ? race(x > 0 ? 1 : -1) : here().turns() ? turn(x > 0 ? 1 : -1) : move(x > 0 ? 1 : -1))), stick_wait = .2f;
   }
   if (const float wheel = GetMouseWheelMove(); wheel != 0 && !g.options.scripted) move(wheel < 0 ? 1 : -1);

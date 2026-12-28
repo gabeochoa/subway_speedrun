@@ -45,7 +45,7 @@ static bool rewinding = Practice::join({
     .step = [](Game &g) { if (!rewind.going) keep(g); },
     .press =
         [](Game &g) {
-          const bool held = graphics::is_key_down(raylib::KEY_Q) && !rewind.kept.empty() && g.trip.state == Trip::WALKING && !g.watching;
+          const bool held = controls::down("rewind") && !rewind.kept.empty() && g.trip.state == Trip::WALKING && !g.watching;
           if (held) {
             if (!rewind.going) rewind.going_back_to = g.trip.clock;
             rewind.going = true;
@@ -57,7 +57,7 @@ static bool rewinding = Practice::join({
             g.tape.steps.resize(std::min(g.tape.steps.size(), tape));
           } else rewind.going = false;
         },
-    .line = [](Game &g) { return rewind.going ? std::format("Q  rewinding, {:.1f}s kept", rewind.kept.empty() ? 0.f : std::max(0.f, g.trip.clock - rewind.kept.front().run.trip.clock)) : std::string("Q  hold to rewind"); },
+    .line = [](Game &g) { return rewind.going ? std::format("{}  rewinding, {:.1f}s kept", controls::prompt("rewind"), rewind.kept.empty() ? 0.f : std::max(0.f, g.trip.clock - rewind.kept.front().run.trip.clock)) : controls::prompt("rewind") + "  hold to rewind"; },
 });
 
 static bool spotted = Practice::join({
@@ -71,8 +71,8 @@ static bool spotted = Practice::join({
     .press =
         [](Game &g) {
           if (g.watching || (g.trip.state != Trip::WALKING && g.trip.state < Trip::MADE_IT)) return;
-          if (graphics::is_key_pressed(raylib::KEY_J) && g.trip.state == Trip::WALKING) spot.kept = static_cast<Run &>(g), spot.splits = g.splits, spot.at = g.trip.lasted(), spot.last = spot.best = 0, spot.trying = true;
-          if (graphics::is_key_pressed(raylib::KEY_K) && spot.kept) {
+          if (controls::pressed("keep_spot") && g.trip.state == Trip::WALKING) spot.kept = static_cast<Run &>(g), spot.splits = g.splits, spot.at = g.trip.lasted(), spot.last = spot.best = 0, spot.trying = true;
+          if (controls::pressed("spot") && spot.kept) {
             if (spot.trying) spot.last = g.trip.lasted() - spot.at;
             back_to(g, *spot.kept, spot.splits);
             g.tape = {}, spot.trying = true;
@@ -80,8 +80,8 @@ static bool spotted = Practice::join({
         },
     .line =
         [](Game &g) {
-          if (!spot.kept) return std::string("J  keep a spot      K  go back to it");
-          std::string words = std::format("K  again      {:.2f}s from the spot", std::max(0.f, (g.trip.state >= Trip::MADE_IT ? g.trip.time : g.trip.lasted()) - spot.at));
+          if (!spot.kept) return std::format("{}  keep a spot      {}  go back to it", controls::prompt("keep_spot"), controls::prompt("spot"));
+          std::string words = std::format("{}  again      {:.2f}s from the spot", controls::prompt("spot"), std::max(0.f, (g.trip.state >= Trip::MADE_IT ? g.trip.time : g.trip.lasted()) - spot.at));
           if (spot.best) words += std::format("      best {:.2f}", spot.best);
           else if (spot.last) words += std::format("      last {:.2f}", spot.last);
           return words;
@@ -124,7 +124,7 @@ inline Idea idea{{
           h.pages.foot = std::min(h.pages.foot, y - 14);  // the boards page before they reach this
           h.box(x, y, wide, tall, Hud::BOARD), h.box(x, y, 6, tall, {246, 190, 40, 255});
           h.write(h.bold, "Practice mode", x + 24, y + 14, 34, Hud::CHALK);
-          const std::string off = "Z leaves";
+          const std::string off = controls::prompt("practice") + " leaves";
           h.write(h.plain, off, x + wide - 20 - h.wide(h.plain, off, 25), y + 20, 25, Hud::FAR);
           h.write(h.plain, "Runs do not count", x + 24, y + 50, 25, {246, 190, 40, 255});
           float row = y + 82;

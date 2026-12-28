@@ -39,9 +39,9 @@ inline Idea idea{{
     .keys =
         [](Game &g) {
           if (!g.watching || g.mode().chains) return;
-          if (graphics::is_key_pressed(raylib::KEY_LEFT)) paused = false, go(g, g.trip.clock - 5);
-          if (graphics::is_key_pressed(raylib::KEY_RIGHT)) paused = false, go(g, g.trip.clock + 5);
-          if (graphics::is_key_pressed(raylib::KEY_SPACE) && !g.options.scripted) {
+          if (controls::pressed("replay_back")) paused = false, go(g, g.trip.clock - 5);
+          if (controls::pressed("replay_forward")) paused = false, go(g, g.trip.clock + 5);
+          if (controls::pressed("replay_pause") && !g.options.scripted) {
             paused = !paused;
             g.stop = paused ? std::function<bool()>([] { return true; }) : std::function<bool()>{};
           }

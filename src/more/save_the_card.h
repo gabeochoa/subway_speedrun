@@ -13,7 +13,7 @@ inline Idea idea{{
     .start = [](Game &) { saved.clear(); },
     .keys =
         [](Game &g) {
-          if (!graphics::is_key_pressed(raylib::KEY_K) || g.trip.state < Trip::MADE_IT || g.mode_state.between) return;
+          if (!controls::pressed("save_card") || g.trip.state < Trip::MADE_IT || g.mode_state.between) return;
           const FloorPlan &plan = *g.floor;
           const bool out_to = g.trip.boards < 0;
           const Service street{"", "#FFFFFF", "", "#000000", plan.goals[g.trip.to].label, "Up to the street"}, &to = out_to ? street : plan.trains[static_cast<size_t>(g.trip.boards)].services[static_cast<size_t>(g.trip.want)];
@@ -35,7 +35,7 @@ inline Idea idea{{
     .hud =
         [](Game &g, Hud &h, float, float high) {
           if (g.trip.state < Trip::MADE_IT || g.mode_state.between) return;
-          const std::string words = saved.empty() || g.trip.clock < from ? "K  save the card as a picture" : saved;
+          const std::string words = saved.empty() || g.trip.clock < from ? controls::prompt("save_card") + "  save the card as a picture" : saved;
           (void)high;
           const auto at = h.board(72);
           if (!at) return;

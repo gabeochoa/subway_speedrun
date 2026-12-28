@@ -733,16 +733,17 @@ static void use_keys(Game &g, float dt) {
 #endif
   if (g.menu.open) return g.menu.keys(g, dt);
   if (g.typing) return type_seed(g);
-  if (graphics::is_key_pressed(raylib::KEY_ESCAPE) && g.riding() && (g.window || g.options.scripted || !g.options.menu.empty())) return g.menu.show(g, true);
-  if (graphics::is_key_pressed(raylib::KEY_Z))
+  if (controls::pressed("menu") && g.riding() && (g.window || g.options.scripted || !g.options.menu.empty())) return g.menu.show(g, true);
+  if (controls::pressed("practice"))
     if (Setting *practice = Setting::find("practice_mode")) practice->set(*practice > 0 ? 0.f : 1.f), Setting::save(settings_file());
   Idea::each(&More::keys, g);
-  auto down = [](int a, int b) { return (graphics::is_key_down(a) || graphics::is_key_down(b)) ? 1.f : 0.f; };
-  float forward = down(raylib::KEY_W, raylib::KEY_UP) - down(raylib::KEY_S, raylib::KEY_DOWN), right = down(raylib::KEY_D, raylib::KEY_RIGHT) - down(raylib::KEY_A, raylib::KEY_LEFT);
+  controls::edges.update(0);
+  auto held = [](const char *id) { return controls::down(id) ? 1.f : 0.f; };
+  float forward = held("forward") - held("back"), right = held("right") - held("left");
   raylib::Vector2 look = raylib::GetMouseDelta();
   if (g.options.scripted) look = {testing::input_injector::get_mouse_delta().x, testing::input_injector::get_mouse_delta().y};
-  if (raylib::IsGamepadAvailable(0)) {
-    auto stick = [](int a) { float v = raylib::GetGamepadAxisMovement(0, a); return std::fabs(v) < .15f ? 0.f : v; };
+  if (afterhours::input::is_gamepad_available(0)) {
+    auto stick = [](int a) { float v = afterhours::input::get_gamepad_axis_mvt(0, static_cast<raylib::GamepadAxis>(a)); if (std::fabs(v) >= .15f) controls::last = afterhours::input::Device::Gamepad; return std::fabs(v) < .15f ? 0.f : v; };
     forward -= stick(raylib::GAMEPAD_AXIS_LEFT_Y), right += stick(raylib::GAMEPAD_AXIS_LEFT_X);
     look.x += stick(raylib::GAMEPAD_AXIS_RIGHT_X) * 900 * dt, look.y += stick(raylib::GAMEPAD_AXIS_RIGHT_Y) * 600 * dt;
   }
@@ -753,19 +754,19 @@ static void use_keys(Game &g, float dt) {
 #endif
   if (!g.you.alone && !g.watching) {
     g.you.yaw -= look.x * .0024f, g.you.pitch = std::clamp(g.you.pitch - look.y * .0020f, -1.2f, .7f);
-    g.you.keys = {std::clamp(forward, -1.f, 1.f), std::clamp(right, -1.f, 1.f), graphics::is_key_down(raylib::KEY_LEFT_SHIFT) || (raylib::IsGamepadAvailable(0) && raylib::IsGamepadButtonDown(0, raylib::GAMEPAD_BUTTON_RIGHT_TRIGGER_2)), g.you.keys.tap};
+    g.you.keys = {std::clamp(forward, -1.f, 1.f), std::clamp(right, -1.f, 1.f), controls::down("hurry"), g.you.keys.tap};
   }
-  if (graphics::is_key_pressed(raylib::KEY_SPACE) || testing::platform_input::is_mouse_button_pressed(raylib::MOUSE_BUTTON_LEFT) || (raylib::IsGamepadAvailable(0) && raylib::IsGamepadButtonPressed(0, raylib::GAMEPAD_BUTTON_RIGHT_FACE_DOWN))) g.you.keys.tap = true;
-  if (graphics::is_key_pressed(raylib::KEY_R)) g.again();
-  if (graphics::is_key_pressed(raylib::KEY_V)) g.watch();
-  if (graphics::is_key_pressed(raylib::KEY_B)) g.watch_best();
-  if (graphics::is_key_pressed(raylib::KEY_C)) g.film.on = !g.film.on;
-  if (graphics::is_key_pressed(raylib::KEY_N)) g.options.seed = Seed::any(), g.people(g.options.people);
-  if (graphics::is_key_pressed(raylib::KEY_T)) {
+  if (!g.watching && (controls::pressed("tap") || testing::platform_input::is_mouse_button_pressed(raylib::MOUSE_BUTTON_LEFT))) g.you.keys.tap = true;
+  if (controls::pressed("again")) g.again();
+  if (controls::pressed("watch")) g.watch();
+  if (controls::pressed("best")) g.watch_best();
+  if (controls::pressed("camera")) g.film.on = !g.film.on;
+  if (controls::pressed("new_trip")) g.options.seed = Seed::any(), g.people(g.options.people);
+  if (controls::pressed("seed")) {
     while (testing::platform_input::get_char_pressed() > 0) {}  // the T itself
     g.typing = "";
   }
-  if (graphics::is_key_pressed(raylib::KEY_TAB)) g.hud.pages.now++;
+  if (controls::pressed("boards")) g.hud.pages.now++;
 #ifndef SUBWAY_DEMO
   if (graphics::is_key_pressed(raylib::KEY_H)) g.options.room = g.riding() ? "hall" : "", g.people(g.riding() ? 6000 : 0);
 #endif
@@ -819,6 +820,9 @@ int main(int argc, char **argv) {
 #endif
   Options o = read_options(argc, argv);
   bool quiet = o.scripted || o.bench || !o.shot.empty() || !o.record.empty();
+  // The keys the player chose. A script starts from the usual ones and keeps what it changes in a file of its own.
+  controls::file = (o.scripted ? std::filesystem::temp_directory_path() / "subway_speedrun_test" : settings_file().parent_path()) / "controls.txt";
+  if (!quiet) controls::load(controls::file);
   if (!quiet) Setting::load(settings_file());  // a test or a picture is the same for everybody
   for (const std::string &s : o.set) {
     const size_t is = s.find('=');
