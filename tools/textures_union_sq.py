@@ -125,7 +125,7 @@ if want('floor_tile'): floor('floor_tile', rgb(.140, .132, .106), 71, .050)
 if want('floor_bway'): floor('floor_bway', rgb(.115, .108, .088), 79, .050)
 if want('floor_lex'): floor('floor_lex', rgb(.285, .270, .235), 113, .016, rgb(.40, .38, .34), 80)
 if want('floor_mezz'): floor('floor_mezz', rgb(.245, .228, .186), 83, .012, gum=150, across=10, even=True)
-if want('floor_edge'): floor('floor_edge', rgb(.245, .228, .186), 83, .012, even=True)
+if want('floor_edge'): floor('floor_edge', rgb(.154, .143, .116), 83, .012, even=True)
 
 # ---- ceilings, 3 m each way: painted over many times, with old leaks
 if want('ceiling_us', 'ceiling_flat', 'ceiling_mezz'):
