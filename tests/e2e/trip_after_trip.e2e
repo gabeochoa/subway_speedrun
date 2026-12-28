@@ -1,0 +1,126 @@
+# One row says how you play, and the seed decides all five stops of a chain. Two people who
+# type it get the same trains and crowds, however long any one stop took either of them.
+key T
+type 48
+key ENTER
+keep ordinary_starts
+best_time SEPARATE 88.42
+mode trip_after_trip
+best_time CHAIN48 110.9
+expect_record trip_after_trip CHAIN48
+expect_no_record one_trip CHAIN48
+expect_no_record trip_after_trip SEPARATE
+mode one_trip
+
+main_menu
+key ENTER
+key DOWN
+expect_text "Mode"
+expect_text "One trip"
+key RIGHT
+expect_text "Five trips in a row"
+key RIGHT
+expect_text "Practice"
+key LEFT
+key ESC
+key DOWN
+key ENTER
+expect_text "Five stops"
+expect_text "1:50.90"
+expect_text "Five trips in a row"
+expect_text "SEPARATE"
+key ESC
+key UP
+key ENTER
+key DOWN
+key DOWN
+key DOWN
+key ENTER
+type 48
+key ENTER
+keep chain_starts
+key P
+until_done
+run_for 1.6
+expect_stop 2
+expect_text "2 of 5"
+keep stop_2
+until_done
+run_for 1.6
+expect_stop 3
+keep stop_3
+until_done
+run_for 1.6
+expect_stop 4
+keep stop_4
+until_done
+run_for 1.6
+expect_stop 5
+keep stop_5
+until_done
+run_for 1
+expect_text "You made every train"
+expect_text "Split"
+expect_text "Whitehall St"
+expect_text "Canarsie-Rockaway Pkwy"
+keep chain_done
+
+# Start the same seed again and dawdle on the first train. Every later stop is still exactly
+# the same trip, with exactly the same people, because the seed decided it and the clock didn't.
+key R
+expect_same chain_starts
+expect_stop 1
+key P
+until 5
+key P
+until_done
+run_for 1.6
+expect_same stop_2
+until_done
+run_for 1.6
+expect_same stop_3
+until_done
+run_for 1.6
+expect_same stop_4
+until_done
+run_for 1.6
+expect_same stop_5
+
+# The trip waits behind the menu exactly as it was, chain and all.
+run_for 4
+keep in_the_chain
+key ESC
+expect_text "Continue"
+expect_text "Quit"
+wait 2
+key ENTER
+expect_same in_the_chain
+
+# Miss the promised train and nothing ends. You wait for the next W with the clock running,
+# catch it, and the chain carries on to the same second stop.
+key R
+until 10
+key P
+until 46
+expect_text "Next one in"
+expect_stop 1
+key P
+until_done
+run_for 1.6
+expect_same stop_2
+
+# A wrong train does end the attempt, clearly, and less than five stops is never a time.
+key R
+key P
+until_over
+run_for 1
+expect_text "You never got off"
+expect_no_record trip_after_trip 48
+
+# And an ordinary trip is still the trip it always was.
+mode one_trip
+key T
+type 48
+key ENTER
+expect_same ordinary_starts
+expect_no_text "of 5"

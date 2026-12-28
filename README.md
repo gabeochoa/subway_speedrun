@@ -19,6 +19,8 @@ Every trip has a seed, up to eight letters and numbers, shown beside the clock. 
 
 Play a seed again and you race your best run on it. Every time you come into another part of the station you see how far ahead or behind you are, and it works whichever way you go.
 
+One row in the menu says how you play. One trip is the game above. In Five trips in a row the seed decides five train trips in its station, so everybody who types it runs the same stops through the same crowds. The next starts a second after you catch your train, missing one means waiting for the next with the clock running, and the card shows the total with a split for every stop. Each mode keeps its own best times.
+
 | Key | What it does |
 |---|---|
 | W A S D and mouse, or a controller | Walk and look |
@@ -46,6 +48,7 @@ Play a seed again and you race your best run on it. Every time you come into ano
 - [research](research/research.md): real subways, what makes them hard to walk, what to take from [Trackmania](research/trackmania.md), [how competitive walkers walk](research/competitive_walking.md), and [how dailies work](research/dailies.md)
 - `src`: the game. `run.h` is one run, `trip.h` is the goal and the clock, `splits.h` is how you are doing against your best run, `perfect.h` is how the computer finds the best run, `persona.h` is who is in the crowd, `crowd.h` is how they move, `player.h` is you, `rooms.h` draws the station, `footage.h` is the camera
 - `resources/rooms/union_sq.plan` and `times_sq.plan`: where people can walk, written by `tools/union_sq.py` and `tools/times_sq.py`
+- `src/modes.h` is how you play, one small description for each mode in `src/more`, and where each one keeps its records
 - `src/menu.h` is the main menu and `src/menus` has one file for each look it can wear
 - `src/more`: one file for each idea that the game can do without. `src/more.h` says how they work, and each has a setting with its name, so `--set NAME=0` turns one off
 - `tools/things`: one file for each thing that stands or hangs somewhere, built by `tools/things.py`. `resources/things/union_sq` says where they go

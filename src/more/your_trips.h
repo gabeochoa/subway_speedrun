@@ -33,11 +33,12 @@ inline Idea idea{{
     .about = "your tries and ways, kept for the menu",
     .start =
         [](Game &g) {
-          history = trips::read(g.options.seed.name), perfect = house = {}, soon = {}, asked = put_away = false, until = -1;
+          history = g.mode().chains ? trips::History{} : trips::read_file(modes::shelf(g.mode(), g.options.seed.name).replace_extension(".history")), perfect = house = {}, soon = {}, asked = put_away = false, until = -1;
           if (history.race == 1 && history.last.over) race(g, history.last);
         },
     .step =
         [](Game &g) {
+          if (g.mode().chains) return;  // the chain keeps its total itself, once all five are done
           if (soon.valid() && soon.wait_for(std::chrono::seconds(0)) == std::future_status::ready) perfect = soon.get();
           if (!asked && history.race == 2 && !g.perfect.moves.empty()) {
             asked = true;
@@ -62,13 +63,13 @@ inline Idea idea{{
           if (history.tries.size() > 10) history.tries.erase(history.tries.begin(), history.tries.end() - 10);
           history.last = g.splits;
           if (!history.best.over || history.best.gates.empty() || g.trip.time < history.best.gates.back().time) history.best = g.splits;
-          trips::save(g.options.seed.name, history);
+          trips::save_file(modes::shelf(g.mode(), g.options.seed.name).replace_extension(".history"), history);
           trips::made(g.station->name, g.floor->goals[g.trip.from].name);
           trips::made(g.station->name, g.floor->goals[g.trip.to].name);
         },
     .keys =
         [](Game &g) {
-          if (!graphics::is_key_pressed(raylib::KEY_I) || g.watching) return;
+          if (!graphics::is_key_pressed(raylib::KEY_I) || g.watching || g.mode().chains) return;
           for (int tries = 0; tries < 3; tries++) {
             history.race = (history.race + 1) % 3;
             if (history.race == 2 && !perfect.over) {
@@ -82,7 +83,7 @@ inline Idea idea{{
             }
             if (history.race == 0) { if (house.over) race(g, house); break; }
           }
-          trips::save(g.options.seed.name, history);
+          trips::save_file(modes::shelf(g.mode(), g.options.seed.name).replace_extension(".history"), history);
           until = g.trip.clock + 2;
         },
     .hud =

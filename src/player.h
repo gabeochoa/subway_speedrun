@@ -25,6 +25,7 @@ struct Player {
   int hits = 0, goal = 0, want = -1;  // want: which of the trains at that platform
   bool alone = true;
   bool held = false;            // on a moving train, or before the doors open: look, but do not walk
+  bool can_hurry = true;        // a mode can say nobody hurries, and the computer plays by it too
   struct Keys { float forward = 0, right = 0; bool hurry = false, tap = false; } keys;
 
   // Ways to play for a computer that is trying its best. A tool-assisted run is a list of these, one for every two seconds.
@@ -245,7 +246,7 @@ private:
     const int bound = f.goals[static_cast<size_t>(goal)].train;
     push = 0;
     if (bound >= 0 && f.car[f.zone[here]] != bound && f.left(route, here) < 4.7f && (c.doors.shut[static_cast<size_t>(bound)] || c.doors.showing[static_cast<size_t>(bound)] != want)) return;
-    keys.hurry = f.steep[here] || !s.save_breath;
+    keys.hurry = can_hurry && (f.steep[here] || !s.save_breath);
     boxed = exact::hypot(vx, vz) < .6f ? boxed + 4 * STEP : 0.f;
     const float care = 7 / (1 + 2 * boxed);  // nobody waits for ever
     const float to = static_cast<float>(f.way(route, here)) / 254 * 2 * PI_F, now = exact::atan2(vx, vz), climb = f.steep[here] ? .85f : 1.f, top = (keys.hurry && !winded && breath > .03f ? HURRY : WALK) * legs() * climb;
@@ -273,6 +274,7 @@ private:
   }
 
   void drive(const Crowd &c) {
+    keys.hurry &= can_hurry;
     const float climb = c.plan->steep[static_cast<size_t>(c.plan->cell(x, z))] ? (keys.hurry ? .85f : .72f) : 1.f;  // hurrying takes them two at a time
     winded = breath <= 0 || (winded && breath < .3f);  // out of puff: no more until some of it is back
     const bool burst = keys.hurry && !winded && (keys.forward != 0 || keys.right != 0);

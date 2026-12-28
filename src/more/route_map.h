@@ -62,7 +62,7 @@ inline Idea idea{{
     .hud =
         [](Game &g, Hud &h, float w, float high) {
           if (soon.valid() && soon.wait_for(std::chrono::seconds(0)) == std::future_status::ready) perfect = soon.get();
-          if (g.trip.state != Trip::MADE_IT || mine.size() < 20) return;
+          if (g.mode().chains || g.trip.state != Trip::MADE_IT || mine.size() < 20) return;
           lay_floors(*g.floor);
           bool used[4]{};
           for (const Dot &p : mine) used[layer(p.y)] = true;

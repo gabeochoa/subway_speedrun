@@ -3,10 +3,7 @@
 // A look is a file of its own in src/menus. It registers itself the way an idea in src/more does, and it gets
 // the choices, which one you are on and how long since that changed, the page, the size of the picture, and the
 // Game. The station keeps running behind the menu, so a look can put its own camera in it, or show only itself.
-#include "more.h"
-#include "run.h"
-#include "seed.h"
-#include "tape.h"
+#include "modes.h"
 #include "daily.h"
 #include "trips.h"
 
@@ -140,13 +137,13 @@ struct Look;
 inline std::vector<const Look *> &looks();
 
 struct Choice {
-  enum Kind { None, Continue, Play, Today, GoSeed, GoTrips, GoSettings, Quit, Back, StartSeed, StationRow, LookRow, CameraRow, SettingRow, TripRow, DailyRow, GoAccessibility, GoRound, GroupRow, GoPlay, NextTripRow };
+  enum Kind { None, Continue, Play, Today, GoSeed, GoTrips, GoSettings, Quit, Back, StartSeed, ModeRow, StationRow, LookRow, CameraRow, SettingRow, TripRow, DailyRow, GoAccessibility, GoRound, GroupRow, GoPlay, NextTripRow };
   Kind kind = None;
   std::string id, label, detail, value;
   int index = -1;              // which setting, for a setting
   std::string seed, medal, station;  // station: which one this seed is in, small     // and what was done on it, for a best time
   float seconds = 0;
-  bool turns() const { return kind == StationRow || kind == CameraRow || kind == SettingRow || kind == NextTripRow; }
+  bool turns() const { return kind == ModeRow || kind == StationRow || kind == CameraRow || kind == SettingRow || kind == NextTripRow; }
 };
 
 struct Noise {
@@ -194,7 +191,7 @@ struct Menu {
   Page trips_return = Main;
   struct TripPage {
     struct One {
-      std::string seed, station, where, medal;
+      std::string seed, station, where, medal, mode;
       float best = 0;
       trips::History history;
       int ways_made = 0, ways = 0;
@@ -240,14 +237,14 @@ struct Menu {
   template <class G> void rebuild(G &g) {
     choices.clear();
     if (page == Main) {
-      if (held) choices.push_back({Choice::Continue, "continue", "Continue", "", Hud::timer(std::max(0.f, held->trip.lasted()))});
+      if (held) choices.push_back({Choice::Continue, "continue", "Continue", "", Hud::timer(std::max(0.f, g.mode_state.mode().chains ? g.mode_state.clock(held->trip) : held->trip.lasted()))});
       choices.push_back({Choice::GoPlay, "play", "Play", "", ""});
       choices.push_back({Choice::GoTrips, "trips", "Your trips", "", ""});
       choices.push_back({Choice::GoSettings, "settings", "Settings", "", ""});
       choices.push_back({Choice::Quit, "quit", "Quit", "", ""});
     } else if (page == PlayPage) {
       choices.push_back({Choice::Play, "play", "Start", "", ""});
-      // A Mode row goes here, under Start.
+      choices.push_back({Choice::ModeRow, "mode", "Mode", "", modes::picked().label});
       const daily::Date date = daily::today();
       Choice day{Choice::Today, "today", std::format("Today #{}", date.number()), "", ""};
       day.station = station_short(Seed(date.seed()).station());
@@ -271,7 +268,7 @@ struct Menu {
       load_trips(g);
       for (size_t i = 0; i < trips_page.trips.size(); i++) {
         const auto &one = trips_page.trips[i];
-        Choice c{Choice::TripRow, "trip:" + one.seed, one.seed, one.where, Hud::timer(one.best), static_cast<int>(i)};
+        Choice c{Choice::TripRow, "trip:" + one.mode + ":" + one.seed, one.seed, one.where, Hud::timer(one.best), static_cast<int>(i)};
         c.seed = one.seed, c.medal = one.medal, c.seconds = one.best, c.station = station_short(one.station);
         choices.push_back(std::move(c));
       }
@@ -699,6 +696,7 @@ template <class G> void Menu::keys(G &g, float dt) {
   };
   auto start = [&](const std::string &seed) {
     noises.push_back({Noise::Start, at});
+    if (!g.mode_state.pending) g.mode_state.own = false;
     if (g.station && g.riding() && Seed(seed).station() != g.station->name) {
       riding = Ride{seed, g.station->name, Seed(seed).station(), time};
       return;
@@ -722,7 +720,8 @@ template <class G> void Menu::keys(G &g, float dt) {
   // amount up and round again, so the mouse on its own can set everything on the page.
   auto turn = [&](int by, bool picking = false) {
     const Choice c = here();
-    if (c.kind == Choice::NextTripRow) {
+    if (c.kind == Choice::ModeRow) modes::turn(by);
+    else if (c.kind == Choice::NextTripRow) {
       Setting *ride = Setting::find("ride_between"), *itself = Setting::find("ride_by_itself");
       if (!ride || !itself) return;
       const int now = *ride <= 0 ? 0 : *itself > 0 ? 2 : 1, next = picking ? (now + 1) % 3 : std::clamp(now + by, 0, 2);
@@ -756,9 +755,10 @@ template <class G> void Menu::keys(G &g, float dt) {
     const Choice c = here();
     if (c.kind != Choice::TripRow) return move(by);
     auto &one = trips_page.trips[static_cast<size_t>(c.index)];
+    if (one.mode == "trip_after_trip") return;
     one.history.race = (one.history.race + by + 3) % 3;
     if (one.history.race == 1 && !one.history.last.over) one.history.race = (one.history.race + by + 3) % 3;
-    trips::save(one.seed, one.history);
+    trips::save_file(modes::shelf(*modes::by_id(one.mode), one.seed).replace_extension(".history"), one.history);
     noises.push_back({Noise::Turn, at});
   };
   std::function<void()> pick = [&] {
@@ -776,9 +776,9 @@ template <class G> void Menu::keys(G &g, float dt) {
       while (station_setting > 0 && seed.station() != Seed::STATIONS[static_cast<size_t>(station_setting) - 1]) seed = Seed::any();
       return start(seed.name);
     }
-    if (c.kind == Choice::DailyRow) return start(c.seed);
+    if (c.kind == Choice::DailyRow) return g.mode_state.pending = &modes::one_trip(), start(c.seed);  // the daily is always its own one trip
     if (c.kind == Choice::StartSeed) return typed.empty() ? noises.push_back({Noise::Denied, at}) : start(typed);
-    if (c.kind == Choice::TripRow) return start(c.seed);
+    if (c.kind == Choice::TripRow) return modes::pick(*modes::by_id(trips_page.trips[static_cast<size_t>(c.index)].mode)), start(c.seed);
     if (c.kind == Choice::Quit) return noises.push_back({Noise::Back, at}), void(g.quit = true);
     noises.push_back({c.kind == Choice::Back ? Noise::Back : Noise::Pick, at});
     if (c.kind == Choice::GroupRow) group = c.index;

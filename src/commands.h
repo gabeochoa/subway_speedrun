@@ -202,6 +202,15 @@ struct Commands {
     return {*s > 0 ? "Practice mode is on. Runs do not count. Z leaves it" : "Practice mode is off"};
   }
 
+  Result mode(Args a) {
+    if (!a.empty()) {
+      const modes::Mode *m = modes::by_id(a[0]);
+      if (!m) return {std::format("There is no {}. Press Tab after mode to see them", a[0]), false};
+      modes::pick(*m), Setting::save(settings_file());
+    }
+    return {std::format("{}: {}{}", modes::picked().label, modes::picked().detail, a.empty() ? "" : ", from the next trip")};
+  }
+
   void add() {
     auto &c = g.terminal.console;
     const auto ways = [this](const afterhours::terminal::CompletionRequest &r) { return r.argument_index < 2 ? names(*g.floor) : std::vector<std::string>{}; };
@@ -226,6 +235,9 @@ struct Commands {
     c.add_command({.name = "speed", .help = "How fast time goes", .run = [this](Args a) { return speed(a); }, .usage = "speed [0 to 10]"});
     c.add_command({.name = "today", .help = "What is only there some days, and whether it is there today", .run = [this](Args) { return today(); }});
     c.add_command({.name = "trains", .help = "When every train comes", .run = [this](Args) { return trains(); }});
+    std::vector<std::string> playing;
+    for (const modes::Mode *m : modes::all()) playing.push_back(m->id);
+    c.add_command({.name = "mode", .help = "How you play", .run = [this](Args a) { return mode(a); }, .completions = playing, .usage = "mode [NAME]"});
     c.add_command({.name = "again", .help = "Start this trip again", .run = [this](Args) { return g.again(), Result{trip()}; }});
     c.add_command({.name = "practice", .help = "Practice mode, where runs do not count", .run = [this](Args a) { return practice(a); }, .completions = {"on", "off"}, .usage = "practice [on | off]"});
     c.add_command({.name = "set", .help = "Change a setting, or see them all", .run = [](Args a) { return set(a); }, .complete = settings, .usage = "set [NAME [NUMBER | on | off]]"});

@@ -48,9 +48,9 @@ inline Splits got(std::ifstream &f) {
   return s.over ? s : Splits{};
 }
 
-inline History read(const std::string &seed) {
+inline History read_file(const std::filesystem::path &file) {
   History h;
-  std::ifstream f(shelf(seed));
+  std::ifstream f(file);
   std::string word;
   int rules = 0;
   size_t tries = 0;
@@ -64,15 +64,17 @@ inline History read(const std::string &seed) {
   h.last = got(f), h.best = got(f);
   return h;
 }
-inline void save(const std::string &seed, const History &h) {
+inline History read(const std::string &seed) { return read_file(shelf(seed)); }
+inline void save_file(const std::filesystem::path &file, const History &h) {
   std::error_code failed;
-  std::filesystem::create_directories(shelf(seed).parent_path(), failed);
-  std::ofstream f(shelf(seed));
+  std::filesystem::create_directories(file.parent_path(), failed);
+  std::ofstream f(file);
   f << "trips 1 " << h.race << ' ' << h.tries.size();
   for (float t : h.tries) f << ' ' << std::format("{:.3f}", t);
   f << '\n';
   put(f, h.last), put(f, h.best);
 }
+inline void save(const std::string &seed, const History &h) { save_file(shelf(seed), h); }
 
 // Every way made, as "station goal" lines. The station is in there because both stations have
 // ways with the same name on the sign.

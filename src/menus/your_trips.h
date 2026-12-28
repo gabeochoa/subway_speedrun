@@ -8,28 +8,25 @@ template <class G> void Menu::load_trips(G &g) {
   if (trips_page.loaded && trips_page.for_station == trips_station) return;
   trips_page = {}, trips_page.loaded = true, trips_page.for_station = trips_station;
   std::error_code failed;
-  std::map<std::string, std::pair<std::filesystem::file_time_type, float>> found;  // seed, when last played, best tape
-  for (const auto &e : std::filesystem::directory_iterator(Tape::shelf("any").parent_path(), failed)) {
-    if (e.path().extension() != ".run" && e.path().extension() != ".history") continue;
-    auto &one = found[e.path().stem().string()];
-    one.first = std::max(one.first, e.last_write_time(failed));
-    if (e.path().extension() == ".run") {
-      std::ifstream f(e.path(), std::ios::binary);
-      uint32_t mark = 0, n = 0;
-      float seconds = 0;
-      f.read(reinterpret_cast<char *>(&mark), 4), f.read(reinterpret_cast<char *>(&n), 4), f.read(reinterpret_cast<char *>(&seconds), 4);
-      if (f && mark == Tape::MARK && seconds > 0) one.second = seconds;
-    }
-  }
-  std::vector<std::pair<std::filesystem::file_time_type, std::string>> order;
-  for (const auto &[seed, one] : found) order.push_back({one.first, seed});
+  std::map<std::pair<std::string, std::string>, std::pair<std::filesystem::file_time_type, float>> found;  // mode and seed, when last played, best tape
+  for (const modes::Mode *mode : modes::all())
+    if (mode->counts)
+      for (const auto &e : std::filesystem::directory_iterator(modes::shelf(*mode, "any").parent_path(), failed)) {
+        if (e.path().extension() != ".run" && e.path().extension() != ".history") continue;
+        auto &one = found[{mode->id, e.path().stem().string()}];
+        one.first = std::max(one.first, e.last_write_time(failed));
+        if (e.path().extension() == ".run") one.second = Tape::took(e.path());
+      }
+  std::vector<std::tuple<std::filesystem::file_time_type, std::string, std::string>> order;
+  for (const auto &[which, one] : found) order.push_back({one.first, which.first, which.second});
   std::ranges::sort(order, std::greater{});
-  for (const auto &[when, seed] : order) {
+  for (const auto &[when, mode_id, seed] : order) {
     (void)when;
+    const modes::Mode &mode = *modes::by_id(mode_id);
     const std::string station = Seed(seed).station();
     if (!trips_station.empty() && station != trips_station) continue;
     TripPage::One one;
-    one.seed = seed, one.station = station, one.history = trips::read(seed), one.best = found[seed].second, one.medal = "No medal";
+    one.seed = seed, one.station = station, one.mode = mode_id, one.history = trips::read_file(modes::shelf(mode, seed).replace_extension(".history")), one.best = found[{mode_id, seed}].second, one.medal = "No medal";
     if (one.best <= 0) for (float t : one.history.tries) one.best = one.best > 0 ? std::min(one.best, t) : t;  // a best tape, where there is one, is the best
     if (one.best <= 0) continue;
     if (const FloorPlan *plan = plan_for(g, station); plan && !plan->trains.empty()) {
@@ -37,8 +34,10 @@ template <class G> void Menu::load_trips(G &g) {
       trip.plan(*plan, Seed(seed).number());
       // The medal the trip's own clock gives it. The perfect run only exists while that trip is
       // being played, so this is measured against the shortest way at a good walk.
-      one.medal = one.best <= trip.best * .78f ? "Top time" : one.best <= trip.best * .88f ? "Gold" : one.best <= trip.best * 1.04f ? "Silver" : one.best <= trip.leaves ? "Bronze" : "No medal";
+      one.medal = mode.chains ? "Five stops" : one.best <= trip.best * mode.medal[0] ? "Top time" : one.best <= trip.best * mode.medal[1] ? "Gold" : one.best <= trip.best * mode.medal[2] ? "Silver" : one.best <= trip.leaves ? "Bronze" : "No medal";
       one.where = trip.boards >= 0 ? plan->trains[static_cast<size_t>(trip.boards)].services[static_cast<size_t>(trip.want)].letter + " to " + plan->trains[static_cast<size_t>(trip.boards)].services[static_cast<size_t>(trip.want)].toward : plan->goals[trip.to].label;
+      if (mode.chains) one.where = mode.label;
+      else if (mode.id != "one_trip") one.where += "  " + mode.label;
       one.ways = static_cast<int>(plan->goals.size());
       for (const Goal &goal : plan->goals) one.ways_made += trips::ways().contains(station + " " + goal.name);
     }
@@ -111,9 +110,11 @@ inline void draw_your_trips(Game &, Menu &m, Canvas &c) {
       c.rect(px, foot, each * static_cast<float>(one.history.tries.size()) - 14, 3, {160, 160, 156, 255});
       y = foot + (narrow ? 58 : 84);
     }
+    if (one.mode != "trip_after_trip") {
     c.text("Race", px, y, 34, white);
     c.text(std::format("<  {}  >", trips::races(one.history.race)), px + 130, y - 4, 40, white);
     if (one.ways_made) c.text(std::format("{} of {} ways", one.ways_made, one.ways), px, y + (narrow ? 56 : 82), 30, far, false);
+    }
   }
   c.text("Enter plays it      Esc goes back", 92, c.h - 62, 28, {214, 216, 214, 210}, false);
 }

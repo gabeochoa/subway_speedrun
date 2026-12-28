@@ -51,7 +51,8 @@ inline Idea idea{{
     .about = "the trip everybody gets today",
     .start =
         [](Game &g) {
-          day = daily::of_seed(g.options.seed.name), mine_counts = recorded = copied = locked = false, started_at = daily::now();
+          day = g.mode().id == "one_trip" ? daily::of_seed(g.options.seed.name) : std::nullopt,  // a chain or a walk on the date is not the daily try
+              mine_counts = recorded = copied = locked = false, started_at = daily::now();
           if (!day || !g.station || g.station->name != g.options.seed.station()) return void(day.reset());
           daily::Result &r = daily::book()[*day];
           if (*day > daily::today()) {  // looking at a day that has not happened spends it

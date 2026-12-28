@@ -114,7 +114,11 @@ struct Game : Run {
   Tape script;                     // keys to play instead of yours
   Tape best, tape;                 // the best anybody at these keys has done on this trip, and what they are doing now
   bool by_hand = true;             // no help from the computer so far
-  struct Proof { float time = 0; Splits splits; };
+  struct Proof { float time = 0; std::vector<Splits> splits; };
+  modes::State mode_state;  // how this run is being played, whatever the menu picks next
+  const modes::Mode &mode() const { return mode_state.mode(); }
+  std::string shown_seed() const { return mode().chains ? mode_state.base.name : options.seed.name; }
+  unsigned played() const { return mode().chains ? mode_state.at : beat; }  // steps of the tape, across a whole chain
   std::future<Proof> proof;        // the best run, if it still works
   Splits splits, to_beat;          // how this run is going, and how the best one went
   Splits::Legs legs;               // the fastest there has been from each gate to the next since you got to this trip
@@ -154,12 +158,17 @@ struct Game : Run {
   void work_it_out() {
     if (!riding() || options.bench || !options.solve) return;
     enough = {};
-    if (counts() && !options.scripted) best = Tape::load(Tape::shelf(options.seed.name));
-    if (best.time > 0) proof = std::async(std::launch::async, [start = opening, run = best, stop = enough.get_token()] {
+    if (counts() && !options.scripted) best = Tape::load(modes::shelf(mode(), shown_seed()));
+    if (best.time > 0) proof = std::async(std::launch::async, [start = opening, run = best, seed = mode().chains ? mode_state.base : options.seed, where = station->name, m = &mode(), held = mode().check ? std::make_shared<FloorPlan>(*opening.floor) : nullptr, stop = enough.get_token()]() mutable {
         Proof p;
-        p.time = run.holds_up(start, stop, &p.splits);
+        if (held) start.floor = held.get(), start.crowd.plan = held.get();  // a chain changes the floor as its seeds change, and this check needs its own
+        if (m->check) {
+          modes::Checked c = m->check(start, run, seed, where, stop);
+          p.time = c.time, p.splits = std::move(c.splits);
+        } else p.splits.resize(1), p.time = run.holds_up(start, stop, &p.splits[0]);
         return p;
       });
+    if (mode().chains) return;  // the computer can perfect one trip, not a whole chain of them
     soon = std::async(std::launch::async, [start = opening, helpers = std::max(1, static_cast<int>(std::thread::hardware_concurrency()) / 3), stop = enough.get_token()] { return find_perfect(start, helpers, stop); });
   }
   void forget() {
@@ -169,13 +178,16 @@ struct Game : Run {
     perfect = {}, best = {}, to_beat = {}, legs = {};
   }
   bool halted() const { return typing || terminal.open || feedback.open; }
-  bool counts() const { return riding() && options.people == 0 && station->name == options.seed.station(); }  // the way it is for everybody else
+  bool counts() const { return riding() && mode().counts && options.people == 0 && station->name == options.seed.station(); }  // the way it is for everybody else
   void learn(bool wait) {
     if (proof.valid() && (wait || !window || proof.wait_for(std::chrono::seconds(0)) == std::future_status::ready)) {
       Proof p = proof.get();
       best.time = p.time;
       if (best.time == 0) best = {};
-      else to_beat = std::move(p.splits), to_beat.teach(legs);
+      else {
+        mode_state.best = std::move(p.splits);
+        if (mode_state.leg < static_cast<int>(mode_state.best.size())) to_beat = mode_state.best[static_cast<size_t>(mode_state.leg)], to_beat.teach(legs);
+      }
     }
     if (!soon.valid() || (!wait && soon.wait_for(std::chrono::seconds(0)) != std::future_status::ready)) return;
     perfect = soon.get();
@@ -184,11 +196,13 @@ struct Game : Run {
   void watch() {
     if (perfect.moves.empty()) return;
     again();
+    if (perfect.moves.empty()) return;
     watching = "Tool-assisted perfect run", you.alone = true, you.moves = perfect.moves;
   }
   void watch_best() {
     if (best.steps.empty()) return;
     again();
+    if (best.steps.empty()) return;
     watching = "Best human run", you.alone = false;
   }
 
@@ -210,27 +224,53 @@ struct Game : Run {
   }
 
   void people(int n) {
-    forget();
+    const bool next = mode_state.next;  // the next trip of a chain, which keeps its clock, its tape and its best run
+    if (!next) {
+      if (mode().chains && mode_state.leg > 0 && options.seed == mode_state.seed) options.seed = mode_state.base;  // more people, or the hall, starts the run and not the trip it was on
+      forget();
+    }
     options.people = std::clamp(n, 0, 100000);
     if (station->name != room()) return enter();
+    if (!next) {
+      const modes::Mode &chosen = mode_state.pending ? *mode_state.pending : mode_state.own && options.seed == mode_state.base ? mode() : modes::picked();
+      const bool own = mode_state.pending || (mode_state.own && options.seed == mode_state.base);
+      mode_state.begin(chosen, options.seed), mode_state.own = own;
+    }
+    else mode_state.next = false;
+    if (!next && !station->plan->trains.empty() && mode().starting) mode().starting(*this);
     if (!station->plan->trains.empty() && station->by_the_seed(options.seed.name, options.seed.number()) && clocks) {  // a clock that is only there some days still tells the time
       Piece &screens = station->rooms.piece("screens");
       screens.placed = station->rooms.piece("clock").placed;
       for (Placed &q : screens.placed) q.pick = static_cast<float>(clocks->row(station->plan->zones[static_cast<size_t>(q.own) - 1]));
     }
-    const int crowd_size = n > 0 ? options.people : 900 + static_cast<int>(options.seed.number() * 2654435761u >> 22) % 601;  // how packed it is depends on the trip
+    const int crowd_size = n > 0 ? options.people : modes::crowd_for(options.seed);
     if (watching) you.alone = false;
+    you.can_hurry = mode().can_hurry, crowd.pace_rule = mode().pace;
     begin(*station->plan, view.kinds, options.seed.number(), crowd_size, station->start, cores);
     if (riding()) drop_litter(*floor, options.seed.number(), station->rooms);
+    fresh = true, over = false, splits = {}, hud.pages.now = 0;
+    if (!next) watching = nullptr, tape = {}, by_hand = true;
+    if (!next) mode_state.counted = counts();
+    if (riding() && mode().began) mode().began(*this);
     opening = *this;
-    fresh = true, over = false, watching = nullptr, tape = {}, splits = {}, by_hand = true, hud.pages.now = 0;
-    work_it_out();
+    if (next) {
+      to_beat = mode_state.leg < static_cast<int>(mode_state.best.size()) ? mode_state.best[static_cast<size_t>(mode_state.leg)] : Splits{};
+      legs = {};
+      if (to_beat.over) to_beat.teach(legs);
+    } else work_it_out();
     Idea::each(&More::start, *this);
   }
 
   // Same trip, same people in the same places, with nothing to load.
   void again() {
     const bool alone = you.alone && !watching;
+    // A chain starts again from its first trip, and a mode picked since this run began takes over.
+    if (mode().chains || (!mode_state.own && modes::picked().id != mode().id)) {
+      if (mode().chains) options.seed = mode_state.base;
+      people(options.people);
+      you.alone = alone;
+      return;
+    }
     static_cast<Run &>(*this) = opening;
     you.alone = alone;
     doors();
@@ -251,23 +291,24 @@ struct Game : Run {
         break;
       }
       behind -= Player::STEP;
-      if (!script.steps.empty() && !watching) script.press(you, beat);
-      if (watching && !you.alone) best.press(you, beat);
-      else if (you.alone) by_hand &= trip.state != Trip::WALKING && beat == tape.steps.size();
+      if (!script.steps.empty() && !watching) script.press(you, played());
+      if (watching && !you.alone) best.press(you, played());
+      else if (you.alone) by_hand &= trip.state != Trip::WALKING && played() == tape.steps.size();
       else if (!over) tape.write(you);
       step(cores);
       splits.follow(*this, watching && !you.alone ? nullptr : &to_beat, by_hand && !watching ? &legs : nullptr);
       Idea::each(&More::step, *this);
+      if (riding() && mode().stepped) mode().stepped(*this);
     }
     step_ms = since(t);
     if (riding()) learn(!window && trip.state >= Trip::MADE_IT);
-    if (!riding() || over || trip.state < Trip::MADE_IT) return;
+    if (!riding() || over || mode().chains || trip.state < Trip::MADE_IT) return;  // a chain saves itself, once the whole run is over
     over = true;
     before_best = best.time;
     if (options.scripted || trip.state != Trip::MADE_IT || !by_hand || watching || !counts() || tape.steps.size() != beat) return;
     if (best.time > 0 && best.time <= trip.time) return;
     if (proof.valid()) proof.wait(), proof = {};
-    best = std::move(tape), best.time = trip.time, best.seed = options.seed.name, best.save(Tape::shelf(options.seed.name)), to_beat = splits;
+    best = std::move(tape), best.time = trip.time, best.seed = options.seed.name, best.save(modes::shelf(mode(), options.seed.name)), to_beat = splits;
   }
 
   // From the plan to where you really are, plus however far the train has taken you.
@@ -372,7 +413,8 @@ struct Game : Run {
     }
     const int left = trip.countdown();
     m.count = left > 0 && left != heard_count, m.go = heard_count == 1 && trip.state == Trip::WALKING, heard_count = left;
-    m.made_it = over && trip.state == Trip::MADE_IT && !heard_end, heard_end = over;
+    const bool ended = over || mode_state.between;
+    m.made_it = ended && trip.state == Trip::MADE_IT && !heard_end, heard_end = ended;
     return m;
   }
 
@@ -489,7 +531,10 @@ struct Game : Run {
     before = v.vp;
     if (menu.open) menu.draw(*this);
     else if (typing) hud.ask(film.out, *typing);
-    else if (riding() && options.words) hud.draw(film.out, trip, *floor, options.seed.name, before_best, best.time, you.gate >= 0 && !you.paid && !you.alone, watching, splits, to_beat, [&](float w, float h) { Idea::each(&More::hud, *this, hud, w, h); });
+    else if (riding() && options.words) {
+      hud.wording = mode().words ? mode().words(*this) : Hud::Wording{.note = mode().note};
+      hud.draw(film.out, trip, *floor, shown_seed(), before_best, best.time, you.gate >= 0 && !you.paid && !you.alone, watching, splits, to_beat, [&](float w, float h) { Idea::each(&More::hud, *this, hud, w, h); });
+    }
     write_over();
   }
   void write_over() {
@@ -504,7 +549,7 @@ struct Game : Run {
     std::vector<std::pair<std::string, std::string>> facts;
     const auto fact = [&](const char *what, std::string is) { facts.push_back({what, std::move(is)}); };
     fact("doing", menu.open ? std::format("in the menu, {}, on {}", menu::Menu::page_name(menu.page), menu.here().label) : typing ? "typing a seed" : watching ? std::format("watching the {}", watching) : trip.state == Trip::RIDING ? "before the doors open" : over ? "at the end" : "playing");
-    fact("seed", options.seed.name), fact("station", station->name);
+    fact("seed", shown_seed()), fact("mode", mode().label), fact("station", station->name);
     if (riding()) {
       const auto train = [&](int t, int s) { const Service &v = floor->trains[static_cast<size_t>(t)].services[static_cast<size_t>(s)]; return std::format("{} to {}", v.letter, v.toward); };
       fact("trip", std::format("{}, then {}", trip.came < 0 ? "in from " + floor->goals[trip.from].label : "off the " + train(trip.came, trip.rode), trip.boards < 0 ? "out to " + floor->goals[trip.to].label : "onto the " + train(trip.boards, trip.want)));

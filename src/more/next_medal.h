@@ -33,7 +33,7 @@ inline Idea idea{{
     .hud =
         [](Game &g, Hud &h, float, float) {
           if (soon.valid() && soon.wait_for(std::chrono::seconds(0)) == std::future_status::ready) perfect = soon.get();
-          if (g.trip.state != Trip::MADE_IT || !perfect.over || g.trip.perfect == 0 || g.trip.medal() == Trip::Top) return;
+          if (g.mode().chains || g.trip.state != Trip::MADE_IT || !perfect.over || g.trip.perfect == 0 || g.trip.medal() == Trip::Top) return;
           static constexpr const char *NAME[] = {"Bronze", "Bronze", "Silver", "Gold", "Top time"};
           const Trip::Medal want = static_cast<Trip::Medal>(g.trip.medal() + 1);
           const float need = g.trip.time - g.trip.needed(want);

@@ -51,7 +51,7 @@ static const std::vector<Line> &lines() {
 
 static const Berth &berth(const Game &g) { return g.floor->trains[static_cast<size_t>(g.trip.boards)]; }
 static const Service &mine(const Game &g) { return berth(g).services[static_cast<size_t>(g.trip.want)]; }
-static bool can_ride(const Game &g) { return g.riding() && g.trip.state == Trip::MADE_IT && g.trip.boards >= 0; }
+static bool can_ride(const Game &g) { return g.riding() && !g.mode().chains && g.trip.state == Trip::MADE_IT && g.trip.boards >= 0; }
 
 // A trip that starts on a train at that station, and on the same one if it goes there.
 static Seed find(const std::string &station, const std::string &letter, const std::string &bound) {

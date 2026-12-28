@@ -36,7 +36,7 @@ inline Idea idea{{
         },
     .hud =
         [](Game &g, Hud &h, float w, float high) {
-          if (stage >= 3 || g.trip.state != Trip::WALKING || g.watching) return;
+          if (stage >= 3 || (stage == 1 && !g.mode().can_hurry) || g.trip.state != Trip::WALKING || g.watching) return;
           if (shown < 0) shown = g.trip.lasted();
           const std::vector<std::string> caps = stage == 0 ? std::vector<std::string>{"W", "A", "S", "D"} : std::vector<std::string>{stage == 1 ? "Shift" : "R"};
           const std::string words = stage == 0 ? "walk, and look with the mouse" : stage == 1 ? "hurry, until you run out of breath" : "start the same trip again, any time";
