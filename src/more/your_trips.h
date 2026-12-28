@@ -10,7 +10,7 @@ trips::History history;
 Splits perfect, house;
 std::future<Splits> soon;
 bool asked = false, put_away = false;
-float until = -1;
+float until = -999;  // the clock starts below zero, so -1 was a board on every ride in
 
 void race(Game &g, const Splits &target) {
   g.to_beat = target;
@@ -33,7 +33,7 @@ inline Idea idea{{
     .about = "your tries and ways, kept for the menu",
     .start =
         [](Game &g) {
-          history = g.mode().chains ? trips::History{} : trips::read_file(modes::shelf(g.mode(), g.options.seed.name).replace_extension(".history")), perfect = house = {}, soon = {}, asked = put_away = false, until = -1;
+          history = g.mode().chains ? trips::History{} : trips::read_file(modes::shelf(g.mode(), g.options.seed.name).replace_extension(".history")), perfect = house = {}, soon = {}, asked = put_away = false, until = -999;
           if (history.race == 1 && history.last.over) race(g, history.last);
         },
     .step =

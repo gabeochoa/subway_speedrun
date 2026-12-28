@@ -374,7 +374,11 @@ struct Hud {
       write(plain, out_to ? "Be out by 7:05" : "Make it to the 7:05", x, y, 50, SOFT);
       bullet(to, x + 74, y + 152, 66);
       write(bold, to.toward, x + 172, y + 152 - size * .54f, size, CHALK);
-      write(plain, to.bound, x + 174, y + 152 + size * .46f, 38, SOFT);
+      // 7:05 means nothing until a clock appears, so the sign says how long there is.
+      const std::string given = (to.bound == to.toward ? "" : to.bound + ", ") + left(trip.leaves - (trip.came < 0 ? Trip::GO : 0.f)) + " to make it";
+      float small = 38;
+      while (small > 24 && wide(plain, given, small) > bw - 150) small -= 2;
+      write(plain, given, x + 174, y + 152 + size * .46f, small, SOFT);
     } else if (trip.state == Trip::WALKING) {
       float until = trip.next_leaves() - trip.clock;
       // The station's signs mostly say the direction, not the last stop, so the board keeps
