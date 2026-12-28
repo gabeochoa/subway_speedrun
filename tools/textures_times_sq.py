@@ -161,8 +161,8 @@ def dress_41(im, g):
     d = ImageDraw.Draw(im); r = np.random.default_rng(73); lo, hi = .24, 2.30; d.rectangle((*px(0, hi), *px(ACROSS, lo)), fill=(52, 58, 58))
     for i in range(30):
         for j in range(14):
-            z = lo + j * (hi - lo) / 14; c = np.array([172, 198, 188], 'f4') * r.normal(1, .055); a, b = px(i * .15, z + (hi - lo) / 14); e, f = px((i + 1) * .15, z)
-            d.rectangle((a + 3, b + 3, e - 3, f - 3), fill=tuple(int(v) for v in c)); d.line((a + 8, f - 8, e - 16, b + 8), fill=(210, 230, 220), width=4)
+            z = lo + j * (hi - lo) / 14; c = np.array([116, 122, 104], 'f4') * r.normal(1, .055); a, b = px(i * .15, z + (hi - lo) / 14); e, f = px((i + 1) * .15, z)
+            d.rectangle((a + 3, b + 3, e - 3, f - 3), fill=tuple(int(v) for v in c)); d.line((a + 8, f - 8, e - 16, b + 8), fill=(142, 148, 132), width=4)
             d.rectangle((a + 15, b + 13, e - 15, f - 13), outline=tuple(int(v * .86) for v in c), width=3)
     for i in range(4):
         a, _ = px(i * 1.5, 3); d.rectangle((a - 7, px(0, hi)[1], a + 7, px(0, lo)[1]), fill=(38, 42, 44))
@@ -184,18 +184,18 @@ def dress_bryant(im, g):
 wall('ts_bryant_wall', .15, .15, rgb(.88, .88, .86), 89, dress_bryant, .15, False)
 
 # ---- floors, 4.5 m each way, and ceilings, 3 m each way
-def floor(name, base, seed, tile=.30, speck=.05, gum=90):
+def floor(name, base, seed, tile=.30, speck=.05, gum=90, vary=.075, joint=.40):
     if not want(name): return
-    S = 1536; y, x = np.mgrid[0:S, 0:S].astype('f4'); q = S * tile / 4.5; u, v = x % q, y % q; n = int(round(S / q)); tid = (np.floor(y / q) * n + np.floor(x / q)).astype(int) % (n * n); r = np.random.default_rng(seed); t = r.normal(0, 1, n * n); e = np.minimum(np.minimum(u, q - u), np.minimum(v, q - v)); g = np.clip((e - 1.4) / 1.4, 0, 1); c = base * (1 + .075 * t[tid])[..., None] * np.where((r.random(n * n) < .07)[tid][..., None], 1.18, 1.0)
-    n1, n2 = noise(S, S, [(600, 1), (200, .7), (70, .4)], seed + 1), noise(S, S, [(28, 1), (9, .8), (4, .5)], seed + 2); sp = r.random((S, S)).astype('f4'); c = c + ((sp > .96) * speck - (sp < .06) * speck * 1.2)[..., None]; c = c * (.78 + .28 * n1 + .10 * n2)[..., None]; c = c * g[..., None] + base * .40 * (.7 + .6 * n2)[..., None] * (1 - g[..., None])
+    S = 1536; y, x = np.mgrid[0:S, 0:S].astype('f4'); q = S * tile / 4.5; u, v = x % q, y % q; n = int(round(S / q)); tid = (np.floor(y / q) * n + np.floor(x / q)).astype(int) % (n * n); r = np.random.default_rng(seed); t = r.normal(0, 1, n * n); e = np.minimum(np.minimum(u, q - u), np.minimum(v, q - v)); g = np.clip((e - 1.4) / 1.4, 0, 1); c = base * (1 + vary * t[tid])[..., None] * np.where((r.random(n * n) < .07)[tid][..., None], 1.18, 1.0)
+    n1, n2 = noise(S, S, [(600, 1), (200, .7), (70, .4)], seed + 1), noise(S, S, [(28, 1), (9, .8), (4, .5)], seed + 2); sp = r.random((S, S)).astype('f4'); c = c + ((sp > .96) * speck - (sp < .06) * speck * 1.2)[..., None]; c = c * (.78 + .28 * n1 + .10 * n2)[..., None]; c = c * g[..., None] + base * joint * (.7 + .6 * n2)[..., None] * (1 - g[..., None])
     im = Image.fromarray((np.clip(c, 0, 1) * 255).astype('u1')); d = ImageDraw.Draw(im, 'RGBA')
     for _ in range(gum): a, b = r.random(2) * S; s = r.uniform(3, 8); d.ellipse((a - s, b - s * .7, a + s, b + s * .7), fill=(24, 22, 20, int(r.uniform(60, 165))))
     for _ in range(7): a, b = r.random(2) * S; d.line([(a + i * r.uniform(16, 55), b + r.normal(0, 24)) for i in range(6)], fill=(40, 38, 34, 110), width=2)
     normal(name, blur(g, 1.2) * .9 + n2 * .22 + t[tid] * .05, 1.1); save(name, np.asarray(im).astype('f4') / 255)
-floor('ts_floor', rgb(.30, .285, .255), 71)
-floor('ts_hall_floor', rgb(.43, .40, .365), 83, speck=.07, gum=70)
+floor('ts_floor', rgb(.145, .138, .126), 71, .30, .035, 70, vary=.008, joint=.78)
+floor('ts_hall_floor', rgb(.240, .210, .172), 83, .35, speck=.10, gum=40, vary=.008, joint=.82)
 floor('ts_passage_floor', rgb(.190, .170, .150), 97, .15, .070, 90)
-floor('ts_shuttle_floor', rgb(.20, .205, .22), 103, .60, .045, 34)
+floor('ts_shuttle_floor', rgb(.375, .330, .270), 103, .30, .015, 20, vary=0.0, joint=.84)
 def ceiling(name, base, seed, panel=None, tint=None):
     if not want(name): return
     S = 1024; y, x = np.mgrid[0:S, 0:S].astype('f4'); n1 = noise(S, S, [(560, 1), (200, .6), (64, .3)], seed); n2 = noise(S, S, [(34, 1), (11, .8), (4, .5)], seed + 1); c = base[None, None] * (.88 + .13 * n1 + .02 * n2)[..., None]
@@ -213,9 +213,9 @@ def ceiling(name, base, seed, panel=None, tint=None):
         for q in (0, S // 2): d = np.minimum(np.abs(y - q), S - np.abs(y - q)); c *= (1 - .22 * np.exp(-(d / 2.2) ** 2))[..., None]
     normal(name, h, .8); save(name, c)
 ceiling('ts_ceiling', rgb(.66, .625, .555), 91)
-ceiling('ts_dark_ceiling', rgb(.30, .31, .33), 97, .75)   # dark concrete, not a black lid: the 7 and the lower mezzanine still show their panels
+ceiling('ts_dark_ceiling', rgb(.46, .47, .47), 97, .75)   # dark concrete, not a black lid: the 7 and the lower mezzanine still show their panels
 # The shuttle hall's low ceiling is blue and purple panels, which is how you know where you are before you see a sign.
-ceiling('ts_shuttle_ceiling', rgb(.10, .14, .26), 101, .75, rgb(.20, .10, .30))
+ceiling('ts_shuttle_ceiling', rgb(.78, .74, .65), 101, .75)  # cream panels in the walks, not a black lid
 ceiling('ts_ceiling_old', rgb(.58, .55, .49), 107)          # weathered cream concrete, for the old mezzanines
 ceiling('ts_ceiling_new', rgb(.68, .69, .70), 109, 1.5)    # big clean gray panels, for the rebuilt end
 
@@ -242,8 +242,8 @@ if want('ts_block'):
     S = 512; im = Image.new('RGB', (S, S), (52, 58, 58)); d = ImageDraw.Draw(im); r = np.random.default_rng(233)
     for i in range(4):
         for j in range(4):
-            c = np.array([172, 198, 188], 'f4') * r.normal(1, .055); a, b, e, f = i * 128, j * 128, (i + 1) * 128, (j + 1) * 128
-            d.rectangle((a + 4, b + 4, e - 4, f - 4), fill=tuple(int(v) for v in c)); d.line((a + 12, f - 12, e - 24, b + 12), fill=(210, 230, 220), width=6); d.rectangle((a + 22, b + 22, e - 22, f - 22), outline=tuple(int(v * .86) for v in c), width=4)
+            c = np.array([116, 122, 104], 'f4') * r.normal(1, .055); a, b, e, f = i * 128, j * 128, (i + 1) * 128, (j + 1) * 128
+            d.rectangle((a + 4, b + 4, e - 4, f - 4), fill=tuple(int(v) for v in c)); d.line((a + 12, f - 12, e - 24, b + 12), fill=(142, 148, 132), width=6); d.rectangle((a + 22, b + 22, e - 22, f - 22), outline=tuple(int(v * .86) for v in c), width=4)
     flat_normal('ts_block'); save('ts_block', np.asarray(im).astype('f4') / 255)
 if want('ts_step'):
     S = 512; y, x = np.mgrid[0:S, 0:S].astype('f4'); groove = .72 + .28 * np.abs(((x / 13) % 1) - .5) * 2; n1 = noise(S, S, [(160, 1), (40, .6)], 301); c = rgb(.46, .47, .48)[None, None] * (groove * (.82 + .2 * n1))[..., None]
