@@ -1,0 +1,1 @@
+thing radiator_show upper_7ave -15.86 24.73 118.5
