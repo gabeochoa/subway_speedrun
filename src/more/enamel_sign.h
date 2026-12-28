@@ -12,7 +12,7 @@ inline Placed on_track(Game &g, const Berth &b, float s, float right, float turn
 }  // namespace enamel_detail
 
 static Idea enamel_sign({.name = "enamel_sign",
-                         .about = "Chipped enamel station signs across the 4 5 6 tracks",
+                         .about = "Chipped enamel station signs across the 4 5 6 tracks", .part = true,
                          .things =
                              [](Game &g, const View &, const Zones &seen) {
                                if (!g.riding()) return;

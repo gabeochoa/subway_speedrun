@@ -3,7 +3,7 @@
 // The halfway pictures are painted blends, so each change fades instead of cutting.
 static Idea screens_that_change({
     .name = "screens_that_change",
-    .about = "A mezzanine screen cycles through trains, an ad and a notice",
+    .about = "A mezzanine screen cycles through trains, an ad and a notice", .part = true,
     .things =
         [](Game &g, const View &, const Zones &) {
           static constexpr const char *FACES[] = {"screens_that_change", "change_screen_1", "change_screen_2",

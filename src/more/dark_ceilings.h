@@ -5,6 +5,6 @@
 
 static Idea dark_ceilings_idea{{
     .name = "dark_ceilings",
-    .about = "Ceilings, dark and dirty",
+    .about = "Ceilings, dark and dirty", .part = true,
     .things = [](Game &g, const View &, const Zones &) { if (!g.floor->zones[g.floor->zone[g.here()]].starts_with("up_")) g.film.looks.push_back("dark_ceilings"); },
 }};

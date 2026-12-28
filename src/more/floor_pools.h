@@ -4,7 +4,7 @@
 
 static Idea floor_pools_idea{{
     .name = "floor_pools",
-    .about = "The floor shines under the lamps",
+    .about = "The floor shines under the lamps", .part = true,
     .things =
         [](Game &g, const View &v, const Zones &seen) {
           if (g.floor->zones[g.floor->zone[g.here()]].starts_with("up_")) return;

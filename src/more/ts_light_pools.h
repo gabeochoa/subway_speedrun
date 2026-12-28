@@ -166,7 +166,7 @@ static constexpr Spot SPOTS[] = {
 };
 }  // namespace ts_pools
 static Idea ts_light_pools({.name = "ts_light_pools",
-                         .about = "Light pools on the Times Square platforms, and dark tracks beside them",
+                         .about = "Light pools on the Times Square platforms, and dark tracks beside them", .part = true,
                          .things = [](Game &g, const View &, const Zones &seen) {
                            if (!g.riding() || g.station->name != "times_sq") return;
                            for (const ts_pools::Spot &s : ts_pools::SPOTS) {

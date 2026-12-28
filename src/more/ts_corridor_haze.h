@@ -4,6 +4,6 @@
 
 static Idea ts_corridor_haze_idea{{
     .name = "ts_corridor_haze",
-    .about = "The corridor goes on forever",
+    .about = "The corridor goes on forever", .part = true,
     .things = [](Game &g, const View &, const Zones &) { if (g.room() == "times_sq") g.film.looks.push_back("ts_corridor_haze"); },
 }};

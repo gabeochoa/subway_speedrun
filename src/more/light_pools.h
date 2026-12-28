@@ -138,7 +138,7 @@ static constexpr Spot SPOTS[] = {
 }  // namespace pools
 
 static Idea light_pools({.name = "light_pools",
-                         .about = "Light pools on the 4 5 6 islands, and dark tracks beside them",
+                         .about = "Light pools on the 4 5 6 islands, and dark tracks beside them", .part = true,
                          .things = [](Game &g, const View &, const Zones &seen) {
                            if (!g.riding()) return;
                            for (const pools::Spot &s : pools::SPOTS) {

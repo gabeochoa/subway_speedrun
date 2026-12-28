@@ -8,7 +8,7 @@ static float city_bus_at(float time, int lane) {
 }
 static float city_bus_heard = -100;  // a bus takes nine seconds to go by, and the streets all keep the same time
 static Idea city_bus_passing({.name = "city_bus_passing",
-                              .about = "A city bus drives past with its windows lit",
+                              .about = "A city bus drives past with its windows lit", .part = true,
                               .start = [](Game &) { city_bus_heard = -100; },
                               .things =
                                   [](Game &g, const View &, const Zones &seen) {

@@ -8,7 +8,7 @@ namespace dead_escalator {
 inline int chosen(Game &g) { return g.station->dead_bank; }
 inline Idea idea{{
     .name = "dead_escalator",
-    .about = "the long escalator stands still today",
+    .about = "the long escalator stands still today", .part = true,
     .things =
         [](Game &g, const View &, const Zones &) {
           if (g.station->escalators.empty()) return;

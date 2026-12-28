@@ -2,7 +2,7 @@
 // Work lights in the tunnels, fixed to the walls. A train carries you past them, so they come
 // faster while it is running and slow down with it into the station.
 static Idea tunnel_lights({.name = "tunnel_lights",
-                           .about = "Tunnel lights going past the windows",
+                           .about = "Tunnel lights going past the windows", .part = true,
                            .things = [](Game &g, const View &v, const Zones &seen) {
                              if (!g.riding()) return;
                              for (size_t t = 0; t < g.floor->trains.size(); t++) {

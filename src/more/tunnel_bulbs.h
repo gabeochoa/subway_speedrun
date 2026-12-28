@@ -12,7 +12,7 @@ inline Placed on_track(Game &g, const Berth &b, float s, float right, float turn
 }  // namespace bulb_detail
 
 static Idea tunnel_bulbs({.name = "tunnel_bulbs",
-                          .about = "Bare bulbs run away into the dark at the ends of the tunnels",
+                          .about = "Bare bulbs run away into the dark at the ends of the tunnels", .part = true,
                           .things =
                               [](Game &g, const View &, const Zones &seen) {
                                 if (!g.riding()) return;

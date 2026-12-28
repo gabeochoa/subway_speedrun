@@ -12,7 +12,7 @@ inline Placed on_track(Game &g, const Berth &b, float s, float right, float turn
 }  // namespace car_stop_detail
 
 static Idea car_stop_markers({.name = "car_stop_markers",
-                              .about = "Yellow plates mark where each train stops",
+                              .about = "Yellow plates mark where each train stops", .part = true,
                               .things =
                                   [](Game &g, const View &, const Zones &seen) {
                                     if (!g.riding()) return;

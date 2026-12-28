@@ -12,7 +12,7 @@ inline Placed on_track(Game &g, const Berth &b, float s, float right, float turn
 }  // namespace edge_detail
 
 static Idea platform_edge({.name = "platform_edge",
-                           .about = "Rubber strips and steel lips along the platform edges",
+                           .about = "Rubber strips and steel lips along the platform edges", .part = true,
                            .things =
                                [](Game &g, const View &, const Zones &seen) {
                                  if (!g.riding()) return;

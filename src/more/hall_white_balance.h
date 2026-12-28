@@ -4,7 +4,7 @@
 
 static Idea hall_white_balance_idea{{
     .name = "hall_white_balance",
-    .about = "Colder on the platforms",
+    .about = "Colder on the platforms", .part = true,
     .things =
         [](Game &g, const View &, const Zones &) {
           const std::string &zone = g.floor->zones[g.floor->zone[g.here()]];
