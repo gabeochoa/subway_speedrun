@@ -71,7 +71,7 @@ inline Idea idea{
            const float near = std::clamp(1 - (off - 4) / 18, 0.f, 1.f);
            // Both asked for even when they are too far to hear, so the two loops start together
            // and keep time with the five of them. Down the hall it is tile and the bass.
-           s.loop("harmony_close", .88f * ear.volume * near, ear.pan);
-           s.loop("harmony_far", .88f * ear.volume * (1 - near * .82f), ear.pan);
+           s.loop("harmony_close", .62f * ear.volume * near, ear.pan);
+           s.loop("harmony_far", .62f * ear.volume * (1 - near * .82f), ear.pan);
          }}};
 }

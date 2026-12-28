@@ -6,13 +6,15 @@ namespace out_of_breath {
 inline float worked = 0, next = 0, since = 9, lasts = 1;  // since: how long ago this breath began. lasts: how long until the next one
 inline int breaths = 0;
 inline bool resting = false, deep = false;
-inline Idea idea{{.name = "out_of_breath", .about = "your breathing", .start = [](Game &) { worked = 0, next = 0, since = 9, breaths = 0, resting = deep = false; }, .sound = [](Game &g, Sounds &s, float dt) {
+inline float still = 0, deep_at = -100;
+inline Idea idea{{.name = "out_of_breath", .about = "your breathing", .start = [](Game &) { worked = 0, next = 0, since = 9, breaths = 0, resting = deep = false, still = 0, deep_at = -100; }, .sound = [](Game &g, Sounds &s, float dt) {
   const float fast = std::hypot(g.you.vx, g.you.vz);
   const float climbing = g.floor->steep[g.here()] && fast > .5f ? .35f : 0.f;
   const float want = std::clamp((fast - 2.0f) / 1.4f + climbing + (1 - g.you.breath) * .35f + (g.you.winded ? .3f : 0.f), 0.f, 1.f);
   worked += (want - worked) * (1 - std::exp(-dt / (want > worked ? 3.5f : 5.f)));
   if (fast > 1.5f) resting = false;
-  if (!resting && worked > .24f && fast < .5f) resting = deep = true, next = std::min(next, .15f);
+  still = fast < .5f ? still + dt : 0;  // stopped, not merely caught in the crowd for a step
+  if (!resting && worked > .24f && still > 1.2f && g.crowd.time() - deep_at > 18) resting = deep = true, deep_at = g.crowd.time(), next = std::min(next, .15f);
   next -= dt, since += dt;
   if ((worked < .22f && !deep) || next > 0) return;
   const float uneven = .92f + .16f * Crowd::share(Crowd::scramble(g.crowd.seed ^ 0xb12e), static_cast<uint32_t>(breaths));

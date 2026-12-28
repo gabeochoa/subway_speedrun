@@ -5,7 +5,8 @@
 namespace clothes_brush {
 inline std::vector<float> quiet;
 inline int played = 0;
-inline Idea idea{{.name = "clothes_brush", .about = "brushing past people", .start = [](Game &) { quiet.clear(); }, .sound = [](Game &g, Sounds &s, float dt) {
+inline float last = -10;
+inline Idea idea{{.name = "clothes_brush", .about = "brushing past people", .start = [](Game &) { quiet.clear(); last = -10; }, .sound = [](Game &g, Sounds &s, float dt) {
   if (quiet.size() < g.crowd.x.size()) quiet.resize(g.crowd.x.size(), 0);
   const Berth::Moved me = g.where();
   for (size_t i = 0; i < g.crowd.x.size(); i++) {
@@ -19,8 +20,10 @@ inline Idea idea{{.name = "clothes_brush", .about = "brushing past people", .sta
     const float past = std::hypot(g.you.vx - g.crowd.vx[i], g.you.vz - g.crowd.vz[i]);
     if (past < 1.1f || g.you.since_hit < .5f) continue;
     quiet[i] = 3;
+    if (g.crowd.time() - last < .6f) continue;  // one coat at a time
+    last = g.crowd.time();
     const Game::Ear e = g.ear(g.crowd.x[i] + shift.x, g.crowd.z[i] + shift.z, zone, 2);
-    s.once(std::format("clothes_brush{}", played++ % 3), std::min(.85f, .34f + .17f * past), .95f + .1f * Crowd::share(g.crowd.dice[i], 83), e.pan);
+    s.once(std::format("clothes_brush{}", played++ % 3), std::min(.42f, .17f + .08f * past) * e.volume, .95f + .1f * Crowd::share(g.crowd.dice[i], 83), e.pan);
   }
 }}};
 }
