@@ -29,6 +29,7 @@ inline Idea idea{{
           // A hint nobody takes up still gives way to the next one, and a trip where
           // nobody can hurry has nothing to say about hurrying.
           if (stage == 1 && shown >= 0 && g.trip.lasted() - shown > 12) learned(2);
+          if (stage == 2 && shown >= 0 && g.trip.lasted() - shown > 12) learned(3);
           if (stage == 2 && !g.mode().can_hurry) learned(3);
           if (stage == 3 && shown >= 0 && g.trip.lasted() - shown > 9) learned(4);
           if (stage < 0 || stage > 4) stage = 4;
