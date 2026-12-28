@@ -1,0 +1,1 @@
+thing fire_escape_show irt_40 -75.21 -83.16 112.0
