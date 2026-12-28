@@ -4,22 +4,25 @@ best_time 48 102.17
 main_menu
 expect_text "Subway Speedrun"
 expect_text "Play"
-expect_text "Today"
 expect_text "Your trips"
 expect_text "Settings"
 expect_text "Quit"
 
 # New trips at Union Sq for this script, whatever the last one chose.
+key ENTER
+expect_text "Today"
+key DOWN
+key DOWN
 key DOWN
 key RIGHT
 
 # A seed, typed and then left.
-key DOWN
-key DOWN
+key UP
 key ENTER
 expect_text "Type a seed"
 type union-sq!
 expect_text "UNIONSQ"
+key ESC
 key ESC
 expect_text "Your trips"
 
@@ -28,8 +31,7 @@ key DOWN
 key ENTER
 expect_text "UNIONSQ"
 expect_text "1:28.42"
-expect_text "Splits race"
-expect_text "ways"
+expect_text "Race"
 key DOWN
 key RIGHT
 key LEFT
@@ -39,19 +41,15 @@ key ESC
 key DOWN
 key ENTER
 expect_text "Sound"
-expect_text "The menu itself"
+expect_no_text "The menu itself"
 expect_text "Camera effects"
 expect_text "Accessibility"
-expect_text "Everything in the station"
 key DOWN
 key DOWN
 key LEFT
 key RIGHT
 
 # What helps more people to play has a page of its own, and Esc comes back to its row.
-key DOWN
-key DOWN
-key DOWN
 key DOWN
 key DOWN
 key ENTER
@@ -68,12 +66,10 @@ key ESC
 expect_text "Camera effects"
 key ESC
 
-# Play starts a trip at once.
+# Play, then Start, starts a trip at once.
 key UP
 key UP
-key UP
-key UP
-key UP
+key ENTER
 key ENTER
 until 3
 keep the_trip
@@ -88,7 +84,7 @@ expect_same the_trip
 # And a seed from the menu is the same trip the seed always is.
 key ESC
 key DOWN
-key DOWN
+key ENTER
 key DOWN
 key DOWN
 key ENTER

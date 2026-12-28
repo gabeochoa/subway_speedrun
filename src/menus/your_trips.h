@@ -66,7 +66,6 @@ inline void draw_your_trips(Game &, Menu &m, Canvas &c) {
   sign_box(c, x, list_y, list_w, list_h);
   c.clip(x, list_y, list_w, list_h);
   c.rect(x, list_y + (m.pos - first) * row, list_w, row, white);
-  c.rect(x, list_y + (m.pos - first) * row, 10, row, yellow);
   for (size_t i = 0; i < m.choices.size(); i++) {
     const Choice &ch = m.choices[i];
     const float y = list_y + (static_cast<float>(i) - first) * row, near = clamp01(1.15f - std::fabs(m.pos - static_cast<float>(i)) * 1.7f);
@@ -87,10 +86,11 @@ inline void draw_your_trips(Game &, Menu &m, Canvas &c) {
   }
   c.unclip();
 
-  const float dx = narrow ? x : x + list_w + 24, dy = narrow ? list_y + list_h + 18 : list_y, dw = narrow ? wide : wide - list_w - 24, dh = narrow ? 1002 - (list_y + list_h + 18) : 764;
-  sign_box(c, dx, dy, dw, dh);
-  c.rect(dx, dy, 10, dh, yellow);
+  const float dx = narrow ? x : x + list_w + 24, dy = narrow ? list_y + list_h + 18 : list_y, dw = narrow ? wide : std::min(1040.f, wide - list_w - 24);
   if (m.here().kind == Choice::TripRow) {
+    const auto &sized = m.trips_page.trips[static_cast<size_t>(m.here().index)];
+    const float dh = (narrow ? 330.f : 470.f) + (sized.history.tries.empty() ? 0.f : narrow ? 162.f : 252.f) + (sized.ways_made ? narrow ? 56.f : 82.f : 0.f);  // as tall as what is in it
+    sign_box(c, dx, dy, dw, dh);
     const auto &one = m.trips_page.trips[static_cast<size_t>(m.here().index)];
     const float px = dx + 48, pw = dw - 96;
     c.text(one.seed, px, dy + 34, narrow ? 52 : 76, white, true, -1);
@@ -111,9 +111,9 @@ inline void draw_your_trips(Game &, Menu &m, Canvas &c) {
       c.rect(px, foot, each * static_cast<float>(one.history.tries.size()) - 14, 3, {160, 160, 156, 255});
       y = foot + (narrow ? 58 : 84);
     }
-    c.text("Splits race", px, y, 34, white);
-    c.text(std::format("<  {}  >", trips::races(one.history.race)), px + 220, y - 4, 40, yellow);
-    c.text(std::format("{} of {} ways", one.ways_made, one.ways), px, y + (narrow ? 56 : 82), 30, far, false);
+    c.text("Race", px, y, 34, white);
+    c.text(std::format("<  {}  >", trips::races(one.history.race)), px + 130, y - 4, 40, white);
+    if (one.ways_made) c.text(std::format("{} of {} ways", one.ways_made, one.ways), px, y + (narrow ? 56 : 82), 30, far, false);
   }
   c.text("Enter plays it      Esc goes back", 92, c.h - 62, 28, {214, 216, 214, 210}, false);
 }

@@ -19,23 +19,17 @@ key ESC
 main_menu
 key DOWN
 key DOWN
-key DOWN
-key DOWN
-key DOWN
 key ENTER
 expect_text "Settings"
 expect_text "Sound"
 expect_text "50%"
-expect_text "How fast you look"
+expect_text "Look speed"
 expect_text "150%"
 expect_text "Camera effects"
-expect_text "Camera moves with your steps"
-expect_text "As much as now"
-expect_text "The menu itself"
-expect_text "Ride on after you make it"
-expect_text "Ride on by itself"
+expect_text "Camera bob"
+expect_text "Normal"
+expect_no_text "The menu itself"
 expect_text "Accessibility"
-expect_text "Everything in the station"
 expect_no_text "Keys on your first trip"
 expect_no_text "Bags at feet"
 
@@ -68,7 +62,7 @@ key LEFT
 expect_text "None"
 key RIGHT
 key RIGHT
-expect_text "As much as now"
+expect_text "Normal"
 key ENTER
 expect_text "More"
 key /
@@ -79,12 +73,21 @@ type "set steps_in_camera 1"
 key ENTER
 expect_terminal_output_contains "steps_in_camera is 1"
 key ESC
-expect_text "As much as now"
+expect_text "Normal"
 
-# Then a switch that Enter flips. The terminal over the menu says it really changed.
+# Riding on is a round setting, one row. The terminal over the menu says it really changed.
+key ESC
+key UP
+key UP
+key ENTER
+key DOWN
+key DOWN
 key DOWN
 key DOWN
 key ENTER
+expect_text "Round settings"
+expect_text "Next trip"
+key LEFT
 key /
 type "set ride_between"
 key ENTER
@@ -92,14 +95,9 @@ expect_terminal_output_contains "ride_between is 0"
 type "set volume 1"
 key ENTER
 key ESC
-key ENTER
+key RIGHT
 
-# The groups, all of them at once, and none of the switches themselves.
-key DOWN
-key DOWN
-key DOWN
-key ENTER
-expect_text "Everything in the station"
+# The groups are on the same page, and none of the switches themselves.
 expect_text "People"
 expect_text "Trains"
 expect_text "What you hear"
@@ -110,6 +108,7 @@ expect_text "On the screen"
 expect_text "Harder trips"
 expect_no_text "Bags at feet"
 
+key DOWN
 key ENTER
 expect_text "Bags at feet"
 expect_text "Coffee cups"
@@ -121,14 +120,15 @@ key RIGHT
 key ESC
 expect_text "Harder trips"
 key ESC
-expect_text "How fast you look"
+expect_text "Start"
 key ENTER
 expect_text "Harder trips"
 
-# Back does the same thing. Trains is eighteen switches and then Back, and the groups are eight and Back.
+# Back does the same thing.
+key DOWN
 key DOWN
 key ENTER
-expect_text "Between cars"
+expect_text "Chains between cars"
 expect_text "Car numbers"
 key DOWN
 key DOWN
@@ -148,6 +148,7 @@ key DOWN
 key DOWN
 key DOWN
 key DOWN
+key DOWN
 key ENTER
 expect_text "Harder trips"
 key DOWN
@@ -158,7 +159,7 @@ key DOWN
 key DOWN
 key DOWN
 key ENTER
-expect_text "How fast you look"
+expect_text "Start"
 key ESC
 expect_text "Quit"
 
@@ -168,17 +169,14 @@ key DOWN
 key DOWN
 key DOWN
 key DOWN
-key DOWN
+key ENTER
 key DOWN
 key DOWN
 key DOWN
 key ENTER
-key DOWN
-key DOWN
-key ENTER
-expect_text "Crowd volume"
+expect_text "Crowd"
 expect_text "100%"
-expect_text "Brake air"
+expect_text "Air after trains stop"
 key LEFT
 expect_text "90%"
 key RIGHT

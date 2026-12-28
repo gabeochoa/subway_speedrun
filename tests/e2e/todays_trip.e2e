@@ -3,7 +3,7 @@
 daily_result 1 78.42
 daily_clock 10
 main_menu
-key DOWN
+key ENTER
 key DOWN
 expect_text "Today #"
 expect_text "0:00:10"

@@ -59,7 +59,7 @@ inline Setting look_speed_setting{"look_speed", "How fast the mouse and controll
 // How much of the walking is in the camera. It is an amount, so the terminal can say any of it, but the
 // row offers the four a player means, and it starts at 1, which is the picture as it was.
 inline Setting steps_in_camera_setting{"steps_in_camera", "How much the camera moves with your steps", 1, 0, 2};
-inline constexpr std::array<std::pair<float, const char *>, 4> STEP_AMOUNTS{{{0.f, "None"}, {.5f, "A little"}, {1.f, "As much as now"}, {2.f, "More"}}};
+inline constexpr std::array<std::pair<float, const char *>, 4> STEP_AMOUNTS{{{0.f, "None"}, {.5f, "A little"}, {1.f, "Normal"}, {2.f, "More"}}};
 inline std::string station_short(const std::string &id) { return id == "times_sq" ? "Times Sq" : id == "union_sq" ? "Union Sq" : id; }
 
 // What belongs to the player, and what belongs to the station.
@@ -74,23 +74,21 @@ inline std::string station_short(const std::string &id) { return id == "times_sq
 // needs editing for a new idea to show up, and a name can only ever be in one place. The terminal does not
 // care about any of this, and still sets each one by name.
 struct PersonalSetting { const char *name, *label, *detail; };
-inline const std::array<PersonalSetting, 5> &personal_settings() {
-  static constexpr std::array<PersonalSetting, 5> all{{
-      {"volume", "Sound", "Everything together, from nothing to full"},
-      {"look_speed", "How fast you look", "Mouse and controller, when you turn"},
-      {"steps_in_camera", "Camera moves with your steps", "The bob of walking, and the throw of a bump"},
-      {"ride_between", "Ride on after you make it", "The tunnel, and the next trip from the same train"},
-      {"ride_by_itself", "Ride on by itself", "Without being asked first"},
+inline const std::array<PersonalSetting, 3> &personal_settings() {
+  static constexpr std::array<PersonalSetting, 3> all{{
+      {"volume", "Sound", ""},
+      {"look_speed", "Look speed", ""},
+      {"steps_in_camera", "Camera bob", ""},
   }};
   return all;
 }
 // Four more of the player's own, on a page behind one row.
 inline const std::array<PersonalSetting, 4> &accessibility_settings() {
   static constexpr std::array<PersonalSetting, 4> all{{
-      {"sound_captions", "Sound captions", "Words for the doors, the trains and the reader"},
+      {"sound_captions", "Sound captions", ""},
       {"colorblind", "Colorblind", "Blue and orange splits, with a shape as well as a color"},
-      {"keys_on_screen", "Keys on screen", "What you press, while you press it"},
-      {"first_run_keys", "Keys on your first trip", "One at a time, until you have used them"},
+      {"keys_on_screen", "Keys on screen", ""},
+      {"first_run_keys", "Keys on your first trip", ""},
   }};
   return all;
 }
@@ -98,29 +96,29 @@ inline const std::array<PersonalSetting, 4> &accessibility_settings() {
 struct SettingGroup { const char *id, *name, *detail, *names; };
 inline const std::array<SettingGroup, 8> &setting_groups() {
   static constexpr std::array<SettingGroup, 8> all{{
-      {"people", "People", "Who is here, and what people are carrying",
-       "bags_at_feet bench_readers coffee_cups elevator_waiters fare_queue guitar_cases hands_that_play newsstand_seller pizza_boxes platform_pigeons red_steps shopping_bags skateboards wet_umbrellas yoga_mats"},
-      {"trains", "Trains", "Cars, doors, windows and what is inside them",
-       "between_cars brake_dust car_cards car_floor_gum car_maps car_numbers car_stencils car_sway door_lights emergency_brake left_behind_papers old_car_posters operator_cab rain_on_glass rolling_cup scratched_windows side_sign_pages train_gust"},
-      {"hear", "What you hear", "How loud each part is, and what is there to hear",
-       "brake_air bucket_drummer cello_player clothes_brush corridor_echo crowd_cough crowd_murmur_size crowd_volume curve_squeal guitar_and_harmonica joints_in_car mix nearby_steps older_chime out_of_breath pan_flute_player rat_squeaks sax_player seven_deep shuttle_sounds suitcase_wheels traction_whine train_volume trains_below tunnel_wind turnstile_others your_volume"},
-      {"light", "Light and picture", "Lamps, shadows, exposure and motion blur",
-       "breath_line car_lights_blink contact_shadows corridor_haze dark_ceilings dust_in_light flickering_lamp floor_pools hall_white_balance headlight_wash lens_smudges light_pools moving_smear phone_softness pigeon_camera real_exposure tail_light_glow ts_corridor_haze ts_dark_floors ts_light_pools tunnel_bulbs tunnel_lights"},
-      {"station_itself", "The station itself", "Signs, screens, platforms, signals and the drip",
-       "car_stop_markers clearance_stripes enamel_sign gap_plates leak next_stop_screen platform_edge platform_signals screens_that_change signal_boxes"},
-      {"street", "Weather and the street", "Rain, snow, noon, buses and the screens outside",
+      {"people", "People", "",
+       "bags_at_feet bench_readers coffee_cups elevator_waiters fare_queue guitar_cases hands_that_play newsstand_seller pizza_boxes platform_pigeons preacher_box red_steps shopping_bags skateboards wet_umbrellas yoga_mats"},
+      {"trains", "Trains", "",
+       "between_cars brake_dust car_cards car_floor_gum car_maps car_numbers car_stencils car_sway car_sway_amount door_lights emergency_brake left_behind_papers old_car_posters operator_cab rain_on_glass rolling_cup scratched_windows side_sign_pages train_gust"},
+      {"hear", "What you hear", "",
+       "brake_air bucket_drummer cello_player clothes_brush corridor_echo crowd_cough crowd_murmur_size crowd_volume curve_squeal guitar_and_harmonica harmony_singers joints_in_car mix nearby_steps older_chime out_of_breath pan_flute_player r62_old_sounds rat_squeaks sax_player seven_deep shuttle_louder shuttle_sounds suitcase_wheels traction_whine train_volume trains_below tunnel_wind turnstile_others your_volume"},
+      {"light", "Light and picture", "",
+       "brake_haze breath_line car_lights_blink contact_shadows corridor_haze dark_ceilings dust_in_light flickering_lamp floor_pools hall_white_balance headlight_wash lens_smudges light_pools moving_smear phone_softness pigeon_camera real_exposure tail_light_glow ts_corridor_haze ts_dark_floors ts_light_pools tunnel_bulbs tunnel_lights"},
+      {"station_itself", "The station itself", "",
+       "car_stop_markers clearance_stripes enamel_sign gap_plates leak next_stop_screen platform_edge platform_signals screens_that_change signal_boxes tunnel_drips"},
+      {"street", "Weather and the street", "",
        "billboards city_bus_passing moving_cars noon rain_at_night snow_storm tour_bus"},
-      {"screen", "On the screen", "Replays, the card, and what the keys do",
-       "hide_the_writing mute_key next_medal practice_mode replay_wind route_map save_the_card zoom_signs"},
+      {"screen", "On the screen", "",
+       "date_on_the_card hide_the_writing medal_times mute_key next_medal photo_mode_fly practice_mode replay_wind route_map save_the_card zoom_signs"},
       {"harder", "Harder trips", "Off unless you ask: crowds that get in the way",
-       "rush_hour sudden_stop train_unloading wall_of_three"},
+       "rush_hour sudden_stop three_in_the_morning train_unloading wall_of_three"},
   }};
   return all;
 }
 
 // The menu, the station and the mode are picked where a player picks them, and the books that are kept for
 // the pages of the menu are nothing to switch off. None of these is filed away in a group.
-inline bool not_listed(std::string_view name) { return std::string_view(" menu station mode todays_trip your_trips volume_settings ").contains(" " + std::string(name) + " "); }
+inline bool not_listed(std::string_view name) { return std::string_view(" menu station mode todays_trip your_trips volume_settings ride_between ride_by_itself hands_that_play pigeon_camera ").contains(" " + std::string(name) + " "); }
 // Which group a setting is in, or -1 for one that is not in the groups at all: those, and the player's own.
 inline int setting_group(std::string_view name) {
   if (not_listed(name)) return -1;
@@ -138,15 +136,17 @@ inline int setting_group(std::string_view name) {
 
 struct Canvas;
 struct Menu;
+struct Look;
+inline std::vector<const Look *> &looks();
 
 struct Choice {
-  enum Kind { None, Continue, Play, Today, GoSeed, GoTrips, GoSettings, Quit, Back, StartSeed, StationRow, LookRow, CameraRow, SettingRow, TripRow, DailyRow, GoAccessibility, GoEverything, GroupRow };
+  enum Kind { None, Continue, Play, Today, GoSeed, GoTrips, GoSettings, Quit, Back, StartSeed, StationRow, LookRow, CameraRow, SettingRow, TripRow, DailyRow, GoAccessibility, GoRound, GroupRow, GoPlay, NextTripRow };
   Kind kind = None;
   std::string id, label, detail, value;
   int index = -1;              // which setting, for a setting
   std::string seed, medal, station;  // station: which one this seed is in, small     // and what was done on it, for a best time
   float seconds = 0;
-  bool turns() const { return kind == StationRow || kind == LookRow || kind == CameraRow || kind == SettingRow; }
+  bool turns() const { return kind == StationRow || kind == CameraRow || kind == SettingRow || kind == NextTripRow; }
 };
 
 struct Noise {
@@ -167,7 +167,7 @@ struct Look {
 };
 
 struct Menu {
-  enum Page { Main, Daily, SeedPage, YourTrips, Settings, Accessibility, Everything, Group };
+  enum Page { Main, Daily, SeedPage, YourTrips, Settings, Accessibility, Round, Group, PlayPage };
   bool open = false;
   Page page = Main, was_page = Main;
   std::vector<Choice> choices;
@@ -187,6 +187,7 @@ struct Menu {
   bool have_view = false;
   Dot mouse{-9999, -9999};
   bool mouse_moved = false;
+  float mouse_last = -9;  // one sound for a movement of the mouse, not one for every row
   // Your trips, loaded when the page is first opened and forgotten when the menu is. A station
   // page can open it for one station and say where Esc goes back to.
   std::string trips_station;  // empty is all of them, otherwise a Seed::STATIONS id
@@ -209,7 +210,7 @@ struct Menu {
   bool paused() const { return held.has_value(); }
   // The first row of a list this many rows tall, moving smoothly rather than a page at a time.
   float scroll(int showing) const { return std::clamp(pos - static_cast<float>(showing - 1) / 2, 0.f, std::max(0.f, static_cast<float>(choices.size()) - static_cast<float>(showing))); }
-  static const char *page_name(Page p) { return p == Main ? "Main menu" : p == Daily ? "Daily trip" : p == SeedPage ? "Seed" : p == YourTrips ? "Your trips" : p == Settings ? "Settings" : p == Accessibility ? "Accessibility" : "Everything in the station"; }
+  static const char *page_name(Page p) { return p == Main ? "Main menu" : p == Daily ? "Daily trip" : p == SeedPage ? "Seed" : p == YourTrips ? "Your trips" : p == Settings ? "Settings" : p == Accessibility ? "Accessibility" : p == PlayPage ? "Play" : "Round settings"; }
   // What this page is called, which on a group page is the group's own name. A look that only knows the
   // pages still gets a sensible name from page_name.
   std::string title() const { return page == Group ? setting_groups()[static_cast<size_t>(group)].name : page_name(page); }
@@ -239,17 +240,22 @@ struct Menu {
   template <class G> void rebuild(G &g) {
     choices.clear();
     if (page == Main) {
-      if (held) choices.push_back({Choice::Continue, "continue", "Continue", std::format("Seed {}, where you left it", g.options.seed.name), Hud::timer(std::max(0.f, held->trip.lasted()))});
-      choices.push_back({Choice::Play, "play", "Play", "", ""});
-      choices.push_back({Choice::StationRow, "station", "Station", "Which station new trips are in", station_setting == 0 ? "Either" : station_short(Seed::STATIONS[static_cast<size_t>(station_setting) - 1])});
+      if (held) choices.push_back({Choice::Continue, "continue", "Continue", "", Hud::timer(std::max(0.f, held->trip.lasted()))});
+      choices.push_back({Choice::GoPlay, "play", "Play", "", ""});
+      choices.push_back({Choice::GoTrips, "trips", "Your trips", "", ""});
+      choices.push_back({Choice::GoSettings, "settings", "Settings", "", ""});
+      choices.push_back({Choice::Quit, "quit", "Quit", "", ""});
+    } else if (page == PlayPage) {
+      choices.push_back({Choice::Play, "play", "Start", "", ""});
+      // A Mode row goes here, under Start.
       const daily::Date date = daily::today();
       Choice day{Choice::Today, "today", std::format("Today #{}", date.number()), "", ""};
       day.station = station_short(Seed(date.seed()).station());
       choices.push_back(day);
-      choices.push_back({Choice::GoSeed, "seed", "Seed", "Type one somebody gave you", ""});
-      choices.push_back({Choice::GoTrips, "trips", "Your trips", "", ""});
-      choices.push_back({Choice::GoSettings, "settings", "Settings", "The camera, the sound and the menu itself", ""});
-      choices.push_back({Choice::Quit, "quit", "Quit", "Back up to the street", ""});
+      choices.push_back({Choice::GoSeed, "seed", "Seed", "", ""});
+      choices.push_back({Choice::StationRow, "station", "Station", "", station_setting == 0 ? "Either" : station_short(Seed::STATIONS[static_cast<size_t>(station_setting) - 1])});
+      choices.push_back({Choice::GoRound, "round", "Round settings", "", ""});
+      choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == Daily) {
       for (daily::Date date = daily::today(); date >= daily::Date::first(); date = date - 1) {
         const daily::Result *r = daily::kept(date);
@@ -259,7 +265,7 @@ struct Menu {
       }
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == SeedPage) {
-      choices.push_back({Choice::StartSeed, "start", "Start the trip", "Letters and numbers, up to eight", typed});
+      choices.push_back({Choice::StartSeed, "start", "Start the trip", "", typed});
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == YourTrips) {
       load_trips(g);
@@ -280,18 +286,17 @@ struct Menu {
       // Back, which is ten and still the whole page on the screen at once.
       for (const PersonalSetting &p : personal_settings()) {
         // The two camera rows belong together, and neither of them is a setting in the table.
-        if (std::string_view(p.name) == "steps_in_camera") choices.push_back({Choice::CameraRow, "camera", "Camera effects", "The phone on your chest: the lens, the glare, the blur", g.film.on ? "On" : "Off"});
+        if (std::string_view(p.name) == "steps_in_camera") choices.push_back({Choice::CameraRow, "camera", "Camera effects", "", g.film.on ? "On" : "Off"});
         if (const Setting *s = Setting::find(p.name)) setting_row(*s, p.label, p.detail);
-        if (std::string_view(p.name) == "steps_in_camera") choices.push_back({Choice::LookRow, "look", "The menu itself", look_setting.about, look().title});
       }
-      choices.push_back({Choice::GoAccessibility, "accessibility", "Accessibility", "Captions, colorblind colors and the keys on the screen", ""});
-      choices.push_back({Choice::GoEverything, "everything", "Everything in the station", "People, trains, light and the rest, in groups", ""});
+      choices.push_back({Choice::GoAccessibility, "accessibility", "Accessibility", "", ""});
       choices.push_back({Choice::Back, "back", "Back", "", ""});
-    } else if (page == Everything) {
+    } else if (page == Round) {
+      const Setting *ride = Setting::find("ride_between"), *itself = Setting::find("ride_by_itself");
+      choices.push_back({Choice::NextTripRow, "next_trip", "Next trip", "", !ride || *ride <= 0 ? "Off" : itself && *itself > 0 ? "By itself" : "When I press Enter"});
       for (size_t i = 0; i < setting_groups().size(); i++) {
         const SettingGroup &gr = setting_groups()[i];
-        const int n = static_cast<int>(std::ranges::count_if(Setting::all(), [&](const Setting *s) { return setting_group(s->name) == static_cast<int>(i); }));
-        choices.push_back({Choice::GroupRow, "group:" + std::string(gr.id), gr.name, gr.detail, std::format("{}", n), static_cast<int>(i)});
+        choices.push_back({Choice::GroupRow, "group:" + std::string(gr.id), gr.name, gr.detail, "", static_cast<int>(i)});
       }
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else {  // one group of them, by name, because ideas register themselves in no order a player could guess
@@ -299,7 +304,7 @@ struct Menu {
       for (const Setting *s : Setting::all())
         if (setting_group(s->name) == group) mine.push_back(s);
       std::ranges::sort(mine, {}, [](const Setting *s) { return std::pair(switch_only(*s), named(s->name)); });  // amounts first, then the switches
-      for (const Setting *s : mine) setting_row(*s, named(s->name), told(s->about));
+      for (const Setting *s : mine) setting_row(*s, named(s->name), "");  // the name says it, or it is the wrong name
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     }
     at = 0;
@@ -320,7 +325,7 @@ struct Menu {
     if (!open) return;
     if (shown_day != daily::today().seed()) {  // the new day, whether anybody pressed anything or not
       shown_day = daily::today().seed();
-      if (page == Main || page == Daily) rebuild(g);
+      if (page == Main || page == PlayPage || page == Daily) rebuild(g);
     }
     if (riding && time - riding->since > 1.15f) {
       const std::string seed = riding->seed;
@@ -352,7 +357,11 @@ struct Menu {
     return s;
   }
   // An idea's name is already plain words, apart from the two that are not.
-  static std::string named(const std::string &name) { return name == "ts_light_pools" ? "Times Sq light pools" : name == "seven_deep" ? "The 7 far below" : told(name); }
+  static std::string named(const std::string &name) {
+    static const std::map<std::string, const char *> PLAIN{{"red_steps", "People on the red steps"},{"fare_queue", "Fare machine queue"},{"elevator_waiters", "Broken elevator notice"},{"between_cars", "Chains between cars"},{"brake_dust", "Dirt on the cars"},{"car_cards", "Ads in the cars"},{"car_floor_gum", "Gum on car floors"},{"car_maps", "Maps in the cars"},{"car_stencils", "Warning plates"},{"car_sway", "Camera sways in cars"},{"side_sign_pages", "Side signs change"},{"train_gust", "Gust ahead of trains"},{"brake_air", "Air after trains stop"},{"clothes_brush", "Brushing past people"},{"crowd_murmur_size", "Crowd grows louder"},{"joints_in_car", "Rail joints"},{"mix", "Street traffic"},{"nearby_steps", "Other people's steps"},{"out_of_breath", "Your breathing"},{"shuttle_sounds", "Shuttle chime"},{"traction_whine", "Train motors"},{"tunnel_wind", "Air ahead of trains"},{"turnstile_others", "People at turnstiles"},{"breath_line", "Edges close when winded"},{"contact_shadows", "Shadows under people"},{"hall_white_balance", "Colder platforms"},{"headlight_wash", "Headlights on walls"},{"moving_smear", "Motion smear"},{"phone_softness", "Filmed on a phone"},{"real_exposure", "Phone exposure"},{"ts_corridor_haze", "Times Sq haze"},{"ts_dark_floors", "Times Sq dark floors"},{"ts_light_pools", "Times Sq light pools"},{"car_stop_markers", "Train stop markers"},{"enamel_sign", "Enamel signs"},{"leak", "Dripping ceiling"},{"next_stop_screen", "Hanging train sign"},{"screens_that_change", "Mezzanine screen"},{"signal_boxes", "Relay cases"},{"noon", "Noon sun"},{"hide_the_writing", "F1 hides the screen"},{"mute_key", "M mutes"},{"next_medal", "Where time went"},{"replay_wind", "Wind replays"},{"route_map", "Way you went"},{"save_the_card", "K saves the card"},{"zoom_signs", "Right mouse looks closer"},{"sudden_stop", "Somebody stops ahead"},{"train_unloading", "Full train empties"},{"wall_of_three", "Three friends abreast"},{"seven_deep", "The 7 far below"},{"crowd_volume", "Crowd"},{"train_volume", "Trains"},{"your_volume", "You"},{"platform_pigeons", "Pigeons"},{"old_car_posters", "Old car posters"},{"tunnel_bulbs", "Tunnel bulbs"},{"clearance_stripes", "Tunnel clearance stripes"},{"preacher_box", "Preacher with a bullhorn"},{"photo_mode_fly", "F2 photo mode"},{"date_on_the_card", "Date on the card"},{"brake_haze", "Brake dust in the air"},{"three_in_the_morning", "Three in the morning"},{"shuttle_louder", "Shuttle much louder"},{"floor_pools", "Light on the floors"},{"r62_old_sounds", "Older car sounds"},{"car_sway_amount", "How much cars sway"}};
+    const auto it = PLAIN.find(name);
+    return it == PLAIN.end() ? told(name) : it->second;
+  }
   // The sound runs from nothing to full, so it has a switch's range without being one.
   static bool switch_only(const Setting &s) { return &s != &volume_setting && s.low == 0 && s.high == 1 && (s.usual == 0 || s.usual == 1); }
   // An amount the way a player reads it: the sound and the look in percent, never 0.83.
@@ -390,7 +399,7 @@ struct Canvas {
   bool lens = true;
 
   Canvas(Menu &menu_, const gpu::Target *target)
-      : m(menu_), out(target), u(std::min(static_cast<float>(target->h) / 1080.f, static_cast<float>(target->w) / (menu_.look().station ? 1600.f : 1920.f))),
+      : m(menu_), out(target), u(std::min(static_cast<float>(target->h) / 1080.f, static_cast<float>(target->w) / (menu_.look().station ? 1280.f : 1920.f))),
         w(static_cast<float>(target->w) / u), h(menu_.look().station ? static_cast<float>(target->h) / u : 1080.f), oy((static_cast<float>(target->h) - h * u) / 2) {}
   float Y(float y) const { return oy + y * u; }
 
@@ -679,10 +688,10 @@ template <class G> void Menu::keys(G &g, float dt) {
   auto go = [&](Page to) {
     was_page = page, page = to, turned = time, moved = time, hits.clear();
     // Coming back lands on the row you went in by, however many levels down you were.
-    const std::string keep = to == Main ? (was_page == Daily ? "today" : was_page == SeedPage ? "seed" : was_page == YourTrips ? "trips" : was_page == Settings ? "settings" : "")
-                             : to == Settings && was_page == Everything ? "everything"
+    const std::string keep = to == Main ? (was_page == PlayPage ? "play" : was_page == YourTrips ? "trips" : was_page == Settings ? "settings" : "")
+                             : to == PlayPage ? (was_page == Daily ? "today" : was_page == SeedPage ? "seed" : was_page == Round ? "round" : "")
                              : to == Settings && was_page == Accessibility ? "accessibility"
-                             : to == Everything && was_page == Group ? "group:" + std::string(setting_groups()[static_cast<size_t>(group)].id) : "";
+                             : to == Round && was_page == Group ? "group:" + std::string(setting_groups()[static_cast<size_t>(group)].id) : "";
     rebuild(g);
     for (size_t i = 0; i < choices.size(); i++)
       if (choices[i].id == keep) at = static_cast<int>(i);
@@ -708,12 +717,17 @@ template <class G> void Menu::keys(G &g, float dt) {
     noises.push_back({Noise::Move, at});
   };
   // One level up, which is what Back and Esc both do. A page added to the settings only has to say its own parent here.
-  auto up = [&] { return page == Group ? Everything : page == Everything || page == Accessibility ? Settings : page == YourTrips ? trips_return : Main; };
+  auto up = [&] { return page == Group ? Round : page == Round || page == Daily || page == SeedPage ? PlayPage : page == Accessibility ? Settings : page == YourTrips ? trips_return : Main; };
   // Left and right say which way: off or on, less or more. Picking a row flips a switch, and walks an
   // amount up and round again, so the mouse on its own can set everything on the page.
   auto turn = [&](int by, bool picking = false) {
     const Choice c = here();
-    if (c.kind == Choice::StationRow) station_setting.set(static_cast<float>((static_cast<int>(station_setting) + by + 3) % 3));
+    if (c.kind == Choice::NextTripRow) {
+      Setting *ride = Setting::find("ride_between"), *itself = Setting::find("ride_by_itself");
+      if (!ride || !itself) return;
+      const int now = *ride <= 0 ? 0 : *itself > 0 ? 2 : 1, next = picking ? (now + 1) % 3 : std::clamp(now + by, 0, 2);
+      ride->set(next > 0 ? 1.f : 0.f), itself->set(next == 2 ? 1.f : 0.f);
+    } else if (c.kind == Choice::StationRow) station_setting.set(static_cast<float>((static_cast<int>(station_setting) + by + 3) % 3));
     else if (c.kind == Choice::LookRow) {
       std::vector<const Look *> all = looks();
       std::ranges::sort(all, {}, &Look::number);
@@ -770,7 +784,7 @@ template <class G> void Menu::keys(G &g, float dt) {
     if (c.kind == Choice::GroupRow) group = c.index;
     if (c.kind == Choice::GoTrips) trips_return = page;
     // A Go row opens its page, and Back goes one level up. New pages in the settings join this line.
-    go(c.kind == Choice::Today ? Daily : c.kind == Choice::GoSeed ? SeedPage : c.kind == Choice::GoTrips ? YourTrips : c.kind == Choice::GoSettings ? Settings : c.kind == Choice::GoAccessibility ? Accessibility : c.kind == Choice::GoEverything ? Everything : c.kind == Choice::GroupRow ? Group : up());
+    go(c.kind == Choice::Today ? Daily : c.kind == Choice::GoSeed ? SeedPage : c.kind == Choice::GoTrips ? YourTrips : c.kind == Choice::GoSettings ? Settings : c.kind == Choice::GoAccessibility ? Accessibility : c.kind == Choice::GoPlay ? PlayPage : c.kind == Choice::GoRound ? Round : c.kind == Choice::GroupRow ? Group : up());
   };
 
   if (typing) {
@@ -800,24 +814,30 @@ template <class G> void Menu::keys(G &g, float dt) {
   const auto raw = afterhours::testing::platform_input::get_mouse_position();
   const float scale_x = g.options.scripted ? 1 : static_cast<float>(g.film.out.w) / static_cast<float>(std::max(1, input::get_render_width()));
   const float scale_y = g.options.scripted ? 1 : static_cast<float>(g.film.out.h) / static_cast<float>(std::max(1, input::get_render_height()));
-  const float u = std::min(static_cast<float>(g.film.out.h) / 1080.f, static_cast<float>(g.film.out.w) / (look().station ? 1600.f : 1920.f));
+  const float u = std::min(static_cast<float>(g.film.out.h) / 1080.f, static_cast<float>(g.film.out.w) / (look().station ? 1280.f : 1920.f));
   const float oy = look().station ? 0 : (static_cast<float>(g.film.out.h) - 1080.f * u) / 2;
   mouse = {raw.x * scale_x / u, (raw.y * scale_y - oy) / u};
   mouse_moved = std::hypot(mouse.x - mouse_was.x, mouse.y - mouse_was.y) > 2;
   mouse_was = mouse;
+  const bool mouse_was_moving = mouse_moved;
   const bool clicked = afterhours::testing::platform_input::is_mouse_button_pressed(MOUSE_BUTTON_LEFT);
   if (mouse_moved || clicked)
     for (const Hit &hit : hits)
       if (mouse.x >= hit.x && mouse.x <= hit.x + hit.w && mouse.y >= hit.y && mouse.y <= hit.y + hit.h) {
-        if (hit.at != at && hit.at >= 0 && hit.at < static_cast<int>(choices.size())) was_at = at, at = hit.at, ring_to = static_cast<float>(at), moved = time, noises.push_back({Noise::Move, at});
+        if (hit.at != at && hit.at >= 0 && hit.at < static_cast<int>(choices.size())) {
+          was_at = at, at = hit.at, pos = ring = ring_to = static_cast<float>(at), vel = ring_vel = 0, moved = time;  // there at once
+          if (time - mouse_last > .3f) noises.push_back({Noise::Move, at});
+        }
         if (clicked) pick();
         break;
       }
+  if (mouse_was_moving) mouse_last = time;
   if (!open) return;
   if (once({KEY_ENTER, KEY_KP_ENTER, KEY_SPACE}) || pad(GAMEPAD_BUTTON_RIGHT_FACE_DOWN)) pick();
   else if (once({KEY_ESCAPE}) || pad(GAMEPAD_BUTTON_RIGHT_FACE_RIGHT)) {
     if (page != Main) noises.push_back({Noise::Back, at}), go(up());
     else if (held) { at = 0; pick(); }
+    else g.quit = true;
   }
 }
 

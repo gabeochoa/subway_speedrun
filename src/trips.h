@@ -10,7 +10,7 @@
 namespace trips {
 
 // 0 your best run, 1 your last try, 2 the perfect run.
-inline const char *races(int race) { return race == 1 ? "your last try" : race == 2 ? "the perfect run" : "your best run"; }
+inline const char *races(int race) { return race == 1 ? "your last" : race == 2 ? "the perfect run" : "your best"; }
 
 struct History {
   std::vector<float> tries;  // the last ten finished times, oldest first
