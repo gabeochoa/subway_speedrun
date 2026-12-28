@@ -1173,18 +1173,32 @@ def info_totem():
 def sign_prop(m,w=.42,h=.62,z=1.25):
     x=Mesh(); x.box(-w/2,w/2,-.025,0,z,z+h,'dark',scale=.3); x.front(-.03,-w/2+.02,w/2-.02,z+.02,z+h-.02,m,(0,0,1,1),-1); return x
 
+
 def bench_lex():
     m=Mesh()
-    for x in (-.24,-.08,.08,.24): m.box(x-.06,x+.06,-1.3,1.3,.43,.50,'bench_wood',r=(0,0,1,1))
-    m.box(-.035,.035,-1.3,1.3,.50,.95,'bench_wood',r=(0,0,1,1))
-    for d in (-.65,0,.65): m.box(-.32,.32,d-.035,d+.035,.50,.78,'bench_wood',r=(0,0,1,1))
-    for d in (-.95,.95): m.box(-.28,.28,d-.14,d+.14,0,.43,'bench_wood',r=(0,0,1,1))
+    for s in (-1,1):
+        for i in range(4): m.box(min(s*(.045+i*.075)-.030,s*(.045+i*.075)+.030),max(s*(.045+i*.075)-.030,s*(.045+i*.075)+.030),-1.3,1.3,.445,.50,'bench_wood',r=(0,0,1,1))
+    for h in (.68,.84): m.box(-.014,.014,-1.3,1.3,h,h+.10,'bench_wood',r=(0,0,1,1))  # central back both sides sit against
+    for d in (-1.22,-.62,0,.62,1.22):
+        rod(m,(0,d,.46),(0,d,.96),.018,'car_dark',8)
+        for s in (-1,1): rod(m,(s*.30,d,0),(s*.30,d,.46),.022,'car_dark',8); rod(m,(s*.30,d,.46),(s*.04,d,.46),.018,'car_dark',7)
+        m.box(-.32,.32,d-.05,d+.05,0,.035,'car_dark',scale=.3)
+        if abs(d)<1: 
+            for s in (-1,1): rod(m,(s*.30,d,.50),(s*.30,d,.68),.012,'brushed',7); rod(m,(s*.30,d,.68),(s*.06,d,.72),.012,'brushed',7)
     return m
+
+
 def bench_bway():
     m=Mesh()
-    for x in (-.26,-.13,0,.13,.26): m.box(x-.045,x+.045,-1.2,1.2,.43,.50,'car_dark',scale=.6)
-    for d in (-.9,.9): m.box(-.28,.28,d-.16,d+.16,0,.43,'car_dark',scale=.6)
+    for i in range(7): m.box(-.27+i*.09-.036,-.27+i*.09+.036,-1.2,1.2,.445,.50,'bench_wood',r=(0,0,1,1))
+    for d in (-1.05,0,1.05):
+        for s in (-1,1): rod(m,(s*.27,d,0),(s*.27,d,.46),.024,'car_dark',8)
+        rod(m,(-.27,d,.42),(.27,d,.42),.018,'car_dark',7); m.box(-.30,.30,d-.06,d+.06,0,.035,'car_dark',scale=.3)
+    for d in (-.6,.6):
+        pts=[(-.29,d,.50),(-.29,d,.67),(-.15,d,.72),(.15,d,.72),(.29,d,.67),(.29,d,.50)]
+        for a,b in zip(pts,pts[1:]): rod(m,a,b,.013,'brushed',8)
     return m
+
 def low_door():
     m=Mesh(); m.box(-.5,.5,-.06,0,0,1.15,'steel',scale=.6)
     for h in (.2,.95): m.box(-.55,-.46,-.09,-.03,h,h+.12,'dark',scale=.3)

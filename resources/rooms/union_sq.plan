@@ -26688,59 +26688,59 @@ prop ad_1 161.904 298.957 167.7 8.03 0.00 main
 prop ad_2 164.120 298.001 124.3 8.03 0.00 main
 prop ad_wide_0 96.978 342.572 165.9 9.53 0.00 link_e
 prop bench_bway 58.114 165.178 200.2 7.48 0.00 bway_up
-stool bway_up 57.954 166.078 0.939 0.345
-stool bway_up 57.654 165.968 -0.939 -0.345
-stool bway_up 58.161 165.515 0.939 0.345
-stool bway_up 57.861 165.405 -0.939 -0.345
-stool bway_up 58.368 164.952 0.939 0.345
-stool bway_up 58.067 164.842 -0.939 -0.345
-stool bway_up 58.575 164.389 0.939 0.345
-stool bway_up 58.274 164.278 -0.939 -0.345
+stool bway_up 58.039 166.109 0.939 0.345
+stool bway_up 57.569 165.937 -0.939 -0.345
+stool bway_up 58.246 165.546 0.939 0.345
+stool bway_up 57.776 165.374 -0.939 -0.345
+stool bway_up 58.453 164.983 0.939 0.345
+stool bway_up 57.982 164.811 -0.939 -0.345
+stool bway_up 58.660 164.420 0.939 0.345
+stool bway_up 58.189 164.247 -0.939 -0.345
 prop bench_bway 67.122 101.627 204.2 5.89 0.00 bway_down
-stool bway_down 66.900 102.513 0.912 0.409
-stool bway_down 66.608 102.382 -0.912 -0.409
-stool bway_down 67.145 101.966 0.912 0.409
-stool bway_down 66.853 101.835 -0.912 -0.409
-stool bway_down 67.391 101.419 0.912 0.409
-stool bway_down 67.099 101.288 -0.912 -0.409
-stool bway_down 67.637 100.871 0.912 0.409
-stool bway_down 67.345 100.740 -0.912 -0.409
+stool bway_down 66.982 102.550 0.912 0.409
+stool bway_down 66.526 102.345 -0.912 -0.409
+stool bway_down 67.227 102.003 0.912 0.409
+stool bway_down 66.771 101.798 -0.912 -0.409
+stool bway_down 67.473 101.456 0.912 0.409
+stool bway_down 67.017 101.251 -0.912 -0.409
+stool bway_down 67.719 100.908 0.912 0.409
+stool bway_down 67.263 100.703 -0.912 -0.409
 prop bench_bway 79.226 104.950 201.6 5.87 0.00 bway_up
-stool bway_up 79.044 105.846 0.930 0.367
-stool bway_up 78.747 105.728 -0.930 -0.367
-stool bway_up 79.265 105.288 0.930 0.367
-stool bway_up 78.967 105.170 -0.930 -0.367
-stool bway_up 79.485 104.730 0.930 0.367
-stool bway_up 79.188 104.612 -0.930 -0.367
-stool bway_up 79.706 104.172 0.930 0.367
-stool bway_up 79.408 104.054 -0.930 -0.367
+stool bway_up 79.128 105.879 0.930 0.367
+stool bway_up 78.663 105.695 -0.930 -0.367
+stool bway_up 79.349 105.321 0.930 0.367
+stool bway_up 78.883 105.137 -0.930 -0.367
+stool bway_up 79.569 104.763 0.930 0.367
+stool bway_up 79.104 104.579 -0.930 -0.367
+stool bway_up 79.790 104.205 0.930 0.367
+stool bway_up 79.324 104.021 -0.930 -0.367
 prop bench_lex 127.788 125.905 208.7 5.77 0.00 lex_down
-stool lex_down 127.496 126.772 0.877 0.480
-stool lex_down 127.215 126.618 -0.877 -0.480
-stool lex_down 127.784 126.245 0.877 0.480
-stool lex_down 127.503 126.092 -0.877 -0.480
-stool lex_down 128.072 125.719 0.877 0.480
-stool lex_down 127.791 125.565 -0.877 -0.480
-stool lex_down 128.360 125.193 0.877 0.480
-stool lex_down 128.080 125.039 -0.877 -0.480
+stool lex_down 127.575 126.815 0.877 0.480
+stool lex_down 127.136 126.575 -0.877 -0.480
+stool lex_down 127.863 126.288 0.877 0.480
+stool lex_down 127.424 126.049 -0.877 -0.480
+stool lex_down 128.151 125.762 0.877 0.480
+stool lex_down 127.712 125.522 -0.877 -0.480
+stool lex_down 128.439 125.236 0.877 0.480
+stool lex_down 128.001 124.996 -0.877 -0.480
 prop bench_lex 130.775 119.006 205.1 5.60 0.00 lex_down
-stool lex_down 130.538 119.889 0.905 0.425
-stool lex_down 130.248 119.753 -0.905 -0.425
-stool lex_down 130.793 119.346 0.905 0.425
-stool lex_down 130.503 119.210 -0.905 -0.425
-stool lex_down 131.048 118.802 0.905 0.425
-stool lex_down 130.758 118.667 -0.905 -0.425
-stool lex_down 131.302 118.259 0.905 0.425
-stool lex_down 131.013 118.123 -0.905 -0.425
+stool lex_down 130.619 119.927 0.905 0.425
+stool lex_down 130.167 119.715 -0.905 -0.425
+stool lex_down 130.874 119.384 0.905 0.425
+stool lex_down 130.422 119.172 -0.905 -0.425
+stool lex_down 131.129 118.840 0.905 0.425
+stool lex_down 130.677 118.629 -0.905 -0.425
+stool lex_down 131.383 118.297 0.905 0.425
+stool lex_down 130.932 118.085 -0.905 -0.425
 prop bench_lex 132.018 116.343 205.1 5.53 0.00 lex_down
-stool lex_down 131.781 117.226 0.905 0.425
-stool lex_down 131.491 117.090 -0.905 -0.425
-stool lex_down 132.036 116.682 0.905 0.425
-stool lex_down 131.746 116.546 -0.905 -0.425
-stool lex_down 132.290 116.139 0.905 0.425
-stool lex_down 132.001 116.003 -0.905 -0.425
-stool lex_down 132.545 115.596 0.905 0.425
-stool lex_down 132.255 115.460 -0.905 -0.425
+stool lex_down 131.862 117.264 0.905 0.425
+stool lex_down 131.410 117.052 -0.905 -0.425
+stool lex_down 132.117 116.720 0.905 0.425
+stool lex_down 131.665 116.508 -0.905 -0.425
+stool lex_down 132.371 116.177 0.905 0.425
+stool lex_down 131.920 115.965 -0.905 -0.425
+stool lex_down 132.626 115.634 0.905 0.425
+stool lex_down 132.174 115.422 -0.905 -0.425
 prop bin 25.246 216.906 0.0 8.99 0.00 bway_down
 prop bin 38.965 178.372 0.0 7.96 0.00 bway_down
 prop bin 48.825 152.365 0.0 7.25 0.00 bway_down
