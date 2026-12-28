@@ -4,6 +4,11 @@
 // puts every thing, block and sound after it, until the next some line, in one group that is there on that
 // share of the seeds. The seed alone chooses, so the same seed is always the same day, and one group name
 // means the same day wherever it is written. The seeds people already have times on never change.
+//   musician NAME
+// is the same for one of the acts in musicians.h, which is where the rule for who is playing lives:
+// a musician's floor is there the days they are, kept seeds included, because a station where the
+// usual seed had everybody in it at once would not be the thing the rule is for.
+#include "musicians.h"
 #include <algorithm>
 #include <cstdint>
 #include <sstream>
@@ -19,14 +24,17 @@ struct Some {
 inline bool some_days(const std::string &line, Some &now) {
   std::istringstream in(line);
   std::string word;
-  if (!(in >> word) || word != "some") return false;
+  if (!(in >> word) || (word != "some" && word != "musician")) return false;
   Some got;
-  if (in >> got.share >> got.group) now = {std::clamp(got.share, 0.f, 1.f), got.group};
+  if (word == "musician") {
+    if (in >> got.group) now = got;
+  } else if (in >> got.share >> got.group) now = {std::clamp(got.share, 0.f, 1.f), got.group};
   return true;
 }
 
 inline bool there_today(const Some &some, std::string_view seed, unsigned number) {
   if (some.group.empty()) return true;
+  if (musicians::known(some.group)) return musicians::picked(some.group, number);
   for (std::string_view kept : {"48", "8", "5", "11", "1", "4", "14", "51", "UNIONSQ", "K7MPXR", "ABCDEF"})
     if (seed == kept) return false;  // these trips stay the trips they were, to the step
   uint32_t h = 2166136261u;

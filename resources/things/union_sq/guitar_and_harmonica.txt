@@ -1,4 +1,4 @@
-thing guitar_and_harmonica l -76.8 -1.0 90
+musician guitar_and_harmonica
 block l -76.8 -1.0 0.6
 block l -75.65 -1.0 0.45
 block l -76.42 -1.72 0.25

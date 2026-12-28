@@ -1,0 +1,5 @@
+# At the north end of the gallery, back to the east railing where the walkway begins to narrow.
+# The chair and the amp are tight against it, so the gallery still walks past her.
+musician musical_saw
+block gallery_d 41.57 75.04 0.48
+block gallery_d 41.00 75.50 0.32
