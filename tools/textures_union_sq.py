@@ -111,11 +111,11 @@ if want('wall_old'):
     m = Z > 2.62; k = Z[m] - 2.62; c[m] = rgb(.72, .52, .16)[None] * (.72 + .5 * np.abs(np.sin(k * 26)))[:, None] * (1 + .035 * np.sign(np.sin(X[m] * 2 * math.pi / .15)))[:, None]; f = Z < .22; c[f] = rgb(.30, .15, .10) * (1 + .8 * (c[f][:, :1] - .75)); normal('wall_old', blur(g, 1.1) + t * .014 * g, 1.6); save('wall_old', age(c, g, X, Z, 61, 1.5))
 
 # ---- floors, 4.5 m each way, in foot-square tiles
-def floor(name, base, seed, vary, odd=None, gum=90, across=15):
+def floor(name, base, seed, vary, odd=None, gum=90, across=15, even=False):
     S = 3072; y, x = np.mgrid[0:S, 0:S].astype('f4'); q = S / across; u, v = x % q, y % q; tid = (np.floor(y / q) * across + np.floor(x / q)).astype(int); r = np.random.default_rng(seed); t = r.normal(0, 1, across * across); e = np.minimum(np.minimum(u, q - u), np.minimum(v, q - v)); g = np.clip((e - 2.2) / 1.2, 0, 1); c = base * (1 + vary * t[tid])[..., None]
     if odd is not None: pale = np.zeros(across * across, bool); pale.reshape(across, across)[4:6, 8:12] = True; c = np.where(pale[tid][..., None], odd * (1 + .05 * t[tid])[..., None], c)
-    c = c * np.where((r.random(across * across) < .07)[tid][..., None], 1.20, 1.0)  # one in fifteen replaced, clearly lighter
-    n1 = noise(S, S, [(760, 1), (260, .7), (90, .4)], seed + 1); n2 = noise(S, S, [(34, 1), (12, .8), (5, .5)], seed + 2); sp = r.random((S, S)).astype('f4'); c = c + ((sp > .965) * .035 - (sp < .035) * .04)[..., None]; c = c * (.76 + .30 * n1 + .10 * n2)[..., None]; c = c * g[..., None] + base * .26 * (.7 + .6 * n2)[..., None] * (1 - g[..., None])
+    c = c if even else c * np.where((r.random(across * across) < .07)[tid][..., None], 1.20, 1.0)  # one in fifteen replaced, clearly lighter
+    n1 = noise(S, S, [(760, 1), (260, .7), (90, .4)], seed + 1); n2 = noise(S, S, [(34, 1), (12, .8), (5, .5)], seed + 2); sp = r.random((S, S)).astype('f4'); c = c + ((sp > .965) * .035 - (sp < .035) * .04)[..., None]; c = c * ((.90 + .14 * n1 + .05 * n2) if even else (.76 + .30 * n1 + .10 * n2))[..., None]; c = c * g[..., None] + base * .26 * (.7 + .6 * n2)[..., None] * (1 - g[..., None])
     im = Image.fromarray((np.clip(c, 0, 1) * 255).astype('u1')); d = ImageDraw.Draw(im, 'RGBA')
     for _ in range(gum): a, b = r.random(2) * S; s = r.uniform(4, 10); d.ellipse((a - s, b - s * r.uniform(.6, 1), a + s, b + s * r.uniform(.6, 1)), fill=(24, 22, 20, int(r.uniform(60, 170))))
     for _ in range(0): a, b = r.random(2) * S; d.rectangle((a, b, a + r.uniform(120, 420), b + r.uniform(80, 260)), fill=(70, 66, 60, int(r.uniform(25, 70))))
@@ -124,8 +124,8 @@ def floor(name, base, seed, vary, odd=None, gum=90, across=15):
 if want('floor_tile'): floor('floor_tile', rgb(.140, .132, .106), 71, .050)
 if want('floor_bway'): floor('floor_bway', rgb(.115, .108, .088), 79, .050)
 if want('floor_lex'): floor('floor_lex', rgb(.285, .270, .235), 113, .016, rgb(.40, .38, .34), 80)
-if want('floor_mezz'): floor('floor_mezz', rgb(.245, .228, .186), 83, .040, gum=150, across=10)
-if want('floor_edge'): floor('floor_edge', rgb(.245, .232, .205), 97, .04)
+if want('floor_mezz'): floor('floor_mezz', rgb(.245, .228, .186), 83, .012, gum=150, across=10, even=True)
+if want('floor_edge'): floor('floor_edge', rgb(.245, .228, .186), 83, .012, even=True)
 
 # ---- ceilings, 3 m each way: painted over many times, with old leaks
 if want('ceiling_us', 'ceiling_flat', 'ceiling_mezz'):

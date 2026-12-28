@@ -66,12 +66,10 @@ vec3 scuffed(vec3 a) {
   a *= dice(floor(G.xz / .61) * .731 + 3.1) > .8 ? 1.08 : .84; return mix(a * (1.0 - .16 * old), vec3(.05, .045, .035), .7 * near * pits + .10 * (1.0 - near) * old);
 }
 void main() {
-#ifdef DOORS  // only walls with a service door near them pay for discard
   if (wall == 1) for (int i = 0; i < door_count; i++) {  // a real opening where a service door stands
     vec2 q = P.xz - doors[i].xy; float c = cos(doors[i].z), s = sin(doors[i].z);
     if (abs(c * q.x - s * q.y) < .58 && abs(s * q.x + c * q.y) < .20 && P.y > doors[i].w - .05 && P.y < doors[i].w + 2.27) discard;
   }
-#endif
   if (is_lamp == 1) { result = vec4(lamp_c * .62, 1); return; }
   if (is_glass == 1) {
     vec3 n = normalize(N), v = normalize(cam - P), r = reflect(-v, n); float F = .07 + .93 * pow(1.0 - max(dot(n, v), 0.0), 4.0);
@@ -93,12 +91,15 @@ void main() {
   }
   vec3 L = light_here(), v = normalize(cam - P), r = reflect(-v, n);
   if (ceil == 1) L = mix(L, vec3(dot(L, vec3(.33))), .38) * 4.0;  // light beige gray paint, measured in the walks, not brown
-  if (mezz == 1) L *= 4.6 * pow(max(dot(L, vec3(.33)), .01), -.65);  // the real hall is evenly lit: no zebra stripes from the bake, and a floor well under the wall
+  if (mezz == 1) L *= 3.1 * pow(max(dot(L, vec3(.33)), .01), -.38);  // slow pools under the lamps, dark between them, as measured in the walks
   float nv = max(dot(n, v), 0.0), F = look.y + (1.0 - look.y) * pow(1.0 - nv, 5.0) * (1.0 - look.x * .8), lum = dot(L, vec3(.33));
   vec3 c = a * L * (1.0 + .35 * (n.y - g.y)) * (1.0 - metal * .92) + (mezz == 1 ? vec3(0) : shine_at(g, r, look.x, false)) * (.25 + 1.2 * min(lum, 1.0)) * mix(vec3(F), a * 2.7 * (.7 + .3 * F), metal);
-  if (mezz == 1) {  // the tubes as soft long reflections on worn waxed tile, and nothing else bright
+  if (mezz == 1) {  // replaced tiles by place, one small spot in about sixty square metres
+    vec2 tile = floor(P.xz / .45); float hash = fract(sin(dot(floor(tile / 2.0), vec2(127.1, 311.7))) * 43758.5453);
+    if (hash > .992) c *= vec3(1.10, 1.12, 1.16);
+    // the tubes as soft long reflections on worn waxed tile, and nothing else bright
     vec3 hit = P + r * (2.85 / max(r.y, .05)); vec2 q = mat2(.94, -.34, .34, .94) * hit.xz; vec2 cell = abs(mod(q, 3.6) - 1.8);
-    c += vec3(1.05, 1.08, 1.10) * smoothstep(1.4, .7, cell.x) * smoothstep(.34, .08, cell.y) * (.006 + .07 * pow(1.0 - nv, 5.0));
+    c += vec3(1.05, 1.08, 1.10) * smoothstep(1.4, .7, cell.x) * smoothstep(.34, .08, cell.y) * (.012 + .16 * pow(1.0 - nv, 5.0));
   }
   if (water == 1) {  // looking down it only darkens the tile. Along it, it is a mirror
     float here = .02 + .98 * pow(1.0 - nv, 5.0);  // Schlick: a few percent from above, nearly everything along it
