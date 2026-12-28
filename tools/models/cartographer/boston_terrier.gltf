@@ -1,0 +1,136 @@
+{
+  "asset": {
+    "generator": "cartographer make_valley_models.py",
+    "version": "2.0"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "name": "Scene",
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "mesh": 0,
+      "name": "boston_terrier"
+    }
+  ],
+  "materials": [
+    {
+      "name": "valley",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicFactor": 0,
+        "roughnessFactor": 0.6
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "boston_terrier",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "TEXCOORD_0": 1,
+            "NORMAL": 2
+          },
+          "indices": 3,
+          "material": 0
+        }
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "source": 0
+    }
+  ],
+  "images": [
+    {
+      "mimeType": "image/png",
+      "name": "valley_palette",
+      "uri": "valley_palette.png"
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 6648,
+      "type": "VEC3",
+      "min": [
+        -0.11742897760785845,
+        5.000000000000013e-05,
+        -0.29776184481228674
+      ],
+      "max": [
+        0.11745345606325133,
+        0.4421203456242148,
+        0.2930576053469852
+      ]
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 6648,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 6648,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5123,
+      "count": 6996,
+      "type": "SCALAR"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 79776,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 79776,
+      "byteLength": 53184,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 132960,
+      "byteLength": 79776,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 212736,
+      "byteLength": 13992,
+      "target": 34963
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 226728,
+      "uri": "boston_terrier.bin"
+    }
+  ]
+}

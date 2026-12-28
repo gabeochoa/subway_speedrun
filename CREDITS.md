@@ -25,6 +25,8 @@
 - The guitar is [Acoustic Guitar](https://www.thingiverse.com/thing:4735301) by FirstTakeJoe, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was decimated, its parts named, its back pulled out to a dreadnought's depth, and all its colours painted here.
 - The amp, the microphone and the harmonica are from Poly by Google, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), found on [Poly Pizza](https://poly.pizza). They were taken down to game size, their pictures resized and scuffed.
 
+**The Boston terrier:** from Gabe's own Cartographer, built procedurally by a Python script for that game and copied here in `tools/models/cartographer`.
+
 **Some surfaces:** concrete, metal and paint photos from [Poly Haven](https://polyhaven.com) (CC0).
 
 **Code:** [Afterhours](https://github.com/gabeochoa/afterhours), [raylib](https://www.raylib.com) (zlib licence). The art tools use [meshoptimizer](https://github.com/zeux/meshoptimizer) (MIT) and [stb](https://github.com/nothings/stb) (public domain).
