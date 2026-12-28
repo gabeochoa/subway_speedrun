@@ -26,6 +26,7 @@
 #include <sstream>
 #include <string>
 #include <thread>
+#include <unordered_map>
 #include <vector>
 
 struct Spot { float x, z; };
@@ -250,6 +251,87 @@ struct FloorPlan {
   // Is somebody heading this way on their own right-hand side of the stairs? Above zero if so, and zero where there is no telling.
   float keeps_right(size_t c, float hx, float hz) const { return sides[lane[c]].z * hx - sides[lane[c]].x * hz; }
 
+  // A real way out of here, cell by cell, for somebody the compass has stopped getting anywhere. The compass is
+  // worked out once for a station with every door open and nobody in it, so it cannot know that the strip beside
+  // a staircase is shut until the next train, that a friend has held somebody at the gates, or that a step has
+  // put them in a cell with no way on at all. This searches only the floor that is there now, which fits says,
+  // over sheet edges and through open doors, never against an escalator and never across a corner, until it
+  // reaches a cell that is plainly further along the route. Going back the way they came and round the other
+  // side is usually that way out, and it is the one thing following a compass can never do. The next step is at
+  // the back, so following it is popping it. Empty when there is no floor to reach, or nowhere better on it.
+  template <typename Fits> std::vector<Spot> way_out(size_t route, float x, float z, const Doors &d, Fits fits) const {
+    const int start = cell(x, z);
+    const float here = left(route, static_cast<size_t>(start)), enough = here - std::min(6.f, std::max(1.f, here - 1));
+    auto middle = [&](int c) { return Spot{x0 + (static_cast<float>(c % w) + .5f) * CELL, z0 + (static_cast<float>(c / w) + .5f) * CELL}; };
+    // One slot a cell, kept by the thread and stamped, because a map of twelve thousand cells a search
+    // is what the frame was paying for, and hundreds of people a trip ask.
+    struct Node { float far; int from, stamp; };
+    static thread_local std::vector<Node> slots;
+    static thread_local int stamp = 0;
+    if (slots.size() < cells()) slots.assign(cells(), {0, -1, 0});
+    const int mine = ++stamp;
+    size_t seen_count = 1;
+    slots[static_cast<size_t>(start)] = {0, start, mine};
+    auto seen = [&](int c) -> Node & { return slots[static_cast<size_t>(c)]; };
+    // Aimed by how much route is left, or this would search the whole station in a circle every time
+    // somebody stood still for three seconds, and the frame would pay for it.
+    auto aim = [&](int c, float far) { const float l = left(route, static_cast<size_t>(c)); return far * .15f + (here >= LOST || l >= LOST ? 0.f : std::max(0.f, l - enough)); };  // greedy: a way out, not the best way out
+    using Item = std::tuple<float, float, int>;
+    std::priority_queue<Item, std::vector<Item>, std::greater<>> q;
+    q.push({aim(start, 0), 0, start});
+    if (here >= LOST || !open[static_cast<size_t>(start)])  // an isolated pocket or a cell that is not floor: the floor within a metre is where it starts
+      for (int dz = -4; dz <= 4; dz++)
+        for (int dx = -4; dx <= 4; dx++) {
+          const int nx = start % w + dx, nz = start / w + dz;
+          if ((!dx && !dz) || nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
+          const int n = nz * w + nx;
+          if (fits(static_cast<size_t>(n), middle(n))) seen(n) = {exact::hypot(static_cast<float>(dx), static_cast<float>(dz)) * CELL, start, mine}, seen_count++, q.push({aim(n, seen(n).far), seen(n).far, n});
+        }
+    int target = -1, best = start;
+    while (!q.empty() && seen_count < 3500) {
+      const auto [_, far, c] = q.top();
+      q.pop();
+      if (far > seen(c).far || far > 20) continue;
+      const float left_here = left(route, static_cast<size_t>(c));
+      if (left_here < left(route, static_cast<size_t>(best))) best = c;
+      if (c != start && (here >= LOST ? left_here < LOST : left_here <= enough)) { target = c; break; }
+      auto go = [&](int n, float cost) {
+        if (n < 0 || n >= static_cast<int>(cells())) return;
+        if (seen(n).stamp == mine && far + cost >= seen(n).far) return;
+        seen_count += seen(n).stamp != mine, seen(n) = {far + cost, c, mine}, q.push({aim(n, far + cost), far + cost, n});
+      };
+      if (const uint8_t k = c == start ? 0 : hop_at(static_cast<size_t>(c), d)) {  // stepping here puts you over there, and nowhere else
+        go(c + hops[k].cells, 0);
+        continue;
+      }
+      const int cx = c % w, cz = c / w;
+      for (int k = 0; k < 8; k++) {
+        static constexpr int DX[] = {1, -1, 0, 0, 1, 1, -1, -1}, DZ[] = {0, 0, 1, -1, 1, -1, 1, -1};
+        const int nx = cx + DX[k], nz = cz + DZ[k];
+        if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
+        const int n = nz * w + nx;
+        if (!fits(static_cast<size_t>(n), middle(n))) continue;
+        if (k > 3 && (!fits(static_cast<size_t>(cz * w + nx), middle(cz * w + nx)) || !fits(static_cast<size_t>(nz * w + cx), middle(nz * w + cx)))) continue;
+        const Spot carry = belts[belt[static_cast<size_t>(n)]];
+        if (carry.x * static_cast<float>(DX[k]) + carry.z * static_cast<float>(DZ[k]) < 0) continue;
+        // Down the middle of what room there is, rather than scraping the turnstiles that stopped them.
+        go(n, CELL * (k > 3 ? 1.4142f : 1.f) * (steep[static_cast<size_t>(n)] && !belt[static_cast<size_t>(n)] ? 1 / STAIRS : 1.f) * (1 + std::max(0.f, .6f - wall[static_cast<size_t>(n)]) * 1.5f));
+      }
+    }
+    if (target < 0) target = best;
+    std::vector<Spot> out;
+    for (int c = target; c != start; c = seen(c).from) out.push_back(middle(c));
+    return out;
+  }
+
+  // The next step of a way out, given where somebody is now, or nothing when it is done. A step over a sheet
+  // edge leaves the step before it behind on the other sheet, however near it was, so the one after it counts too.
+  static const Spot *next_step(std::vector<Spot> &way, float x, float z) {
+    auto near = [&](Spot s, float r) { return exact::hypot(s.x - x, s.z - z) < r; };
+    while (!way.empty() && (near(way.back(), .16f) || (way.size() > 1 && near(way[way.size() - 2], .16f)) || (way.size() > 1 && exact::hypot(way.back().x - x, way.back().z - z) > 3 && near(way[way.size() - 2], 2)))) way.pop_back();
+    return way.empty() ? nullptr : &way.back();
+  }
+
   float height(float x, float z) const {
     size_t c = static_cast<size_t>(cell(x, z));
     float u = (x - x0) / CELL - .5f, v = (z - z0) / CELL - .5f;
@@ -382,7 +464,7 @@ private:
   // Finding every way to everywhere is most of the work of starting the game, and it comes out the same every time. So it is
   // done once for each floor plan. All that is kept is where people go next from each cell, a few MB for a station, because how
   // far it is follows from that. FINDER has to go up when spread would find something else, or when pack writes it differently.
-  static constexpr uint64_t FINDER = 4;
+  static constexpr uint64_t FINDER = 5;
   static constexpr size_t KEPT = 6;
   std::filesystem::path shelf() const {
     uint64_t h64 = FINDER;
@@ -711,7 +793,11 @@ private:
       }
       dir[to] = compass(exact::atan2(gx, gz) / 6.2831853f), far[to] = static_cast<uint16_t>(here / FINE);
     };
-    // slope over two cells, so the compass turns smoothly. Four of them at once where they lie side by side
+    // The slope down over two cells, so the compass turns smoothly. Only cells that are nearer count: a gate
+    // lane somebody minds, or the wrong half of the stairs, reads several metres further than the cell beside
+    // it, and letting that cliff into an average turned the compass away from the one open channel and back
+    // where they came from, for ever. Nearer cells always average downhill. Distances do not change.
+    // Four of them at once where they lie side by side
     using Four = float __attribute__((ext_vector_type(4)));
     using Bits = uint32_t __attribute__((ext_vector_type(4)));
     for (size_t to = 0; to < floors.size();) {
@@ -723,7 +809,7 @@ private:
           const Four here = four(f.cell);
           Four gx = 0, gz = 0;
           for (size_t j = 0; j < AROUND.size(); j++) {
-            const Four there = four(f.cell + jump[j]), slope = (clear & 1u << j) == 0 || there > 1e8f ? Four(0) : (here - there) / AROUND[j].by;
+            const Four there = four(f.cell + jump[j]), slope = (clear & 1u << j) == 0 || there >= here ? Four(0) : (here - there) / AROUND[j].by;
             gx += slope * static_cast<float>(AROUND[j].x), gz += slope * static_cast<float>(AROUND[j].z);
           }
           const exact::Four a = __builtin_convertvector(gx, exact::Four), b = __builtin_convertvector(gz, exact::Four);
@@ -740,7 +826,7 @@ private:
       for (size_t j = 0; j < AROUND.size(); j++) {
         if (!(f.clear >> j & 1)) continue;
         const float there = d[static_cast<size_t>(f.clear & RIM ? at(f.cell % w + AROUND[j].x, f.cell / w + AROUND[j].z) : f.cell + jump[j])];
-        if (there > 1e8f) continue;
+        if (there >= here) continue;
         const float slope = (here - there) / AROUND[j].by;
         gx += slope * static_cast<float>(AROUND[j].x), gz += slope * static_cast<float>(AROUND[j].z);
       }

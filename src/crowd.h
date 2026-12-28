@@ -33,6 +33,8 @@ struct Crowd {
   std::vector<float> lost;   // seconds until they notice they have it wrong
   std::vector<float> stuck;  // seconds they have been trying to walk and getting nowhere
   std::vector<float> packed; // how crowded it is around them: 0 with room to spare, 1 in a crush
+  std::vector<float> anchor_x, anchor_z, stood, out_for;  // where they last got anywhere, how long ago, and how long a way out is good for
+  std::vector<std::vector<Spot>> escapes;  // a way out the plan found for them, when the compass stopped working
   std::vector<uint8_t> kind, who;       // which body, and which persona
   std::vector<uint8_t> from, goal;      // where they came in, and where they are trying to get to
   std::vector<uint8_t> heading;         // where they are really going, which is somewhere else when they have it wrong
@@ -68,13 +70,13 @@ struct Crowd {
   }
   float time() const { return static_cast<float>(steps) * TICK; }
 
-  std::array<std::vector<float> *, 17> floats() { return {&stuck, &packed, &x, &z, &vx, &vz, &yaw, &phase, &last_x, &last_z, &last_yaw, &last_phase, &pace, &luck, &pause, &rest, &lost}; }
+  std::array<std::vector<float> *, 21> floats() { return {&anchor_x, &anchor_z, &stood, &out_for, &stuck, &packed, &x, &z, &vx, &vz, &yaw, &phase, &last_x, &last_z, &last_yaw, &last_phase, &pace, &luck, &pause, &rest, &lost}; }
   std::array<std::vector<uint8_t> *, 13> bytes() { return {&proper, &minds, &kind, &who, &from, &goal, &heading, &part, &choices, &taste, &keeps_left, &looks, &place}; }
 
   void clear() {
     for (auto *v : floats()) v->clear();
     for (auto *v : bytes()) v->clear();
-    group.clear(), dice.clear(), steps = 0, groups = 0;
+    group.clear(), dice.clear(), escapes.clear(), steps = 0, groups = 0;
   }
 
   static uint32_t scramble(uint32_t h) {
@@ -184,7 +186,7 @@ private:
   size_t grow(int friends_of) {
     for (auto *v : floats()) v->push_back(0);
     for (auto *v : bytes()) v->push_back(0);
-    group.push_back(friends_of), dice.push_back(0);
+    group.push_back(friends_of), dice.push_back(0), escapes.emplace_back();
     return x.size() - 1;
   }
 
@@ -223,7 +225,7 @@ private:
       if (kind[i] = static_cast<uint8_t>(mine.next() % kinds.size()); kinds[kind[i]].clothes & p.wears) break;
     keeps_left[i] = share(lot, 3) < p.wrong_side, taste[i] = static_cast<uint8_t>(plan->taste(share(lot, 4), keeps_left[i])), proper[i] = static_cast<uint8_t>(plan->taste(share(lot, 4), false)), minds[i] = 0;
     from[i] = start, goal[i] = heading[i] = end < 0 ? pick(scramble(lot), start) : static_cast<uint8_t>(end);
-    pause[i] = lost[i] = stuck[i] = packed[i] = 0, looks[i] = AHEAD, part[i] = 255, choices[i] = 0, vx[i] = vz[i] = 0;
+    pause[i] = lost[i] = stuck[i] = packed[i] = stood[i] = out_for[i] = 0, anchor_x[i] = anchor_z[i] = 1e9f, escapes[i].clear(), looks[i] = AHEAD, part[i] = 255, choices[i] = 0, vx[i] = vz[i] = 0;
   }
 
   // Follows a route until this much of it is left, or something is in the way.
@@ -416,7 +418,7 @@ private:
     };
     for (auto *v : floats()) shuffle(*v);
     for (auto *v : bytes()) shuffle(*v);
-    shuffle(group), shuffle(dice), shuffle(cell_of);
+    shuffle(group), shuffle(dice), shuffle(cell_of), shuffle(escapes);
     for (size_t i = 0; i < n; i++) seat[i] = static_cast<int>(i);
   }
 
@@ -462,7 +464,23 @@ private:
     float wish_x = 0, wish_z = 0, pace = this->pace[i] * (plan->steep[spot] ? FloorPlan::STAIRS : 1.f);
     const uint8_t w = plan->way(taste, spot);
     float a = static_cast<float>(w) / 254.f * 2 * PI_F;
-    if (!still) {
+    // Trying to walk and getting nowhere, measured the way a person would notice it: still within a step of
+    // where they were a few seconds ago. Bouncing in a lane or pacing between two cells is movement, so the
+    // older stuck timer never saw it. Waiting for a train, riding one, standing on an escalator and reading a
+    // sign are all still on purpose and do not count. Then the plan finds a real way out over the floor there
+    // is now, and they follow that and nothing else for a while: no drifting, no keeping to a side, no waiting
+    // for friends across a bank of turnstiles. People still step aside for each other, because the way out
+    // does not know where anybody is standing.
+    if (still || exact::hypot(px - anchor_x[i], pz - anchor_z[i]) > .6f) anchor_x[i] = px, anchor_z[i] = pz, stood[i] = 0;
+    else stood[i] += TICK;
+    if (!still && stood[i] > 3 && (packed[i] < .45f || w == FloorPlan::STUCK || !walkable(px, pz))) {  // again from where they are, if a way out did not work either. A crush is a queue, not a lost way, and everybody finding their own way out of one jams it solid, but somebody in a cell with no way on needs one however busy it is
+      escapes[i] = plan->way_out(taste, px, pz, doors, [&](size_t, Spot at) { return walkable(at.x, at.z); });  // people are not walls, they step aside, and treating them as walls made the search walk the whole station
+      out_for[i] = 15, stood[i] = -12;  // and not again for a while, however it goes
+    }
+    if (out_for[i] > 0 && (out_for[i] -= TICK) <= 0) escapes[i].clear();
+    const Spot *step = still ? nullptr : FloorPlan::next_step(escapes[i], px, pz);
+    if (step) a = exact::atan2(step->x - px, step->z - pz), wish_x = exact::sin(a) * pace, wish_z = exact::cos(a) * pace;
+    else if (!still) {
       a += (exact::sin(time() * .8f + luck[i] * 40) * .45f + exact::sin(time() * .31f + luck[i] * 90) * .35f) * persona.drifts * (1 - .8f * rules);
       if (w != FloorPlan::STUCK) wish_x = exact::sin(a) * pace, wish_z = exact::cos(a) * pace;
     }
@@ -516,8 +534,8 @@ private:
       nx = rx * go, nz = rz * go;
     }
     if (!still) {
-      wish_x *= 1 / (1 + ahead * 1.1f), wish_z *= 1 / (1 + ahead * 1.1f);
-      if (const Company &all = friends_at[static_cast<size_t>(group[i])]; group[i] && all.count > 1 && stuck[i] < 1) {
+      wish_x *= 1 / (1 + ahead * (step ? .35f : 1.1f)), wish_z *= 1 / (1 + ahead * (step ? .35f : 1.1f));
+      if (const Company &all = friends_at[static_cast<size_t>(group[i])]; group[i] && all.count > 1 && stuck[i] < 1 && !step && !plan->lane[spot]) {  // single file on stairs and in the gates, or friends hold each other across the channels
         // Side by side with friends. Whoever gets ahead waits, and whoever falls behind hurries.
         const Spot s = plan->shift[plan->zone[spot]];
         const float dx = (all.x - px - s.x) / (all.count - 1) - px - s.x, dz = (all.z - pz - s.z) / (all.count - 1) - pz - s.z, front = dx * hx + dz * hz, across = dx * hz - dz * hx;
@@ -526,7 +544,7 @@ private:
           wish_x += hx * pull + hz * part, wish_z += hz * pull - hx * part;
         }
       }
-      if (!lefty && wrong_half(spot, hx, hz)) {  // over to the right side of the stairs
+      if (!step && !lefty && wrong_half(spot, hx, hz)) {  // over to the right side of the stairs
         const float over = pace * (.35f + .65f * rules);
         wish_x -= hz * over, wish_z += hx * over;
       }
@@ -535,24 +553,30 @@ private:
       float v = std::sqrt(nx * nx + nz * nz), top = pace * 1.25f;
       if (v > top) nx *= top / v, nz *= top / v;
     }
-    float gap = plan->wall[spot];
+    float gap = plan->wall[spot], off_x = 0, off_z = 0;
     if (gap < .75f) {
       int gx = here % plan->w, gz = here / plan->w;
       float sx_ = plan->wall[static_cast<size_t>(plan->at(gx + 1, gz))] - plan->wall[static_cast<size_t>(plan->at(gx - 1, gz))];
       float sz_ = plan->wall[static_cast<size_t>(plan->at(gx, gz + 1))] - plan->wall[static_cast<size_t>(plan->at(gx, gz - 1))];
-      float s = std::sqrt(sx_ * sx_ + sz_ * sz_) + 1e-4f, push = (.75f - gap) * (still ? .05f : stuck[i] > 1 ? 0.f : .8f);  // two people face to face in a turnstile press against the sides to get by
+      float s = std::sqrt(sx_ * sx_ + sz_ * sz_) + 1e-4f, push = (.75f - gap) * (still ? .05f : step || stuck[i] > 1 ? 0.f : .8f);  // two people face to face in a turnstile press against the sides to get by
       float ox = sx_ / s * push, oz = sz_ / s * push, back = std::min(0.f, ox * hx + oz * hz);  // a wall can nudge you sideways but never turn you back
-      nx += ox - back * hx, nz += oz - back * hz;
+      // The nudge moves this step only and is not left in the velocity. Left there, it came back every step on top
+      // of itself, because the legs only close a tenth of the gap to the pace somebody wants in one step. In a
+      // turnstile lane the sideways part soon outweighed the walking, the speed cap above then shrank the whole
+      // of it, and the part that was going anywhere was what got shrunk. Somebody alone in an open lane bounced
+      // between its sides without ever getting through it, and the bouncing read as walking, so stuck never rose
+      // far enough to switch the nudge off.
+      off_x = ox - back * hx, off_z = oz - back * hz;
     }
-    float qx = px + (nx + carry.x) * TICK + std::clamp(tx, -.08f, .08f) * .5f, qz = pz + (nz + carry.z) * TICK + std::clamp(tz, -.08f, .08f) * .5f;
-    if (const float over = (qz - pz) * hx - (qx - px) * hz; !still && !lefty && over < 0 && wrong_half(static_cast<size_t>(plan->cell(qx, qz)), hx, hz) && !wrong_half(spot, hx, hz))
+    float qx = px + (nx + carry.x + off_x) * TICK + std::clamp(tx, -.08f, .08f) * .5f, qz = pz + (nz + carry.z + off_z) * TICK + std::clamp(tz, -.08f, .08f) * .5f;
+    if (const float over = (qz - pz) * hx - (qx - px) * hz; !still && !step && !lefty && over < 0 && wrong_half(static_cast<size_t>(plan->cell(qx, qz)), hx, hz) && !wrong_half(spot, hx, hz))
       qx += hz * over, qz -= hx * over;  // and nobody steps out into the people coming the other way
     if (plan->door[spot] && doors.shut[plan->door[spot] - 1u]) {  // caught in the doors: in if it is their train, out if it is not
       const Berth &b = plan->trains[plan->door[spot] - 1u];
       const float way_in = goal[i] == from[i] || plan->goals[goal[i]].train == plan->door[spot] - 1 ? 1.8f : -1.8f;
       const Spot out = b.out({px, pz});
       qx = px - out.x * way_in * TICK, qz = pz - out.z * way_in * TICK;
-    } else if (!walkable(qx, qz)) {
+    } else if (!step && walkable(px, pz) && !walkable(qx, qz)) {  // a way out may squeeze the metre out of a pocket. Somebody a shove or a shut door left in a cell that is not floor has to be allowed the step out of it, because every small step from there is still in it
       if (walkable(qx, pz)) qz = pz, nz = 0;
       else if (walkable(px, qz)) qx = px, nx = 0;
       else qx = px, qz = pz, nx = nz = 0;

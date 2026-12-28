@@ -78,6 +78,21 @@ goal high 1 spot 50 28
   check(std::fabs(plan.left(high, cell(85, 17.1f)) - plan.left(high, cell(45, 17.4f))) < 1, "distance carries on across an edge");
   check(plan.left(low, cell(54, 18)) > plan.left(low, cell(114, 17)) - 60 && plan.left(high, cell(114, 13)) < 25, "the escalator goes up");
 
+  // A way out when the compass cannot be followed: it uses only the floor it is told about, it crosses
+  // sheet edges, and somebody in a cell with no way on at all still gets one.
+  {
+    const Doors open;
+    const auto no_stairs = plan.way_out(high, 5, -5, open, [&](size_t c, Spot at) { return plan.walkable(at.x, at.z) && plan.zone[c] != 2; });
+    const auto from_a_wall = plan.way_out(low, 5, -11.2f, open, [&](size_t, Spot at) { return plan.walkable(at.x, at.z); });
+    auto sound = [&](const std::vector<Spot> &way) {
+      return !way.empty() && std::ranges::all_of(way, [&](Spot at) { return plan.walkable(at.x, at.z); });
+    };
+    check(sound(no_stairs) && std::ranges::none_of(no_stairs, [&](Spot at) { return plan.zone[static_cast<size_t>(plan.cell(at.x, at.z))] == 2; }) &&
+              plan.left(high, static_cast<size_t>(plan.cell(no_stairs.front().x, no_stairs.front().z))) < plan.left(high, cell(5, 5)) - 5,
+          "with the stairs shut, a way out goes round by the escalator side");
+    check(sound(from_a_wall), "and somebody in a cell with no way on gets one too");
+  }
+
   auto run = [&](int cores, int steps, std::vector<int> *swaps = nullptr) {
     Workers w(cores - 1);
     Crowd c;

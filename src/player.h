@@ -171,6 +171,31 @@ private:
 
   float was_left = 0, waited = 0;  // how far it was the last time we got anywhere, and how long ago that is
 
+
+  std::vector<Spot> escape;  // a way out the plan found, when going the way it points stopped working
+  float anchor_x = 1e9f, anchor_z = 1e9f, stood = 0, out_for = 0;
+  // The fan of directions only looks at a few spots ahead, and a few spots can all be open on the far side
+  // of a stair cheek or a shut door sill while nothing between here and there is floor. So the computer and
+  // the perfect driver notice what a person would, that they are still within a step of where they were a
+  // second and a half ago, and follow a real way out cell by cell. Only floor they may use: backing out
+  // never means boarding somebody else's train. Found again if the first one does not work either.
+  const Spot *recovery(const Crowd &c, float dt) {
+    if (exact::hypot(x - anchor_x, z - anchor_z) > .6f) anchor_x = x, anchor_z = z, stood = 0;
+    else stood += dt;
+    if (stood > 1.5f) {
+      const FloorPlan &f = *c.plan;
+      const int in = f.car[f.zone[static_cast<size_t>(f.cell(x, z))]], bound = f.goals[static_cast<size_t>(goal)].train;
+      escape = f.way_out(static_cast<size_t>(goal) * f.tastes, x, z, c.doors, [&](size_t cell, Spot at) {
+        const int car = f.car[f.zone[cell]];
+        return c.walkable(at.x, at.z) && (car < 0 || car == in || car == bound) && std::ranges::none_of(close, [&](const Near &n) { return exact::hypot(c.x[n.who] + n.x - at.x, c.z[n.who] + n.z - at.z) < .3f; });
+      });
+      out_for = 20, stood = -5;
+    }
+    if (out_for > 0 && (out_for -= dt) <= 0) escape.clear();
+    return FloorPlan::next_step(escape, x, z);
+  }
+  void settled() { anchor_x = x, anchor_z = z, stood = 0, escape.clear(), out_for = 0; }  // waiting on purpose is not being trapped
+
   // Tries a fan of directions and takes the one that costs least: off course, near a wall, or into somebody.
   void find_way(const Crowd &c) {
     const FloorPlan &f = *c.plan;
@@ -184,9 +209,15 @@ private:
       if (left < .6f) return void((vx *= .9f, vz *= .9f));
       if (left < 6 && !in && (f.car[f.zone[here]] < 0 || f.door[here])) {  // wait for it, but not in the way of everyone else's
         const float a = static_cast<float>(f.way(static_cast<size_t>(goal) * f.tastes, here)) / 254.f * 2 * PI_F, back = left < 5.5f ? -1.f : 0.f;
-        waited = 0;
+        waited = 0, settled();
         return void((vx += (exact::sin(a) * back - vx) * .1f, vz += (exact::cos(a) * back - vz) * .1f));
       }
+    }
+    if (const Spot *step = recovery(c, STEP)) {
+      const float a = exact::atan2(step->x - x, step->z - z), pace = WALK * legs() * (f.steep[here] ? .72f : 1.f), k = std::min(1.f, STEP * 5);
+      vx += (exact::sin(a) * pace - vx) * k, vz += (exact::cos(a) * pace - vz) * k;
+      if (exact::hypot(vx, vz) > .15f) yaw += std::remainder(exact::atan2(vx, vz) - yaw, 2 * PI_F) * std::min(1.f, STEP * 2.2f);
+      return;
     }
     float to = static_cast<float>(f.way(static_cast<size_t>(goal) * f.tastes, here)) / 254.f * 2 * PI_F, best = 1e9f, take = to, pace = 0;
     float now = exact::atan2(vx, vz), snug = 1;
@@ -245,8 +276,9 @@ private:
     const size_t route = static_cast<size_t>(goal) * f.tastes, here = static_cast<size_t>(f.cell(x, z));
     const int bound = f.goals[static_cast<size_t>(goal)].train;
     push = 0;
-    if (bound >= 0 && f.car[f.zone[here]] != bound && f.left(route, here) < 4.7f && (c.doors.shut[static_cast<size_t>(bound)] || c.doors.showing[static_cast<size_t>(bound)] != want)) return;
+    if (bound >= 0 && f.car[f.zone[here]] != bound && f.left(route, here) < 4.7f && (c.doors.shut[static_cast<size_t>(bound)] || c.doors.showing[static_cast<size_t>(bound)] != want)) return settled();
     keys.hurry = can_hurry && (f.steep[here] || !s.save_breath);
+    if (const Spot *step = recovery(c, 4 * STEP)) { take = exact::atan2(step->x - x, step->z - z), push = 1; return; }
     boxed = exact::hypot(vx, vz) < .6f ? boxed + 4 * STEP : 0.f;
     const float care = 7 / (1 + 2 * boxed);  // nobody waits for ever
     const float to = static_cast<float>(f.way(route, here)) / 254 * 2 * PI_F, now = exact::atan2(vx, vz), climb = f.steep[here] ? .85f : 1.f, top = (keys.hurry && !winded && breath > .03f ? HURRY : WALK) * legs() * climb;

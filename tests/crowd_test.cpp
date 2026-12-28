@@ -91,7 +91,7 @@ int main() {
   uint32_t all = 0;
   for (size_t i = 0; i < here.x.size(); i++) all += Crowd::scramble(std::bit_cast<uint32_t>(here.x[i]) ^ Crowd::scramble(std::bit_cast<uint32_t>(here.z[i]) + here.dice[i]));
   std::printf("      the crowd after 20 seconds: %08x\n", all);
-  check(all == 0x04502212, "and the same crowd on every computer");
+  check(all == 0x81175864, "and the same crowd on every computer");
   double off = 0;
   for (int k = -4000; k <= 4000; k++) {
     const double a = k * .0137;
