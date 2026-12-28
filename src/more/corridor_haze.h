@@ -16,9 +16,9 @@ static Idea corridor_haze_idea{{
               const int cx = static_cast<int>(std::floor(eye.x / 3.6f)) + x, cz = static_cast<int>(std::floor(eye.z / 3.6f)) + z;
               const auto dice = Crowd::scramble(static_cast<uint32_t>(cx * 73856093 ^ cz * 19349663) + 977);
               const raylib::Vector3 at{(cx + .2f + .6f * Crowd::share(dice, 1)) * 3.6f, floor_y + 1.55f + (Crowd::share(dice, 2) - .5f) * .7f, (cz + .2f + .6f * Crowd::share(dice, 3)) * 3.6f};
-              const float far = std::hypot(at.x - eye.x, at.z - eye.z);
-              if (far < 10 || far > 40) continue;
-              const float fade = std::clamp((far - 10) / 12, 0.f, 1.f) * std::clamp((40 - far) / 8, 0.f, 1.f);
+              const float distance = std::hypot(at.x - eye.x, at.z - eye.z);
+              if (distance < 10 || distance > 40) continue;
+              const float fade = std::clamp((distance - 10) / 12, 0.f, 1.f) * std::clamp((40 - distance) / 8, 0.f, 1.f);
               g.sprites.add(at, 2.2f, {.70f, .73f, .77f, .09f * fade, 0}, Sprites::PUFF, .78f, Crowd::share(dice, 4) * PI_F);
             }
         },

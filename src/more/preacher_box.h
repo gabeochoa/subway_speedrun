@@ -118,8 +118,8 @@ inline Idea idea{{.name = "preacher_box", .about = "a preacher with a bullhorn i
     const Berth::Moved me = g.where();
     const float dx = g.you.x + me.at.x - at.at.x, dz = g.you.z + me.at.z - at.at.z, off = std::hypot(dx, dz);
     const float facing = off > .5f ? std::clamp((dx * (toward.at.x - at.at.x) + dz * (toward.at.z - at.at.z)) / off * .5f + .5f, 0.f, 1.f) : .5f;
-    const float near = std::clamp(1 - (off - 4) / 18, 0.f, 1.f);
-    s.loop("preacher_close", .84f * ear.volume * near * (.66f + .48f * facing), ear.pan);
-    s.loop("preacher_far", .84f * ear.volume * (1 - near * .82f) * (.88f + .18f * facing), ear.pan);
+    const float close_by = std::clamp(1 - (off - 4) / 18, 0.f, 1.f);
+    s.loop("preacher_close", .84f * ear.volume * close_by * (.66f + .48f * facing), ear.pan);
+    s.loop("preacher_far", .84f * ear.volume * (1 - close_by * .82f) * (.88f + .18f * facing), ear.pan);
   }}};
 }

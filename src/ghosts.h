@@ -68,7 +68,7 @@ inline Ink palette(size_t i) {
   return ALL[i % 8];
 }
 
-struct Tag { std::string name; raylib::Vector3 head; raylib::Color color; float far, alpha; };
+struct Tag { std::string name; raylib::Vector3 head; raylib::Color color; float distance, alpha; };
 inline float strength = .40f;  // whoever looks for it finds it, whoever does not never thinks about it
 inline std::vector<Tag> tags;
 inline View seen_from;
@@ -79,8 +79,8 @@ inline void begin(const View &v) { tags.clear(), seen_from = v; }
 // leaves every floor in the station for more than a step has gone through something. A column is not a wall.
 inline bool clear_line(const Game &g, raylib::Vector3 a, raylib::Vector3 b) {
   const FloorPlan &f = *g.floor;
-  const float far = std::hypot(b.x - a.x, b.y - a.y, b.z - a.z);
-  const int n = std::max(2, static_cast<int>(far / .3f));
+  const float distance = std::hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+  const int n = std::max(2, static_cast<int>(distance / .3f));
   float blocked = 0;
   for (int i = 1; i < n; i++) {
     const float k = static_cast<float>(i) / static_cast<float>(n);
@@ -92,7 +92,7 @@ inline bool clear_line(const Game &g, raylib::Vector3 a, raylib::Vector3 b) {
       const size_t c = static_cast<size_t>(f.cell(x, at_z));
       open = f.zone[c] == z && q.y > f.rise[c] - .15f && q.y < f.rise[c] + 3.6f;
     }
-    blocked = open ? 0.f : blocked + far / static_cast<float>(n);
+    blocked = open ? 0.f : blocked + distance / static_cast<float>(n);
     if (blocked > .75f) return false;
   }
   return true;
@@ -104,8 +104,8 @@ inline void show(Game &g, const Trail &trail, const std::string &name, Ink ink, 
   const std::optional<Frame> f = now(trail, g.trip.lasted());
   if (!f || static_cast<size_t>(f->zone) >= g.floor->zones.size() || !seen[static_cast<size_t>(f->zone)]) return;
   const raylib::Vector3 body{f->x + f->sx, f->y, f->z + f->sz};
-  const float far = std::hypot(body.x - v.cam.position.x, body.z - v.cam.position.z);
-  if (far > 60) return;
+  const float distance = std::hypot(body.x - v.cam.position.x, body.z - v.cam.position.z);
+  if (distance > 60) return;
   g.view.ghosts.push_back({{f->x, f->y, f->z, f->yaw, (f->steps / 2 - std::floor(f->steps / 2)) * 24, std::fmod(f->t, 8.f) * 3, f->stopped, static_cast<float>(g.view.you_kind) + .45f, f->sx, f->sz, f->slope}, ink.body, strength});
   const raylib::Vector3 head{body.x, body.y + 1.92f, body.z};
   // Through a wall the name stays, faint: knowing a rival is round the corner is half of racing one,
@@ -115,7 +115,7 @@ inline void show(Game &g, const Trail &trail, const std::string &name, Ink ink, 
   const float ahead = ((body.x - v.cam.position.x) * looking.x + (body.z - v.cam.position.z) * looking.z) / std::max(.01f, std::hypot(looking.x, looking.z));
   const float start = std::clamp((3.f - g.trip.lasted()) / .5f, 0.f, 1.f), away = std::clamp((ahead - 8.f) / 1.5f, 0.f, 1.f);
   const float alpha = std::max(start, away) * (clear_line(g, v.cam.position, head) ? .9f : .38f);
-  if (alpha > .02f) tags.push_back({name, head, ink.tag, far, alpha});
+  if (alpha > .02f) tags.push_back({name, head, ink.tag, distance, alpha});
 }
 
 // Where a place lands in the finished picture, lens and all. The lens is the one in footage.h.
@@ -138,11 +138,11 @@ inline std::optional<raylib::Vector2> project(const Game &g, raylib::Vector3 q, 
 inline void draw_tags(Game &g, Hud &h, float w, float tall) {
   struct Put { Tag tag; float x, y, wide, high, size, ax, ay; };
   std::vector<Put> puts;
-  std::ranges::sort(tags, {}, &Tag::far);
+  std::ranges::sort(tags, {}, &Tag::distance);
   for (const Tag &tag : tags) {
     const auto at = project(g, tag.head, w, tall);
     if (!at || at->x < -160 || at->x > w + 160 || at->y < -320 || at->y > tall + 160) continue;
-    const float size = std::clamp(30.f / std::sqrt(1 + tag.far / 6), 17.f, 25.f);
+    const float size = std::clamp(30.f / std::sqrt(1 + tag.distance / 6), 17.f, 25.f);
     Put put{tag, 0, 0, h.wide(h.plain, tag.name, size) + 8, size * 1.25f, size, at->x, at->y};
     put.x = std::clamp(put.ax - put.wide / 2, 8.f, std::max(8.f, w - put.wide - 8));
     const float home = put.ay - put.high - 8;

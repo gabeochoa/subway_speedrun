@@ -73,10 +73,10 @@ static Seed find(const std::string &station, const std::string &letter, const st
 static float fast() { return FULL * std::clamp(std::min((ride.since + 2.5f) / 5, (THROUGH - ride.since + 1.5f) / 4), 0.f, 1.f); }
 static float reached(float t) {  // how far into the tunnel that is
   const float was = std::exchange(ride.since, 0.f);
-  float far = 0;
-  for (; ride.since < t; ride.since += .05f) far += fast() * .05f;
+  float distance = 0;
+  for (; ride.since < t; ride.since += .05f) distance += fast() * .05f;
   ride.since = was;
-  return far;
+  return distance;
 }
 static void turn_to(Part p) { ride.part = p, ride.since = 0; }
 
@@ -116,10 +116,10 @@ struct Tunnel {
       g.sprites.quad({at(s, out, low), at(e, out, low), at(e, out, high), at(s, out, high)}, c);
     }
   }
-  void flat(float from, float to, float near, float far, float up, const Sprites::Color &c) const {
+  void flat(float from, float to, float close_by, float distance, float up, const Sprites::Color &c) const {
     for (float s = from; s < to - .01f; s += 6) {
       const float e = std::min(to, s + 6);
-      g.sprites.quad({at(s, near, up), at(e, near, up), at(e, far, up), at(s, far, up)}, c);
+      g.sprites.quad({at(s, close_by, up), at(e, close_by, up), at(e, distance, up), at(s, distance, up)}, c);
     }
   }
   // One every so many metres, all the way along: draw gets how far ahead it is, and a number of its own.

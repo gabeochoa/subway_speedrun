@@ -10,7 +10,7 @@ struct CarAt {
   Stand now, stopped;
   Spot shift{0, 0};
   uint32_t dice = 0, visit_dice = 0;
-  float far = 0;
+  float distance = 0;
 };
 // Every car in sight, where it is at this moment in its own visit.
 template <class F> void each_car(Game &g, const View &v, const Zones &seen, F fn) {
@@ -25,9 +25,9 @@ template <class F> void each_car(Game &g, const View &v, const Zones &seen, F fn
     for (int k = 0; k < b.cars; k++) {
       const Stand now = b.car_at(k, car, g.gone[t]);
       const Spot middle = now.at.at(0, car.pitch / 2);
-      const float far = std::hypot(middle.x + shift.x - v.cam.position.x, middle.z + shift.z - v.cam.position.z);
-      if (far > 90) continue;  // a number plate still reads as one a long way down the platform
-      fn(CarAt{t, k, &b, &car, visit, now, b.car_at(k, car), shift, Crowd::scramble(visit_dice + static_cast<uint32_t>(k) * 7919 + 30563), visit_dice, far});
+      const float distance = std::hypot(middle.x + shift.x - v.cam.position.x, middle.z + shift.z - v.cam.position.z);
+      if (distance > 90) continue;  // a number plate still reads as one a long way down the platform
+      fn(CarAt{t, k, &b, &car, visit, now, b.car_at(k, car), shift, Crowd::scramble(visit_dice + static_cast<uint32_t>(k) * 7919 + 30563), visit_dice, distance});
     }
   }
 }
@@ -93,7 +93,7 @@ static Idea car_numbers({.name = "car_numbers",
                                for (float middle : {(a + b) / 2, length - (a + b) / 2})
                                  carnumbers::numbered(p, c, wide ? *p.wide : *p.narrow, number, side * (c.kind->half + .006f), middle, 1.675f, side > 0 ? 0.f : PI_F, wide ? .125f : .105f, .018f);
                              // And over the doors at the ends, where you read it from inside, so only on a car you could be in.
-                             if (c.far > 35) return;
+                             if (c.distance > 35) return;
                              carnumbers::numbered(p, c, *p.inside, number, 0, .13f, 2.005f, PI_F / 2, .072f, .012f, true);
                              carnumbers::numbered(p, c, *p.inside, number, 0, length - .13f, 2.005f, -PI_F / 2, .072f, .012f, true);
                            });

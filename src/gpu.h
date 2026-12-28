@@ -2,7 +2,11 @@
 // Loading the game's own packed files straight onto the graphics card. raylib has no path for 3D textures, texture
 // arrays or whole-number textures, which the crowd needs, so this talks to OpenGL directly.
 #define GL_SILENCE_DEPRECATION
+#ifdef _WIN32
+#include "gl_windows.h"
+#else
 #include <OpenGL/gl3.h>
+#endif
 
 #include <cstdint>
 #include <cstdio>

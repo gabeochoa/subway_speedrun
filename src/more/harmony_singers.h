@@ -68,10 +68,10 @@ inline Idea idea{
            const Game::Ear ear = g.ear(at.at.x, at.at.z, at.zone, 10);
            const Berth::Moved me = g.where();
            const float off = std::hypot(at.at.x - g.you.x - me.at.x, at.at.z - g.you.z - me.at.z);
-           const float near = std::clamp(1 - (off - 4) / 18, 0.f, 1.f);
+           const float close_by = std::clamp(1 - (off - 4) / 18, 0.f, 1.f);
            // Both asked for even when they are too far to hear, so the two loops start together
            // and keep time with the five of them. Down the hall it is tile and the bass.
-           s.loop("harmony_close", .62f * ear.volume * near, ear.pan);
-           s.loop("harmony_far", .62f * ear.volume * (1 - near * .82f), ear.pan);
+           s.loop("harmony_close", .62f * ear.volume * close_by, ear.pan);
+           s.loop("harmony_far", .62f * ear.volume * (1 - close_by * .82f), ear.pan);
          }}};
 }

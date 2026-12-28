@@ -11,8 +11,8 @@ inline Idea idea{{.name = "guitar_and_harmonica", .about = "a blues guitarist on
     if (ear.volume <= .002f) return;
     const Berth::Moved me = g.where();
     const float off = std::hypot(at.at.x - g.you.x - me.at.x, at.at.z - g.you.z - me.at.z);
-    const float near = std::clamp(1 - (off - 4) / 18, 0.f, 1.f);
-    s.loop("guitar_and_harmonica_close", .55f * ear.volume * near, ear.pan);
-    s.loop("guitar_and_harmonica_far", .55f * ear.volume * (1 - near * .82f), ear.pan);
+    const float close_by = std::clamp(1 - (off - 4) / 18, 0.f, 1.f);
+    s.loop("guitar_and_harmonica_close", .55f * ear.volume * close_by, ear.pan);
+    s.loop("guitar_and_harmonica_far", .55f * ear.volume * (1 - close_by * .82f), ear.pan);
   }}};
 }

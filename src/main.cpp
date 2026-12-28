@@ -382,9 +382,9 @@ struct Game : Run {
   Sounds::Moment listen(float dt) {
     Sounds::Moment m;
     const size_t here = this->here();
-    int near = 0;
-    for (int i = 0; i < crowd.count(); i++) near += std::hypot(crowd.x[static_cast<size_t>(i)] - you.x, crowd.z[static_cast<size_t>(i)] - you.z) < 8;
-    m.dt = dt, m.steps = you.steps, m.speed = std::hypot(you.vx, you.vz), m.crowd = std::min(1.f, static_cast<float>(near) / 45), m.shaken = you.shaken;
+    int close_by = 0;
+    for (int i = 0; i < crowd.count(); i++) close_by += std::hypot(crowd.x[static_cast<size_t>(i)] - you.x, crowd.z[static_cast<size_t>(i)] - you.z) < 8;
+    m.dt = dt, m.steps = you.steps, m.speed = std::hypot(you.vx, you.vz), m.crowd = std::min(1.f, static_cast<float>(close_by) / 45), m.shaken = you.shaken;
     { const std::string &zone = floor->zones[floor->zone[here]]; m.outside = zone.starts_with("up_") ? 1.f : zone.starts_with("st_") || zone.starts_with("ex_") ? .5f : 0.f; }
     m.hit = you.hits > heard_hits, heard_hits = you.hits;
     m.beep = you.heard & Player::BEEP, m.refused = you.heard & Player::NO, m.clunk = you.heard & (Player::CLUNK | Player::BEEP), you.heard = 0;
@@ -529,10 +529,10 @@ struct Game : Run {
       if (seen[static_cast<size_t>(b.zone)] && std::fabs(went) > 1e-4f && std::fabs(went) < 2) {
         // The camera only sees a little of a train at a time, so the track bends the way it does nearest to you.
         const Spot s = floor->shift[static_cast<size_t>(b.zone)];
-        const float near = b.how_far({v.cam.position.x - s.x, v.cam.position.z - s.z});
-        const Stand on = b.track(near);
-        const float bend = std::remainder(b.track(near - 10).at.turn - b.track(near + 10).at.turn, 2 * PI_F) / 20;
-        film.rolling.push_back({on.at.x + s.x, on.at.z + s.z, -on.at.turn, std::fabs(bend) > 1e-5f ? bend : 0.f, gone[t] - .3f - near, gone[t] + static_cast<float>(b.cars) * car.pitch - near, on.y, went, car.half + .04f});
+        const float close_by = b.how_far({v.cam.position.x - s.x, v.cam.position.z - s.z});
+        const Stand on = b.track(close_by);
+        const float bend = std::remainder(b.track(close_by - 10).at.turn - b.track(close_by + 10).at.turn, 2 * PI_F) / 20;
+        film.rolling.push_back({on.at.x + s.x, on.at.z + s.z, -on.at.turn, std::fabs(bend) > 1e-5f ? bend : 0.f, gone[t] - .3f - close_by, gone[t] + static_cast<float>(b.cars) * car.pitch - close_by, on.y, went, car.half + .04f});
       }
     }
     gone_before = gone;
@@ -671,9 +671,9 @@ static void record(Game &g) {
   for (int i = 0; i < frames; i++) {
     g.tick(dt);
     if (!places.empty()) {
-      const float far = static_cast<float>(i) / static_cast<float>(frames) * static_cast<float>(places.size() - 1);
-      const size_t a = static_cast<size_t>(far), b = std::min(a + 1, places.size() - 1);
-      const float t = far - static_cast<float>(a), k = t * t * (3 - 2 * t);
+      const float distance = static_cast<float>(i) / static_cast<float>(frames) * static_cast<float>(places.size() - 1);
+      const size_t a = static_cast<size_t>(distance), b = std::min(a + 1, places.size() - 1);
+      const float t = distance - static_cast<float>(a), k = t * t * (3 - 2 * t);
       const Standing &p = places[a], &q = places[b];
       Standing{{p.at.x + (q.at.x - p.at.x) * k, p.at.z + (q.at.z - p.at.z) * k}, p.yaw + std::remainder(q.yaw - p.yaw, 2 * PI_F) * k, p.pitch + (q.pitch - p.pitch) * k}.take(g.you);
     }

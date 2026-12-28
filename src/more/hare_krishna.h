@@ -97,10 +97,10 @@ inline Idea idea{{.name = "hare_krishna", .about = "the Hare Krishna group over 
     const Game::Ear ear = g.ear(at.at.x, at.at.z, at.zone, 13);
     const Berth::Moved me = g.where();
     const float off = std::hypot(at.at.x - g.you.x - me.at.x, at.at.z - g.you.z - me.at.z);
-    const float near = std::clamp(1 - (off - 4) / 18, 0.f, 1.f);
+    const float close_by = std::clamp(1 - (off - 4) / 18, 0.f, 1.f);
     // Both asked for even when they are too far to hear, so the loops start with the trip and keep
     // time with the hands. A group with a drum, not a train: -21 LUFS right in front of them.
-    s.loop("hare_krishna_close", .435f * std::max(ear.volume, 0.f) * near, ear.pan);
-    s.loop("hare_krishna_far", .435f * std::max(ear.volume, 0.f) * (1 - near * .92f), ear.pan);
+    s.loop("hare_krishna_close", .435f * std::max(ear.volume, 0.f) * close_by, ear.pan);
+    s.loop("hare_krishna_far", .435f * std::max(ear.volume, 0.f) * (1 - close_by * .92f), ear.pan);
   }}};
 }

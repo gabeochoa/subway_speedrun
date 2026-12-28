@@ -571,11 +571,11 @@ struct Canvas {
 
   // Where a place in the station lands in the picture, lens and all, and nothing if it is behind the camera.
   // The lens is the one in footage.h: a phone held low bends the edges in.
-  std::optional<Dot> project(raylib::Vector3 q, float *far = nullptr) const {
+  std::optional<Dot> project(raylib::Vector3 q, float *distance = nullptr) const {
     if (!m.have_view) return {};
     const raylib::Matrix &v = m.view.vp;
     const float across = v.m3 * q.x + v.m7 * q.y + v.m11 * q.z + v.m15;
-    if (far) *far = across;
+    if (distance) *distance = across;
     if (across < .1f) return {};
     float x = (v.m0 * q.x + v.m4 * q.y + v.m8 * q.z + v.m12) / across * .5f * m.view.aspect, y = (v.m1 * q.x + v.m5 * q.y + v.m9 * q.z + v.m13) / across * .5f;
     if (lens) {

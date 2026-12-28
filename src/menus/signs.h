@@ -16,7 +16,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
       stand(g, v, seen, "bway_up", -48.6f + std::sin(m.time * .07f) * .35f * moves, 164.6f - std::cos(m.time * .05f) * .5f * moves, 342 + sway + (m.pos - 2.5f) * .55f, -.07f + std::sin(m.time * .09f) * .008f * moves, 1.66f, 84);
   },
   .draw = [](Game &g, Menu &m, Canvas &c) {
-    const Ink white{244, 244, 242, 255}, soft{178, 180, 178, 255}, far{126, 128, 126, 255}, black{12, 12, 14, 255}, yellow{252, 204, 10, 255};
+    const Ink white{244, 244, 242, 255}, soft{178, 180, 178, 255}, distance{126, 128, 126, 255}, black{12, 12, 14, 255}, yellow{252, 204, 10, 255};
     c.shade_across(0, 0, c.w * .62f, c.h, {3, 4, 6, 132}, {3, 4, 6, 0});
     c.shade(0, c.h - 240, c.w, 240, {0, 0, 0, 0}, {0, 0, 0, 105});
     const float in = ease_out(m.since_page() / .45f), x = 88 - (1 - in) * 56;
@@ -50,10 +50,10 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
       c.text(shown, x + 32, 424, 124, m.typed.empty() ? Ink{70, 72, 74, 255} : white, true, 6);
       if (!m.typed.empty()) c.rect(x + 44 + c.wide(m.typed, 124, true, 6), 442, 7, 92, alpha(yellow, .35f + .65f * std::fabs(std::sin(m.time * 2.4f))));
       for (int i = 0; i < 2; i++) {
-        const float y = 700 + i * 88.f, near = clamp01(1 - std::fabs(m.pos - static_cast<float>(i)));
+        const float y = 700 + i * 88.f, close_by = clamp01(1 - std::fabs(m.pos - static_cast<float>(i)));
         sign_box(c, x, y, 430, 76);
-        if (near > 0) c.rect(x, y, 430, 76, alpha(white, near));
-        c.text(m.choices[static_cast<size_t>(i)].label, x + 34, y + 14, 44, mix(white, black, near));
+        if (close_by > 0) c.rect(x, y, 430, 76, alpha(white, close_by));
+        c.text(m.choices[static_cast<size_t>(i)].label, x + 34, y + 14, 44, mix(white, black, close_by));
         c.hit(i, x, y, 430, 76);
       }
     } else {
@@ -76,10 +76,10 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
       if (m.here().kind != Choice::ModeRow) c.rect(x, top + offset_of(m.pos) - offset_of(first), w, height_of(static_cast<size_t>(std::clamp(m.at, 0, static_cast<int>(m.choices.size()) - 1))), white);  // no white behind circles
       for (size_t i = 0; i < m.choices.size(); i++) {
         const Choice &ch = m.choices[i];
-        const float row = height_of(i), y = top + offset_of(static_cast<float>(i)) - offset_of(first), near = clamp01(1.15f - std::fabs(m.pos - static_cast<float>(i)) * 1.7f);
+        const float row = height_of(i), y = top + offset_of(static_cast<float>(i)) - offset_of(first), close_by = clamp01(1.15f - std::fabs(m.pos - static_cast<float>(i)) * 1.7f);
         if (y + row < top || y > top + tall) continue;
         if (i) c.rect(x + 30, y, w - 60, 2, {128, 128, 128, 58});
-        const Ink ink = mix(white, black, near), dim = mix(far, {84, 84, 86, 255}, near);
+        const Ink ink = mix(white, black, close_by), dim = mix(distance, {84, 84, 86, 255}, close_by);
         float label_x = x + 38;
         if (ch.kind == Choice::TripRow) {
           const Ink medal = ch.medal == "Gold" || ch.medal == "Top time" ? Ink{246, 190, 40, 255} : ch.medal == "Silver" ? Ink{186, 196, 204, 255} : ch.medal == "Bronze" ? Ink{196, 116, 60, 255} : Ink{90, 90, 92, 255};
@@ -91,8 +91,8 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
           const bool daily_picked = m.here().kind == Choice::Today;
           float cx = x + 62;
           for (size_t k = 0; k < every.size(); k++, cx += 56) {
-            const float snap = near > .5f && static_cast<int>(k) == m.modifier_at ? 1 + .18f * std::max(0.f, 1 - (m.time - m.picked) * 6) : 1;
-            if (near > .5f && static_cast<int>(k) == m.modifier_at) c.ring({cx, y + 40}, 24, 27, white);
+            const float snap = close_by > .5f && static_cast<int>(k) == m.modifier_at ? 1 + .18f * std::max(0.f, 1 - (m.time - m.picked) * 6) : 1;
+            if (close_by > .5f && static_cast<int>(k) == m.modifier_at) c.ring({cx, y + 40}, 24, 27, white);
             Hud::modifier_icon(every[k]->id, cx * c.u, c.Y(y + 40), 22 * snap * c.u, every[k]->color, !daily_picked && modes::on(*every[k]));
           }
           if (!every.empty()) c.text(every[static_cast<size_t>(std::clamp(m.modifier_at, 0, static_cast<int>(every.size()) - 1))]->label, cx + 8, y + 20, 36, white, true, -.5f);

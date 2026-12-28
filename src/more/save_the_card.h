@@ -21,8 +21,7 @@ inline Idea idea{{
           const raylib::Texture2D card = g.hud.ticket(g.trip, plan, g.shown_seed(), g.before_best, g.watching, came, to);
           raylib::Image picture = raylib::LoadImageFromTexture(card);
           raylib::ImageFlipVertical(&picture);
-          const char *home = std::getenv("HOME");
-          const std::filesystem::path folder = std::filesystem::path(home ? home : ".") / "Pictures" / "Subway Speedrun";
+          const std::filesystem::path folder = paths::pictures();
           std::error_code failed;
           std::filesystem::create_directories(folder, failed);
           std::string when = Hud::timer(g.trip.time);

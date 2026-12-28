@@ -10,7 +10,7 @@ struct CarAt {
   Stand now, stopped;
   Spot shift{0, 0};
   uint32_t dice = 0, visit_dice = 0;
-  float far = 0;
+  float distance = 0;
 };
 // Every car in sight, where it is at this moment in its own visit.
 template <class F> void each_car(Game &g, const View &v, const Zones &seen, F fn) {
@@ -25,9 +25,9 @@ template <class F> void each_car(Game &g, const View &v, const Zones &seen, F fn
     for (int k = 0; k < b.cars; k++) {
       const Stand now = b.car_at(k, car, g.gone[t]);
       const Spot middle = now.at.at(0, car.pitch / 2);
-      const float far = std::hypot(middle.x + shift.x - v.cam.position.x, middle.z + shift.z - v.cam.position.z);
-      if (far > 70) continue;  // the sign you look for down a platform, though not from another one
-      fn(CarAt{t, k, &b, &car, visit, now, b.car_at(k, car), shift, Crowd::scramble(visit_dice + static_cast<uint32_t>(k) * 7919 + 55205), visit_dice, far});
+      const float distance = std::hypot(middle.x + shift.x - v.cam.position.x, middle.z + shift.z - v.cam.position.z);
+      if (distance > 70) continue;  // the sign you look for down a platform, though not from another one
+      fn(CarAt{t, k, &b, &car, visit, now, b.car_at(k, car), shift, Crowd::scramble(visit_dice + static_cast<uint32_t>(k) * 7919 + 55205), visit_dice, distance});
     }
   }
 }

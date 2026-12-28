@@ -23,8 +23,8 @@ inline Idea idea{{.name = "cello_player", .about = "a cellist in the gallery",
     if (ear.volume <= .002f) return;
     const Berth::Moved me = g.where();
     const float off = std::hypot(at.at.x - g.you.x - me.at.x, at.at.z - g.you.z - me.at.z);
-    const float near = std::clamp(1 - (off - 4) / 18, 0.f, 1.f);
-    s.loop("cello_player_close", .45f * ear.volume * near, ear.pan);
-    s.loop("cello_player_far", .45f * ear.volume * (1 - near * .82f), ear.pan);
+    const float close_by = std::clamp(1 - (off - 4) / 18, 0.f, 1.f);
+    s.loop("cello_player_close", .45f * ear.volume * close_by, ear.pan);
+    s.loop("cello_player_far", .45f * ear.volume * (1 - close_by * .82f), ear.pan);
   }}};
 }
