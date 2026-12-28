@@ -35,7 +35,8 @@ struct Piece {
     GLsizei count; size_t first; Surface look; GLuint color, bumps; std::string name;
     // What the shader has to know about it, worked out once.
     Layer layer = name == "glass" ? GLASS : name.starts_with("decal_") || name.starts_with("wet_") ? DECALS : name.starts_with("frame_") ? HOLES : SOLID;
-    bool lamp = name == "lamp", yellow = name == "tactile", water = name.starts_with("wet_"), mezz = name == "floor_mezz" || name == "floor_edge" || name == "floor_tile" || name == "floor_bway" || name == "ts_passage_floor" || name == "ts_floor" || name == "ts_hall_floor" || name == "ts_shuttle_floor", wall = name.contains("wall"), ceil = name == "ceiling_mezz" || name == "pipe_paint" || name == "ts_ceiling" || name == "ts_ceiling_old" || name == "ts_ceiling_new" || name == "ts_cream" || name == "ts_gray" || name == "ts_dark_ceiling" || name == "ts_shuttle_ceiling";
+    bool lamp = name == "lamp", yellow = name == "tactile", water = name.starts_with("wet_"), wall = name.contains("wall"), ceil = name == "ceiling_mezz" || name == "pipe_paint" || name == "ts_ceiling" || name == "ts_ceiling_old" || name == "ts_ceiling_new" || name == "ts_cream" || name == "ts_gray" || name == "ts_dark_ceiling" || name == "ts_shuttle_ceiling";
+    int mezz = name == "ts_lower_floor" ? 2 : name == "floor_mezz" || name == "floor_edge" || name == "floor_tile" || name == "floor_bway" || name == "ts_passage_floor" || name == "ts_floor" || name == "ts_hall_floor" || name == "ts_shuttle_floor" ? 1 : 0;  // 2 is the lower rooms, whose lamp glow runs long and soft
     float tinted = name == "band" || name == "cloth" ? 1.f : name == "enamel" ? .22f : 0.f;
     float rows = name == "car_sign" || name == "car_led" ? 18.f : name == "screens" ? 8.f : 1.f, next = name == "signs" ? 1 / 16.f : name == "screens" ? -1 / rows : rows > 1 ? 1 / rows : 0.f;
   };
@@ -429,7 +430,7 @@ private:
       if (q.layer != which || (walls < 0 && q.wall) || (walls > 0 && !q.wall)) continue;
       show(0, q.color), show(1, q.bumps);
       if (b.look.turned({q.look.rough, q.look.shine, q.look.glow, q.look.bump})) glUniform4fv(b.look.at, 1, b.look.now.data());
-      turn(b.metal, q.look.metal), turn(b.dirt, q.look.dirt), turn(b.yellow, q.yellow ? 1 : 0), turn(b.sheet, 1 / q.rows, q.next), turn(b.tinted, q.tinted), turn(b.is_lamp, q.lamp ? 1 : 0), turn(b.see_through, which == Piece::DECALS ? 1 : 0), turn(b.water, q.water ? 1 : 0), turn(b.mezz, q.mezz ? 1 : 0), turn(b.wall, q.wall ? 1 : 0), turn(b.ceil, q.ceil ? 1 : 0);
+      turn(b.metal, q.look.metal), turn(b.dirt, q.look.dirt), turn(b.yellow, q.yellow ? 1 : 0), turn(b.sheet, 1 / q.rows, q.next), turn(b.tinted, q.tinted), turn(b.is_lamp, q.lamp ? 1 : 0), turn(b.see_through, which == Piece::DECALS ? 1 : 0), turn(b.water, q.water ? 1 : 0), turn(b.mezz, q.mezz), turn(b.wall, q.wall ? 1 : 0), turn(b.ceil, q.ceil ? 1 : 0);
       glDrawElementsInstanced(GL_TRIANGLES, q.count, GL_UNSIGNED_INT, reinterpret_cast<void *>(q.first), static_cast<GLsizei>(p.shown.size()));
     }
   }

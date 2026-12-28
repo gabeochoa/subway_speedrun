@@ -13,8 +13,8 @@ python3 tools/textures_times_sq.py "$TEX" "$WORK/times_sq"
 "$BLENDER" -b -t "$THREADS" --python tools/times_sq.py -- "$TEX" "$WORK/times_sq" "$SPP"
 cp "$WORK"/times_sq/ts_*.room "$WORK/times_sq/times_sq.plan" "$WORK/times_sq/times_sq_boards.json" resources/rooms/
 pack() { "$WORK/pack_tex" "$TEX/$1.png" "resources/tex/$1.tex" "$2" "$3"; }
-for n in ts_irt_wall ts_bmt_wall ts_seven_wall ts_shuttle_wall ts_hall_wall ts_passage_wall ts_main_wall ts_new_wall ts_entry_wall ts_bway_hall ts_41_wall ts_irt_hall ts_pa_wall ts_bryant_wall; do pack $n color 2048; pack ${n}_n normal 1024; done
-for n in ts_floor ts_hall_floor ts_passage_floor ts_shuttle_floor; do pack $n color 1536; pack ${n}_n normal 768; done
+for n in ts_irt_wall ts_bmt_wall ts_seven_wall ts_shuttle_wall ts_hall_wall ts_passage_wall ts_main_wall ts_new_wall ts_entry_wall ts_bway_hall ts_41_wall ts_irt_hall ts_pa_wall ts_bryant_wall ts_plain_wall; do pack $n color 2048; pack ${n}_n normal 1024; done
+for n in ts_floor ts_hall_floor ts_passage_floor ts_shuttle_floor ts_lower_floor; do pack $n color 1536; pack ${n}_n normal 768; done
 for n in ts_ceiling ts_dark_ceiling ts_shuttle_ceiling ts_ceiling_old ts_ceiling_new ts_shutter; do pack $n color 1024; pack ${n}_n normal 512; done
 for n in ts_green ts_gray ts_cream ts_slate ts_step ts_charcoal ts_rivets_cream ts_rivets_green ts_block; do pack $n color 512; pack ${n}_n normal 512; done
 pack ts_mural color 3072; pack ts_glass color 1024; pack ts_mosaic color 1536; pack ts_poem color 1024

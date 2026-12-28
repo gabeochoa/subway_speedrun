@@ -91,15 +91,18 @@ void main() {
   }
   vec3 L = light_here(), v = normalize(cam - P), r = reflect(-v, n);
   if (ceil == 1) L = mix(L, vec3(dot(L, vec3(.33))), .38) * .85 * pow(max(dot(L, vec3(.33)), .01), -.75);  // even paint: bake noise smoothed away, a soft pool round each lamp  // light beige gray paint, measured in the walks, not brown
-  if (mezz == 1) L *= 3.1 * pow(max(dot(L, vec3(.33)), .01), -.38);  // slow pools under the lamps, dark between them, as measured in the walks
+  if (mezz != 0) L *= 3.1 * pow(max(dot(L, vec3(.33)), .01), -.38);  // slow pools under the lamps, dark between them, as measured in the walks
   float nv = max(dot(n, v), 0.0), F = look.y + (1.0 - look.y) * pow(1.0 - nv, 5.0) * (1.0 - look.x * .8), lum = dot(L, vec3(.33));
-  vec3 c = a * L * (1.0 + .35 * (n.y - g.y)) * (1.0 - metal * .92) + (mezz == 1 ? vec3(0) : shine_at(g, r, look.x, false)) * (.25 + 1.2 * min(lum, 1.0)) * mix(vec3(F), a * 2.7 * (.7 + .3 * F), metal);
-  if (mezz == 1) {  // replaced tiles by place, one small spot in about sixty square metres
+  vec3 c = a * L * (1.0 + .35 * (n.y - g.y)) * (1.0 - metal * .92) + (mezz != 0 ? vec3(0) : shine_at(g, r, look.x, false)) * (.25 + 1.2 * min(lum, 1.0)) * mix(vec3(F), a * 2.7 * (.7 + .3 * F), metal);
+  if (mezz != 0) {  // replaced tiles by place, one small spot in about sixty square metres
     vec2 tile = floor(P.xz / .45); float hash = fract(sin(dot(floor(tile / 2.0), vec2(127.1, 311.7))) * 43758.5453);
     if (hash > .992) c *= vec3(1.10, 1.12, 1.16);
-    // the tubes as soft long reflections on worn waxed tile, and nothing else bright
+    // the tubes as soft long reflections on worn waxed tile, and nothing else bright. The
+    // lower rooms get one long soft glow down the row, never the broken dashes a bay at a
+    // time used to cut it into.
     vec3 hit = P + r * (2.85 / max(r.y, .05)); vec2 q = mat2(.94, -.34, .34, .94) * hit.xz; vec2 cell = abs(mod(q, 3.6) - 1.8);
-    c += vec3(1.05, 1.08, 1.10) * smoothstep(1.4, .7, cell.x) * smoothstep(.34, .08, cell.y) * (.012 + .16 * pow(1.0 - nv, 5.0));
+    c += mezz == 2 ? vec3(1.02, 1.05, 1.07) * smoothstep(.85, .10, cell.y) * (.008 + .105 * pow(1.0 - nv, 5.0))
+                   : vec3(1.05, 1.08, 1.10) * smoothstep(1.4, .7, cell.x) * smoothstep(.34, .08, cell.y) * (.012 + .16 * pow(1.0 - nv, 5.0));
   }
   if (water == 1) {  // looking down it only darkens the tile. Along it, it is a mirror
     float here = .02 + .98 * pow(1.0 - nv, 5.0);  // Schlick: a few percent from above, nearly everything along it

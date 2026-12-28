@@ -1,5 +1,4 @@
-# Lit screen rows over the lower crossing, the passage mouth and 41 St.
-thing ts_screen_rows lower -50.0 14.2 120 1.95
-thing ts_screen_rows lower -28.0 -2.0 120 1.95
+# Lit screen rows over 41 St. The lower corridor has none hanging in it in the walks,
+# and the two that were there stood in front of its boards.
 thing ts_screen_rows upper_41 -42.0 8.0 120 2.05
 thing ts_screen_rows upper_41 -8.0 -4.0 120 2.05

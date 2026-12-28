@@ -345,22 +345,26 @@ def rail(p, x, d0, d1, h0, h1, out=0, z=.92):
         else: p.tube((x, d, h), 'h', .021, z, 'brushed', 6, 12)
 
 # ---- tracks and platforms.  p stands at the south end of the platform, in the middle, and looks uptown
-def bed(p, lo, hi, c, a, b, rail=1, bway=False):
-    """Gravel, rails, ties and the third rail, between lo and hi with the middle of the train at c.  rail is which side the third one is on."""
-    for s, t in cuts(a, b): p.quad((lo, s, -1.15), (hi - lo, 0, 0), (0, t - s, 0), 'bed_bway' if bway else 'bed', ((0, 0), ((hi - lo) / 3, 0), (0, (t - s) / 4.5)), 14)
-    for q in (-.72, .72): p.box(c + q - .035, c + q + .035, a, b, -1.02, -.94, 'brushed', 1, 'h-d+d-', 10)
-    q = c + rail * 1.33; p.box(q - .04, q + .04, a, b, -1.0, -.90, 'steel', 1, 'h-d+d-', 8); p.box(q - (.15 if bway else .12), q + (.15 if bway else .12), a, b, -.86 if bway else -.80, -.83 if bway else -.75, 'steel' if bway else 'cream', 1, 'd+d-', 10); [p.box(q - .13, q + .13, d - .03, d + .03, -1.15, -.86, 'iron', 1, 'h+h-', 6) for d in np.arange(a + 1, b, 3.05)] if bway else None
+def bed(p, lo, hi, c, a, b, rail=1, bway=False, low=-1.15):
+    """Gravel, rails, ties and the third rail, between lo and hi with the middle of the train at c.  rail is which side the third one is on.
+    A higher low is a shallow invert where another room is under the track, its steel squeezed with it."""
+    z = lambda v: low + (v + 1.15) * (1. if low < -1 else .28)
+    for s, t in cuts(a, b): p.quad((lo, s, low), (hi - lo, 0, 0), (0, t - s, 0), 'dark' if low > -1 else 'bed_bway' if bway else 'bed', ((0, 0), ((hi - lo) / 3, 0), (0, (t - s) / 4.5)), 14)
+    for q in (-.72, .72): p.box(c + q - .035, c + q + .035, a, b, z(-1.02), z(-.94), 'brushed', 1, 'h-d+d-', 10)
+    q = c + rail * 1.33; p.box(q - .04, q + .04, a, b, z(-1.0), z(-.90), 'steel', 1, 'h-d+d-', 8); p.box(q - (.15 if bway else .12), q + (.15 if bway else .12), a, b, z(-.86 if bway else -.80), z(-.83 if bway else -.75), 'steel' if bway else 'cream', 1, 'd+d-', 10); [p.box(q - .13, q + .13, d - .03, d + .03, low, z(-.86), 'iron', 1, 'h+h-', 6) for d in np.arange(a + 1, b, 3.05)] if bway else None
     step=.57 if bway else .75
-    for i in range(int((b - a) / step)): d = a + i * step + .2; [p.box(c+q-(.4 if bway else .3),c+q+(.4 if bway else .3),d,d+(.3 if bway else .24),-1.15,-1.00,'stair' if bway else 'tie',1,'x+x-',8) for q in (-.72,.72)]
-    for x in (lo+.25,hi-.25): p.tube((x,a,-1.08),'d',.025,b-a,'iron',6,10)
+    for i in range(int((b - a) / step)): d = a + i * step + .2; [p.box(c+q-(.4 if bway else .3),c+q+(.4 if bway else .3),d,d+(.3 if bway else .24),low,z(-1.00),'stair' if bway else 'tie',1,'x+x-',8) for q in (-.72,.72)]
+    for x in (lo+.25,hi-.25): p.tube((x,a,z(-1.08)),'d',.025,b-a,'iron',6,10)
 def cap(p, lo, hi, d, way, up): p.quad(*(((lo, d, -1.15), (hi - lo, 0, 0)) if way > 0 else ((hi, d, -1.15), (lo - hi, 0, 0))), (0, 0, up + 1.15), 'dark', ((0, 0), (1, 0), (0, 1)), 6)   # where the tunnel goes off into the dark
 def over_track(p, lo, hi, a, b, up, m='iron'):
     plate(p, lo, hi, a, b, up, m, True, den=12)
     for i in range(int((b - a) / 1.5)): d = a + .75 + i * 1.5; p.box(lo, hi, d - .06, d + .06, up - .22, up, 'iron', 1, 'h+x+x-', 10)
-def lip(p, x, side, a, b, T=None):
+def lip(p, x, side, a, b, T=None, low=-1.15):
     """The edge of the platform, from the track: dirty concrete with low arches in it, every 4.5 m.  side is which way the track is."""
     face = lambda h, t, m, uv, s=a, e=b, x=x: p.quad(*(((x, e, h), (0, s - e, 0)) if side < 0 else ((x, s, h), (0, e - s, 0))), (0, 0, t), m, uv, 12)
-    stone = lambda s, e, lo, hi: face(lo, hi - lo, 'stair', ((s / 2, 0), ((e - s) / 2, 0), (0, (lo - hi) / 2)), s, e); d = a; SPRING, CROWN, W, IN = -.62, -.34, 1., x - side * .5
+    stone = lambda s, e, lo, hi: face(lo, hi - lo, 'stair', ((s / 2, 0), ((e - s) / 2, 0), (0, (lo - hi) / 2)), s, e)
+    if low > -.5: stone(a, b, low, 0); T and face(T - .02, .22, 'cream', ((0, 0), ((b - a) / 3, 0), (0, .3))); return
+    d = a; SPRING, CROWN, W, IN = -.62, -.34, 1., x - side * .5
     while d < b - .01:
         e = min(b, d + 4.5); c = (d + e) / 2
         if e - d < 2.4: stone(d, e, -1.15, 0); d = e; continue
@@ -373,12 +377,12 @@ def lip(p, x, side, a, b, T=None):
                 A, B, C, D = (p.put(*v) for v in (q if side > 0 else q[::-1])); max(np.linalg.norm(A - D), np.linalg.norm(B - C), np.linalg.norm(A - B)) > .012 and p.room.face(A, B, C, D, 'stair', ((0, 0), (.1, 0), (.1, .1), (0, .1)), 10)
         d = e
     if T: face(T - .02, .22, 'cream', ((0, 0), ((b - a) / 3, 0), (0, .3)))
-def track_wall(p, x, side, a, b, up, name, tab=None, post='cream', stripe=True, posts=1.5, braces=False):
+def track_wall(p, x, side, a, b, up, name, tab=None, post='cream', stripe=True, posts=1.5, braces=False, low=-1.15):
     """The far side of a track: tiles in steel frames, black above, and a red and white stripe along the bottom.  side is which way it is from the train."""
-    along = lambda s, t: ((x, s), (x, t)) if side < 0 else ((x, t), (x, s)); top = min(3.05, up); wall(p, *along(a, b), top, name, low=0, den=26); wall(p, *along(a, b), 0, 'stair', low=-1.15, den=12)
+    along = lambda s, t: ((x, s), (x, t)) if side < 0 else ((x, t), (x, s)); top = min(3.05, up); wall(p, *along(a, b), top, name, low=0, den=26); wall(p, *along(a, b), 0, 'stair', low=low, den=12)
     if up > 3.06: wall(p, *along(a, b), up, 'iron', low=3.05, den=10)
     for i in range(round((b - a) / posts) + 1):
-        d = a + i * (b - a) / round((b - a) / posts); w = x - side * .12; p.box(min(x, w), max(x, w), d - .07, d + .07, -1.15, top, post, 1, 'h+h-' + ('x-' if side < 0 else 'x+'), 14)
+        d = a + i * (b - a) / round((b - a) / posts); w = x - side * .12; p.box(min(x, w), max(x, w), d - .07, d + .07, low, top, post, 1, 'h+h-' + ('x-' if side < 0 else 'x+'), 14)
         if braces: p.rod((x - side * .10, d, 2.32), (x - side * 1.15, d, up - .08), .065, 'iron', 5, 12)   # from the mosaic out to the beam over the track
     for z in (2.85, 2.95) if braces else (): p.tube((x - side * .18, a, z), 'd', .025, b - a, 'iron', 6, 10)   # conduit over the mosaic
     if tab is not None:
