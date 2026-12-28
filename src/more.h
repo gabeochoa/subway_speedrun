@@ -92,3 +92,53 @@ struct Practice {
     return s && *s > 0;
   }
 };
+
+// Every car in sight, for the ideas that put things in cars. Each idea keeps its own
+// distance and its own dice, so nothing moves.
+namespace cars {
+struct CarAt {
+  size_t train = 0;
+  int car = 0;
+  const Berth *berth = nullptr;
+  const Car *kind = nullptr;
+  const Train::Visit *visit = nullptr;
+  Stand now, stopped;
+  Spot shift{0, 0};
+  uint32_t dice = 0, visit_dice = 0;
+  float far = 0;
+};
+template <class G, class F> void each_car(G &g, const View &v, const Zones &seen, float furthest, uint32_t salt, F fn) {
+  if (!g.riding()) return;
+  for (size_t t = 0; t < g.floor->trains.size(); t++) {
+    const Berth &b = g.floor->trains[t];
+    const Train::Visit *visit = g.trip.trains[t].visit(g.trip.clock);
+    if (!visit || std::fabs(g.gone[t]) > 400 || !seen[static_cast<size_t>(b.zone)] || g.crowd.doors.showing[t] < 0) continue;
+    const Car &car = g.floor->cars[static_cast<size_t>(b.car)];
+    const Spot shift = g.floor->shift[static_cast<size_t>(b.zone)];
+    const uint32_t visit_dice = Crowd::scramble(g.options.seed.number() * 104729 + static_cast<uint32_t>(t * 64 + static_cast<size_t>(visit - g.trip.trains[t].visits.data())));
+    for (int k = 0; k < b.cars; k++) {
+      const Stand now = b.car_at(k, car, g.gone[t]);
+      const Spot middle = now.at.at(0, car.pitch / 2);
+      const float far = std::hypot(middle.x + shift.x - v.cam.position.x, middle.z + shift.z - v.cam.position.z);
+      if (far > furthest) continue;
+      fn(CarAt{t, k, &b, &car, visit, now, b.car_at(k, car), shift, Crowd::scramble(visit_dice + static_cast<uint32_t>(k) * 7919 + salt), visit_dice, far});
+    }
+  }
+}
+template <class G, class F> void each_car(G &g, const View &v, const Zones &seen, uint32_t salt, F fn) { each_car(g, v, seen, 90.f, salt, fn); }
+// A piece in a car: right across it, ahead along it from the back, up off its floor.
+inline Placed placed(const CarAt &c, float right, float ahead, float up, float turn, raylib::Vector3 dye) {
+  const Spot p = c.now.at.at(right, ahead), stopped = c.stopped.at.at(right, ahead);
+  Placed q{p.x + c.shift.x, c.now.y + c.now.tilt * ahead + up, p.z + c.shift.z, c.now.at.turn + turn};
+  q.sx = p.x + c.shift.x - stopped.x, q.sz = p.z + c.shift.z - stopped.z, q.floor = c.now.y + c.now.tilt * ahead;
+  q.r = dye.x, q.g = dye.y, q.b = dye.z, q.own = static_cast<float>(c.berth->zone + 1), q.lean_x = -std::sin(c.now.at.turn) * c.now.tilt, q.lean_z = -std::cos(c.now.at.turn) * c.now.tilt;
+  return q;
+}
+inline void put(Piece &piece, const CarAt &c, float right, float ahead, float up = 0, float turn = 0, raylib::Vector3 dye = {1, 1, 1}) { piece.placed.push_back(placed(c, right, ahead, up, turn, dye)); }
+template <class G> void put(G &g, const std::string &name, const CarAt &c, float right, float ahead, float up = 0, float turn = 0, raylib::Vector3 dye = {1, 1, 1}) {
+  Piece &piece = g.station->rooms.piece(name);
+  piece.reach = std::max(piece.reach, 26.f), piece.placed.push_back(placed(c, right, ahead, up, turn, dye));
+}
+// The same dice the sitters use, so a thing on a seat never lands under somebody.
+inline bool taken(const CarAt &c, size_t chair) { return Crowd::share(Crowd::scramble(c.visit_dice + static_cast<uint32_t>(c.car) * 512 + static_cast<uint32_t>(chair)), 0) < .85f; }
+}  // namespace cars
