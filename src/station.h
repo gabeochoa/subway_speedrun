@@ -21,6 +21,7 @@ struct Station {
   std::vector<SomeThing> some_things;
   std::vector<SomeVoice> some_voices;
   std::vector<Voice> every_voice;
+  std::vector<Rooms::Countdown> countdowns;
   int dead_bank = -1; std::vector<uint8_t> belts_was;
 
   // What is there on this seed's day: the some-day things and sounds, and the floor their blocks leave.
@@ -205,6 +206,15 @@ inline std::unique_ptr<Station> real_station(const std::string &name) {
       s->rooms.piece(name).placed.push_back(q);
       if (name == "plain_door") s->rooms.doors.push_back({q.x, q.z, q.turn, q.floor}), s->rooms.door_zones.set(z);
       if (name == "escalator_long") s->escalators.push_back({q, {}, 1});
+    }
+    if (word == "countdown") {
+      float x, d, turn, level, bottom, wide, tall;
+      int lines;
+      std::string zone, shows;
+      in >> x >> d >> turn >> level >> bottom >> wide >> tall >> lines >> zone >> shows;
+      const size_t z = static_cast<size_t>(std::find(s->plan->zones.begin(), s->plan->zones.end(), zone) - s->plan->zones.begin());
+      const Spot to = s->plan->shift[z];
+      s->countdowns.push_back({x + to.x, level + bottom, -d + to.z, turn * DEG2RAD, wide, tall, lines, shows, z});
     }
     if (word == "steps") {  // only the moving steps: how high they climb and how far they get, up or down, then where the climb starts and which way it looks
       float run, x, d, turn, level;

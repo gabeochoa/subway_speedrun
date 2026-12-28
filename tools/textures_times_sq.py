@@ -617,7 +617,8 @@ if want('ts_poem'):
 
 # ---- signs. The service colors come from the plan, so a sign can never disagree with a train.
 PLAN = [l.split() for l in open(WHERE + '/times_sq.plan')]; SERVICE = [dict(zip(('train', 'letter', 'color', 'ring', 'ink', 'toward', 'bound', 'row', 'cars'), l[1:])) for l in PLAN if l and l[0] == 'service']
-FACE = {s['letter']: (s['color'], s['ink']) for s in SERVICE}; FACE.update(A=('#0039A6', '#FFFFFF'), C=('#0039A6', '#FFFFFF'), E=('#0039A6', '#FFFFFF'))
+FACE = {s['letter']: (s['color'], s['ink']) for s in SERVICE}; import sign_faces
+FACE = {**sign_faces.ROUTES, **FACE}   # the plan wins where this station runs the route
 def bullet(d, x, y, r, letter, diamond=False):
     c, ink = FACE[letter]; d.polygon([(x, y - r * 1.2), (x + r * 1.2, y), (x, y + r * 1.2), (x - r * 1.2, y)], fill=c) if diamond else d.ellipse((x - r, y - r, x + r, y + r), fill=c); d.text((x, y + r * .02), letter, font=font(r * 1.42), fill=ink, anchor='mm')
 def arrow(d, x, y, r, way):
@@ -743,3 +744,11 @@ if want('ts_car_sign'):
         S.paste(A.resize((768, SIGN_H * 3 // 4), Image.LANCZOS), (0, SIGN_H * 3 // 4 * int(s['row'])))
     flat_normal('ts_car_sign'); save('ts_car_sign', np.asarray(S).astype('f4') / 255)
 print('ok')
+
+if want('ts_sign_faces'):
+    # Every board with a face of its own, at its real size and one scale. The kit's old sheet stays as it was,
+    # which is also what keeps the shuttle rooms untouched while they are being rebuilt.
+    B = [['face', q] for q in json.load(open(WHERE + '/times_sq_faces.json'))]; W2, H2, rects = sign_faces.atlas(B)
+    S = Image.new('RGB', (W2, H2), (15, 15, 16))
+    for b, (x, y, w, h) in zip(B, rects): S.paste(sign_faces.draw(b[1], (w, h), FACE, HV), (x, y))
+    a = np.asarray(S).astype('f4') / 255; q = noise(H2, W2, [(300, 1), (60, .6)], 5); flat_normal('ts_sign_faces'); save('ts_sign_faces', a * (.92 + .08 * q[..., None]) + .006 * q[..., None])

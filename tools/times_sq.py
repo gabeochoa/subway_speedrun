@@ -690,10 +690,10 @@ for n, (p, ln, w) in FRAME.items():
     # A clock or a name board that lands on a flight goes, rather than hanging in the stair somebody is reading
     # the Exit board over. The flights that turned round moved their feet into two of these spots.
     for q in np.arange(28, ln - 8, 48.):
-        if n not in ('irt_down', 'irt_up', 'bmt_down', 'bmt_up') or not near_stair(n, *p.put(0, q)[:2], .8): prop(p, 'clock', 0, q, n)
+        if n == 'shuttle': prop(p, 'clock', 0, q, n)   # the rest get live cases in times_sq_signs.py
     name = long_board(3.2, '|', 'Times Sq-42 St', '|')
     for q in np.arange(18, ln - 8, 44.):
-        if n not in ('irt_down', 'irt_up', 'bmt_down', 'bmt_up') or not near_stair(n, *p.put(0, q)[:2], .8): sign(p, 0, q, name, name, clear, 2.18, None, 3.2)
+        if n == 'shuttle': sign(p, 0, q, name, name, clear, 2.18, None, 3.2)
 
 # The main hall and the shuttle are one concourse, but their surveyed rings stop a few metres apart round the
 # track ends. The strip between them gets the hall's floor and ceiling, cut by both rings and by both flights.
@@ -1574,6 +1574,7 @@ def above(st, board):   # an escalator's sign hangs over a lane, and an enclosed
 def below(st, board):
     q = st.p.put(.75 if st.name.startswith('seven_esc') else 0, -.45); hang(st.lower, q[0], q[1], math.atan2(-st.u[0], st.u[1]), board)
 for n, st in STAIR.items():
+    if 'shuttle' not in (st.lower, st.upper): continue   # times_sq_signs.py signs the rest with their real words
     if n in EXIT:
         below(st, long_board(2.8, '^', 'Exit', EXIT[n][0])); continue
     if st.lower in WHAT: above(st, long_board(2.8, 'v', *WHAT[st.lower], to=[('v', (st.lower,))]))
@@ -1600,12 +1601,14 @@ hang('pa_ramp', *seven_xy(92.8, 6.5), math.atan2(-STAIR['lower_41_w'].u[0], STAI
     long_board(3.1, '^', 'Exit', '(123S)', to=[('^', ('irt_down', 'irt_up', 'shuttle'))]), 3.1)
 def hall_sign(n, a, b, board):
     a, b = at(a), at(b); f = (b[0] - a[0], b[1] - a[1]); hang(n, *a, math.atan2(-f[0], f[1]), board, 3.1)
-hall_sign('hall42', (3400, 1320), (4300, 1500), long_board(3.1, '^', '(S)', 'Grand Central', to=[('^', ('shuttle',))]))
-hall_sign('hall42_w', (2880, 960), (3600, 1300), long_board(3.1, '^', '(S)', 'Grand Central', to=[('^', ('shuttle',))]))
-hall_sign('upper_bway', (3450, 2300), (3550, 1700), long_board(3.1, '^', 'Exit', '(123S)', to=[('^', ('irt_down', 'irt_up', 'shuttle'))]))
-hall_sign('upper_7ave', (2820, 1800), (3100, 1450), long_board(3.1, '^', 'Exit', '(S)', to=[('^', ('shuttle',))]))
-hall_sign('upper_41', (2750, 2350), (3350, 2680), long_board(3.1, '^', '(7NQRW)', to=[('^', ('seven', 'bmt_down', 'bmt_up'))]))
-hall_sign('pa_passage', (1150, 1550), (1900, 1980), long_board(3.1, '^', '(7)', 'Times Sq', to=[('^', ('seven',))]))
+
+exec(open(HERE + '/times_sq_signs.py').read())
+import sign_faces; FACE_W, FACE_H, FACE_RECTS = sign_faces.atlas([('face', q) for q in FACES])
+for r in ROOMS.values():
+    for i, (P, U, W, m, uv, den) in enumerate(r.q):
+        if m.rstrip('*') == 'ts_sign_faces':
+            k = round(uv[0][0] * 2) + round((uv[0][1] - 1 / 512) * 512) * 2; x_, y_, w_, h_ = FACE_RECTS[k]
+            r.q[i] = (P, U, W, m, [V(x_ / FACE_W, (y_ + h_) / FACE_H), V(w_ / FACE_W, 0), V(0, -h_ / FACE_H)], den)
 
 # Track plates on the shuttle columns, Track 4 on the north row and Track 1 on the south, facing both
 # ways down the platform the way the name plates do. They are asked for last, so every board already on
@@ -1641,7 +1644,7 @@ PLAN.write(OUT + '/times_sq.plan', SHINE + [f'piece {n} {" ".join(z)}' for n, (_
     [f'car {n} {c[0]} {c[1]} ' + ' '.join(map(str, c[2])) for n, c in CARS.items()] +
     [f'chair {n} {x:.3f} {q:.3f} {a} {b}' for n in CARS for x, q, a, b in chairs(n)] +
     [f'place {z} {n.replace(" ", "_")}' for n, zs in S.PLACES.items() for z in zs])
-json.dump(BOARDS, open(OUT + '/times_sq_boards.json', 'w'))
+json.dump(BOARDS, open(OUT + '/times_sq_boards.json', 'w')); json.dump(FACES, open(OUT + '/times_sq_faces.json', 'w'))
 print(len(BOARDS), 'boards,', len(BERTHS), 'trains,', {n: len(r.q) for n, (r, _) in PIECES.items()}, flush=True)
 if SPP > 0: exec(open(HERE + '/times_sq_light.py').read())
 if SPP < 0:

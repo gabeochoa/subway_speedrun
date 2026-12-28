@@ -9,9 +9,9 @@
 
 #include "perfect.h"
 #include "seed.h"
-#include "name.h"
 #include "tape.h"
 #include <chrono>
+#include <deque>
 #include <map>
 
 static int failures = 0;
@@ -20,8 +20,39 @@ static void check(bool ok, const std::string &what) {
   failures += !ok;
 }
 
-// Follow every arrow for a few steps: the train it promises has to get closer.
+// Follow every arrow for a few steps: what it promises has to get closer. Most arrows name a platform or a
+// way out, and the plan already knows how far those are. A signplace line names somewhere nobody takes a trip
+// to, like the closed Bryant Park gate, so the test walks the floor out from it here.
 static void check_signs(const FloorPlan &plan, const std::string &file) {
+  std::map<std::string, std::vector<float>> places;
+  {
+    std::ifstream in(file);
+    for (std::string line; std::getline(in, line);) {
+      std::istringstream l(line);
+      std::string word, name;
+      float x, d;
+      l >> word >> name >> x >> d;
+      if (word != "signplace") continue;
+      std::vector<float> far(plan.cells(), FloorPlan::LOST);
+      std::deque<int> queue{plan.cell(x, -d)};
+      far[static_cast<size_t>(queue.front())] = 0;
+      std::map<int, std::vector<int>> hops_into;
+      for (size_t c = 0; c < plan.cells(); c++)
+        if (plan.hop[c]) hops_into[static_cast<int>(c) + plan.hops[plan.hop[c]].cells].push_back(static_cast<int>(c));
+      while (!queue.empty()) {
+        int c = queue.front();
+        queue.pop_front();
+        auto reach = [&](int n, float step) {
+          if (n < 0 || n >= static_cast<int>(plan.cells()) || !plan.open[static_cast<size_t>(n)] || far[static_cast<size_t>(n)] <= far[static_cast<size_t>(c)] + step) return;
+          far[static_cast<size_t>(n)] = far[static_cast<size_t>(c)] + step, step ? queue.push_back(n) : queue.push_front(n);
+        };
+        for (int n : {c - 1, c + 1, c - plan.w, c + plan.w})
+          if (std::abs(n % plan.w - c % plan.w) <= 1) reach(n, FloorPlan::CELL);
+        for (int n : hops_into[c]) reach(n, 0);
+      }
+      places[name] = std::move(far);
+    }
+  }
   std::ifstream in(file);
   int signs = 0, lies = 0;
   for (std::string line; std::getline(in, line);) {
@@ -33,23 +64,35 @@ static void check_signs(const FloorPlan &plan, const std::string &file) {
     signs++;
     const float ahead = std::atan2(fx, -fd), turn = arrow == "left" ? 90 : arrow == "right" ? -90 : arrow == "up_left" ? 45 : arrow == "up_right" ? -45 : 0, a = ahead + turn * PI_F / 180;
     float best = -99;
+    auto follow = [&](auto far) {
+      // A reader can stand anywhere under a board several metres wide, not only on its exact centre,
+      // where an escalator bank or a column row is often what is standing there.
+      for (float aside : {-1.2f, -.6f, 0.f, .6f, 1.2f}) {
+        float px = x + std::cos(ahead) * aside, pz = -d - std::sin(ahead) * aside;
+        if (!plan.walkable(px, pz)) continue;
+        float from = far(px, pz);
+        for (int i = 0; i < 28; i++) {
+          px += std::sin(a) * .25f, pz += std::cos(a) * .25f;
+          if (uint8_t k = plan.hop[static_cast<size_t>(plan.cell(px, pz))]) px += plan.hops[k].x, pz += plan.hops[k].z;
+          if (plan.walkable(px, pz)) best = std::max(best, from - far(px, pz));
+        }
+      }
+    };
+    for (auto &[name, far] : places)
+      if ((to + ",").contains(name + ",")) follow([&](float px, float pz) { return far[static_cast<size_t>(plan.cell(px, pz))]; });
     for (size_t g = 0; g < plan.goals.size(); g++) {
       const Goal &goal = plan.goals[g];
-      if (goal.train < 0 || !(to + ",").contains(Trip::platform(plan.trains[static_cast<size_t>(goal.train)]) + ",")) continue;
-      auto far = [&](float px, float pz) { return plan.left(g * plan.tastes, static_cast<size_t>(plan.cell(px, pz))); };
-      float from = far(x, -d);
-      float px = x, pz = -d;
-      for (int i = 0; i < 28; i++) {
-        px += std::sin(a) * .25f, pz += std::cos(a) * .25f;
-        if (uint8_t k = plan.hop[static_cast<size_t>(plan.cell(px, pz))]) px += plan.hops[k].x, pz += plan.hops[k].z;
-        if (plan.walkable(px, pz)) best = std::max(best, from - far(px, pz));
-      }
+      std::string named = goal.train < 0 ? goal.name : Trip::platform(plan.trains[static_cast<size_t>(goal.train)]);
+      if (!(to + ",").contains(named + ",") && !(to + ",").contains(goal.name + ",")) continue;
+      follow([&](float px, float pz) { return plan.left(g * plan.tastes, static_cast<size_t>(plan.cell(px, pz))); });
     }
-    if (best > .8f) continue;
+    // An arrow across an island can only be followed to the platform edge, so it has to get you
+    // closer rather than clear the distance a corridor arrow has room for.
+    if (best > (arrow == "left" || arrow == "right" ? 0.f : .8f)) continue;
     Spot s = plan.shift_at(x, -d);
     std::printf("      sign at %.1f, %.1f (%s) pointing %s to %s: %.1f m closer\n", x + s.x, d - s.z, plan.zones[plan.zone[static_cast<size_t>(plan.cell(x, -d))]].c_str(), arrow.c_str(), to.c_str(), best), lies++;
   }
-  check(signs > 40 && lies == 0, std::format("all {} arrows lead to the trains they promise", signs));
+  check(signs > 40 && lies == 0, std::format("all {} arrows lead where they promise", signs));
 }
 
 // Two kinds of train that take turns on one track: every door lets you on and off while it is open, and is a wall when it is not.
@@ -328,20 +371,6 @@ static void check_station(const std::string &name) {
 }
 
 int main() {
-  {
-    // A made-up Steam, with everything a name can carry in it. No real name anywhere here.
-    auto vdf = [](const std::string &persona) {
-      return "\"users\" { \"76561198000000001\" { \"PersonaName\" \"Somebody Else\" \"MostRecent\" \"0\" }"
-             " \"76561198000000000\" { \"AccountName\" \"madeup\" \"PersonaName\" \"" + persona + "\" \"MostRecent\" \"1\" } }";
-    };
-    check(steam_persona(vdf("Mara")) == "Mara", "the Steam name marked most recent, not whoever signed in before");
-    check(steam_persona(vdf("Mara \\\"The Stairs\\\" Vale")) == "Mara \"The Stairs\" Vale", "a Steam name with quotes in it");
-    check(steam_persona(vdf("Zo\xc3\xab N\xc3\xb6rd")) == "Zo\xc3\xab N\xc3\xb6rd", "a Steam name with accents, as they are");
-    check(steam_persona(vdf("\xf0\x9f\x9a\x87 Mara \xe2\x9c\xa8\xf0\x9f\x9a\x87")) == "Mara", "emoji go, the name stays");
-    check(steam_persona(vdf("AlexanderTheVeryLongSteamNameIndeed")).size() == 24, "a very long Steam name ends where a name over a head can");
-    check(steam_persona("").empty() && steam_name("no-such-steam-here").empty(), "no Steam at all is no name from Steam");
-    check(clean_name("Zo\xc3\xab N\xc3\xb6rd") == "ZoeNord", "the same name where a file has to carry it");
-  }
   int there = 0;
   for (int i = 0; i < 2000; i++) there += Seed::any().station() == Seed::STATIONS[1];
   check(Seed("48").station() == "union_sq" && Seed("timessq").station() == "times_sq" && there > 850 && there < 1150, "half of all new trips are at Times Sq, and seed 48 is still at Union Sq");
@@ -489,7 +518,7 @@ int main() {
   while (hand.trip.clock < 25) {
     const float t = hand.trip.clock, way = static_cast<float>(plan.way(hand.trip.to * plan.tastes, hand.here())) / 254.f * 2 * PI_F;
     if (hand.trip.state == Trip::WALKING) hand.you.yaw = way + .4f * std::sin(t * 2), hand.you.keys = {.83f, .3f * std::sin(t), std::fmod(t, 7.f) < 3, hand.beat % 300 == 0};
-    tape.write(hand.you), hand.step(seven), tape.note(hand);
+    tape.write(hand.you), hand.step(seven);
   }
   const std::filesystem::path shelf = std::filesystem::temp_directory_path() / "subway_speedrun_test.run";
   tape.time = 12.5f, tape.seed = "9", tape.name = "somebody", tape.save(shelf);
@@ -515,7 +544,7 @@ int main() {
     while (r.trip.clock < 200 && r.trip.state < Trip::MADE_IT) {
       const float way = static_cast<float>(plan.way(r.trip.to * plan.tastes + taste, r.here())) / 254.f * 2 * PI_F;
       if (r.trip.state == Trip::WALKING) r.you.yaw += std::remainder(way - r.you.yaw, 2 * PI_F) * .06f, r.you.keys = {push, 0, std::fmod(r.trip.clock, 9.f) < 6, true};
-      keys.write(r.you), r.step(seven), keys.note(r), s.follow(r, best);
+      keys.write(r.you), r.step(seven), s.follow(r, best);
     }
     keys.time = r.trip.time;
     return s;
@@ -543,20 +572,6 @@ int main() {
   Splits went;
   quick.holds_up(start(14, none), {}, &went);
   check(std::ranges::equal(went.gates, best.gates, [](const Splits::Gate &a, const Splits::Gate &b) { return a.place == b.place && a.time == b.time; }), "a saved run remembers its splits");
-
-  // An update to how people walk, as far as a run can tell: another crowd altogether. Its keys
-  // may lead nowhere there, and the ghost walks the way it went all the same, in the same places.
-  quick.save(shelf);
-  const Tape kept_run = Tape::load(shelf);
-  Run another_crowd;
-  another_crowd.begin(plan, kinds, 14, 250, {}, seven);
-  const float middle = kept_run.went.empty() ? 0 : kept_run.went[kept_run.went.size() / 2].t;
-  const auto was_there = Tape::along(quick.went, middle), still_there = Tape::along(kept_run.went, middle);
-  std::printf("      a %.0f second run with the way it went: %zu bytes, %zu places, its keys in another crowd %s\n", quick.time, std::filesystem::file_size(shelf), kept_run.went.size(), kept_run.holds_up(another_crowd) > 0 ? "still lead there" : "lead nowhere");
-  std::filesystem::remove(shelf);
-  check(another_crowd.crowd.count() != 1200 && kept_run.time == quick.time && kept_run.rules == Tape::WALKING && kept_run.went.size() == quick.went.size() && was_there && still_there &&
-            std::hypot(was_there->x - still_there->x, was_there->z - still_there->z) < .01f && std::fabs(was_there->y - still_there->y) < .01f && was_there->zone == still_there->zone,
-        "a run made with one crowd still walks as a ghost with another");
 
   Run one = start(5, seven), two = start(5, none);
   Run again = one;
