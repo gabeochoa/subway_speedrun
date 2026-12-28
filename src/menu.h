@@ -137,7 +137,7 @@ struct Look;
 inline std::vector<const Look *> &looks();
 
 struct Choice {
-  enum Kind { None, Continue, Play, Today, GoSeed, GoTrips, GoSettings, Quit, Back, StartSeed, ModeRow, StationRow, LookRow, CameraRow, SettingRow, TripRow, DailyRow, GoAccessibility, GoRound, GroupRow, GoPlay, NextTripRow, PracticeRow };
+  enum Kind { None, Continue, Play, Today, GoSeed, GoTrips, GoSettings, Quit, Back, StartSeed, ModeRow, StationRow, LookRow, CameraRow, SettingRow, TripRow, DailyRow, GoAccessibility, GoRound, GroupRow, GoPlay, NextTripRow, PracticeRow, ShareRun };
   Kind kind = None;
   std::string id, label, detail, value;
   int index = -1;              // which setting, for a setting
@@ -183,6 +183,8 @@ struct Menu {
   View view;                   // where the station was seen from this picture
   bool have_view = false;
   const modes::Mode *mode_here = nullptr;
+  int trip_at = 0;       // the trip the detail is about, while Share this run is picked
+  std::string shared;    // the seed whose run just went to the desktop
   std::string seed_here;  // the trip behind the menu, for rows that depend on it
   Dot mouse{-9999, -9999};
   bool mouse_moved = false;
@@ -277,6 +279,7 @@ struct Menu {
         choices.push_back(std::move(c));
       }
       if (choices.empty()) choices.push_back({Choice::None, "none", "No trips yet", "", ""});
+      else choices.push_back({Choice::ShareRun, "share", "Share this run", "On your desktop", ""});
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == Accessibility) {
       for (const PersonalSetting &p : accessibility_settings())
@@ -793,6 +796,20 @@ template <class G> void Menu::keys(G &g, float dt) {
     if (c.kind == Choice::DailyRow) return g.mode_state.pending = &modes::one_trip(), start(c.seed);  // the daily is always its own one trip
     if (c.kind == Choice::StartSeed) return typed.empty() ? noises.push_back({Noise::Denied, at}) : start(typed);
     if (c.kind == Choice::TripRow) return modes::pick(*modes::by_id(trips_page.trips[static_cast<size_t>(c.index)].mode)), start(c.seed);
+    if (c.kind == Choice::ShareRun) {
+      const auto &one = trips_page.trips[static_cast<size_t>(std::clamp(trip_at, 0, static_cast<int>(trips_page.trips.size()) - 1))];
+      Tape run = Tape::load(modes::shelf(*modes::by_id(one.mode), one.seed));
+      if (run.time == 0 || run.steps.empty()) return noises.push_back({Noise::Denied, at});
+      noises.push_back({Noise::Pick, at});
+      const char *home = std::getenv("HOME");
+      const std::filesystem::path desktop = std::filesystem::path(home ? home : ".") / "Desktop";
+      std::error_code failed;
+      std::filesystem::create_directories(desktop, failed);
+      run.seed = one.seed, run.name = your_name(), run.mode = one.mode;
+      run.save(desktop / run_file_name(your_name(), one.seed));
+      shared = one.mode + ":" + one.seed;
+      return;
+    }
     if (c.kind == Choice::Quit) return noises.push_back({Noise::Back, at}), void(g.quit = true);
     noises.push_back({c.kind == Choice::Back ? Noise::Back : Noise::Pick, at});
     if (c.kind == Choice::GroupRow) group = c.index;
@@ -801,6 +818,7 @@ template <class G> void Menu::keys(G &g, float dt) {
     go(c.kind == Choice::Today ? Daily : c.kind == Choice::GoSeed ? SeedPage : c.kind == Choice::GoTrips ? YourTrips : c.kind == Choice::GoSettings ? Settings : c.kind == Choice::GoAccessibility ? Accessibility : c.kind == Choice::GoPlay ? PlayPage : c.kind == Choice::GoRound ? Round : c.kind == Choice::GroupRow ? Group : up());
   };
 
+  if (page == YourTrips && !choices.empty() && here().kind == Choice::TripRow) trip_at = here().index;
   if (typing) {
     const bool command = input::is_key_down(KEY_LEFT_SUPER) || input::is_key_down(KEY_RIGHT_SUPER) || input::is_key_down(KEY_LEFT_CONTROL) || input::is_key_down(KEY_RIGHT_CONTROL);
     for (int ch; (ch = afterhours::testing::platform_input::get_char_pressed()) > 0;)

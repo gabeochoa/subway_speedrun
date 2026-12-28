@@ -80,7 +80,8 @@ inline void draw_your_trips(Game &, Menu &m, Canvas &c) {
     }
     c.text(ch.label, label_x, y + row / 2 - 24, 40, ink, true, -.5f);
     if (!ch.station.empty()) c.text(ch.station, label_x + c.wide(ch.label, 40, true, -.5f) + 18, y + row / 2 - 14, 26, dim, false);
-    if (!ch.value.empty()) c.text(ch.value, x + list_w - 34, y + row / 2 - 22, 38, ink, true, 0, 2);
+    if (ch.kind == Choice::ShareRun && m.shared == m.trips_page.trips[static_cast<size_t>(std::clamp(m.trip_at, 0, static_cast<int>(m.trips_page.trips.size()) - 1))].mode + ":" + m.trips_page.trips[static_cast<size_t>(std::clamp(m.trip_at, 0, static_cast<int>(m.trips_page.trips.size()) - 1))].seed) c.text("Done", x + list_w - 34, y + row / 2 - 22, 38, ink, true, 0, 2);
+    else if (!ch.value.empty()) c.text(ch.value, x + list_w - 34, y + row / 2 - 22, 38, ink, true, 0, 2);
     if (ch.kind == Choice::TripRow && !narrow) c.text(ch.medal, x + list_w - 180, y + row / 2 - 15, 27, dim, false, 0, 2);
     if (ch.kind == Choice::TripRow) {
       float cx = x + list_w - 210;
@@ -92,11 +93,11 @@ inline void draw_your_trips(Game &, Menu &m, Canvas &c) {
   c.unclip();
 
   const float dx = narrow ? x : x + list_w + 24, dy = narrow ? list_y + list_h + 18 : list_y, dw = narrow ? wide : std::min(1040.f, wide - list_w - 24);
-  if (m.here().kind == Choice::TripRow) {
-    const auto &sized = m.trips_page.trips[static_cast<size_t>(m.here().index)];
-    const float dh = (narrow ? 330.f : 470.f) + (sized.history.tries.empty() ? 0.f : narrow ? 162.f : 252.f) + (sized.ways_made ? narrow ? 56.f : 82.f : 0.f);  // as tall as what is in it
+  if (m.here().kind == Choice::TripRow || m.here().kind == Choice::ShareRun) {
+    const auto &one = m.trips_page.trips[static_cast<size_t>(m.here().kind == Choice::TripRow ? m.here().index : std::clamp(m.trip_at, 0, static_cast<int>(m.trips_page.trips.size()) - 1))];
+    const auto &sized = one;
+    const float dh = (narrow ? 330.f : 470.f) + (sized.history.tries.empty() ? 0.f : narrow ? 162.f : 252.f) + (sized.ways_made ? narrow ? 56.f : 82.f : 0.f);
     sign_box(c, dx, dy, dw, dh);
-    const auto &one = m.trips_page.trips[static_cast<size_t>(m.here().index)];
     const float px = dx + 48, pw = dw - 96;
     c.text(one.seed, px, dy + 34, narrow ? 52 : 76, white, true, -1);
     c.text(one.where, px, dy + (narrow ? 98 : 128), narrow ? 30 : 38, soft, false);
