@@ -108,7 +108,7 @@ def by_the_walls(n, sizes, drop=UNDER, off=.05, least=2.4, facing=lambda w: True
 
 # ---- beams, one every five feet, all painted over with the ceiling
 BEAMED = {}
-for n, deep, wide in (('north', .15, .24), ('strip', .15, .24), ('head', .15, .24), ('ramp', .15, .24), ('hall', .15, .24), ('link', .15, .24), ('link_e', .15, .24), ('west', .15, .28), ('out_lw', .12, .24), ('north_out', .07, .22), ('out_pw', .07, .2), ('out_pk', .07, .2), ('west_n', .07, .3), ('main', .13, .2), ('cut', .13, .2), ('out_se', .09, .2), ('out_15', .09, .2), ('out_sw', .09, .2)):
+for n, deep, wide in (('north', .35, .24), ('strip', .35, .24), ('head', .35, .24), ('ramp', .35, .24), ('hall', .35, .24), ('link', .35, .24), ('link_e', .35, .24), ('west', .35, .28), ('out_lw', .12, .24), ('north_out', .07, .22), ('out_pw', .07, .2), ('out_pk', .07, .2), ('west_n', .07, .3), ('main', .32, .2), ('cut', .32, .2), ('out_se', .09, .2), ('out_15', .09, .2), ('out_sw', .09, .2)):
     lo, hi = spread(n, False); BEAMED[n] = 1.524 if n != 'west_n' else 3.048; beams(n, np.arange(lo + .8, hi - .3, BEAMED[n]), deep, wide)
 
 # ---- the Broadway side.  Its rows of columns run on from one room into the next

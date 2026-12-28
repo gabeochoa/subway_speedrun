@@ -316,6 +316,8 @@ for n in FLAT:
         slab(room, [ring, STAIR_SIDE], lambda i: i[0] and i[1], LID[n], 'ceiling_mezz', TILES[n], True, 34); slab(room, [ring, STAIR_SIDE], lambda i: i[0] and not i[1], lambda x, d: LID['gallery_u'](x, d) + .42, 'iron', TILES[n], True, 30)
         for v in np.arange(CUT_S, S.ENDS['lex_up'][1] + 1, 1.5):
             a, b = (tuple(SX.put(k, E['lex_up'][0](k) + 2.75)[:2]) for k in (v, v + 1.5)); inside(mid(a, b), ring) and upright(room, b, a, LID[n], lambda x, d: LID['gallery_u'](x, d) + .43, 'cream', 20)
+    elif room is mezz:  # shallow vaults between beams, all beige paint
+        slab(room, [ring], lambda i: i[0], lambda x, d: LID[n](x, d) + .13 * math.sin(math.pi * ((x / 1.8) % 1)), 'ceiling_mezz', TILES.get(n, 0.), True, 34, step=.6)
     else: slab(room, [ring], lambda i: i[0], LID[n], 'ceiling_mezz' if room is mezz else 'ceiling_us', TILES.get(n, 0.), True, 34)
     for a, b in pairs(ring):
         ln = math.dist(a, b); go = lambda k: (a[0] + (b[0] - a[0]) * k / ln, a[1] + (b[1] - a[1]) * k / ln); gone = sorted(openings(n, a, b), key=lambda o: o[0]); s = 0.
@@ -381,7 +383,7 @@ def beams(n, at, deep, wide, m='ceiling_mezz'):
     for y in at:
         for x0, x1 in lengths(n, y, False):
             if x1 - x0 < .6: continue
-            h = min(LID[n](*p.put(x, y)[:2]) for x in (x0 + .1, x1 - .1)); p.box(x0 + .01, x1 - .01, y - wide / 2, y + wide / 2, h - deep, h + .06, m, 1.5, 'h+x-x+', 18)
+            h = min(LID[n](*p.put(x, y)[:2]) for x in (x0 + .1, x1 - .1)); p.box(x0 - .55, x1 + .55, y - wide / 2, y + wide / 2, h - deep, h + .06, m, 1.5, 'h+x-x+', 18)
 def pipes(n, x, sizes, m='cream', drop=.13, trim=.06):
     """A bundle of pipes the length of a room, as many pieces as the room has there."""
     p = Place(PIECE[n], 0, 0, 0, TILES.get(n, 0.)); lid_ = lambda u, v: LID[n](*p.put(u, v)[:2]); o = 0.
