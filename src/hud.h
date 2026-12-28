@@ -1,6 +1,7 @@
 #pragma once
 // What is written on the screen: the sign that tells you where to be, the clock and your splits, and the ticket at the end.
 #include "card.h"
+#include "name.h"
 #include <optional>
 
 struct Hud {
@@ -31,7 +32,12 @@ struct Hud {
     raylib::DrawTextEx(f, s.c_str(), {x * u, y * u}, size * u, 0, c);
     if (afterhours::testing::test_input::detail::test_mode) afterhours::testing::VisibleTextRegistry::instance().register_text(s);
   }
-  void box(float x, float y, float w, float h, raylib::Color c) const { raylib::DrawRectangleV({x * u, y * u}, {w * u, h * u}, c); }
+  mutable std::vector<raylib::Rectangle> taken;  // the boards on the screen last picture, so nothing else lies on them
+  mutable bool on_screen = false;
+  void box(float x, float y, float w, float h, raylib::Color c) const {
+    if (on_screen && c.r == BOARD.r && c.g == BOARD.g && c.b == BOARD.b && w > 80 && h > 35) taken.push_back({x, y, w, h});
+    raylib::DrawRectangleV({x * u, y * u}, {w * u, h * u}, c);
+  }
 
   // Boards go down the left side, one under the other, all as wide as this. What does not fit is on the next page, and Tab turns it.
   static constexpr float BOARD_WIDE = 400;
@@ -197,6 +203,7 @@ struct Hud {
     const float was = u;
     u = std::clamp(2 * u, 1.f, 2.6f);
     const raylib::Texture2D done = fare.draw(bold, say, u, [&] {
+      if (!watching) write(bold, your_name(), 160, 126, 29, {0, 88, 168, 255});  // whose card it is, under the name of the card
       float x = 34;
       if (trip.came >= 0) bullet(from, x + 24, Card::TOP + 41, 24), raylib::DrawTriangle({(x + 62) * u, (Card::TOP + 31) * u}, {(x + 62) * u, (Card::TOP + 51) * u}, {(x + 76) * u, (Card::TOP + 41) * u}, FAR), x += 90;
       bullet(to, x + 26, Card::TOP + 41, 24);
@@ -217,7 +224,14 @@ struct Hud {
   }
 
   static raylib::Font read(const char *name) {
-    raylib::Font f = raylib::LoadFontEx((std::string("resources/fonts/") + name).c_str(), 160, nullptr, 0);
+    // Every letter a Steam name can be drawn in, not only the plain ones.
+    static std::vector<int> letters = [] {
+      std::vector<int> all;
+      for (auto [a, b] : {std::pair{0x20, 0x7e}, {0xa1, 0x24f}, {0x370, 0x4ff}, {0x1e00, 0x1eff}, {0x2010, 0x205f}})
+        for (int c = a; c <= b; c++) all.push_back(c);
+      return all;
+    }();
+    raylib::Font f = raylib::LoadFontEx((std::string("resources/fonts/") + name).c_str(), 96, letters.data(), static_cast<int>(letters.size()));
     raylib::GenTextureMipmaps(&f.texture);
     raylib::SetTextureFilter(f.texture, raylib::TEXTURE_FILTER_TRILINEAR);
     return f;
@@ -253,7 +267,7 @@ struct Hud {
     raylib::RenderTexture2D paper{t.draw, {t.color, t.w, t.h, 1, raylib::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8}, {0, t.w, t.h, 1, 19}};
     raylib::BeginTextureMode(paper);
     glDisable(GL_DEPTH_TEST), glDisable(GL_CULL_FACE), glEnable(GL_BLEND), glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    draw(static_cast<float>(t.w) / u, static_cast<float>(t.h) / u);
+    on_screen = true, draw(static_cast<float>(t.w) / u, static_cast<float>(t.h) / u), on_screen = false;
     raylib::EndTextureMode();
     glDisable(GL_BLEND);
   }
@@ -281,6 +295,7 @@ struct Hud {
     if (w < 1460 && !wording.stops.empty()) y = std::max(y, 36 + 50 + 58 * static_cast<float>(wording.stops.size()) + 24 + Card::H / 2);
     return {w < 1460 ? w / 2 : std::min(w / 2, w - (wording.stops.empty() ? 545 : 626) - Card::W / 2), y};
   }
+  std::function<void(float, float)> under;    // on the station, under every board: ghost names
   std::function<void(float, float)> instead;  // something that needs the whole screen to write on, for as long as it does
   void draw(const gpu::Target &t, const Trip &trip, const FloorPlan &plan, const std::string &seed, float before, float best, bool at_gate, const char *watching, const Splits &mine, const Splits &to_beat, const std::function<void(float, float)> &more = {}) {
     if (instead) return over(t, instead);
@@ -294,6 +309,9 @@ struct Hud {
     raylib::RenderTexture2D paper{t.draw, {t.color, t.w, t.h, 1, raylib::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8}, {0, t.w, t.h, 1, 19}};
     raylib::BeginTextureMode(paper);
     glDisable(GL_DEPTH_TEST), glDisable(GL_CULL_FACE), glEnable(GL_BLEND), glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    on_screen = true;
+    if (trip.state >= Trip::MADE_IT && wording.card) { const auto [x, y] = card_at(w, h); taken.push_back({x - Card::W / 2, y - Card::H / 2, Card::W, Card::H + 120}); }
+    if (under) under(w, h);
     if ((trip.state != Trip::RIDING || wording.clock >= 0) && (trip.state == Trip::WALKING || trip.state == Trip::RIDING || w >= 1460 || !wording.stops.empty())) race(trip, plan, seed, mine, to_beat, w);
     if (trip.state == Trip::RIDING && wording.clock < 0) {
       const std::string which = std::format("Seed {}", seed);
@@ -375,6 +393,7 @@ struct Hud {
       }
       if (pages.now > pages.last) pages.now = 0;
     }
+    on_screen = false;
     raylib::EndTextureMode();
     glDisable(GL_BLEND);
   }

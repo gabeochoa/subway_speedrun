@@ -89,7 +89,7 @@ static void finish(Game &g) {
   trips::save_file(modes::shelf(g.mode(), s.base.name).replace_extension(".history"), history);
   if (g.best.time > 0 && g.best.time <= s.final) return;
   if (g.proof.valid()) g.proof.wait(), g.proof = {};
-  s.record = true, g.best = std::move(g.tape), g.best.time = s.final, g.best.seed = s.base.name;
+  s.record = true, g.best = std::move(g.tape), g.best.time = s.final, g.best.seed = s.base.name, g.best.name = your_name(), g.best.mode = g.mode().id, g.best.proven = true;
   g.best.save(modes::shelf(g.mode(), s.base.name));
   s.best = s.mine, g.to_beat = g.splits;
 }

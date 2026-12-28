@@ -1,0 +1,43 @@
+# The first time on a trip you are alone, whatever the setting says. After that a ghost is not a
+# person: the same trip, walked the same way, ends with everybody in exactly the same place
+# whether your best run is walking beside you or not.
+steam_name TestRunner
+never_finished 48
+key T
+type 48
+key ENTER
+key G
+expect_no_text "TestRunner"
+key /
+type ghost
+key ENTER
+expect_terminal_output_contains "Finish it once"
+key ESC
+key P
+until_done
+expect_text "TestRunner"
+
+# Once without it, a moment behind where the run was.
+key R
+key P
+until 1.6
+key P
+until 7
+keep plain
+
+# And once with it. Nothing in the station knows.
+key R
+key P
+key G
+until 1.6
+expect_text "TestRunner"
+key P
+until 7
+expect_same plain
+
+# Off again, and the terminal says so.
+key /
+type "ghost off"
+key ENTER
+expect_terminal_output_contains "your best run is off"
+key ESC
