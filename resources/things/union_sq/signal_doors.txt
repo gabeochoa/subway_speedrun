@@ -1,0 +1,5 @@
+# Stainless fittings on the signal room: its long blank west wall, and a free stretch of the east one.
+thing signal_doors lex_down 44.32 53.24 246
+thing signal_doors lex_down 45.44 50.68 246
+thing signal_doors lex_down 46.55 48.11 246
+thing signal_doors lex_down 48.38 52.26 62
