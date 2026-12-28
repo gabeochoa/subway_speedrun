@@ -134,6 +134,7 @@ class Rooms {
     if (m == "wall_bway") return {.22f, .05f, 0, 0, 0, .7f};
     if (m.starts_with("wall_")) return {.28f, .045f, 0, .75f, 0, .7f};
     if (m == "floor_mezz" || m == "floor_edge") return {.66f, .03f, 0, .45f, 0, 1};
+    if (m == "floor_tile" || m == "floor_bway") return {.82f, .018f, 0, .20f, 0, 1};
     if (m.starts_with("floor_")) return {.50f, .036f, 0, .45f, 0, 1};
     if (m == "hall_floor") return {.30f, .045f, 0, .5f, 0};
     if (m == "hall_wall") return {.16f, .05f, 0, .7f, 0};
