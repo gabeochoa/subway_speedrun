@@ -10,7 +10,7 @@
 //   stand ZONE X D YAW PITCH   puts you there, the way --stand does
 //   type_its_seed         types the seed of the trip you are on
 //   main_menu             opens the main menu, pausing the trip if there is one. The look is whatever --menu says
-//   every_setting_once    every setting is on the settings page or in one group under it, and a name nobody has sorted still lands somewhere
+//   every_setting_once    the settings a player wants are each on one menu page, and the station's switches are on none of them
 //   setting NAME N        one setting, by name, without the terminal flashing up in the middle of a film
 //   daily_result DAYS_AGO SECONDS  a daily trip counted that many days ago, with today left unplayed, so a script can be played twice
 //   daily_clock SECONDS  the daily clock, that many seconds before midnight in New York, or after it below zero
@@ -166,33 +166,27 @@ static int play_scripts(Game &g, int argc, char **argv) {
       s->set(v), cmd.consume();
     });
     register_command(sm, "every_setting_once", [&](PendingE2ECommand &cmd) {
-      // Walk the pages the player walks, rather than trusting the lists behind them. Adding an idea must
-      // never lose one or put it in two places, and the first page has to stay short enough to read whole.
+      // The settings a player wants are each on one menu page, and the station's switches are on none of them.
       using namespace menu;
       Menu &m = g.menu;
       const Menu::Page was_page = m.page;
-      const int was_group = m.group, was_at = m.at;
-      std::vector<int> seen(Setting::all().size());
-      auto count = [&] {
+      const int was_at = m.at;
+      std::map<std::string, int> seen;
+      size_t first = 0;
+      for (Menu::Page page : {Menu::Settings, Menu::SoundPage, Menu::Accessibility}) {
+        m.page = page, m.rebuild(g);
+        if (page == Menu::Settings) first = m.choices.size();
         for (const Choice &c : m.choices)
-          if (c.kind == Choice::SettingRow) seen[static_cast<size_t>(c.index)]++;
-      };
-      m.page = Menu::Settings, m.rebuild(g), count();
-      const size_t first = m.choices.size();
-      m.page = Menu::Accessibility, m.rebuild(g), count();
-      for (size_t i = 0; i < setting_groups().size(); i++) m.page = Menu::Group, m.group = static_cast<int>(i), m.rebuild(g), count();
-      std::string wrong;
-      for (size_t i = 0; i < Setting::all().size(); i++) {
-        const std::string &name = Setting::all()[i]->name;
-        const int want = not_listed(name) ? 0 : 1;
-        if (seen[i] != want) wrong += std::format(" {} x{}", name, seen[i]);
+          if (c.kind == Choice::SettingRow) seen[Setting::all()[static_cast<size_t>(c.index)]->name]++;
       }
-      int tomorrow = setting_group("an_idea_from_tomorrow");
-      const bool lands = tomorrow >= 0 && std::string_view(setting_groups()[static_cast<size_t>(tomorrow)].id) == "station_itself";
-      m.page = was_page, m.group = was_group, m.rebuild(g), m.at = std::min(was_at, static_cast<int>(m.choices.size()) - 1);
+      std::string wrong;
+      for (const char *name : {"volume", "crowd_volume", "train_volume", "your_volume", "look_speed", "steps_in_camera", "best_ghost", "friends_ghost", "sound_captions", "colorblind", "keys_on_screen", "first_run_keys"})
+        if (seen[name] != 1) wrong += std::format(" {} x{}", name, seen[name]);
+      if (seen.size() != 12) wrong += std::format(" ({} setting rows in all)", seen.size());
+      m.page = was_page, m.rebuild(g), m.at = std::min(was_at, static_cast<int>(m.choices.size()) - 1);
       m.pos = m.ring = m.ring_to = static_cast<float>(m.at);
-      cmd.expect(wrong.empty() && first <= 10 && lands && volume_setting.usual == 1 && look_speed_setting.usual == 1 && steps_in_camera_setting.usual == 1,
-                 std::format("settings are not exactly once:{}, the first page has {} rows, and an unsorted idea lands in group {}", wrong, first, tomorrow));
+      cmd.expect(wrong.empty() && first <= 10 && volume_setting.usual == 1 && look_speed_setting.usual == 1 && steps_in_camera_setting.usual == 1,
+                 std::format("the player's settings are not exactly once:{}, and the first page has {} rows", wrong, first));
     });
     register_command<std::string, float>(sm, "best_time", [&](PendingE2ECommand &cmd, std::string seed, float seconds) { Tape t; t.time = seconds, t.steps.assign(static_cast<size_t>(seconds * 120), {}), t.save(modes::shelf(modes::picked(), Seed(seed).name)), cmd.consume(); });
     register_command<int, float>(sm, "daily_result", [&](PendingE2ECommand &cmd, int ago, float seconds) { daily::Result r; r.ended = daily::Result::MADE, r.time = seconds, r.medal = 3, r.bumps = 2, r.squares = "GGYGR", r.tries = 1, daily::book().erase(daily::today()), daily::book()[daily::today() - ago] = r, daily::save(), cmd.consume(); });

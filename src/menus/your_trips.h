@@ -54,13 +54,13 @@ inline void draw_your_trips(Game &, Menu &m, Canvas &c) {
     c.rect(0, 0, c.w, c.h, {10, 11, 13, 255});  // flat, so no look's picture is assumed behind it
   const float x = 88, wide = c.w - 176;
   const bool narrow = c.w < 1400;
-  sign_box(c, x, 58, wide, 132, true);
-  c.rect(x + 34, 82, wide - 68, 6, white);
+  sign_box(c, x, 50, wide, 124, true);
+  c.rect(x + 34, 74, wide - 68, 6, white);
   const std::string title = m.trips_station.empty() ? "Your trips" : "Your trips at " + station_short(m.trips_station);
-  c.text(title, x + 32, 98, 72, white, true, -1.5f);
+  c.text(title, x + 32, 92, 72, white, true, -1.5f);
 
-  const float list_w = narrow ? wide : 660, list_y = 214;
-  const float row = narrow ? 60 : 72, list_h = std::min(narrow ? 300.f : 764.f, row * static_cast<float>(m.choices.size()));
+  const float list_w = narrow ? wide : 760, list_y = 206;
+  const float row = narrow ? 68 : 84, list_h = std::min(narrow ? 300.f : 764.f, row * static_cast<float>(m.choices.size()));
   const int showing = static_cast<int>(list_h / row);
   const float first = m.scroll(showing);
   sign_box(c, x, list_y, list_w, list_h);
@@ -75,17 +75,17 @@ inline void draw_your_trips(Game &, Menu &m, Canvas &c) {
     float label_x = x + 36;
     if (ch.kind == Choice::TripRow) {
       const Ink medal = ch.medal == "Gold" || ch.medal == "Top time" ? Ink{246, 190, 40, 255} : ch.medal == "Silver" ? Ink{186, 196, 204, 255} : ch.medal == "Bronze" ? Ink{196, 116, 60, 255} : Ink{90, 90, 92, 255};
-      c.circle({label_x + 13, y + row / 2}, 13, medal);
-      label_x += 46;
+      c.circle({label_x + 15, y + row / 2}, 15, medal);
+      label_x += 54;
     }
-    c.text(ch.label, label_x, y + row / 2 - 24, 40, ink, true, -.5f);
-    if (!ch.station.empty()) c.text(ch.station, label_x + c.wide(ch.label, 40, true, -.5f) + 18, y + row / 2 - 14, 26, dim, false);
-    if (!ch.value.empty()) c.text(ch.value, x + list_w - 34, y + row / 2 - 22, 38, ink, true, 0, 2);
-    if (ch.kind == Choice::TripRow && !narrow) c.text(ch.medal, x + list_w - 180, y + row / 2 - 15, 27, dim, false, 0, 2);
+    c.text(ch.label, label_x, y + row / 2 - 27, 46, ink, true, -.5f);
+    if (!ch.station.empty()) c.text(ch.station, label_x + c.wide(ch.label, 46, true, -.5f) + 18, y + row / 2 - 16, 30, dim, false);
+    if (!ch.value.empty()) c.text(ch.value, x + list_w - 34, y + row / 2 - 27, 46, ink, true, 0, 2);
+    if (ch.kind == Choice::TripRow && !narrow) c.text(ch.medal, x + list_w - 205, y + row / 2 - 18, 34, dim, false, 0, 2);
     if (ch.kind == Choice::TripRow) {
-      float cx = x + list_w - 210;
+      float cx = x + list_w - 235;
       for (const modes::Mode *one : modes::modifiers())
-        if (modes::by_id(m.trips_page.trips[static_cast<size_t>(ch.index)].mode)->set & one->set) Hud::modifier_icon(one->id, (cx -= 30) * c.u, c.Y(y + row / 2), 12 * c.u, one->color);
+        if (modes::by_id(m.trips_page.trips[static_cast<size_t>(ch.index)].mode)->set & one->set) Hud::modifier_icon(one->id, (cx -= 30) * c.u, c.Y(y + row / 2), 15 * c.u, one->color);
     }
     c.hit(static_cast<int>(i), x, y, list_w, row);
   }
@@ -98,31 +98,31 @@ inline void draw_your_trips(Game &, Menu &m, Canvas &c) {
     sign_box(c, dx, dy, dw, dh);
     const auto &one = m.trips_page.trips[static_cast<size_t>(m.here().index)];
     const float px = dx + 48, pw = dw - 96;
-    c.text(one.seed, px, dy + 34, narrow ? 52 : 76, white, true, -1);
-    c.text(one.where, px, dy + (narrow ? 98 : 128), narrow ? 30 : 38, soft, false);
-    c.text(Hud::timer(one.best), px, dy + (narrow ? 142 : 196), narrow ? 76 : 116, white, true, -2);
-    c.text(one.medal, px + c.wide(Hud::timer(one.best), narrow ? 76 : 116, true, -2) + 34, dy + (narrow ? 184 : 268), narrow ? 32 : 42, one.medal == "Gold" || one.medal == "Top time" ? yellow : one.medal == "Silver" ? Ink{186, 196, 204, 255} : one.medal == "Bronze" ? Ink{196, 116, 60, 255} : distance);
+    c.text(one.seed, px, dy + 34, narrow ? 52 : 56, white, true, -1);
+    c.text(one.where, px, dy + (narrow ? 98 : 112), narrow ? 34 : 42, soft, false);
+    c.text(Hud::timer(one.best), px, dy + (narrow ? 142 : 178), narrow ? 84 : 140, white, true, -2);
+    c.text(one.medal, px + c.wide(Hud::timer(one.best), narrow ? 84 : 140, true, -2) + 34, dy + (narrow ? 184 : 270), narrow ? 36 : 48, one.medal == "Gold" || one.medal == "Top time" ? yellow : one.medal == "Silver" ? Ink{186, 196, 204, 255} : one.medal == "Bronze" ? Ink{196, 116, 60, 255} : distance);
 
     float y = dy + (narrow ? 248 : 368);
     if (!one.history.tries.empty()) {
-      c.text(std::format("Last {} {}", one.history.tries.size(), one.history.tries.size() == 1 ? "try" : "tries"), px, y, 34, white);
+      c.text(std::format("Last {} {}", one.history.tries.size(), one.history.tries.size() == 1 ? "try" : "tries"), px, y, 38, white);
       const float most = *std::max_element(one.history.tries.begin(), one.history.tries.end()), foot = y + (narrow ? 104 : 168), each = std::min(112.f, pw / static_cast<float>(one.history.tries.size()));
       for (size_t i = 0; i < one.history.tries.size(); i++) {
         const float tall = std::max(14.f, (narrow ? 58.f : 112.f) * one.history.tries[i] / most), bx = px + each * static_cast<float>(i);
         c.rect(bx, foot - tall, each - 14, tall, i + 1 == one.history.tries.size() ? white : Ink{104, 104, 100, 255});
         if (one.history.tries[i] == one.best) c.rect(bx, foot - tall - 11, each - 14, 7, yellow);
-        c.text(Hud::timer(one.history.tries[i]), bx + (each - 14) / 2, foot + 10, 26, distance, false, 0, 1);
+        c.text(Hud::timer(one.history.tries[i]), bx + (each - 14) / 2, foot + 10, 30, distance, false, 0, 1);
       }
       c.rect(px, foot, each * static_cast<float>(one.history.tries.size()) - 14, 3, {160, 160, 156, 255});
       y = foot + (narrow ? 58 : 84);
     }
     if (one.mode != "trip_after_trip") {
-    c.text("Race", px, y, 34, white);
+    c.text("Race", px, y, 38, white);
     c.text(std::format("<  {}  >", trips::races(one.history.race)), px + 130, y - 4, 40, white);
     if (one.ways_made) c.text(std::format("{} of {} ways", one.ways_made, one.ways), px, y + (narrow ? 56 : 82), 30, distance, false);
     }
   }
-  c.text("Enter plays it      Esc goes back", 92, c.h - 62, 28, {214, 216, 214, 210}, false);
+  c.text("Enter plays it      Left and right pick the race      Esc goes back", 92, c.h - 62, 30, {214, 216, 214, 210}, false);
 }
 
 }  // namespace menu

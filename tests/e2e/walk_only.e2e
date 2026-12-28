@@ -19,12 +19,15 @@ mode one_trip
 main_menu
 key ENTER
 key DOWN
-key RIGHT
+key DOWN
+key DOWN
+key DOWN
+key DOWN
 expect_text "Walking only"
 key ENTER
-key DOWN
-key DOWN
-key DOWN
+key UP
+key UP
+key UP
 key ENTER
 type 48
 key ENTER

@@ -35,8 +35,6 @@ main_menu
 key DOWN
 key ENTER
 key DOWN
-key DOWN
-key DOWN
 key ENTER
 key ENTER
 wait 2

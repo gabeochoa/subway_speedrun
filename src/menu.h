@@ -59,26 +59,8 @@ inline Setting steps_in_camera_setting{"steps_in_camera", "How much the camera m
 inline constexpr std::array<std::pair<float, const char *>, 4> STEP_AMOUNTS{{{0.f, "None"}, {.5f, "A little"}, {1.f, "Normal"}, {2.f, "More"}}};
 inline std::string station_short(const std::string &id) { return id == "times_sq" ? "Times Sq" : id == "union_sq" ? "Union Sq" : id; }
 
-// What belongs to the player, and what belongs to the station.
-//
-// The settings page used to be every one of these in one list, which came to 76 rows, because every idea in
-// src/more has a switch. A player wants the sound, the picture and the controls, so those come first, in
-// plain words, and the station goes behind one row, in groups. The camera and the menu's own look sit among
-// the player's rows where they always were. Ten rows is the most that page should ever hold.
-//
-// These three lists are the whole of the sorting, so setting_group can answer for any name at all. An idea
-// added tomorrow is in none of them, and it goes to the station itself rather than nowhere: nothing
-// needs editing for a new idea to show up, and a name can only ever be in one place. The terminal does not
-// care about any of this, and still sets each one by name.
+// What belongs to the player. The station's hundred switches stay in the terminal, where `set NAME` still reaches every one.
 struct PersonalSetting { const char *name, *label, *detail; };
-inline const std::array<PersonalSetting, 3> &personal_settings() {
-  static constexpr std::array<PersonalSetting, 3> all{{
-      {"volume", "Sound", ""},
-      {"look_speed", "Look speed", ""},
-      {"steps_in_camera", "Camera bob", ""},
-  }};
-  return all;
-}
 // Four more of the player's own, on a page behind one row.
 inline const std::array<PersonalSetting, 4> &accessibility_settings() {
   static constexpr std::array<PersonalSetting, 4> all{{
@@ -90,46 +72,6 @@ inline const std::array<PersonalSetting, 4> &accessibility_settings() {
   return all;
 }
 
-struct SettingGroup { const char *id, *name, *detail, *names; };
-inline const std::array<SettingGroup, 8> &setting_groups() {
-  static constexpr std::array<SettingGroup, 8> all{{
-      {"people", "People", "",
-       "bags_at_feet bench_readers coffee_cups elevator_waiters fare_queue guitar_cases hands_that_play newsstand_seller pizza_boxes platform_pigeons preacher_box red_steps shopping_bags skateboards wet_umbrellas yoga_mats"},
-      {"trains", "Trains", "",
-       "between_cars brake_dust car_cards car_floor_gum car_maps car_numbers car_stencils car_sway car_sway_amount door_lights emergency_brake left_behind_papers old_car_posters operator_cab rain_on_glass rolling_cup scratched_windows side_sign_pages train_gust"},
-      {"hear", "What you hear", "",
-       "brake_air bucket_drummer cello_player clothes_brush corridor_echo crowd_cough crowd_murmur_size crowd_volume curve_squeal guitar_and_harmonica harmony_singers joints_in_car mix nearby_steps older_chime out_of_breath pan_flute_player r62_old_sounds rat_squeaks sax_player seven_deep shuttle_louder shuttle_sounds suitcase_wheels traction_whine train_volume trains_below tunnel_wind turnstile_others your_volume"},
-      {"light", "Light and picture", "",
-       "brake_haze breath_line car_lights_blink contact_shadows corridor_haze dark_ceilings dust_in_light flickering_lamp floor_pools hall_white_balance headlight_wash lens_smudges light_pools moving_smear phone_softness pigeon_camera real_exposure tail_light_glow ts_corridor_haze ts_dark_floors ts_light_pools tunnel_bulbs tunnel_lights"},
-      {"station_itself", "The station itself", "",
-       "car_stop_markers clearance_stripes enamel_sign gap_plates leak next_stop_screen platform_edge platform_signals screens_that_change signal_boxes tunnel_drips"},
-      {"street", "Weather and the street", "",
-       "billboards city_bus_passing moving_cars noon rain_at_night snow_storm tour_bus"},
-      {"screen", "On the screen", "",
-       "best_ghost date_on_the_card friends_ghost hide_the_writing medal_times mute_key next_medal photo_mode_fly practice_mode replay_wind route_map save_the_card zoom_signs"},
-      {"harder", "Harder trips", "Off unless you ask: crowds that get in the way",
-       "rush_hour sudden_stop three_in_the_morning train_unloading wall_of_three"},
-  }};
-  return all;
-}
-
-// The menu, the station and the mode are picked where a player picks them, and the books that are kept for
-// the pages of the menu are nothing to switch off. None of these is filed away in a group.
-inline bool not_listed(std::string_view name) { return std::string_view(" menu station mode todays_trip your_trips volume_settings ride_between ride_by_itself hands_that_play pigeon_camera no_signs ").contains(" " + std::string(name) + " "); }
-// Which group a setting is in, or -1 for one that is not in the groups at all: those, and the player's own.
-inline int setting_group(std::string_view name) {
-  if (not_listed(name)) return -1;
-  for (const PersonalSetting &p : personal_settings())
-    if (name == p.name) return -1;
-  for (const PersonalSetting &p : accessibility_settings())
-    if (name == p.name) return -1;
-  for (size_t i = 0; i < setting_groups().size(); i++)
-    if ((" " + std::string(setting_groups()[i].names) + " ").contains(" " + std::string(name) + " ")) return static_cast<int>(i);
-  // Nobody has sorted this one yet. It is part of the station until somebody says otherwise.
-  for (size_t i = 0; i < setting_groups().size(); i++)
-    if (std::string_view(setting_groups()[i].id) == "station_itself") return static_cast<int>(i);
-  return 0;
-}
 
 struct Canvas;
 struct Menu;
@@ -137,12 +79,14 @@ struct Look;
 inline std::vector<const Look *> &looks();
 
 struct Choice {
-  enum Kind { None, Continue, Play, Today, GoSeed, GoTrips, GoSettings, Quit, Back, StartSeed, ModeRow, StationRow, LookRow, CameraRow, SettingRow, TripRow, DailyRow, GoAccessibility, GoRound, GroupRow, GoPlay, NextTripRow, PracticeRow, GoControls, ControlRow };
+  enum Kind { None, Continue, Play, Today, GoSeed, GoTrips, GoSettings, Quit, Back, StartSeed, ModeRow, StationRow, LookRow, CameraRow, SettingRow, TripRow, DailyRow, GoAccessibility, GoSound, GoPlay, NextTripRow, PracticeRow, GoControls, ControlRow };
   Kind kind = None;
   std::string id, label, detail, value;
   int index = -1;              // which setting, for a setting
   std::string seed, medal, station;  // station: which one this seed is in, small     // and what was done on it, for a best time
   float seconds = 0;
+  std::string section;   // a heading the look draws before this row, when a group starts here
+  bool changed = false;  // not how the game came, so the look can let it stand out
   bool turns() const { return kind == ModeRow || kind == StationRow || kind == CameraRow || kind == SettingRow || kind == NextTripRow || kind == PracticeRow; }
 };
 
@@ -164,7 +108,7 @@ struct Look {
 };
 
 struct Menu {
-  enum Page { Main, Daily, SeedPage, YourTrips, Settings, Accessibility, Round, Group, PlayPage, Controls };
+  enum Page { Main, Daily, SeedPage, YourTrips, Settings, Accessibility, SoundPage, PlayPage, Controls };
   bool open = false;
   Page page = Main, was_page = Main;
   std::vector<Choice> choices;
@@ -174,7 +118,7 @@ struct Menu {
   // main page, for a look that goes round instead of coming back.
   float pos = 0, vel = 0, ring = 0, ring_vel = 0, ring_to = 0;
   float time = 0, moved = -9, turned = 0, picked = -9, opened = 0;
-  int group = 0, modifier_at = 0;  // which circle the picking is on               // which group of the station's settings is open, on the group page
+  int modifier_at = 0;  // which circle the picking is on               // which group of the station's settings is open, on the group page
   std::string typed, wanted, shown_day;  // the seed so far, the look --menu asked for, and the day on the page, so midnight rebuilds it under you
   struct Ride { std::string seed, from, to; float since = 0; };
   std::optional<Ride> riding;  // on the train to the other station, while it is found
@@ -213,10 +157,10 @@ struct Menu {
   bool paused() const { return held.has_value(); }
   // The first row of a list this many rows tall, moving smoothly rather than a page at a time.
   float scroll(int showing) const { return std::clamp(pos - static_cast<float>(showing - 1) / 2, 0.f, std::max(0.f, static_cast<float>(choices.size()) - static_cast<float>(showing))); }
-  static const char *page_name(Page p) { return p == Main ? "Main menu" : p == Daily ? "Daily trip" : p == SeedPage ? "Seed" : p == YourTrips ? "Your trips" : p == Settings ? "Settings" : p == Accessibility ? "Accessibility" : p == PlayPage ? "Play" : p == Controls ? "Controls" : "Round settings"; }
+  static const char *page_name(Page p) { return p == Main ? "Main menu" : p == Daily ? "Today's trip" : p == SeedPage ? "Seed" : p == YourTrips ? "Your trips" : p == Settings ? "Settings" : p == Accessibility ? "Accessibility" : p == PlayPage ? "Play" : p == Controls ? "Controls" : "Sound"; }
   // What this page is called, which on a group page is the group's own name. A look that only knows the
   // pages still gets a sensible name from page_name.
-  std::string title() const { return page == Group ? setting_groups()[static_cast<size_t>(group)].name : page_name(page); }
+  std::string title() const { return page_name(page); }
 
   struct Hit { int at; float x, y, w, h; };
   std::vector<Hit> hits;       // where the last picture put the choices, for the mouse
@@ -250,22 +194,34 @@ struct Menu {
       choices.push_back({Choice::GoSettings, "settings", "Settings", "", ""});
       choices.push_back({Choice::Quit, "quit", "Quit", "", ""});
     } else if (page == PlayPage) {
-      choices.push_back({Choice::Play, "play", "Start", "", ""});
-      choices.push_back({Choice::ModeRow, "mode", "", "", ""});
-      if (modes::practice()) choices.push_back({Choice::PracticeRow, "practice", "Practice", "", *modes::practice() > 0 ? "On" : "Off"});
+      // What starts a trip stands together on top, and what changes one sits below it.
+      choices.push_back({Choice::Play, "play", "Start a new trip", "", ""});
       const daily::Date date = daily::today();
-      Choice day{Choice::Today, "today", std::format("Today #{}", date.number()), "", ""};
+      Choice day{Choice::Today, "today", std::format("Today's trip #{}", date.number()), "", ""};
       day.station = station_short(Seed(date.seed()).station());
       choices.push_back(day);
-      choices.push_back({Choice::GoSeed, "seed", "Seed", "", ""});
-      choices.push_back({Choice::StationRow, "station", "Station", "", station_setting == 0 ? "Either" : station_short(Seed::STATIONS[static_cast<size_t>(station_setting) - 1])});
-      choices.push_back({Choice::GoRound, "round", "Round settings", "", ""});
+      choices.push_back({Choice::GoSeed, "seed", "Type a seed", "", ""});
+      Choice station{Choice::StationRow, "station", "Station", "", station_setting == 0 ? "Either" : station_short(Seed::STATIONS[static_cast<size_t>(station_setting) - 1])};
+      station.section = "This trip", station.changed = station_setting > 0;
+      choices.push_back(station);
+      const auto every = modes::modifiers();
+      for (size_t i = 0; i < every.size(); i++) {
+        Choice mode{Choice::ModeRow, "mode:" + every[i]->id, every[i]->label, "", modes::on(*every[i]) ? "On" : "Off", static_cast<int>(i)};
+        mode.changed = modes::on(*every[i]);
+        choices.push_back(mode);
+      }
+      if (modes::practice()) {
+        Choice practice{Choice::PracticeRow, "practice", "Practice", "", *modes::practice() > 0 ? "On" : "Off"};
+        practice.changed = *modes::practice() > 0;
+        choices.push_back(practice);
+      }
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == Daily) {
       for (daily::Date date = daily::today(); date >= daily::Date::first(); date = date - 1) {
         const daily::Result *r = daily::kept(date);
         Choice c{Choice::DailyRow, "daily:" + date.seed(), std::format("{}{}  {}", date == daily::today() ? "Today " : "", std::format("#{}", date.number()), date.said()), "", r && r->counted() && r->over() ? daily::short_result(*r) : r && r->practice ? Hud::timer(r->practice) : ""};
         c.seed = date.seed(), c.station = station_short(Seed(date.seed()).station());
+        if (choices.size() == 1) c.section = "Earlier days";
         choices.push_back(c);
       }
       choices.push_back({Choice::Back, "back", "Back", "", ""});
@@ -286,15 +242,32 @@ struct Menu {
       for (const PersonalSetting &p : accessibility_settings())
         if (const Setting *s = Setting::find(p.name)) setting_row(*s, p.label, p.detail);
       choices.push_back({Choice::Back, "back", "Back", "", ""});
+    } else if (page == SoundPage) {
+      if (const Setting *one = Setting::find("volume")) setting_row(*one, "Everything", "");
+      for (auto [name, label] : {std::pair{"crowd_volume", "Crowd"}, {"train_volume", "Trains"}, {"your_volume", "You"}})
+        if (const Setting *one = Setting::find(name)) setting_row(*one, label, "");
+      choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == Settings) {
-      // The player's own rows, and then two pages behind rows of their own. Seven of them, plus those two and
-      // Back, which is ten and still the whole page on the screen at once.
-      for (const PersonalSetting &p : personal_settings()) {
-        // The two camera rows belong together, and neither of them is a setting in the table.
-        if (std::string_view(p.name) == "steps_in_camera") choices.push_back({Choice::CameraRow, "camera", "Camera effects", "", g.film.on ? "On" : "Off"});
-        if (const Setting *s = Setting::find(p.name)) setting_row(*s, p.label, p.detail);
-      }
-      choices.push_back({Choice::GoAccessibility, "accessibility", "Accessibility", "", ""});
+      Choice sound{Choice::GoSound, "sound", "Sound", "", amount(volume_setting)};
+      sound.changed = static_cast<float>(volume_setting) != volume_setting.usual;
+      choices.push_back(sound);
+      if (const Setting *one = Setting::find("look_speed")) setting_row(*one, "Look speed", "");
+      Choice camera{Choice::CameraRow, "camera", "Camera effects", "", g.film.on ? "On" : "Off"};
+      camera.section = "Camera", camera.changed = !g.film.on;
+      choices.push_back(camera);
+      setting_row(steps_in_camera_setting, "Camera bob", "");
+      const Setting *ride = Setting::find("ride_between"), *itself = Setting::find("ride_by_itself");
+      Choice next{Choice::NextTripRow, "next_trip", "Next trip", "", !ride || *ride <= 0 ? "Off" : itself && *itself > 0 ? "By itself" : "When I press Enter"};
+      next.section = "After a trip", next.changed = ride && itself && (static_cast<float>(*ride) != ride->usual || static_cast<float>(*itself) != itself->usual);
+      choices.push_back(next);
+      for (auto [name, label] : {std::pair{"best_ghost", "Your ghost"}, {"friends_ghost", "Their ghosts"}})
+        if (const Setting *one = Setting::find(name)) {
+          setting_row(*one, label, "");
+          if (name == std::string_view("best_ghost")) choices.back().section = "Ghosts";
+        }
+      Choice access{Choice::GoAccessibility, "accessibility", "Accessibility", "", ""};
+      access.section = "More";
+      choices.push_back(access);
       choices.push_back({Choice::GoControls, "controls", "Controls", "", ""});
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == Controls) {
@@ -302,23 +275,10 @@ struct Menu {
         auto &a = controls::all()[i];
         const std::string pad = controls::button_of(a);
         Choice c{Choice::ControlRow, "control:" + std::string(a.id), a.label, "", (waiting_key == static_cast<int>(i) ? std::string("...") : refused_at == static_cast<int>(i) && time - refused_time < 1 ? refused : controls::short_key_name(controls::key_of(a))) + (pad.empty() ? "" : "   " + pad), static_cast<int>(i)};
+        static const std::map<std::string, const char *> SECTIONS{{"forward", "Walking"}, {"again", "The trip"}, {"practice", "Practice"}, {"replay_back", "Watching a run"}, {"camera", "The screen"}};
+        if (auto it = SECTIONS.find(a.id); it != SECTIONS.end()) c.section = it->second;
         choices.push_back(c);
       }
-      choices.push_back({Choice::Back, "back", "Back", "", ""});
-    } else if (page == Round) {
-      const Setting *ride = Setting::find("ride_between"), *itself = Setting::find("ride_by_itself");
-      choices.push_back({Choice::NextTripRow, "next_trip", "Next trip", "", !ride || *ride <= 0 ? "Off" : itself && *itself > 0 ? "By itself" : "When I press Enter"});
-      for (size_t i = 0; i < setting_groups().size(); i++) {
-        const SettingGroup &gr = setting_groups()[i];
-        choices.push_back({Choice::GroupRow, "group:" + std::string(gr.id), gr.name, gr.detail, "", static_cast<int>(i)});
-      }
-      choices.push_back({Choice::Back, "back", "Back", "", ""});
-    } else {  // one group of them, by name, because ideas register themselves in no order a player could guess
-      std::vector<const Setting *> mine;
-      for (const Setting *s : Setting::all())
-        if (setting_group(s->name) == group) mine.push_back(s);
-      std::ranges::sort(mine, {}, [](const Setting *s) { return std::pair(switch_only(*s), named(s->name)); });  // amounts first, then the switches
-      for (const Setting *s : mine) setting_row(*s, named(s->name), "");  // the name says it, or it is the wrong name
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     }
     at = 0;
@@ -364,19 +324,9 @@ struct Menu {
     const int i = static_cast<int>(std::ranges::find(Setting::all(), &s) - Setting::all().begin());
     const bool ghost = s.name == "best_ghost" || s.name == "friends_ghost";
     const bool locked = ghost && mode_here && (mode_here->chains || !modes::finished(*mode_here, seed_here));
-    choices.push_back({Choice::SettingRow, "setting:" + s.name, std::move(label), std::move(detail), locked ? mode_here->chains ? "One trip" : "Finish it once" : amount(s), i});
-  }
-  static std::string told(std::string s) {
-    for (char &c : s)
-      if (c == '_') c = ' ';
-    if (!s.empty() && s[0] >= 'a' && s[0] <= 'z') s[0] = static_cast<char>(s[0] - 'a' + 'A');
-    return s;
-  }
-  // An idea's name is already plain words, apart from the two that are not.
-  static std::string named(const std::string &name) {
-    static const std::map<std::string, const char *> PLAIN{{"best_ghost", "Your ghost"},{"friends_ghost", "Their ghosts"},{"red_steps", "People on the red steps"},{"fare_queue", "Fare machine queue"},{"elevator_waiters", "Broken elevator notice"},{"between_cars", "Chains between cars"},{"brake_dust", "Dirt on the cars"},{"car_cards", "Ads in the cars"},{"car_floor_gum", "Gum on car floors"},{"car_maps", "Maps in the cars"},{"car_stencils", "Warning plates"},{"car_sway", "Camera sways in cars"},{"side_sign_pages", "Side signs change"},{"train_gust", "Gust ahead of trains"},{"brake_air", "Air after trains stop"},{"clothes_brush", "Brushing past people"},{"crowd_murmur_size", "Crowd grows louder"},{"joints_in_car", "Rail joints"},{"mix", "Street traffic"},{"nearby_steps", "Other people's steps"},{"out_of_breath", "Your breathing"},{"shuttle_sounds", "Shuttle chime"},{"traction_whine", "Train motors"},{"tunnel_wind", "Air ahead of trains"},{"turnstile_others", "People at turnstiles"},{"breath_line", "Edges close when winded"},{"contact_shadows", "Shadows under people"},{"hall_white_balance", "Colder platforms"},{"headlight_wash", "Headlights on walls"},{"moving_smear", "Motion smear"},{"phone_softness", "Filmed on a phone"},{"real_exposure", "Phone exposure"},{"ts_corridor_haze", "Times Sq haze"},{"ts_dark_floors", "Times Sq dark floors"},{"ts_light_pools", "Times Sq light pools"},{"car_stop_markers", "Train stop markers"},{"enamel_sign", "Enamel signs"},{"leak", "Dripping ceiling"},{"next_stop_screen", "Hanging train sign"},{"screens_that_change", "Mezzanine screen"},{"signal_boxes", "Relay cases"},{"noon", "Noon sun"},{"hide_the_writing", "F1 hides the screen"},{"mute_key", "M mutes"},{"next_medal", "Where time went"},{"replay_wind", "Wind replays"},{"route_map", "Way you went"},{"save_the_card", "K saves the card"},{"zoom_signs", "Right mouse looks closer"},{"sudden_stop", "Somebody stops ahead"},{"train_unloading", "Full train empties"},{"wall_of_three", "Three friends abreast"},{"seven_deep", "The 7 far below"},{"crowd_volume", "Crowd"},{"train_volume", "Trains"},{"your_volume", "You"},{"platform_pigeons", "Pigeons"},{"old_car_posters", "Old car posters"},{"tunnel_bulbs", "Tunnel bulbs"},{"clearance_stripes", "Tunnel clearance stripes"},{"preacher_box", "Preacher with a bullhorn"},{"photo_mode_fly", "F2 photo mode"},{"date_on_the_card", "Date on the card"},{"brake_haze", "Brake dust in the air"},{"three_in_the_morning", "Three in the morning"},{"shuttle_louder", "Shuttle much louder"},{"floor_pools", "Light on the floors"},{"r62_old_sounds", "Older car sounds"},{"car_sway_amount", "How much cars sway"}};
-    const auto it = PLAIN.find(name);
-    return it == PLAIN.end() ? told(name) : it->second;
+    Choice c{Choice::SettingRow, "setting:" + s.name, std::move(label), std::move(detail), locked ? mode_here->chains ? "One trip" : "Finish it once" : amount(s), i};
+    c.changed = !locked && static_cast<float>(s) != s.usual;
+    choices.push_back(c);
   }
   // The sound runs from nothing to full, so it has a switch's range without being one.
   static bool switch_only(const Setting &s) { return &s != &volume_setting && s.low == 0 && s.high == 1 && (s.usual == 0 || s.usual == 1); }
@@ -701,9 +651,9 @@ template <class G> void Menu::keys(G &g, float dt) {
     was_page = page, page = to, turned = time, moved = time, hits.clear();
     // Coming back lands on the row you went in by, however many levels down you were.
     const std::string keep = to == Main ? (was_page == PlayPage ? "play" : was_page == YourTrips ? "trips" : was_page == Settings ? "settings" : "")
-                             : to == PlayPage ? (was_page == Daily ? "today" : was_page == SeedPage ? "seed" : was_page == Round ? "round" : "")
-                             : to == Settings && was_page == Accessibility ? "accessibility" : was_page == Controls ? "controls"
-                             : to == Round && was_page == Group ? "group:" + std::string(setting_groups()[static_cast<size_t>(group)].id) : "";
+                             : to == PlayPage ? (was_page == Daily ? "today" : was_page == SeedPage ? "seed" : "")
+                             : to == Settings ? (was_page == Accessibility ? "accessibility" : was_page == Controls ? "controls" : was_page == SoundPage ? "sound" : "")
+                             : "";
     rebuild(g);
     for (size_t i = 0; i < choices.size(); i++)
       if (choices[i].id == keep) at = static_cast<int>(i);
@@ -730,16 +680,16 @@ template <class G> void Menu::keys(G &g, float dt) {
     noises.push_back({Noise::Move, at});
   };
   // One level up, which is what Back and Esc both do. A page added to the settings only has to say its own parent here.
-  auto up = [&] { return page == Group ? Round : page == Round || page == Daily || page == SeedPage ? PlayPage : page == Accessibility || page == Controls ? Settings : page == YourTrips ? trips_return : Main; };
+  auto up = [&] { return page == Daily || page == SeedPage ? PlayPage : page == SoundPage || page == Accessibility || page == Controls ? Settings : page == YourTrips ? trips_return : Main; };
   // Left and right say which way: off or on, less or more. Picking a row flips a switch, and walks an
   // amount up and round again, so the mouse on its own can set everything on the page.
   auto turn = [&](int by, bool picking = false) {
     const Choice c = here();
     if (c.kind == Choice::ModeRow) {
       const auto every = modes::modifiers();
-      if (every.empty()) return;
-      if (picking) modes::toggle(*every[static_cast<size_t>(std::clamp(modifier_at, 0, static_cast<int>(every.size()) - 1))]);
-      else modifier_at = std::clamp(modifier_at + by, 0, static_cast<int>(every.size()) - 1);
+      if (c.index < 0 || c.index >= static_cast<int>(every.size())) return;
+      modifier_at = c.index;
+      if (picking || modes::on(*every[static_cast<size_t>(c.index)]) != (by > 0)) modes::toggle(*every[static_cast<size_t>(c.index)]);
     } else if (c.kind == Choice::PracticeRow) {
       if (Setting *on = modes::practice()) on->set(picking ? (*on > 0 ? 0.f : 1.f) : by > 0 ? 1.f : 0.f);
     }
@@ -805,10 +755,9 @@ template <class G> void Menu::keys(G &g, float dt) {
     if (c.kind == Choice::TripRow) return modes::pick(*modes::by_id(trips_page.trips[static_cast<size_t>(c.index)].mode)), start(c.seed);
     if (c.kind == Choice::Quit) return noises.push_back({Noise::Back, at}), void(g.quit = true);
     noises.push_back({c.kind == Choice::Back ? Noise::Back : Noise::Pick, at});
-    if (c.kind == Choice::GroupRow) group = c.index;
     if (c.kind == Choice::GoTrips) trips_return = page;
     // A Go row opens its page, and Back goes one level up. New pages in the settings join this line.
-    go(c.kind == Choice::Today ? Daily : c.kind == Choice::GoSeed ? SeedPage : c.kind == Choice::GoTrips ? YourTrips : c.kind == Choice::GoSettings ? Settings : c.kind == Choice::GoAccessibility ? Accessibility : c.kind == Choice::GoControls ? Controls : c.kind == Choice::GoPlay ? PlayPage : c.kind == Choice::GoRound ? Round : c.kind == Choice::GroupRow ? Group : up());
+    go(c.kind == Choice::Today ? Daily : c.kind == Choice::GoSeed ? SeedPage : c.kind == Choice::GoTrips ? YourTrips : c.kind == Choice::GoSettings ? Settings : c.kind == Choice::GoAccessibility ? Accessibility : c.kind == Choice::GoControls ? Controls : c.kind == Choice::GoPlay ? PlayPage : c.kind == Choice::GoSound ? SoundPage : up());
   };
 
   if (typing) {

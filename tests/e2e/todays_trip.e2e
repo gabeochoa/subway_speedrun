@@ -5,12 +5,10 @@ daily_clock 10
 main_menu
 key ENTER
 key DOWN
-key DOWN
-key DOWN
-expect_text "Today #"
+expect_text "trip #"
 expect_text "0:00:10"
 key ENTER
-expect_text "Daily trip"
+expect_text "Earlier days"
 expect_text "1:18.42"
 key ENTER
 wait 2

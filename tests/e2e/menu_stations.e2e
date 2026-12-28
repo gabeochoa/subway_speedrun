@@ -2,7 +2,7 @@
 main_menu
 key ENTER
 expect_text "Station"
-expect_text "14 St-Union Sq"
+expect_text "Start a new trip"
 key /
 type help
 key ENTER
@@ -13,13 +13,9 @@ expect_text "Play"
 key DOWN
 key DOWN
 key DOWN
-key DOWN
-key DOWN
 key RIGHT
 key RIGHT
 expect_text "Times Sq"
-key UP
-key UP
 key UP
 key UP
 key UP

@@ -15,9 +15,12 @@ mode one_trip
 main_menu
 key ENTER
 key DOWN
+key DOWN
+key DOWN
+key DOWN
 expect_text "Five trips in a row"
 key ENTER
-key RIGHT
+key DOWN
 expect_text "Walking only"
 key LEFT
 key ESC
@@ -30,8 +33,6 @@ expect_text "SEPARATE"
 key ESC
 key UP
 key ENTER
-key DOWN
-key DOWN
 key DOWN
 key DOWN
 key ENTER

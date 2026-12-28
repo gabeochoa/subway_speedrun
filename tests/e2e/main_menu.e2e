@@ -8,13 +8,11 @@ expect_text "Your trips"
 expect_text "Settings"
 expect_text "Quit"
 
-# New trips at Union Sq for this script, whatever the last one chose. Mode is under Start.
+# New trips at Union Sq for this script, whatever the last one chose.
 key ENTER
 expect_text "Today"
-key DOWN
 expect_text "Five trips in a row"
 expect_text "Practice"
-key DOWN
 key DOWN
 key DOWN
 key DOWN
@@ -23,7 +21,7 @@ key RIGHT
 # A seed, typed and then left.
 key UP
 key ENTER
-expect_text "Type a seed"
+expect_text "Letters and numbers"
 type union-sq!
 expect_text "UNIONSQ"
 key ESC
@@ -54,6 +52,9 @@ key LEFT
 key RIGHT
 
 # What helps more people to play has a page of its own, and Esc comes back to its row.
+key DOWN
+key DOWN
+key DOWN
 key DOWN
 key DOWN
 key ENTER
@@ -89,8 +90,6 @@ expect_same the_trip
 key ESC
 key DOWN
 key ENTER
-key DOWN
-key DOWN
 key DOWN
 key DOWN
 key ENTER
