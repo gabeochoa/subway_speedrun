@@ -1,0 +1,12 @@
+# Eight runs on one seed, made here, and all of them on the board. The game ships none.
+steam_name Rin
+key T
+type 48
+key ENTER
+runs_here 8
+best_time 48 17.71
+key R
+key G
+wait_wall 30
+until -2
+expect_text "8 runs on this seed"

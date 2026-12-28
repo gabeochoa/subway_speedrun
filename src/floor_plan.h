@@ -173,6 +173,8 @@ struct FloorPlan {
   std::vector<Gate> gates;
   struct Stool { size_t zone; Chair at; };  // a place to sit on a platform bench
   std::vector<Stool> stools;
+  struct Sign { float x, z, fx, fz; };  // a hanging sign, and which way it faces. Reading it is the game
+  std::vector<Sign> signs;
   std::vector<std::string> zones;
   std::vector<Zones> sees;                // for each zone, the zones that can be seen from it
   std::vector<int8_t> car;                // for each zone, the train it is inside, or -1
@@ -932,6 +934,8 @@ inline FloorPlan FloorPlan::read(const std::string &path) {
       p.trains[train_of(l[1])].services.push_back(v);
     } else if (l[0] == "stool") {
       p.stools.push_back({zone_of(l[1]), {num(l[2]), -num(l[3]), num(l[4]), -num(l[5])}});
+    } else if (l[0] == "sign" && l.size() >= 5) {
+      p.signs.push_back({num(l[1]), -num(l[2]), num(l[3]), -num(l[4])});
     } else if (l[0] == "gate") {
       p.gates.push_back({num(l[1]), -num(l[2]), l.size() > 4 ? Spot{num(l[3]), -num(l[4])} : Spot{0, -num(l[3])}});
     }

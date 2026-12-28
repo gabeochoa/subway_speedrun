@@ -23,6 +23,8 @@ One row in the menu says how you play. One trip is the game above. In Five trips
 
 Press G and that run walks it again beside you, as a ghost with your name over it. Nobody in the station can see it, so the crowd is the crowd it always was. The first time on a trip you are alone. Once you have finished it, ghosts can be turned on for it, and the name over yours is your Steam name.
 
+Everybody else can be there too, once you have finished the trip once. A run somebody sent you goes in the friends folder, or dropped on the window, and everyone with a run on the seed walks it at the same time as you, each in a color of their own with their name over their head. When you are in and some of them are not, O watches the rest of them home. The folder starts empty: everybody in it is somebody real.
+
 | Key | What it does |
 |---|---|
 | W A S D and mouse, or a controller | Walk and look |
@@ -35,6 +37,7 @@ Press G and that run walks it again beside you, as a ghost with your name over i
 | V | Watch the tool-assisted perfect run |
 | B | Watch the best human run on this trip, which is yours until somebody beats it |
 | G | Ghosts on or off: your best run walking beside you |
+| O | Once you are in, watch the other runs still under way |
 | H | One giant hall with thousands of people |
 | [ and ] | Fewer or more people |
 | P | Let it walk by itself |

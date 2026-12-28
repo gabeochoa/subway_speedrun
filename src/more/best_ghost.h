@@ -45,7 +45,7 @@ inline Idea idea{{
     .keys = [](Game &g) { ghosts::keys(g); },
     .things =
         [](Game &g, const View &v, const Zones &seen) {
-          g.view.ghosts.clear(), ghosts::begin(v);
+          g.view.ghosts.clear(), ghosts::begin(v, seen);
           g.hud.under = [&g](float w, float tall) { ghosts::draw_tags(g, g.hud, w, tall); };  // the first ghost there is, so it clears the picture for the rest
           if (soon.valid() && soon.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
             ghosts::Trail found = soon.get();

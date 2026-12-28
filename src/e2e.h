@@ -26,6 +26,7 @@
 //   steam_name NAME       a made-up Steam on this computer, signed in as that name
 //   ghost_strength N    how strong a ghost is, for looking at it side by side
 //   never_finished SEED   that trip has never been finished here, whatever an earlier script left
+//   runs_here N           runs for this trip, made on the spot into this test's own friends folder. The game ships none
 //   keep NAME             writes down everything: the trip, the trains, you, and everybody in the station
 //   remember NAME         the same, and with --check it also has to be what an earlier game wrote down under that name in --notes
 //   expect_same NAME      it is all exactly the way it was then
@@ -216,9 +217,34 @@ static int play_scripts(Game &g, int argc, char **argv) {
     register_command<std::string>(sm, "never_finished", [&](PendingE2ECommand &cmd, std::string seed) {
       std::error_code failed;
       for (const modes::Mode *m : modes::all()) std::filesystem::remove(modes::shelf(*m, Seed(seed).name), failed), std::filesystem::remove(modes::shelf(*m, Seed(seed).name).replace_extension(".history"), failed), finished_seeds().erase(m->id + ":" + Seed(seed).name);
+      std::filesystem::remove_all(friends_ghost::folder() / Seed(seed).name, failed);
       cmd.consume();
     });
     register_command<float>(sm, "ghost_strength", [&](PendingE2ECommand &cmd, float n) { ghosts::strength = n, cmd.consume(); });
+    register_command<int>(sm, "runs_here", [&](PendingE2ECommand &cmd, int want) {
+      // The computer's run in other styles, with hesitations and a late start, as real files in
+      // this test's folder. Nobody invented is in the game itself.
+      struct Variant { const char *name; int style; float delay, pause_at, pause_for; };
+      int made = 0;
+      const std::vector<Variant> every{{"Mara", 1, 0, -9, 0}, {"June", 2, .5f, 6.0f, 3.0f}, {"Sol", 3, 1.0f, 8.0f, 18.0f}, {"Dev", 2, 0, -9, 0}, {"Theo", 0, 0, 3.0f, 1.2f}, {"Priya", 0, 0, 4.0f, 4.5f}, {"Ana", 5, 0, 5.0f, 2.0f}, {"Ben", 3, 0, -9, 0}};
+      for (Variant v : std::vector<Variant>(every.begin(), every.begin() + std::clamp(want, 0, static_cast<int>(every.size())))) {
+        Run run = g.opening;
+        run.you.alone = true, run.you.moves = {static_cast<uint8_t>(v.style)};
+        Tape tape;
+        while (run.trip.state < Trip::MADE_IT && run.trip.clock < 400) {
+          const float t = run.trip.lasted();
+          const bool holding = run.trip.state == Trip::WALKING && (t < v.delay || (t >= v.pause_at && t < v.pause_at + v.pause_for));
+          run.you.alone = !holding;
+          if (holding) run.you.keys = {};
+          run.step(g.cores), tape.write(run.you), tape.note(run);
+        }
+        if (run.trip.state != Trip::MADE_IT || tape.went.size() < 30) continue;
+        tape.time = run.trip.time, tape.seed = g.options.seed.name, tape.name = v.name, tape.mode = g.mode().id;
+        tape.save(friends_ghost::folder() / g.options.seed.name / (std::string(v.name) + ".run")), made++;
+      }
+      friends_ghost::look(g);
+      cmd.expect(made == want, std::format("only {} runs could be made here", made));
+    });
     register_command<std::string>(sm, "keep", [&](PendingE2ECommand &cmd, std::string name) { notes.insert_or_assign(name, Snapshot(g)), cmd.consume(); });
     register_command<std::string>(sm, "remember", [&](PendingE2ECommand &cmd, std::string name) {
       const Snapshot &now = notes.insert_or_assign(name, Snapshot(g)).first->second;
