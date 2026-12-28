@@ -22,22 +22,21 @@ const vec3 SUITS[7] = vec3[](vec3(.012, .016, .036), vec3(.04, .04, .045), vec3(
 const vec3 HAIR[16] = vec3[](vec3(.011, .010, .009), vec3(.012, .010, .009), vec3(.010, .009, .009), vec3(.014, .011, .009), vec3(.012, .010, .010), vec3(.016, .012, .010), vec3(.024, .015, .010), vec3(.028, .017, .010),
   vec3(.034, .020, .012), vec3(.055, .030, .016), vec3(.080, .046, .022), vec3(.22, .14, .065), vec3(.30, .29, .27), vec3(.17, .17, .17), vec3(.17, .035, .014), vec3(.10, .03, .17));
 float dice(float luck, float n) { return fract(sin(luck * 91.7 + n * 7.13) * 43758.5453); }
-void wear(int k, float luck, float high) {
-  int part = int(skin.w * 64.0 + .5), what = part & 7; dye = vec3(0); cloth = vec3(0, 1, 0); tone = tones[k];
-  bool forced = what == 0 && skin.x < .6667; if (forced) what = high < .92 ? 2 : 1;  // short sleeves, shorts and bare legs: long sleeves and trousers in December, same bodies and same seeds
+void wear(int k, float luck) {
+  int part = int(skin.w * 128.0 + .5), what = part & 7; bool cover = part >= 64; dye = vec3(0); cloth = vec3(0, 1, 0); tone = tones[k];
   if (what == 0 || dyed == 0.0) return;
   if (dyed == 2.0) {  // you, always: a pale jacket, dark trousers, white shoes. The sleeves and shoes you see of yourself, and the one person a station camera can be told from the crowd
     dye = what == 2 ? vec3(.018, .022, .045) : what == 3 ? vec3(.66, .65, .62) : what == 5 ? vec3(.014, .011, .009) : vec3(.58, .55, .48);
-    cloth = vec3(1, plain[k][what == 4 ? 0 : what == 5 ? 3 : what - 1], (part & 8) > 0 ? 1 : 0);
+    cloth = vec3(1, plain[k][what == 4 ? 0 : what == 5 ? 3 : what - 1], 0);
     return;
   }
   if (what >= 6) { dye = what == 6 ? vec3(.020, .019, .018) : vec3(.016, .012, .009); cloth = vec3(2, 1, 0); return; }  // dark tights, and closed shoes where a scan wore sandals
-  float n = what == 4 ? 1.0 : float(what), d = dice(luck, n), keep = what == 1 ? .05 : what == 2 ? .10 : what == 5 ? .45 : what == 3 ? .12 : .30; if (dice(luck, n + 10.0) < keep) return;
+  float n = what == 4 ? 1.0 : float(what), d = dice(luck, n), keep = what == 1 ? .05 : what == 2 ? .10 : what == 5 ? .45 : what == 3 ? .12 : .30; if ((part & 8) == 0 && dice(luck, n + 10.0) < keep) return;  // 8: there is bare skin to be covered in that color, so it always is
   dye = (what == 1 ? TOPS[int(d * 20.0)] : what == 2 ? TROUSERS[int(d * 12.0)] : what == 3 ? FEET[int(d * 12.0)] : what == 5 ? HAIR[int(d * 16.0)] : SUITS[int(d * 7.0)]) * (.8 + .4 * dice(luck, n + 20.0));
-  cloth = vec3(1, plain[k][what == 4 ? 0 : what == 5 ? 3 : what - 1], forced ? 2 : 0);
+  cloth = cover ? vec3(1, dot(tone, vec3(.3333)), 2) : vec3(1, plain[k][what == 4 ? 0 : what == 5 ? 3 : what - 1], 0);
 }
 void main() {
-  int arms = int(skin.w * 64.0 + .5) & 48;  // 16 is the left one, which has no phone in it, and 32 the right one
+  int arms = int(skin.w * 128.0 + .5) & 48;  // 16 is the left one, which has no phone in it, and 32 the right one
   int k = int(act.w); float luck = fract(act.w), rest = smooth_moves == 1 ? smoothstep(0.0, 1.0, act.z) : step(.5, act.z); vec3 p = vec3(0), g = vec3(0), p2, g2;
   if (act.z >= 9.5) {  // playing: two frames a way, five standing and then four sitting
     int way = int(act.z - 10.0 + .5); pose(k, int(clips.x + clips.y + clips.z) + way * 2, 2.0, act.y, p, g); p = play_low[k] + p / 65535.0 * play_size[k];
@@ -58,7 +57,7 @@ void main() {
     p.y += slide.z * p.z * smoothstep(1.0, .2, p.y);  // on stairs, the foot in front lands higher or lower than the one behind
   }
   float s = sin(place.w), c = cos(place.w); mat3 turn = mat3(c, 0, -s, 0, 1, 0, s, 0, c);
-  P = turn * p + place.xyz + vec3(slide.x, 0, slide.y); N = normalize(turn * g); uv = skin.xy; shade = clamp(.18 + skin.z * 1.05, 0.0, 1.0); who = vec4(k, luck, 0, 0); wear(k, luck, p.y);
+  P = turn * p + place.xyz + vec3(slide.x, 0, slide.y); N = normalize(turn * g); uv = skin.xy; shade = clamp(.18 + skin.z * 1.05, 0.0, 1.0); who = vec4(k, luck, 0, 0); wear(k, luck);
   E = grid_light(P - vec3(slide.x, place.y, slide.y), N) * shade;  // light is measured from the floor, and inside a train it travels along
   gl_Position = vp * vec4(P, 1);
 }

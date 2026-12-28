@@ -119,7 +119,7 @@ public:
       auto colors = gpu::take<float>(worn, 7);
       tones.insert(tones.end(), colors.begin(), colors.begin() + 3), plain.insert(plain.end(), colors.begin() + 3, colors.end());
       auto wears = gpu::take<uint8_t>(worn, static_cast<size_t>(points));
-      for (size_t i = 0; i < wears.size(); i++) s[i * 4 + 3] = static_cast<uint16_t>(wears[i] * 1024);
+      for (size_t i = 0; i < wears.size(); i++) s[i * 4 + 3] = static_cast<uint16_t>(wears[i] * 512);
       skin.insert(skin.end(), s.begin(), s.end()), order.insert(order.end(), o.begin(), o.end());
       moves.push_back({points, gpu::take<uint16_t>(f, static_cast<size_t>(points) * static_cast<size_t>(frames) * 4)});
       std::ifstream sat(std::filesystem::path(path).replace_extension(".sitting"), std::ios::binary);
