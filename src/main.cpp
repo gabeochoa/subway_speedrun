@@ -219,7 +219,12 @@ struct Game : Run {
 
   void hang_clocks() {
     const FloorPlan &f = *station->plan;
-    clocks = std::make_unique<Clocks>(f);
+    clocks = std::make_unique<Clocks>(f, station->countdowns);
+    if (!station->countdowns.empty()) {
+      std::vector<int> rows;
+      for (const Rooms::Countdown &q : station->countdowns) rows.push_back(clocks->row_for(q));
+      station->rooms.make_countdowns(clocks->picture(), station->countdowns, rows);
+    }
     Piece &screens = station->rooms.make_screens(clocks->picture());
     screens.reach = 2, screens.placed = station->rooms.piece("clock").placed;
     for (Placed &p : screens.placed) p.pick = static_cast<float>(clocks->row(f.zones[static_cast<size_t>(p.own) - 1]));

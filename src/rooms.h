@@ -15,7 +15,7 @@ struct Placed {
   float lean_x = 0, lean_z = 0;  // how fast it climbs, for whatever stands on a slope
 };
 
-struct Surface { float rough, shine, glow, bump, metal, dirt = 0; };
+struct Surface { float rough, shine, glow, bump, metal, dirt = 0, printed = 0; };
 
 // Where walking people get their light: a small grid of points, repeated with the room.
 struct LightGrid {
@@ -37,7 +37,7 @@ struct Piece {
     Layer layer = name == "glass" ? GLASS : name.starts_with("decal_") || name.starts_with("wet_") ? DECALS : name.starts_with("frame_") ? HOLES : SOLID;
     bool lamp = name == "lamp", yellow = name == "tactile", water = name.starts_with("wet_"), mezz = name == "floor_mezz" || name == "floor_edge" || name == "floor_tile" || name == "floor_bway" || name == "ts_passage_floor", wall = name.contains("wall"), ceil = name == "ceiling_mezz" || name == "pipe_paint";
     float tinted = name == "band" || name == "cloth" ? 1.f : name == "enamel" ? .22f : 0.f;
-    float rows = name == "car_sign" || name == "car_led" ? 18.f : name == "screens" ? 8.f : 1.f, next = name == "signs" ? 1 / 16.f : name == "screens" ? -1 / rows : rows > 1 ? 1 / rows : 0.f;
+    float rows = name == "car_sign" || name == "car_led" ? 18.f : name == "screens" ? 32.f : 1.f, next = name == "signs" ? 1 / 16.f : name == "screens" ? -1 / rows : rows > 1 ? 1 / rows : 0.f;
   };
   GLuint vao = 0, copies = 0, light = 0, hue = 0;  // light: how bright. hue: what color, for the ones that keep it apart
   float brightest = 0;
@@ -106,7 +106,7 @@ class Rooms {
   };
   struct Brush {
     gpu::Program program;
-    Dial look{program.at("look")}, metal{program.at("metal")}, dirt{program.at("dirt")}, yellow{program.at("yellow")}, sheet{program.at("sheet")}, tinted{program.at("tinted")}, is_lamp{program.at("is_lamp")}, see_through{program.at("see_through")}, water{program.at("water")}, mezz{program.at("mezz")}, wall{program.at("wall")}, ceil{program.at("ceil")}, spins{program.at("spins")}, use_grid{program.at("use_grid")}, brightest{program.at("brightest")};
+    Dial look{program.at("look")}, metal{program.at("metal")}, dirt{program.at("dirt")}, yellow{program.at("yellow")}, sheet{program.at("sheet")}, tinted{program.at("tinted")}, is_lamp{program.at("is_lamp")}, see_through{program.at("see_through")}, water{program.at("water")}, mezz{program.at("mezz")}, wall{program.at("wall")}, ceil{program.at("ceil")}, printed{program.at("printed")}, spins{program.at("spins")}, use_grid{program.at("use_grid")}, brightest{program.at("brightest")};
     int shine = -1;  // whose lamps it knows
   };
   Brush plain{{"room.vs", "room.fs", "light.glsl"}}, holes{{"room.vs", "room.fs", "light.glsl", "HOLES"}}, cut{{"room.vs", "room.fs", "light.glsl", "DOORS"}}, *brush = &plain;
@@ -128,6 +128,7 @@ class Rooms {
       if (m.ends_with("_wall")) return look("wall_l");
       if (m.ends_with("floor")) return look("floor_mezz");
       if (m.ends_with("ceiling")) return look("ceiling_l");
+      if (m == "ts_sign_faces") return {.95f, .006f, 0, 0, 0, 0, .5f};  // printed ink, not a screen: a board under a lamp does not outshine the tile beside it
       if (m == "ts_glass" || m == "ts_mural") return {.14f, .05f, m == "ts_glass" ? .9f : .12f, 0, 0};
       return look(m == "ts_mosaic" ? "hall_wall" : m == "ts_poem" ? "notice" : m.substr(3));
     }
@@ -312,7 +313,8 @@ public:
   }
 
   // Both faces of an arrival clock, showing one row of a picture that changes.
-  static constexpr int SCREENS = 8;
+  static constexpr int SCREENS = 32;
+  struct Countdown { float x, y, z, turn, wide, tall; int lines; std::string shows; size_t zone; };
   Piece &make_screens(GLuint live) {
     struct Point { float x, y, z; int8_t n[4]; float u, v; uint16_t l[2]; };
     std::vector<Point> pts;
@@ -332,6 +334,37 @@ public:
     std::memcpy(raw.data(), pts.data(), raw.size());
     finish(p, raw, order);
     return pieces["screens"] = std::move(p);
+  }
+
+  // Countdown cases the station tools placed, each at its own width. Their steel is in the room; these are
+  // only the two lit faces, each pointed at the row of the clock picture for the lines that case knows.
+  Piece &make_countdowns(GLuint live, const std::vector<Countdown> &cases, const std::vector<int> &rows) {
+    struct Point { float x, y, z; int8_t n[4]; float u, v; uint16_t l[2]; };
+    std::vector<Point> pts;
+    std::vector<uint32_t> order;
+    for (size_t k = 0; k < cases.size(); k++) {
+      const Countdown &q = cases[k];
+      float sn = std::sin(q.turn), cs = std::cos(q.turn);
+      for (float side : {1.f, -1.f}) {
+        uint32_t b = static_cast<uint32_t>(pts.size());
+        for (int i = 0; i < 4; i++) {
+          float u = i == 1 || i == 2 ? 1.f : 0.f, v = i > 1 ? 1.f : 0.f, x = (u - .5f) * q.wide * side, z = .062f * side;
+          float nx = cs * 0 + sn * side, nz = cs * side;
+          pts.push_back({q.x + cs * x + sn * z, q.y + v * q.tall, q.z - sn * x + cs * z,
+              {static_cast<int8_t>(nx * 127), 0, static_cast<int8_t>(nz * 127), 0}, u, SCREENS - 1 - rows[k] + v, {65535, 0}});
+        }
+        for (uint32_t n : {0u, 1u, 2u, 0u, 2u, 3u}) order.push_back(b + n);
+      }
+    }
+    pictures["screens"] = live;
+    Piece p;
+    p.parts.push_back(part("screens", static_cast<GLsizei>(order.size()), 0));
+    std::vector<uint8_t> raw(pts.size() * sizeof(Point));
+    std::memcpy(raw.data(), pts.data(), raw.size());
+    finish(p, raw, order);
+    p.placed = {{0, 0, 0, 0}}, p.reach = 1000;
+    for (const Countdown &q : cases) p.zones.set(q.zone);
+    return pieces["countdowns"] = std::move(p);
   }
 
   // Hanging sign boards. They use the light grid, like people do, because they can hang anywhere.
@@ -429,7 +462,7 @@ private:
       if (q.layer != which || (walls < 0 && q.wall) || (walls > 0 && !q.wall)) continue;
       show(0, q.color), show(1, q.bumps);
       if (b.look.turned({q.look.rough, q.look.shine, q.look.glow, q.look.bump})) glUniform4fv(b.look.at, 1, b.look.now.data());
-      turn(b.metal, q.look.metal), turn(b.dirt, q.look.dirt), turn(b.yellow, q.yellow ? 1 : 0), turn(b.sheet, 1 / q.rows, q.next), turn(b.tinted, q.tinted), turn(b.is_lamp, q.lamp ? 1 : 0), turn(b.see_through, which == Piece::DECALS ? 1 : 0), turn(b.water, q.water ? 1 : 0), turn(b.mezz, q.mezz ? 1 : 0), turn(b.wall, q.wall ? 1 : 0), turn(b.ceil, q.ceil ? 1 : 0);
+      turn(b.metal, q.look.metal), turn(b.dirt, q.look.dirt), turn(b.yellow, q.yellow ? 1 : 0), turn(b.sheet, 1 / q.rows, q.next), turn(b.tinted, q.tinted), turn(b.is_lamp, q.lamp ? 1 : 0), turn(b.see_through, which == Piece::DECALS ? 1 : 0), turn(b.water, q.water ? 1 : 0), turn(b.mezz, q.mezz ? 1 : 0), turn(b.wall, q.wall ? 1 : 0), turn(b.ceil, q.ceil ? 1 : 0), turn(b.printed, q.look.printed);
       glDrawElementsInstanced(GL_TRIANGLES, q.count, GL_UNSIGNED_INT, reinterpret_cast<void *>(q.first), static_cast<GLsizei>(p.shown.size()));
     }
   }

@@ -1,28 +1,42 @@
 #pragma once
-// The screens that say which trains come next, one row of the picture for each platform.
+// The screens that say which trains come next. The fixed clocks take a row for each platform and each line,
+// and a countdown case the station tools placed takes a row for the lines that case knows, at however many
+// trains it has room to show. The minutes are always this trip's own trains.
 #include "hud.h"
 #include "rooms.h"
 #include <set>
 
 class Clocks {
-  static constexpr int WIDE = 704, TALL = 120;
+  static constexpr int WIDE = 1024, TALL = 240;
   raylib::RenderTexture2D sheet;
   raylib::Font font;
   std::vector<std::string> platforms, lines;  // a line has a platform each way
+  struct Display { std::string shows; int lines; };
+  std::vector<Display> displays;
   int shown = -1;
 
 public:
-  explicit Clocks(const FloorPlan &f) : sheet(raylib::LoadRenderTexture(WIDE, TALL * Rooms::SCREENS)), font(Hud::read("LiberationSans-Bold.ttf")) {
+  explicit Clocks(const FloorPlan &f, const std::vector<Rooms::Countdown> &cases = {})
+      : sheet(raylib::LoadRenderTexture(WIDE, TALL * Rooms::SCREENS)), font(Hud::read("LiberationSans-Bold.ttf")) {
     for (const Berth &b : f.trains)
       if (std::string p = Trip::platform(b); std::ranges::find(platforms, p) == platforms.end()) {
         platforms.push_back(p);
         if (const std::string line = p.substr(0, p.find('_')); line != p && std::ranges::find(lines, line) == lines.end()) lines.push_back(line);
       }
+    for (const std::string &p : platforms) displays.push_back({p, 2});
+    for (const std::string &p : lines) displays.push_back({p, 2});
+    for (const Rooms::Countdown &q : cases) (void)row_for(q);
   }
   Clocks(const Clocks &) = delete;
   ~Clocks() { raylib::UnloadRenderTexture(sheet), raylib::UnloadFont(font); }
 
   GLuint picture() const { return sheet.texture.id; }
+  int row_for(const Rooms::Countdown &q) {
+    for (size_t i = 0; i < displays.size(); i++)
+      if (displays[i].shows == q.shows && displays[i].lines == q.lines) return static_cast<int>(i);
+    displays.push_back({q.shows, q.lines});
+    return static_cast<int>(displays.size()) - 1;
+  }
   int row(const std::string &zone) const {
     const auto p = std::find(platforms.begin(), platforms.end(), zone);
     if (p != platforms.end()) return static_cast<int>(p - platforms.begin());
@@ -41,23 +55,34 @@ public:
     raylib::ClearBackground({4, 5, 4, 255});
     auto wide = [&](const std::string &s, float size) { return raylib::MeasureTextEx(font, s.c_str(), size, 0).x; };
     auto write = [&](const std::string &s, float x, float y, float size, raylib::Color c) { raylib::DrawTextEx(font, s.c_str(), {x, y}, size, 0, c); };
-    for (size_t p = 0; p < platforms.size() + lines.size() && p < Rooms::SCREENS; p++) {
-      auto shows = [&](const std::string &name) { return p < platforms.size() ? name == platforms[p] : name.starts_with(lines[p - platforms.size()] + "_"); };
+    for (size_t p = 0; p < displays.size() && p < Rooms::SCREENS; p++) {
+      // A case names platforms, or a whole line by the part before the underscore, or several of either.
+      auto shows = [&](const std::string &name) {
+        for (size_t a = 0; a <= displays[p].shows.size();) {
+          size_t b = displays[p].shows.find(',', a);
+          std::string want = displays[p].shows.substr(a, b == std::string::npos ? b : b - a);
+          if (name == want || name.starts_with(want + "_")) return true;
+          if (b == std::string::npos) break;
+          a = b + 1;
+        }
+        return false;
+      };
       std::vector<Next> next;
       for (size_t t = 0; t < f.trains.size(); t++)
         if (shows(Trip::platform(f.trains[t])))
           for (const Train::Visit &v : trip.trains[t].visits)
             if (v.leaves > trip.clock + 2) next.push_back({v.due - trip.clock, &f.trains[t].services[static_cast<size_t>(v.service)]});
       std::sort(next.begin(), next.end(), [](const Next &a, const Next &b) { return a.due < b.due; });
-      for (size_t i = 0; i < 2 && i < next.size(); i++) {
-        const float y = static_cast<float>(p) * TALL + static_cast<float>(i) * 60 + 4;
+      const float pitch = static_cast<float>(TALL) / displays[p].lines, size0 = pitch * .72f;
+      for (size_t i = 0; i < static_cast<size_t>(displays[p].lines) && i < next.size(); i++) {
+        const float y = static_cast<float>(p) * TALL + static_cast<float>(i) * pitch;
         const Service &s = *next[i].what;
         std::string when = std::format("{} min", static_cast<int>(std::max(0.f, next[i].due) / 60 + .5f));
         const raylib::Color c = next[i].due < 8 ? SOON : LIT;
-        Hud::badge(font, s, 34, y + 27, 25, true);
-        float size = 46;
-        while (wide(s.toward, size) > 470) size -= 1;
-        write(s.toward, 74, y + 26 - size / 2, size, c), write(when, WIDE - 14 - wide(when, 46), y + 3, 46, c);
+        Hud::badge(font, s, pitch * .55f, y + pitch / 2, pitch * .38f, true);
+        float size = size0;
+        while (wide(s.toward, size) > WIDE - pitch * 1.2f - wide(when, size0) - 50 && size > 18) size -= 2;
+        write(s.toward, pitch * 1.15f, y + pitch / 2 - size / 2, size, c), write(when, WIDE - 18 - wide(when, size0), y + pitch / 2 - size0 / 2, size0, c);
       }
     }
     raylib::EndTextureMode();
