@@ -197,7 +197,58 @@ EXITS = {
     'ex_40_bway_w': (flight((3000, 4120), (2820, 3940), 3.6, 'bmt_40', 'up_40_bway_w'), '40 St & Broadway', 8),
     'ex_40_bway_e': (flight((3480, 4240), (3660, 4420), 3.6, 'bmt_40', 'up_40_bway_e'), '40 St & Broadway', 8),
 }
-MOVING, FARE, ELEVATORS, STEPS = {}, {}, {}, {}
+# Fare control, only where a street flight in the game meets a hall. The map draws most of these rows
+# itself: the long new row under the north entrance, the diagonal row and booth at 42 St and 7 Avenue,
+# the bank between the two 40 St N Q R W stairs, and the two banks and black fence at 40 St on the
+# 1 2 3. The walks say what they are made of, glass and a glass emergency gate in the rebuilt end,
+# black bars, high turnstiles, booths and emergency gates in the old halls, and the ornamental
+# fence down the 40 St 1 2 3 corridor. A line is its two ends in map pixels, what fills it between
+# the things in it, and those things in metres from its first end: a bank and how many lanes, a high
+# turnstile, a booth, an emergency gate, a glass gate, or a gap where a stair bulkhead already
+# closes the line. out is a point on the street side, so a gate can never be hung the wrong way.
+#
+# Three places are the game's reading, not a tracing. Its 41 St and 7 Avenue and 42 St and Broadway
+# flights do not land in the entrance rooms the map draws south of the 41 St hall and south east of
+# the shuttle, and that south east finger is a shuttle transfer here, so those two flights and the
+# little 41 St and Broadway mouth get a fenced forecourt round the foot of the flight there is,
+# tight on the shuttle side so the way to the shuttle stair stays open. No fare line goes across
+# the central 42 St entrance either: the game has no flight there and the floor is a transfer route.
+# At 40 St on the 1 2 3 the fence sits a little north of the traced banks, because changing between
+# the islands has to stay behind it and never need a tap, and both corridors need their width. The
+# 40 St N Q R W paid room also gets the short tiled west wall its ring leaves open to the entrance
+# corridor, and its line ends at the east stair bulkhead, because the game stair and the wall
+# behind it leave no floor for another gate east of there. Everywhere else the fence runs to a
+# wall, a bulkhead or the side of its own flight.
+FARE = {
+    'north': dict(rooms=('north_ent', 'hall42'), out=(3880, 920), lines=[
+        ((3630, 1150), (3745, 1118), 'glass', ()),
+        ((3745, 1118), (3965, 1078), 'glass', (('bank', 3.1, 5), ('glass_gate', 6.55), ('bank', 10.4, 6))),
+        ((3965, 1078), (4080, 1052), 'glass', ()), ((4080, 1052), (4150, 1030), 'glass', ())]),
+    '42_7w': dict(rooms=('hall42_w',), out=(2600, 740), lines=[
+        ((2645, 885), (2815, 705), 'bars', (('emergency', 3.0), ('bank', 7.6, 7), ('booth', 12.6)))]),
+    '41_7': dict(rooms=('upper_41',), out=(2260, 2060), lines=[
+        ((2281, 2086), (2351, 2038), 'bars', ()),
+        ((2351, 2038), (2247, 1967), 'bars', (('bank', 2.2, 3), ('tall', 4.6), ('emergency', 6.4))),
+        ((2247, 1967), (2228, 2050), 'bars', ())]),
+    '41_bway': dict(rooms=('upper_41', 'upper_bway'), out=(3260, 2790), lines=[
+        ((3213, 2734), (3230, 2705), 'bars', ()),
+        ((3230, 2705), (3320, 2685), 'bars', (('bank', 2.0, 3), ('tall', 4.4))),
+        ((3320, 2685), (3350, 2744), 'bars', (('emergency', 2.0),))]),
+    '42_bway': dict(rooms=('hall42',), out=(4120, 1390), lines=[
+        ((4096, 1366), (4037, 1399), 'glass', ()),
+        ((4037, 1399), (4126, 1446), 'glass', (('bank', 2.45, 4), ('glass_gate', 5.3))),
+        ((4126, 1446), (4153, 1396), 'glass', ())]),
+    # Not a route: the glass emergency doors in the shuttle approach wall, where a shop used to be.
+    'shuttle_emergency': dict(rooms=('hall42',), out=(4079, 1603), lines=[
+        ((4165, 1495), (4198, 1540), 'doors', ())]),
+    'irt_40': dict(rooms=('irt_40',), out=(1650, 3600), lines=[
+        ((1444, 3349), (1874, 3539), 'grille', (('bank', 9.1, 4), ('emergency', 15.5), ('bank', 22.7, 4)))]),
+    'bmt_40': dict(rooms=('bmt_40',), out=(3250, 4200), lines=[
+        ((3065, 4052), (3081, 3939), 'wall', ()),
+        ((3065, 4052), (3337, 4034), 'bars', (('emergency', 2.0), ('gap', 4.0, 6.1), ('booth', 7.6),
+            ('bank', 11.6, 5), ('tall', 15.0)))]),
+}
+MOVING, ELEVATORS, STEPS = {}, {}, {}
 PLACES = {'(S) platform': ('shuttle',), 'Downtown (123)': ('irt_down',), 'Uptown (123)': ('irt_up',),
     'Downtown (NQRW)': ('bmt_down',), 'Uptown (NQRW)': ('bmt_up',), '(7) platform': ('seven',),
     'Main hall': ('hall42_w', 'hall42', 'north_ent'), 'Broadway hall': ('upper_bway',), '41 St hall': ('upper_41',),

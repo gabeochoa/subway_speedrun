@@ -93,6 +93,29 @@ def plugs(n, a, b):
     return False
 HALL_WALLS, COLUMNS = {}, []
 
+# Fare lines worked out before the halls, because a column in a turnstile lane shuts that lane and a
+# ticket machine against a fence is in the way of everybody sorting themselves out at it. A plain
+# fence can meet a column, the way the real ones do, so only the things in a line keep columns off.
+FARE_WIDE = {'tall': 1.54, 'booth': 2.5, 'emergency': 1.5, 'glass_gate': 1.6}
+def fare_span(item):
+    return (item[1], item[2]) if item[0] == 'gap' else (item[1] - (item[2] * .95 + .28 if item[0] == 'bank' else FARE_WIDE[item[0]]) / 2,
+        item[1] + (item[2] * .95 + .28 if item[0] == 'bank' else FARE_WIDE[item[0]]) / 2)
+FARE_LINES = []
+for area, f in S.FARE.items():
+    for a, b, style, items in f['lines']:
+        a, b = at(a), at(b); ln = math.dist(a, b); u = ((b[0] - a[0]) / ln, (b[1] - a[1]) / ln); n = (-u[1], u[0]); o = at(f['out'])
+        if (o[0] - a[0]) * n[0] + (o[1] - a[1]) * n[1] < 0: n = (-n[0], -n[1])
+        FARE_LINES.append(dict(area=area, rooms=f['rooms'], a=a, b=b, ln=ln, u=u, out=n, style=style, items=items))
+fare_at = lambda line, t: (line['a'][0] + line['u'][0] * t, line['a'][1] + line['u'][1] * t)
+def near_fare(zone, x, d, room, things=False):
+    for line in FARE_LINES:
+        if PLAN.sheet[zone] != PLAN.sheet[line['rooms'][0]]: continue
+        spans = [fare_span(i) for i in line['items'] if i[0] != 'gap'] if things and line['style'] != 'wall' else [(0., line['ln'])]
+        for s, t in spans:
+            a, b = fare_at(line, s), fare_at(line, t); k = min(1, max(0, ((x - a[0]) * (b[0] - a[0]) + (d - a[1]) * (b[1] - a[1])) / max(math.dist(a, b) ** 2, 1e-9)))
+            if math.dist((x, d), (a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k)) < room: return True
+    return False
+
 # What each part is made of, from the footage: floor, wall, ceiling, columns. No two halls share a face now. The
 # rebuilt shuttle end is dark and clean with round charcoal columns, Broadway keeps its teal rosettes, 41 St is
 # glass block, the 7 Avenue side keeps the old IRT work, and the passages each have their own stripe.
@@ -180,6 +203,10 @@ for n, kinds in {'hall42_w': (0, 1, 4), 'hall42': (3, 0, 2), 'north_ent': (0,), 
                 score = (t - s) + min([math.dist(q, along_wall(sa, su, (s0 + s1) / 2)) for _, sa, su, s0, s1, _ in SHOPS] + [25], default=25) * .35
                 if best is None or score > best[0]: best = (score, a, u, float(c - w / 2), float(c + w / 2))
         if best: SHOPS.append((n, best[1], best[2], best[3], best[4], kind))
+# The shops nobody scanned that stood where the walks have gates, glass or a booth. They go rather
+# than move: a newsstand in the north entrance and one in the 41 St glass, one at the 42 St and
+# 7 Avenue booth, books across the shuttle emergency exit, and news in the 40 St N Q R W hall.
+SHOPS = [q for q in SHOPS if (q[0], q[5]) not in (('north_ent', 0), ('hall42_w', 0), ('hall42', 3), ('upper_41', 0), ('bmt_40', 0))]
 print('shops', [(n, k, round(s1 - s0, 1)) for n, _, _, s0, s1, k in SHOPS], flush=True)
 
 def wall_piece(n, room, a, u, s, t, lo, hi):
@@ -307,7 +334,14 @@ for n in HALLS:
         ln = math.dist(a, b); u = ((b[0] - a[0]) / ln, (b[1] - a[1]) / ln); parts = [(s, t)]
         for _, sa, su, s0, s1, _ in mine:
             if sa == a: parts = [q for p, q_ in parts for q in ((p, min(q_, s0)), (max(p, s1), q_)) if q[1] - q[0] > .03]
+        holes = []
+        for line in FARE_LINES:   # glass emergency doors are let into their wall, with the tile still over them
+            if line['style'] != 'doors' or n not in line['rooms'] or max(abs((q[0] - a[0]) * u[1] - (q[1] - a[1]) * u[0]) for q in (line['a'], line['b'])) > .15: continue
+            s0, s1 = sorted((q[0] - a[0]) * u[0] + (q[1] - a[1]) * u[1] for q in (line['a'], line['b']))
+            if min(t, s1) - max(s, s0) > .03:
+                holes.append((max(s, s0), min(t, s1))); parts = [q for p, q_ in parts for q in ((p, min(q_, s0)), (max(p, s1), q_)) if q[1] - q[0] > .03]
         for p, q in parts: wall_piece(n, room, a, u, p, q, 0, clear)
+        for p, q in holes: wall_piece(n, room, a, u, p, q, 2.34, clear)
     for _, a, u, s0, s1, kind in mine: shop(n, room, a, u, s0, s1, kind)
     for h in MAP_HOLES[n]:
         # The Broadway cut is a real well over the tracks: rails round it, then tiled shaft walls all the way down
@@ -329,7 +363,7 @@ for n in HALLS:
         for lx in np.arange(math.ceil(min(xs) / grid) * grid, max(xs), grid):
             for ld in np.arange(math.ceil(min(ds) / grid) * grid, max(ds), grid):
                 x, d = at_(lx, ld)
-                if inside((x, d), ring) and not any(inside((x, d), r) for r in earlier) and all(beside(n, *at_(lx + a, ld + b)) for a, b in ((2.3, 0), (-2.3, 0), (0, 2.3), (0, -2.3))) and not any(inside((x, d), h) for h in FLOOR_HOLES[n] + LID_HOLES[n]) and not near_stair(n, x, d, 3.0):
+                if inside((x, d), ring) and not any(inside((x, d), r) for r in earlier) and all(beside(n, *at_(lx + a, ld + b)) for a, b in ((2.3, 0), (-2.3, 0), (0, 2.3), (0, -2.3))) and not any(inside((x, d), h) for h in FLOOR_HOLES[n] + LID_HOLES[n]) and not near_stair(n, x, d, 3.0) and not near_fare(n, x, d, 1.15, True):
                     draw_column(Place(room, x, d, HIGH[n](x, d), turn), clear, n, kind, wide, int(abs(lx + ld)) % 2 if kind != 'round' else None,
                         int(abs(lx * 3 + ld)) % 4 if int(abs(lx + ld * 2)) % 6 == 2 else None); COLUMNS.append((n, float(x), float(d)))
     if n not in ('pa_ramp', 'pa_passage', 'bryant'):
@@ -1001,6 +1035,105 @@ for n, a, b, words in (('pa_passage', (750, 1260), (660, 1400), 'A C E\npassage 
     sign(Place(room_of(n), *m, HIGH[n](*m), 0.), 0, 0, long_board(2.2, words), None, CLEAR[n], 2.05, None, 2.2)
 
 
+# ---- fare lines at the street mouths. The map says where and what is in them. Turnstiles and high
+# turnstiles are the kit's, so their lanes, readers and plan blocks are Union Square's proven ones:
+# coming in from the street needs a tap in the last couple of steps, leaving is free, and no gate
+# spot exists anywhere else in the station. Between them the rebuilt end gets black framed glass the
+# way the walks have it, the old halls black bars, and the 40 St 1 2 3 corridor its ornamental fence.
+# A booth stands in its line with its windows to the street side, and an emergency gate is shut.
+FARE_GATES, FARE_FENCES = [], []
+def fare_glass(room, line, s, t, gate=False, off=0., behind=False):
+    """Black posts and rails with glass between them, or a pair of glass emergency doors with red bars. A gate
+    in a fare line is glass all the way through. Doors in a wall get the little lit room the walks show."""
+    a, b = [tuple(V(*fare_at(line, k)) + V(*line['out']) * off) for k in (s, t)]
+    q, ln = toward(room, a, b, HIGH[line['rooms'][0]]); tall = 2.34 if gate else 2.28
+    if behind:
+        side = 1 if line['out'][0] * line['u'][1] - line['out'][1] * line['u'][0] > 0 else -1; deep = -side * 1.7; lo, hi = sorted((0., deep))
+        q.box(lo, hi, 0, ln, -.02, .01, LOOK[line['rooms'][0]][0], 4.5, 'h-', 14); q.box(lo, hi, 0, ln, tall - .03, tall, 'ts_charcoal', 1, 'h+', 10)
+        for d in (-.04, ln): q.box(lo, hi, d, d + .04, 0, tall, 'ts_cream', 1.2, 'h+h-', 12)
+        q.quad((deep, 0 if side > 0 else ln, 0), (0, side * ln, 0), (0, 0, tall), LOOK[line['rooms'][0]][1], ((0, 1), (ln / BAY, 0), (0, -tall / TILE)), 24)
+        q.quad((deep + side * .025, ln * .60 if side > 0 else ln * .60 + .95, 0), (0, side * .95, 0), (0, 0, 2.08), 'ts_charcoal', ((0, 0), (.7, 0), (0, 1)), 14)
+        lamp(q, deep / 2, ln / 2, tall - .20, tall, False, 1.6)
+    for d, w in ((0., ln), (ln, -ln)): q.quad((0, d, .14), (0, w, 0), (0, 0, tall - .24), 'glass', ((0, 1), (1, 0), (0, -1)), 8)
+    q.box(-.045, .045, 0, ln, 0, .13, 'ts_charcoal', .8, 'h-', 14); q.box(-.04, .04, 0, ln, tall - .07, tall, 'ts_charcoal', .8, '', 14)
+    posts = [0., ln / 2, ln] if gate else [ln * i / max(1, round(ln / 1.5)) for i in range(max(1, round(ln / 1.5)) + 1)]
+    for d in posts: q.box(-.042, .042, max(0, d - .042), min(ln, d + .042), 0, tall, 'ts_charcoal', .5, 'h-', 14)
+    if gate:
+        for x in (-.085, .055):
+            for a_, b_ in ((.14, ln / 2 - .10), (ln / 2 + .10, ln - .14)): q.box(x, x + .03, a_, b_, 1.00, 1.09, 'red_steel', .5, '', 12)
+        for d in (ln / 2 - .16, ln / 2 + .13): q.box(-.075, .075, d, d + .03, .92, 1.18, 'steel', .3, '', 10)
+    return q
+def fare_fence(room, a, b, high):
+    """The 40 St 1 2 3 fence the walks pass: a heavy shoe and top frame, square black bars about
+    eleven centimetres apart running the whole way between them, and a heavier post every panel.
+    The bars come first. The ornament is only a chest-high pair of interlocking rings with scallops
+    over and under them, all in the plane of the bars and tied to the bars either side, so nothing
+    floats in a panel the way a loose circle did."""
+    q, ln = toward(room, a, b, high); count = max(1, round(ln / .11)); pitch = ln / count
+    q.box(-.046, .046, 0, ln, 0, .11, 'iron', .8, 'h-', 14)
+    q.box(-.040, .040, 0, ln, 2.29, 2.46, 'iron', .8, '', 14); q.box(-.054, .054, 0, ln, 2.46, 2.495, 'iron', .8, '', 12)
+    for i in range(1, count):
+        d = i * pitch; q.box(-.013, .013, d - .013, d + .013, .04, 2.34, 'iron', .5, 'h+h-', 12)
+    panels = max(1, math.ceil(ln / 2.6)); posts = sorted({round(count * j / panels) for j in range(panels + 1)})
+    for i in posts:
+        d = min(ln - .038, max(.038, i * pitch))
+        q.box(-.039, .039, d - .036, d + .036, 0, 2.52, 'iron', .5, 'h-', 14)
+        q.box(-.058, .058, d - .058, d + .058, 2.52, 2.56, 'iron', .4, '', 10)
+        q.box(-.088, .088, d - .088, d + .088, 0, .028, 'iron', .4, 'h-', 10)
+    def curve(pts):
+        for e, f in zip(pts, pts[1:]): q.rod((0, e[0], e[1]), (0, f[0], f[1]), .0125, 'iron', 6, 8)
+    def arc(c, z, r, a, b, n):
+        curve([(c + r * math.cos(a + (b - a) * i / n), z + r * math.sin(a + (b - a) * i / n)) for i in range(n + 1)])
+    ornaments = 0
+    for a, b in zip(posts, posts[1:]):
+        if (b - a) * pitch < 1.2: continue
+        ornaments += 1
+        c = round((a + b) / 2) * pitch
+        for z in (1.09, 1.63): q.rod((0, c - 3 * pitch, z), (0, c + 3 * pitch, z), .011, 'iron', 6, 10)
+        for s in (-1, 1):
+            arc(c + s * .12, 1.36, .16, 0, 2 * math.pi, 36)
+            arc(c + s * 1.5 * pitch, 1.63, 1.5 * pitch, math.pi, 2 * math.pi, 24)
+            arc(c + s * 1.5 * pitch, 1.09, 1.5 * pitch, 0, math.pi, 24)
+            q.rod((0, c + s * 3 * pitch, 1.36), (0, c + s * .255, 1.36), .011, 'iron', 6, 10)
+        for d, z in ((c, 1.09), (c, 1.63), (c, 1.254), (c, 1.466), (c - 3 * pitch, 1.36), (c + 3 * pitch, 1.36)):
+            q.box(-.022, .022, d - .022, d + .022, z - .034, z + .034, 'iron', .3, '', 8)
+    FARE_FENCES.append((ln, pitch, len(posts) - 1, ornaments)); return q
+for line in FARE_LINES:
+    room, zones, high, out = room_of(line['rooms'][0]), line['rooms'], HIGH[line['rooms'][0]], line['out']
+    if line['style'] == 'doors': fare_glass(room, line, 0, line['ln'], True, .07, True); continue
+    if line['style'] == 'wall':
+        base = high(*line['a']); upright(room, line['a'], line['b'], base, base + CLEAR[zones[0]], LOOK[zones[0]][1], 28)
+        upright(room, line['b'], line['a'], base, base + CLEAR[zones[0]], LOOK[zones[0]][1], 28)
+        q, _ = toward(room, line['a'], line['b'], high); [PLAN.block(z, q.area(-.07, .07, 0, line['ln'])) for z in zones]; continue
+    taken = []
+    for item in line['items']:
+        kind, span = item[0], fare_span(item); taken.append(span)
+        if kind == 'gap': continue
+        c = fare_at(line, item[1]); p = Place(room, *c, high(*c), math.atan2(-out[0], out[1]))
+        if kind == 'bank':
+            gates(room, high, zones, c, V(*out), item[2])
+            FARE_GATES += [(line['area'], fare_at(line, item[1] + (i - (item[2] - 1) / 2) * .95), out) for i in range(item[2])]
+        elif kind == 'tall': tall_gate(room, high, zones, c, V(*out)); FARE_GATES.append((line['area'], c, out))
+        elif kind == 'booth':
+            prop(p, 'booth', 0, 0, zones[0], 180); [PLAN.block(z, p.area(-1.25, 1.25, -.78, .78), .04) for z in zones]
+        elif kind == 'emergency':
+            prop(p, 'ts_emergency_gate', 0, 0, zones[0]); [PLAN.block(z, p.area(-.75, .75, -.08, .08)) for z in zones]
+        elif kind == 'glass_gate':
+            q = fare_glass(room, line, *span, True); [PLAN.block(z, q.area(-.06, .06, 0, span[1] - span[0])) for z in zones]
+    s = 0.
+    for a_, b_ in [*sorted(taken), (line['ln'], line['ln'])]:
+        if a_ - s > .12:
+            a, b = fare_at(line, s), fare_at(line, a_)
+            if line['style'] == 'glass':
+                q = fare_glass(room, line, s, a_); [PLAN.block(z, q.area(-.05, .05, 0, a_ - s)) for z in zones]
+            elif line['style'] == 'grille':
+                q = fare_fence(room, a, b, high); [PLAN.block(z, q.area(-.05, .05, 0, a_ - s)) for z in zones]
+            else: bars(room, a, b, high, zones)
+        elif a_ > s:   # a hand's breadth between a cabinet and a booth is still shut in the plan
+            q, _ = toward(room, fare_at(line, s), fare_at(line, a_), high); [PLAN.block(z, q.area(-.05, .05, 0, a_ - s)) for z in zones]
+        s = max(s, b_)
+print('fare gates', {a: sum(q[0] == a for q in FARE_GATES) for a in S.FARE}, flush=True)
+
 # ---- what is special about the place. Walls are named by two map points in the ring's own order, so the inside is
 # on the right and a panel can never end up facing into the concrete. Nothing here takes floor away.
 PANELS = [(n, along_wall(a, u, (s0 + s1) / 2), (s1 - s0) / 2 + .4) for n, a, u, s0, s1, _ in SHOPS]
@@ -1116,7 +1249,7 @@ for n, walls in HALL_WALLS.items():
                 if t - s < w + .5 or at_ > s + 2: continue
                 at_ = (s + t) / 2
             q = (a[0] + u[0] * at_, a[1] + u[1] * at_); front = (q[0] + inn[0] * (off + .8), q[1] + inn[1] * (off + .8))
-            if not on_floor(n, front) or (name in ('machine', 'newsstand', 'newspaper_rack') and not on_floor(n, (q[0] + inn[0] * (off + 2.6), q[1] + inn[1] * (off + 2.6)))) or near_stair(n, *q, .7) or any(math.dist(q, m) < 3.4 for m in mouths(n)) or any(math.dist(q, c) < r + w / 2 + .6 for z, c, r in PANELS if z == n) or any(math.dist(q, o) < 4.2 for o in placed): continue
+            if not on_floor(n, front) or (name in ('machine', 'newsstand', 'newspaper_rack') and not on_floor(n, (q[0] + inn[0] * (off + 2.6), q[1] + inn[1] * (off + 2.6)))) or near_stair(n, *q, .7) or near_fare(n, *q, 1.7) or any(math.dist(q, m) < 3.4 for m in mouths(n)) or any(math.dist(q, c) < r + w / 2 + .6 for z, c, r in PANELS if z == n) or any(math.dist(q, o) < 4.2 for o in placed): continue
             for o in (0., 1.05, -1.05) if name == 'machine' and s + .8 < at_ - 1.05 and at_ + 1.05 < t - .8 else (0.,):
                 c = (q[0] + u[0] * o, q[1] + u[1] * o); place = Place(room_of(n), c[0] + inn[0] * off, c[1] + inn[1] * off, HIGH[n](*c), math.atan2(inn[0], -inn[1])); prop(place, name, 0, 0, n)
                 if name in ('machine', 'newsstand', 'newspaper_rack'): PLAN.block(n, place.area(-w / 2, w / 2, -.35, .35), .05)
@@ -1126,7 +1259,7 @@ for i, (n, x, d) in enumerate(COLUMNS):
     room, h = room_of(n), HIGH[n](x, d)
     if i % 5 == 2: prop(Place(room, x, d, h, 0.), 'dome_cam', .35, 0, n, h=CLEAR[n] - .06)
     name = 'bin' if i % 4 == 0 else 'help' if i % 17 == 8 else 'info_totem' if i % 23 == 11 else None
-    if name and on_floor(n, (x + .62, d)) and not near_stair(n, x + .62, d, 4.0): prop(Place(room, x, d, h, 0.), name, .62, 0, n, foot=(.6, .6) if name == 'bin' else (.4, .6))
+    if name and on_floor(n, (x + .62, d)) and not near_stair(n, x + .62, d, 4.0) and not near_fare(n, x + .62, d, 1.3): prop(Place(room, x, d, h, 0.), name, .62, 0, n, foot=(.6, .6) if name == 'bin' else (.4, .6))
 
 # ---- trains. Fourteen berths, R and W taking turns on the BMT locals, and one sign row shared by both shuttle tracks.
 RED, PURPLE, YELLOW, GRAY, WHITE, BLACK = 'EE352E', 'B933AD', 'F6BC26', '808183', '#FFFFFF', '#000000'

@@ -104,6 +104,66 @@ for d in np.arange(14., 93., 2.):
 print('shuttle clear spots shut', shut)
 if shut: raise SystemExit(f"the shuttle columns or rails shut the platform: {shut[:12]}")
 
+# Fare control has to work in the plan, not only look like gates. Shut every gate lane with a disc
+# over its middle and the station falls into the paid side and the street mouths: every platform
+# stair, escalator and shuttle mouth on a level is still one piece, so a transfer never meets a
+# gate, and no street flight is in that piece. Open the lanes and every flight reaches it again.
+# Each gate is also checked the way round it was hung, street side out and paid side in, because
+# that vector is what makes entering need a tap and leaving free in the game.
+def fare_components(sheet, shut=()):
+    on, seen = PLAN.on[sheet], {}
+    for c in on:
+        if c in shut or c in seen: continue
+        seen[c] = c; stack = [c]
+        while stack:
+            i, j = stack.pop()
+            for q in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
+                if q in on and q not in shut and q not in seen: seen[q] = c; stack.append(q)
+    return seen
+def fare_cell(sheet, q):
+    c = (math.floor(q[0] / .25), math.floor(q[1] / .25))
+    if c in PLAN.on[sheet]: return c
+    c = min(PLAN.on[sheet], key=lambda k: ((k[0] + .5) * .25 - q[0]) ** 2 + ((k[1] + .5) * .25 - q[1]) ** 2)
+    return c if math.dist(((c[0] + .5) * .25, (c[1] + .5) * .25), q) < 1.0 else None
+FARE_EXITS = {'north': ('ex_42_north',), '42_7w': ('ex_42_7w',), '41_7': ('ex_41_7',), '41_bway': ('ex_41_bway',),
+    '42_bway': ('ex_42_bway',), 'irt_40': ('ex_40_7',), 'bmt_40': ('ex_40_bway_w', 'ex_40_bway_e')}
+transfer = {'upper': [tuple(st.p.put(0, st.ln + 1.2)[:2]) for n, st in STAIR.items() if st.upper in UPPER_ROOMS and n not in EXIT] +
+        [tuple(st.p.put(0, -1.2)[:2]) for n, st in STAIR.items() if n.startswith('shuttle_')],
+    'irt_40': [tuple(STAIR[n].p.put(0, STAIR[n].ln + 1.2)[:2]) for n in ('irt_down_40', 'irt_up_40')],
+    'bmt_40': [tuple(STAIR[n].p.put(0, STAIR[n].ln + 1.2)[:2]) for n in ('bmt_down_40', 'bmt_up_40', 'bmt_down_40n', 'bmt_up_40n')]}
+paid, fare_bad = {}, []
+for level, sheet, areas in (('upper', PLAN.sheet['hall42'], ('north', '42_7w', '41_7', '41_bway', '42_bway')),
+        ('irt_40', PLAN.sheet['irt_40'], ('irt_40',)), ('bmt_40', PLAN.sheet['bmt_40'], ('bmt_40',))):
+    gates = [(a, c, o) for a, c, o in FARE_GATES if PLAN.sheet[S.FARE[a]['rooms'][0]] == sheet]
+    shut = {k for k in PLAN.on[sheet] if any(math.dist(((k[0] + .5) * .25, (k[1] + .5) * .25), c) < .55 for _, c, _ in gates)}
+    closed, opened = fare_components(sheet, shut), fare_components(sheet)
+    marks = [closed.get(fare_cell(sheet, q)) for q in transfer[level]]
+    if len(set(marks)) != 1 or marks[0] is None: fare_bad.append((level, 'a transfer is gated', marks))
+    paid[level] = marks[0]
+    for area in areas:
+        for n in FARE_EXITS[area]:
+            foot = fare_cell(sheet, STAIR[n].f)
+            if closed.get(foot) == paid[level]: fare_bad.append((n, 'the street walks in without a gate'))
+            if opened.get(foot) != opened.get(fare_cell(sheet, transfer[level][0])): fare_bad.append((n, 'the gates do not let anybody in'))
+        for a, c, o in gates:
+            if a != area: continue
+            if (math.floor(c[0] / .25), math.floor(c[1] / .25)) not in PLAN.on[sheet]: fare_bad.append((area, 'a gate lane has no floor', c))
+            street = closed.get(fare_cell(sheet, (c[0] + o[0] * 1.35, c[1] + o[1] * 1.35)))
+            inside_ = closed.get(fare_cell(sheet, (c[0] - o[0] * 1.35, c[1] - o[1] * 1.35)))
+            if inside_ != paid[level] or street == paid[level] or street is None:
+                fare_bad.append((area, 'a gate is the wrong way round or into a wall', tuple(round(v, 1) for v in c)))
+    print('fare', level, len([g for g in gates if g[0] in areas]), 'gates,', len(transfer[level]), 'transfer mouths in one paid piece')
+if set(FARE_EXITS) != {a for a in S.FARE if any(g[0] == a for g in FARE_GATES)} or fare_bad:
+    raise SystemExit(f"fare control does not work in the plan: {fare_bad}")
+
+# The ornamental fence is bars first: every stretch keeps its eleven-centimetre pitch and a
+# chest-high ornament in every panel, and every old emergency gate is the mesh door with signs.
+print('fare fences', [(round(ln, 2), round(pitch, 3), panels, ornaments) for ln, pitch, panels, ornaments in FARE_FENCES])
+if len(FARE_FENCES) != 4 or any(not .10 <= pitch <= .12 or ornaments != panels for _, pitch, panels, ornaments in FARE_FENCES):
+    raise SystemExit(f"the 40 St fence has lost its bars or ornaments: {FARE_FENCES}")
+if sum(t.startswith('prop ts_emergency_gate ') for t, *_ in PLAN.after) != 5:
+    raise SystemExit('an old emergency gate is not the mesh door')
+
 sees = {s[0]: [s[0]] + s[1:] for s in PLAN.sees}; cache = {}; total = miss = 0; bad = []
 dirs = [(math.cos(p) * math.sin(i * math.pi / 8), math.cos(p) * math.cos(i * math.pi / 8), math.sin(p)) for p in (-.65, -.35, -.12, 0, .15, .38, .7) for i in range(16)]
 for zone in PLAN.names:
