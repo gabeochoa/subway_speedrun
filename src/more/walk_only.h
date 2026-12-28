@@ -17,10 +17,10 @@ inline modes::Added mode{modes::Mode{
     .label = "Walking only",
     .detail = "",
     .can_hurry = false,
-    .color = {0, 147, 60, 255},
     .pace = pace,
     .note = "Walking",
     .medal = {.90f, 1.00f, 1.17f},  // measured from the computer walking real trips, not guessed from the ordinary ones
+    .color = {0, 147, 60, 255},
 }};
 
 }  // namespace walk_only
