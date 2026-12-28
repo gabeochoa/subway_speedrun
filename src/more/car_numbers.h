@@ -1,50 +1,8 @@
 #pragma once
 // Every car has its own number, in the range its kind really carries and in order along the train.
 namespace carnumbers {
-struct CarAt {
-  size_t train = 0;
-  int car = 0;
-  const Berth *berth = nullptr;
-  const Car *kind = nullptr;
-  const Train::Visit *visit = nullptr;
-  Stand now, stopped;
-  Spot shift{0, 0};
-  uint32_t dice = 0, visit_dice = 0;
-  float far = 0;
-};
-// Every car in sight, where it is at this moment in its own visit.
-template <class F> void each_car(Game &g, const View &v, const Zones &seen, F fn) {
-  if (!g.riding()) return;
-  for (size_t t = 0; t < g.floor->trains.size(); t++) {
-    const Berth &b = g.floor->trains[t];
-    const Train::Visit *visit = g.trip.trains[t].visit(g.trip.clock);
-    if (!visit || std::fabs(g.gone[t]) > 400 || !seen[static_cast<size_t>(b.zone)] || g.crowd.doors.showing[t] < 0) continue;
-    const Car &car = g.floor->cars[static_cast<size_t>(b.car)];
-    const Spot shift = g.floor->shift[static_cast<size_t>(b.zone)];
-    const uint32_t visit_dice = Crowd::scramble(g.options.seed.number() * 104729 + static_cast<uint32_t>(t * 64 + static_cast<size_t>(visit - g.trip.trains[t].visits.data())));
-    for (int k = 0; k < b.cars; k++) {
-      const Stand now = b.car_at(k, car, g.gone[t]);
-      const Spot middle = now.at.at(0, car.pitch / 2);
-      const float far = std::hypot(middle.x + shift.x - v.cam.position.x, middle.z + shift.z - v.cam.position.z);
-      if (far > 90) continue;  // a number plate still reads as one a long way down the platform
-      fn(CarAt{t, k, &b, &car, visit, now, b.car_at(k, car), shift, Crowd::scramble(visit_dice + static_cast<uint32_t>(k) * 7919 + 30563), visit_dice, far});
-    }
-  }
-}
-// A piece in a car: right across it, ahead along it from the back, up off its floor.
-void put(Piece &piece, const CarAt &c, float right, float ahead, float up = 0, float turn = 0) {
-  const Spot p = c.now.at.at(right, ahead), stopped = c.stopped.at.at(right, ahead);
-  Placed q{p.x + c.shift.x, c.now.y + c.now.tilt * ahead + up, p.z + c.shift.z, c.now.at.turn + turn};
-  q.sx = p.x + c.shift.x - stopped.x, q.sz = p.z + c.shift.z - stopped.z, q.floor = c.now.y + c.now.tilt * ahead;
-  q.own = static_cast<float>(c.berth->zone + 1), q.lean_x = -std::sin(c.now.at.turn) * c.now.tilt, q.lean_z = -std::cos(c.now.at.turn) * c.now.tilt;
-  piece.placed.push_back(q);
-}
-// How fast this train is going along its cars, and how hard it is braking or starting. Positive is toward the front of the cars.
-float speed(Game &g, const CarAt &c) {
-  const Train &train = g.trip.trains[c.train];
-  const float a = train.along(g.trip.clock), b = train.along(g.trip.clock - .1f);
-  return a > 1e5f || b > 1e5f ? 0.f : (a - b) / .1f * c.berth->drives;
-}
+using cars::CarAt;
+using cars::put;
 
 // The plates and digits, found by name once for each station rather than for every digit of every
 // car of every frame. A plate is small, so its reach says so, and the renderer can skip the ones
@@ -82,7 +40,7 @@ static Idea car_numbers({.name = "car_numbers",
                            carnumbers::Pieces &p = carnumbers::pieces(g);
                            for (Piece *q : {p.wide, p.narrow, p.inside}) q->placed.clear();
                            for (int i = 0; i < 10; i++) p.digit[i]->placed.clear(), p.small[i]->placed.clear();
-                           carnumbers::each_car(g, v, seen, [&](const carnumbers::CarAt &c) {
+                           cars::each_car(g, v, seen, 30563, [&](const carnumbers::CarAt &c) {
                              const std::string &letter = c.berth->services[static_cast<size_t>(g.crowd.doors.showing[c.train])].letter;
                              const auto [lo, hi] = letter == "L" ? std::pair{8101, 8304} : letter == "R" ? std::pair{8658, 9790} : letter == "6" ? std::pair{7211, 7720} : letter == "4" || letter == "5" ? std::pair{7101, 7170} : std::pair{5001, 5190};
                              const int number = lo + static_cast<int>(Crowd::share(c.visit_dice, 73) * static_cast<float>(hi - lo)) / 5 * 5 + c.car;

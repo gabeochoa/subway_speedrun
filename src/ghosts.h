@@ -118,21 +118,7 @@ inline void show(Game &g, const Trail &trail, const std::string &name, Ink ink, 
   if (alpha > .02f) tags.push_back({name, head, ink.tag, far, alpha});
 }
 
-// Where a place lands in the finished picture, lens and all. The lens is the one in footage.h.
-inline std::optional<raylib::Vector2> project(const Game &g, raylib::Vector3 q, float w, float h) {
-  const raylib::Matrix &m = seen_from.vp;
-  const float across = m.m3 * q.x + m.m7 * q.y + m.m11 * q.z + m.m15;
-  if (across < .12f) return {};
-  float x = (m.m0 * q.x + m.m4 * q.y + m.m8 * q.z + m.m12) / across * .5f * seen_from.aspect, y = (m.m1 * q.x + m.m5 * q.y + m.m9 * q.z + m.m13) / across * .5f;
-  if (g.film.on) {
-    const float r = std::hypot(x, y);
-    float s = r;
-    for (int k = 0; k < 8; k++) s -= (s * (1 + g.film.bend1 * s * s + g.film.bend2 * s * s * s * s) * g.film.zoom - r) / ((1 + 3 * g.film.bend1 * s * s + 5 * g.film.bend2 * s * s * s * s) * g.film.zoom);
-    const float k = r > 1e-5f ? s / r : 1 / g.film.zoom;
-    x *= k, y *= k;
-  }
-  return raylib::Vector2{(x / seen_from.aspect + .5f) * w, (.5f - y) * h};
-}
+inline std::optional<raylib::Vector2> project(const Game &g, raylib::Vector3 q, float w, float h) { return on_picture(seen_from.vp, seen_from.aspect, q, w, h, .12f, g.film.on, g.film.bend1, g.film.bend2, g.film.zoom); }
 
 // Small, thin names with no box round them, and never on top of each other or a board.
 inline void draw_tags(Game &g, Hud &h, float w, float tall) {

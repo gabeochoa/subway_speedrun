@@ -130,12 +130,7 @@ private:
     p.set("picture", 0), p.set("glare", 1), p.set("depth", 2), p.set("aspect", v.aspect), p.set("time", time), p.set("lens", bend1, bend2, zoom);
   }
 
-  // How far from the middle of the picture the lens puts something that would be this far out without it.
-  float bent(float r) const {
-    float s = r;
-    for (int k = 0; k < 8; k++) s -= (s * (1 + bend1 * s * s + bend2 * s * s * s * s) * zoom - r) / ((1 + 3 * bend1 * s * s + 5 * bend2 * s * s * s * s) * zoom);
-    return s;
-  }
+  float bent(float r) const { return lens_bent(r, bend1, bend2, zoom); }
 
   // Finds where each head lands on the bent picture and covers it with one small square, so a thousand faces cost
   // no more than the dots they cover.

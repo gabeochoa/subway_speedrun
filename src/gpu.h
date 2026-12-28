@@ -5,6 +5,7 @@
 #include <OpenGL/gl3.h>
 
 #include <cstdint>
+#include <optional>
 #include <cstdio>
 #include <format>
 #include <fstream>
@@ -162,3 +163,22 @@ struct View {
   float aspect = 16.f / 9.f;
   void aim() { vp = afterhours::matrix_multiply(afterhours::matrix_look_at(cam.position, cam.target, cam.up), afterhours::matrix_perspective(cam.fovy * DEG2RAD, aspect, NEAR, FAR)); }
 };
+
+// How far from the middle of the picture the lens puts something that would be this far out without it.
+inline float lens_bent(float r, float bend1, float bend2, float zoom) {
+  float s = r;
+  for (int k = 0; k < 8; k++) s -= (s * (1 + bend1 * s * s + bend2 * s * s * s * s) * zoom - r) / ((1 + 3 * bend1 * s * s + 5 * bend2 * s * s * s * s) * zoom);
+  return s;
+}
+// Where a place lands in the picture, lens and all, and nothing if it is behind the camera.
+inline std::optional<raylib::Vector2> on_picture(const raylib::Matrix &m, float aspect, raylib::Vector3 q, float w, float h, float least, bool lens, float bend1 = .30f, float bend2 = .10f, float zoom = .74f, float *across_out = nullptr) {
+  const float across = m.m3 * q.x + m.m7 * q.y + m.m11 * q.z + m.m15;
+  if (across_out) *across_out = across;
+  if (across < least) return {};
+  float x = (m.m0 * q.x + m.m4 * q.y + m.m8 * q.z + m.m12) / across * .5f * aspect, y = (m.m1 * q.x + m.m5 * q.y + m.m9 * q.z + m.m13) / across * .5f;
+  if (lens) {
+    const float r = std::hypot(x, y), k = r > 1e-5f ? lens_bent(r, bend1, bend2, zoom) / r : 1 / zoom;
+    x *= k, y *= k;
+  }
+  return raylib::Vector2{(x / aspect + .5f) * w, (.5f - y) * h};
+}

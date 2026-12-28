@@ -569,23 +569,8 @@ struct Canvas {
     text(letter, at.x, at.y - r * .78f, r * 1.5f, alpha(ink, see), true, 0, 1);
   }
 
-  // Where a place in the station lands in the picture, lens and all, and nothing if it is behind the camera.
-  // The lens is the one in footage.h: a phone held low bends the edges in.
   std::optional<Dot> project(raylib::Vector3 q, float *far = nullptr) const {
-    if (!m.have_view) return {};
-    const raylib::Matrix &v = m.view.vp;
-    const float across = v.m3 * q.x + v.m7 * q.y + v.m11 * q.z + v.m15;
-    if (far) *far = across;
-    if (across < .1f) return {};
-    float x = (v.m0 * q.x + v.m4 * q.y + v.m8 * q.z + v.m12) / across * .5f * m.view.aspect, y = (v.m1 * q.x + v.m5 * q.y + v.m9 * q.z + v.m13) / across * .5f;
-    if (lens) {
-      const float r = std::hypot(x, y);
-      float s = r;
-      for (int k = 0; k < 8; k++) s -= (s * (1 + .30f * s * s + .10f * s * s * s * s) * .74f - r) / ((1 + .90f * s * s + .50f * s * s * s * s) * .74f);
-      const float k = r > 1e-5f ? s / r : 1 / .74f;
-      x *= k, y *= k;
-    }
-    return Dot{(x / m.view.aspect + .5f) * w, (.5f - y) * h};
+    return m.have_view ? on_picture(m.view.vp, m.view.aspect, q, w, h, .1f, lens, .30f, .10f, .74f, far) : std::optional<Dot>{};
   }
 };
 
