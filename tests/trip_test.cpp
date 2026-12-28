@@ -206,6 +206,87 @@ static void check_people(const FloorPlan &plan, Run r, Workers &cores) {
   check(tourist.wrong_turns / tourist.people > 5 * local.wrong_turns / local.people && tourist.still / tourist.seconds > 3 * local.still / local.seconds && tourist.metres / tourist.walking < .85 * local.metres / local.walking, "tourists get lost, stop and dawdle. Locals do not");
 }
 
+// Nobody waits for a train on top of its doors, and nobody gets into a train whose doors are shut. The
+// route to a seat still reads ten or fifteen at the lip of the platform, so waiting on that number alone
+// left most of the crowd standing on the yellow strip, and the way out they found after three seconds of
+// getting nowhere took some of them through the closed doors and onto the tracks.
+static void check_platform_edge(const FloorPlan &plan, const std::string &name, Workers &cores) {
+  int crossed = 0, at_the_doors = 0, samples = 0, trips = 0;
+  for (unsigned seed = 1; trips < 2; seed++) {
+    if (Seed(std::to_string(seed)).station() != name) continue;
+    trips++;
+    Run r;
+    r.begin(plan, std::vector<PersonKind>(8, {1.1f, 20.f, 1.4f}), seed, 1200, {}, cores);
+    r.you.alone = false;
+    for (const Goal &g : plan.goals)
+      if (g.train < 0) r.you.x = r.you.last_x = g.spots[0].x, r.you.z = r.you.last_z = g.spots[0].z;
+    struct Was { uint32_t dice = 0; int place = -1, car = -2; bool door = false, onto = false; };
+    std::vector<Was> was(r.crowd.x.size());
+    // Doors closing on somebody in the doorway is the station working, so the seconds round a departure do not count.
+    auto shut_for_a_while = [&](int t) {
+      if (t < 0 || !r.crowd.doors.shut[static_cast<size_t>(t)]) return false;
+      for (const Train::Visit &v : r.trip.trains[static_cast<size_t>(t)].visits)
+        if (r.trip.clock > v.leaves - 5 && r.trip.clock < v.leaves + 2) return false;
+      return true;
+    };
+    for (int t = 0; r.trip.clock < 150; t++) {
+      r.trip.state = Trip::WALKING;
+      r.tick(Crowd::TICK, cores);
+      if (r.trip.clock < 0) continue;
+      const Crowd &c = r.crowd;
+      for (size_t i = 0; i < c.x.size(); i++) {
+        const size_t cell = static_cast<size_t>(plan.cell(c.x[i], c.z[i]));
+        const int car = plan.car[plan.zone[cell]];
+        const bool door = plan.door[cell], onto = plan.onto[cell][0];
+        if (was[i].dice == c.dice[i] && was[i].place == c.place[i] && was[i].car != -2) {
+          crossed += door && !was[i].door && shut_for_a_while(plan.door[cell] - 1);
+          crossed += onto && !was[i].onto && !plan.leads_into(cell, c.doors) && shut_for_a_while(plan.onto[cell][0] - 1);
+          crossed += was[i].car < 0 && car >= 0 && shut_for_a_while(car);
+        }
+        was[i] = {c.dice[i], c.place[i], car, door, onto};
+        const int bound = plan.goals[c.goal[i]].train;
+        if (t % 30 || car >= 0 || bound < 0 || !c.doors.shut[static_cast<size_t>(bound)] || std::hypot(c.vx[i], c.vz[i]) > .15f) continue;
+        const Berth &b = plan.trains[static_cast<size_t>(bound)];
+        float nearest = 1e9f;
+        for (Spot d : b.doors) nearest = std::min(nearest, std::hypot(c.x[i] - d.x - b.home.x, c.z[i] - d.z - b.home.z));
+        at_the_doors += nearest < .55f;
+      }
+      samples += t % 30 == 0;
+    }
+  }
+  std::printf("      %s: %d steps through shut doors or onto the tracks, %.2f people standing on a closed door at a time\n", name.c_str(), crossed, static_cast<double>(at_the_doors) / samples);
+  check(crossed == 0, std::format("{}: nobody walks into a train that is not boarding, or onto its tracks", name));
+  check(at_the_doors < samples, std::format("{}: people wait back from the yellow strip, not on the doors", name));
+}
+
+// You cannot walk onto the tracks. Every door in the station, with every train's doors shut, walked at head
+// on and at an angle and held there: the slide along the edge is fine, and the slow squeeze through a gap
+// with floor behind it is not, because beside a few sills on the curves that floor was the inside of a car.
+static void check_you_at_the_edge(const FloorPlan &plan, const std::string &name) {
+  Crowd c;
+  c.plan = &plan, c.doors.shut.fill(true);
+  int tries = 0, through = 0;
+  for (const Berth &b : plan.trains)
+    for (Spot d : b.doors)
+      for (float deg : {0.f, 30.f, -45.f}) {
+        const Spot out = b.out(d);
+        Player you;
+        you.alone = false, you.x = you.last_x = d.x + b.home.x + out.x * 2.2f, you.z = you.last_z = d.z + b.home.z + out.z * 2.2f;
+        if (!c.walkable(you.x, you.z)) continue;
+        you.yaw = exact::atan2(-out.x, -out.z) + deg * PI_F / 180, you.keys = {1, 0, false, false};
+        tries++;
+        bool bad = false;
+        for (int k = 0; k < 6 * 120; k++) {
+          you.step(c, 1);
+          const size_t cell = static_cast<size_t>(plan.cell(you.x, you.z));
+          bad |= plan.car[plan.zone[cell]] >= 0 || plan.door[cell] || plan.onto[cell][0] || !plan.open[cell];
+        }
+        through += bad;
+      }
+  std::printf("      %s: %d walks at shut doors, %d of them got onto the tracks\n", name.c_str(), tries, through);
+  check(tries > 500 && through == 0, std::format("{}: holding forward at the edge never puts you on the tracks", name));
+}
+
 // The computer plays each trip as well as it can. That has to work, never wait for a train, and be the same every time.
 static void check_perfect(auto start, Workers &cores) {
   int made = 0, waited = 0, top = 0, medals[5]{};
@@ -358,6 +439,8 @@ static void check_station(const std::string &name) {
   check(all, std::format("every train there leads to every other, {:.0f} m at the most", longest));
   check_signs(plan, file);
   check_turns(plan);
+  check_platform_edge(plan, name, seven);
+  check_you_at_the_edge(plan, name);
   int made = 0, tried = 0;
   for (unsigned seed = 1; tried < 12; seed++) {
     if (Seed(std::to_string(seed)).station() != name) continue;
@@ -418,6 +501,8 @@ int main() {
   check(all, std::format("every train leads to every other, {:.0f} m at the most", longest));
   check_signs(plan, file);
   check_turns(plan);
+  check_platform_edge(plan, "union_sq", seven);
+  check_you_at_the_edge(plan, "union_sq");
 
   Trip first;
   first.plan(plan, 48);

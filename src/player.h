@@ -85,6 +85,9 @@ struct Player {
     const float facing = yaw + turned;
     float px = last_x + (x - last_x) * between, pz = last_z + (z - last_z) * between, st = (last_steps + (steps - last_steps) * between) * PI_F;
     float speed = std::min(1.f, exact::hypot(vx, vz) / 1.6f), loose = 1 + 1.3f * shaken, bob = (exact::sin(st) * .032f + std::fabs(exact::sin(st * .5f)) * .014f) * speed, sway = exact::sin(st * .5f) * .028f * speed;
+    // The yellow strip is bumpy, and you feel it before you see it: the dots are a few centimetres apart, so
+    // walking on them puts a small, fast judder into the camera that plain platform tile does not have.
+    if (!f.edge.empty() && f.edge[static_cast<size_t>(f.cell(px, pz))] < .62f && f.car[f.zone[static_cast<size_t>(f.cell(px, pz))]] < 0) bob += exact::sin((px + pz) / .065f) * .007f * speed;
     float across = exact::cos(yaw) * vx - exact::sin(yaw) * vz, kick = since_hit < 2 ? exact::exp(-since_hit * 4.2f) * exact::cos(since_hit * 10) : 0;
     bool tall = aspect < 1;
     float a = facing + wobble(time, 1) * .026f * loose + exact::sin(st * .5f) * .014f * speed + hit_side * kick * .26f;
@@ -182,8 +185,8 @@ private:
   // The fan of directions only looks at a few spots ahead, and a few spots can all be open on the far side
   // of a stair cheek or a shut door sill while nothing between here and there is floor. So the computer and
   // the perfect driver notice what a person would, that they are still within a step of where they were a
-  // second and a half ago, and follow a real way out cell by cell. Only floor they may use: backing out
-  // never means boarding somebody else's train. Found again if the first one does not work either.
+  // second and a half ago, and follow a real way out cell by cell. Only floor they may use, and only floor a body fits on: backing out
+  // never means boarding somebody else's train, or squeezing between a column and a door sill. Found again if the first one does not work either.
   const Spot *recovery(const Crowd &c, float dt) {
     if (exact::hypot(x - anchor_x, z - anchor_z) > .6f) anchor_x = x, anchor_z = z, stood = 0;
     else stood += dt;
@@ -192,7 +195,7 @@ private:
       const int in = f.car[f.zone[static_cast<size_t>(f.cell(x, z))]], bound = f.goals[static_cast<size_t>(goal)].train;
       escape = f.way_out(static_cast<size_t>(goal) * f.tastes, x, z, c.doors, [&](size_t cell, Spot at) {
         const int car = f.car[f.zone[cell]];
-        return c.walkable(at.x, at.z) && (car < 0 || car == in || car == bound) && std::ranges::none_of(close, [&](const Near &n) { return exact::hypot(c.x[n.who] + n.x - at.x, c.z[n.who] + n.z - at.z) < .3f; });
+        return c.walkable(at.x, at.z) && solid_clear(c, at.x, at.z) > .19f && (car < 0 || car == in || car == bound) && std::ranges::none_of(close, [&](const Near &n) { return exact::hypot(c.x[n.who] + n.x - at.x, c.z[n.who] + n.z - at.z) < .3f; });
       });
       out_for = 20, stood = -5;
     }
@@ -474,25 +477,25 @@ private:
       for (float wide : {GIRTH, SIDEWAYS})
         for (float turn : TURNS) {
           const float co = exact::cos(turn), si = exact::sin(turn), ux = (dx * co + dz * si) / step, uz = (dz * co - dx * si) / step, rx = ux * step * co, rz = uz * step * co;
-          if (free || !fits(c, x + rx, z + rz, ux, uz, wide)) continue;
+          if (free || !fits(c, x + rx, z + rz, ux, uz, wide) || !f.through_the_doors(x, z, x + rx, z + rz, c.doors)) continue;
           if (const float along = vx * ux + vz * uz; turn != 0) vx = ux * along, vz = uz * along;
           x += rx, z += rz, free = true;
         }
-      // Still nothing, and not for the first moment. Then slowly, sideways through a gap with floor behind it, or away from whatever you touch: there is always a way back out.
+      // Still nothing, and not for the first moment. Then slowly, sideways through a gap with floor behind it, or away from whatever you touch: there is always a way back out. A train is not one of those gaps, whatever the plan's cells do beside its sills: holding forward at a few curved doors used to squeeze you through the side of a car that was not there, and out onto the tracks.
       const bool squeeze = !free && jammed > .4f;
       jammed = std::clamp(jammed + (free ? -2 : 1) * STEP, 0.f, 1.f);
       for (float turn : TURNS) {
         if (free || !squeeze) break;
         const float co = exact::cos(turn), si = exact::sin(turn), ux = (dx * co + dz * si) / step, uz = (dz * co - dx * si) / step, rx = ux * step * co * .5f, rz = uz * step * co * .5f;
         const bool gap = c.walkable(x + ux * .3f, z + uz * .3f) && fits(c, x + rx, z + rz, ux, uz, SQUEEZED);
-        if (!gap && !(c.walkable(x + rx, z + rz) && leads_away(c, x, z, ux, uz))) continue;
+        if (!f.through_the_doors(x, z, x + rx, z + rz, c.doors) || (!gap && !(c.walkable(x + rx, z + rz) && leads_away(c, x, z, ux, uz)))) continue;
         x += rx, z += rz, free = true;
       }
       if (!free) vx = vz = 0;
     }
     const bool east = c.walkable(x + GIRTH, z), west = c.walkable(x - GIRTH, z), south = c.walkable(x, z + GIRTH), north = c.walkable(x, z - GIRTH);
-    if (east != west) x += (east ? .8f : -.8f) * STEP;  // brushing along a wall eases you off it
-    if (south != north) z += (south ? .8f : -.8f) * STEP;
+    if (east != west && f.through_the_doors(x, z, x + (east ? .8f : -.8f) * STEP, z, c.doors)) x += (east ? .8f : -.8f) * STEP;  // brushing along a wall eases you off it
+    if (south != north && f.through_the_doors(x, z, x, z + (south ? .8f : -.8f) * STEP, c.doors)) z += (south ? .8f : -.8f) * STEP;
     if (uint8_t k = f.hop_at(static_cast<size_t>(f.cell(x, z)), c.doors)) x += f.hops[k].x, z += f.hops[k].z, last_x += f.hops[k].x, last_z += f.hops[k].z;
     steps += exact::hypot(vx, vz) * STEP / stride() * 2;
   }

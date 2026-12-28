@@ -435,7 +435,7 @@ private:
     if (pause[i] > 0) {
       pause[i] -= TICK;
       if (pause[i] <= 0) looks[i] = AHEAD;
-    } else if (!plan->lane[spot] && !plan->door[spot] && roll(i, 1) < TICK * persona.stops / 60 * (1 - rules)) {
+    } else if (!plan->lane[spot] && !plan->door[spot] && !plan->onto[spot][0] && roll(i, 1) < TICK * persona.stops / 60 * (1 - rules)) {
       stop(i, roll(i, 2), who[i] == TOURIST ? AROUND : AHEAD);
     }
     if (const uint8_t zone = plan->zone[spot]; zone != part[i]) {
@@ -455,15 +455,32 @@ private:
       }
     const size_t taste = route(i, heading[i]);
     const float left = plan->left(taste, spot);
+    float wish_x = 0, wish_z = 0, pace = this->pace[i] * (plan->steep[spot] ? FloorPlan::STAIRS : 1.f);
+    const uint8_t w = plan->way(taste, spot);
+    float a = static_cast<float>(w) / 254.f * 2 * PI_F;
+    // How far back from the platform edge they are, which is a different question from how far their route
+    // still has to go. That route ends at a seat in their own car and counts the car double and their taste in
+    // corridors on top, so it still reads ten or fifteen at the lip of the platform, with no way to tell the
+    // last metre from five metres along the platform. Waiting on that number alone, most people never waited
+    // at all: they walked at the tracks, stood on the yellow strip, and the way out they found after three
+    // seconds of getting nowhere took some of them through the shut doors.
+    const int lip = riding < 0 ? plan->edge_train[spot] : -1;
+    const Spot out{static_cast<float>(plan->edge_x[spot]) / 127, static_cast<float>(plan->edge_z[spot]) / 127};
+    const float back = plan->edge[spot] + (px - plan->x0 - (static_cast<float>(spot % static_cast<size_t>(plan->w)) + .5f) * FloorPlan::CELL) * out.x +
+                       (pz - plan->z0 - (static_cast<float>(spot / static_cast<size_t>(plan->w)) + .5f) * FloorPlan::CELL) * out.z;
+    auto this_track = [&](int t) { return lip >= 0 && t >= 0 && (t == lip || t == plan->trains[static_cast<size_t>(lip)].shares); };
+    const bool boarding = bound >= 0 && this_track(bound) && !doors.shut[static_cast<size_t>(bound)] && wants(i, bound) && doors.opened[static_cast<size_t>(bound)] >= room * (1.5f + 3 * luck[i]);
+    // Their way leads across this edge, rather than along the platform to a car further down. Somebody lost
+    // counts too: they are waiting for a train here until they notice they have it wrong.
+    const bool at_their_door = lip >= 0 && !boarding && this_track(plan->goals[heading[i]].train) && w != FloorPlan::STUCK && -(exact::sin(a) * out.x + exact::cos(a) * out.z) > .25f;
+    const float stand_back = at_their_door ? .85f + luck[i] * .9f : .70f;  // behind the yellow, some people well behind it
     // On the platform with no train in, or not the one they want: a step or more back from the doors. Most people let others off first.
-    const bool waits = bound >= 0 && riding < 0 && left < 4.6f + luck[i] * 9 && (doors.shut[static_cast<size_t>(bound)] || !wants(i, bound) || doors.opened[static_cast<size_t>(bound)] < room * (1.5f + 3 * luck[i]));
+    const bool waits = (bound >= 0 && riding < 0 && left < 4.6f + luck[i] * 9 && (doors.shut[static_cast<size_t>(bound)] || !wants(i, bound) || doors.opened[static_cast<size_t>(bound)] < room * (1.5f + 3 * luck[i]))) ||
+                       (at_their_door && back < stand_back && back > stand_back - .30f);
     const bool rides = plan->belt[spot] && luck[i] < RIDES;
     const bool aboard = riding >= 0 && !plan->door[spot] && (doors.shut[static_cast<size_t>(riding)] || (bound == riding && (from[i] == goal[i] || left < .3f + luck[i] * 1.6f)));
     const bool still = pause[i] > 0 || waits || aboard || rides;
     rest[i] = std::clamp(rest[i] + (still ? TICK : -TICK) / .28f, 0.f, 1.f);
-    float wish_x = 0, wish_z = 0, pace = this->pace[i] * (plan->steep[spot] ? FloorPlan::STAIRS : 1.f);
-    const uint8_t w = plan->way(taste, spot);
-    float a = static_cast<float>(w) / 254.f * 2 * PI_F;
     // Trying to walk and getting nowhere, measured the way a person would notice it: still within a step of
     // where they were a few seconds ago. Bouncing in a lane or pacing between two cells is movement, so the
     // older stuck timer never saw it. Waiting for a train, riding one, standing on an escalator and reading a
@@ -548,6 +565,14 @@ private:
         const float over = pace * (.35f + .65f * rules);
         wish_x -= hz * over, wish_z += hx * over;
       }
+      if (lip >= 0 && !boarding && back < stand_back) {
+        // Nobody walks at the tracks unless they are getting on. The part of the way that leads across the
+        // edge goes, and what is left walks them along the platform and back behind the yellow, so a train
+        // pulling out leaves people stepping back from it and somebody the crowd shoved gets out of the strip.
+        if (const float into = -(wish_x * out.x + wish_z * out.z); into > 0) wish_x += out.x * into, wish_z += out.z * into;
+        const float step_back = std::min(pace, (stand_back - back) * 2.5f) * (1 - .4f * rules);
+        wish_x += out.x * step_back, wish_z += out.z * step_back;
+      }
       float ax = (wish_x - ux) * 3.2f + fx * 3.4f, az = (wish_z - uz) * 3.2f + fz * 3.4f;
       nx = ux + ax * TICK, nz = uz + az * TICK;
       float v = std::sqrt(nx * nx + nz * nz), top = pace * 1.25f;
@@ -576,10 +601,24 @@ private:
       const float way_in = goal[i] == from[i] || plan->goals[goal[i]].train == plan->door[spot] - 1 ? 1.8f : -1.8f;
       const Spot out = b.out({px, pz});
       qx = px - out.x * way_in * TICK, qz = pz - out.z * way_in * TICK;
-    } else if (!step && walkable(px, pz) && !walkable(qx, qz)) {  // a way out may squeeze the metre out of a pocket. Somebody a shove or a shut door left in a cell that is not floor has to be allowed the step out of it, because every small step from there is still in it
-      if (walkable(qx, pz)) qz = pz, nz = 0;
-      else if (walkable(px, qz)) qx = px, nx = 0;
-      else qx = px, qz = pz, nx = nz = 0;
+    } else if (plan->onto[spot][0] && !plan->leads_into(spot, doors)) {  // caught past a shared platform's edge as the doors shut: back onto it
+      qx = px + out.x * 1.8f * TICK, qz = pz + out.z * 1.8f * TICK;
+    } else {
+      // A way out may squeeze the metre out of a pocket, which is the one time its next step is far away,
+      // so that step is not held to the floor the way the rest of it is. Held to nothing, it went through
+      // columns as readily as round them. Shut doors, the strip past a shared platform's edge and the side
+      // of a car are shut to everybody either way, because the way out a person pressing against a closed
+      // train found was through it, and the doors then shoved them the rest of the way in.
+      const bool pocket = step && exact::hypot(step->x - px, step->z - pz) > .8f;
+      auto may = [&](float x, float z) {
+        const size_t c = static_cast<size_t>(plan->cell(x, z));
+        return (pocket || !walkable(px, pz) || walkable(x, z)) && !(plan->door[c] && doors.shut[plan->door[c] - 1u]) && !(plan->onto[c][0] && !plan->leads_into(c, doors)) && plan->through_the_doors(px, pz, x, z, doors);
+      };
+      if (!may(qx, qz)) {
+        if (may(qx, pz)) qz = pz, nz = 0;
+        else if (may(px, qz)) qx = px, nx = 0;
+        else qx = px, qz = pz, nx = nz = 0;
+      }
     }
     x[i] = qx, z[i] = qz, next_vx[i] = nx, next_vz[i] = nz;
     float went = exact::hypot(qx - px - carry.x * TICK, qz - pz - carry.z * TICK), want = last_yaw[i], quick = 7.f;
