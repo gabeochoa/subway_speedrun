@@ -58,8 +58,8 @@ def under(n, x, d): return min(HIGH[n](x, d) - SLAB, soft(x, d)) if n in SOFTENE
 def over(x, d):
     """What is over somebody on the 4 5 6 platforms."""
     in_ = any(inside((x, d), r) for r in SOFFIT)
-    for n in ABOVE:
-        if inside((x, d), RING[n]) and not any(inside((x, d), h) for h in HOLES[n]): return under(n, x, d) if in_ else HIGH[n](x, d) - SLAB
+    tops = [under(n, x, d) if in_ else HIGH[n](x, d) - SLAB for n in ABOVE if inside((x, d), RING[n]) and not any(inside((x, d), h) for h in HOLES[n])]
+    if tops: return min(tops)  # the lowest floor over you, not the first ring that happens to contain you
     return soft(x, d) if in_ and inside((x, d), CUT) else over_lex(*uv(x, d)) if inside((x, d), CUT) else lexh(x, d) + LOW_X
 SHUT = [[at(p) for p in o] for o in ([(708, 829), (721, 811), (729, 820), (713, 833)], [(580, 585), (626, 585), (642, 632), (622, 646), (609.5, 631), (600, 628)], [(553.4, 670.0), (558.8, 666.7), (609.5, 632), (604, 624), (576, 642), (549, 662)], [(591.8, 748.5), (599.5, 761.3), (613.3, 765.8), (619.3, 761.8), (638.4, 793.2), (646, 789), (622, 750), (597, 741)])]   # behind the booth, round the way out to 15 St, along the north of the crossing and beside the stairs at 14 St there are walls, and no view of the tracks
 def in_the_open(x, d): return inside((x, d), CUT) and not any(inside((x, d), RING[n]) for n in ABOVE) and not any(inside((x, d), o) for o in SHUT)

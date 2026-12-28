@@ -24,7 +24,8 @@ def hang_at(n, x, d, angle, front, back=None, w=2.6, h=2.2, free=(1.6, .9), leas
         if best[0] < least: return None
         first and best[0] > first[0] + .1 and SHIFTED.append((first[0], best[0]))
     q = V(x, d, 0) + fwd * best[1] + u * best[2]; x, d = q[0], q[1]; g = min(best[3], clear(n, x, d) - .47); z = HIGH[n](x, d); SIGHT.boards.append((V(x, d, z + g + .225), u, fwd, w / 2, z + g, z + g + .45))
-    sign(Place(ROOM_PIECE[n], x, d, z, angle), 0, 0, front, back, clear(n, x, d), g, n, w); return x, d
+    rods = [clear(n, x + u[0] * q, d + u[1] * q) for q in (-w / 2 + .3, 0, w / 2 - .3)]; sign(Place(ROOM_PIECE[n], x, d, z, angle), 0, 0, front, back, (rods[0], rods[2]), g, n, w)  # rods stop at the lowest ceiling or floor over either rod, not the centre
+    return x, d
 def hang(n, a, b, front, back=None, **k): (x, d), t = at(a), turned(a, b); hang_at(n, x, d, t, front, back, **k)     # over the spot a on the map, for people walking from there toward b
 def above(n, front, back=None, w=None):
     """Over the top of some stairs, for people about to go down them."""
