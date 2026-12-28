@@ -186,7 +186,7 @@ wall('ts_bryant_wall', .15, .15, rgb(.88, .88, .86), 89, dress_bryant, .15, Fals
 # ---- floors, 4.5 m each way, and ceilings, 3 m each way
 def floor(name, base, seed, tile=.30, speck=.05, gum=90):
     if not want(name): return
-    S = 1536; y, x = np.mgrid[0:S, 0:S].astype('f4'); q = S * tile / 4.5; u, v = x % q, y % q; n = int(round(S / q)); tid = (np.floor(y / q) * n + np.floor(x / q)).astype(int) % (n * n); r = np.random.default_rng(seed); t = r.normal(0, 1, n * n); e = np.minimum(np.minimum(u, q - u), np.minimum(v, q - v)); g = np.clip((e - 1.4) / 1.4, 0, 1); c = base * (1 + .035 * t[tid])[..., None]
+    S = 1536; y, x = np.mgrid[0:S, 0:S].astype('f4'); q = S * tile / 4.5; u, v = x % q, y % q; n = int(round(S / q)); tid = (np.floor(y / q) * n + np.floor(x / q)).astype(int) % (n * n); r = np.random.default_rng(seed); t = r.normal(0, 1, n * n); e = np.minimum(np.minimum(u, q - u), np.minimum(v, q - v)); g = np.clip((e - 1.4) / 1.4, 0, 1); c = base * (1 + .075 * t[tid])[..., None] * np.where((r.random(n * n) < .07)[tid][..., None], 1.18, 1.0)
     n1, n2 = noise(S, S, [(600, 1), (200, .7), (70, .4)], seed + 1), noise(S, S, [(28, 1), (9, .8), (4, .5)], seed + 2); sp = r.random((S, S)).astype('f4'); c = c + ((sp > .96) * speck - (sp < .06) * speck * 1.2)[..., None]; c = c * (.78 + .28 * n1 + .10 * n2)[..., None]; c = c * g[..., None] + base * .40 * (.7 + .6 * n2)[..., None] * (1 - g[..., None])
     im = Image.fromarray((np.clip(c, 0, 1) * 255).astype('u1')); d = ImageDraw.Draw(im, 'RGBA')
     for _ in range(gum): a, b = r.random(2) * S; s = r.uniform(3, 8); d.ellipse((a - s, b - s * .7, a + s, b + s * .7), fill=(24, 22, 20, int(r.uniform(60, 165))))
@@ -194,7 +194,7 @@ def floor(name, base, seed, tile=.30, speck=.05, gum=90):
     normal(name, blur(g, 1.2) * .9 + n2 * .22 + t[tid] * .05, 1.1); save(name, np.asarray(im).astype('f4') / 255)
 floor('ts_floor', rgb(.30, .285, .255), 71)
 floor('ts_hall_floor', rgb(.43, .40, .365), 83, speck=.07, gum=70)
-floor('ts_passage_floor', rgb(.235, .235, .24), 97, .15, .035, 60)
+floor('ts_passage_floor', rgb(.190, .170, .150), 97, .15, .070, 90)
 floor('ts_shuttle_floor', rgb(.20, .205, .22), 103, .60, .045, 34)
 def ceiling(name, base, seed, panel=None, tint=None):
     if not want(name): return
