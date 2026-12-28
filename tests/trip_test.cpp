@@ -265,6 +265,35 @@ static void check_seeds(const FloorPlan &plan, const std::string &name) {
   }
   check(clear, std::format("{}: nothing a seed picks stands inside anything else, over 400 seeds", name));
 }
+// Who is playing: usually one musician in a station, sometimes two, now and then none, never
+// three and never two on one pitch, and the same seed always says the same thing.
+static void check_musicians() {
+  for (const char *station : Seed::STATIONS) {
+    std::array<int, 4> how_many{};
+    std::map<std::string_view, int> heard;
+    bool same = true, pitches = true;
+    int trips = 0;
+    for (unsigned seed = 1; seed <= 40000; seed++) {
+      if (Seed(std::to_string(seed)).station() != station) continue;
+      trips++;
+      const auto today = musicians::today(station, seed);
+      how_many[std::min(today.size(), size_t{3})]++;
+      same &= musicians::today(station, seed) == today;
+      for (const musicians::Act *a : today) {
+        heard[a->name]++;
+        for (const musicians::Act *b : today) pitches &= a == b || a->pitch != b->pitch;
+      }
+    }
+    std::printf("      %s: %.1f%% nobody, %.1f%% one musician, %.1f%% two, over %d trips\n", station,
+                100. * how_many[0] / trips, 100. * how_many[1] / trips, 100. * how_many[2] / trips, trips);
+    bool everybody = true;
+    for (const musicians::Act &a : musicians::ROSTER)
+      if (a.station == station) everybody &= heard[a.name] > trips / 20;
+    check(how_many[3] == 0 && how_many[1] > trips * 3 / 5 && how_many[0] < trips / 8 && how_many[2] > trips / 6 && same && pitches && everybody,
+          std::format("{}: most trips meet one musician, some two, few none, and never three", station));
+  }
+}
+
 static void check_station(const std::string &name) {
   const std::string file = "resources/rooms/" + name + ".plan";
   const FloorPlan plan = FloorPlan::read(file);
@@ -315,6 +344,7 @@ int main() {
   int there = 0;
   for (int i = 0; i < 2000; i++) there += Seed::any().station() == Seed::STATIONS[1];
   check(Seed("48").station() == "union_sq" && Seed("timessq").station() == "times_sq" && there > 850 && there < 1150, "half of all new trips are at Times Sq, and seed 48 is still at Union Sq");
+  check_musicians();
   check_station("times_sq");
   const std::string file = "resources/rooms/union_sq.plan";
   auto t = std::chrono::steady_clock::now();
