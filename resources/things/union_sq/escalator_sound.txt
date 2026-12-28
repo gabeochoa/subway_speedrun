@@ -1,2 +1,0 @@
-sound escalator_sound l 26.4 0.3 5 0.38
-sound escalator_sound belt 33.0 0.3 5 0.38
