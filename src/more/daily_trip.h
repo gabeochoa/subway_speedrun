@@ -89,7 +89,7 @@ inline Idea idea{{
         },
     .keys =
         [](Game &g) {
-          if (!day || g.trip.state < Trip::MADE_IT || !graphics::is_key_pressed(raylib::KEY_U)) return;
+          if (!day || g.trip.state < Trip::MADE_IT || !controls::pressed("copy")) return;
           daily::Result &r = daily::book()[*day];
           if (!r.over()) return;
           settle(g, r);
@@ -116,7 +116,7 @@ inline Idea idea{{
             h.box(at->x + 22 + static_cast<float>(i) * 44, at->y + 164, 36, 36, c == 'G' ? raylib::Color{28, 160, 98, 255} : c == 'Y' ? raylib::Color{232, 197, 40, 255} : c == 'R' ? raylib::Color{210, 62, 48, 255} : raylib::Color{58, 58, 60, 255});
           }
           h.write(h.plain, std::format("{} {}", r.bumps, r.bumps == 1 ? "bump" : "bumps"), at->x + 252, at->y + 170, 27, Hud::SOFT);
-          h.write(h.bold, copied ? "Copied" : "U  copy", at->x + 22, at->y + 236, 29, copied ? raylib::Color{28, 200, 120, 255} : Hud::CHALK);
+          h.write(h.bold, copied ? "Copied" : controls::prompt("copy") + "  copy", at->x + 22, at->y + 236, 29, copied ? raylib::Color{28, 200, 120, 255} : Hud::CHALK);
         },
 }};
 

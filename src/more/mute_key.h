@@ -5,7 +5,7 @@ inline bool muted = false;
 inline float said = -9;
 inline Idea idea{{.name = "mute_key", .about = "M mutes everything",
   .keys = [](Game &g) {
-    if (graphics::is_key_pressed(raylib::KEY_M)) muted = !muted, said = g.crowd.time();
+    if (controls::pressed("mute")) muted = !muted, said = g.crowd.time();
   },
   .hud = [](Game &g, Hud &h, float w, float tall) {
     const float since = g.crowd.time() - said;

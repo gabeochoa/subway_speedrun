@@ -11,7 +11,7 @@ inline Idea idea{{
     .about = "F1 hides everything on the screen",
     .keys =
         [](Game &g) {
-          if (!graphics::is_key_pressed(raylib::KEY_F1)) return;
+          if (!controls::pressed("hide")) return;
           hidden = !hidden;
           g.options.words = !hidden;
         },

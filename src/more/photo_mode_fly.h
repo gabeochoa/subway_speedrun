@@ -20,7 +20,7 @@ static Idea photo_mode_fly_idea{{
     .keys =
         [](Game &g) {
           using namespace photo_mode;
-          if (graphics::is_key_pressed(raylib::KEY_F2)) {
+          if (controls::pressed("photo")) {
             on = !on;
             if (on) {
               was_alone = g.you.alone, was_words = g.options.words, was_yaw = g.you.yaw, was_pitch = g.you.pitch, was_stop = g.stop, fovy = 60;

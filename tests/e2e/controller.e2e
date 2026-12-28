@@ -1,0 +1,33 @@
+# The menu and a run with a controller only.
+gamepad_connect 0
+until 8
+main_menu
+gamepad_button 0 LEFT_FACE_DOWN
+gamepad_button 0 LEFT_FACE_DOWN
+gamepad_button 0 LEFT_FACE_DOWN
+gamepad_button 0 RIGHT_FACE_DOWN
+expect_text "Controls"
+gamepad_button 0 LEFT_FACE_DOWN
+gamepad_button 0 LEFT_FACE_DOWN
+gamepad_button 0 LEFT_FACE_DOWN
+gamepad_button 0 LEFT_FACE_DOWN
+gamepad_button 0 LEFT_FACE_DOWN
+gamepad_button 0 RIGHT_FACE_DOWN
+expect_text "Forward"
+expect_text "Hurry"
+screenshot controls_page
+gamepad_button 0 RIGHT_FACE_RIGHT
+gamepad_button 0 RIGHT_FACE_RIGHT
+gamepad_button 0 LEFT_FACE_UP
+gamepad_button 0 LEFT_FACE_UP
+gamepad_button 0 LEFT_FACE_UP
+gamepad_button 0 RIGHT_FACE_DOWN
+until 9
+screenshot controller_run
+gamepad_axis 0 LEFT_Y -1
+gamepad_down 0 RIGHT_TRIGGER_2
+until 14
+gamepad_axis 0 LEFT_Y 0
+gamepad_up 0 RIGHT_TRIGGER_2
+gamepad_button 0 RIGHT_FACE_UP
+until 2

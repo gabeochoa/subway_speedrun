@@ -1,6 +1,7 @@
 #pragma once
 // What is written on the screen: the sign that tells you where to be, the clock and your splits, and the ticket at the end.
 #include "card.h"
+#include "controls.h"
 #include "name.h"
 #include <optional>
 
@@ -59,7 +60,8 @@ struct Hud {
   }
 
   float wide(const raylib::Font &f, const std::string &s, float size) const { return raylib::MeasureTextEx(f, s.c_str(), size * u, 0).x / u; }
-  void write(const raylib::Font &f, const std::string &s, float x, float y, float size, raylib::Color c) const {
+  void write(const raylib::Font &f, const std::string &was, float x, float y, float size, raylib::Color c) const {
+    const std::string &s = was;
     raylib::DrawTextEx(f, s.c_str(), {x * u, y * u}, size * u, 0, c);
     if (afterhours::testing::test_input::detail::test_mode) afterhours::testing::VisibleTextRegistry::instance().register_text(s);
   }
@@ -246,7 +248,7 @@ struct Hud {
       while (wide(plain, then, small) + wide(bold, race, small) > Card::W - 96) small -= .5f;
       write(plain, then, 34, Card::TOP + 97 - small * .5f, small, SOFT), write(bold, race, Card::W - 34 - wide(bold, race, small), Card::TOP + 97 - small * .5f, small, CHALK);
       const std::string which = std::format("Seed {}", seed);
-      const std::string keys = "R  again   N  new trip   T  type a seed";
+      const std::string keys = std::format("{}  again   {}  new trip   {}  type a seed", controls::prompt("again"), controls::prompt("new_trip"), controls::prompt("seed"));
       float fits = 34;
       while (wide(bold, keys, fits) + wide(bold, which, fits) > Card::W - 270) fits -= .5f;
       write(bold, keys, std::max(206.f, 78 + static_cast<float>(wording.circles.size()) * 38), Card::END + 23 - fits * .5f, fits, CHALK), write(bold, which, Card::W - 30 - wide(bold, which, fits), Card::END + 23 - fits * .5f, fits, CHALK);
@@ -316,7 +318,7 @@ struct Hud {
     write(plain, "Type a seed", x + 30, y + 32, 44, SOFT);
     write(bold, typed, x + 30, y + 88, 100, CHALK), box(x + 34 + (typed.empty() ? 0.f : wide(bold, typed, 100)), y + 98, 5, 80, CHALK);
     write(plain, "Letters and numbers, up to 8", x + 30, y + 206, 32, FAR);
-    const std::string go = "Enter  start    Esc  back";
+    const std::string go = std::format("{}  start    {}  back", controls::prompt("start"), controls::prompt("menu"));
     write(plain, go, x + 630 - wide(plain, go, 32), y + 42, 32, SOFT);
     raylib::EndTextureMode();
     glDisable(GL_BLEND);
@@ -392,7 +394,7 @@ struct Hud {
         box(36, 212, pw + 48, 68, BOARD), box(36, 218, pw + 48, 3, CHALK), write(bold, watching, 60, 228, 40, CHALK);
       }
       if (at_gate) {
-        const char *tap = "Space to tap";
+        const std::string tap = controls::prompt("tap") + " to tap";
         float pw = wide(bold, tap, 40);
         box((w - pw) / 2 - 24, h - 150, pw + 48, 68, BOARD), write(bold, tap, (w - pw) / 2, h - 136, 40, CHALK);
       }
@@ -408,8 +410,8 @@ struct Hud {
         const float ow = wide(plain, see, 30);
         box(x - ow / 2 - 20, at, ow + 40, 46, BOARD), write(plain, see, x - ow / 2, at + 8, 30, CHALK), at += 52;
       };
-      if (trip.perfect > 0) offer("V  watch the tool-assisted perfect run, " + timer(trip.perfect));
-      if (best > 0) offer("B  watch the best human run, " + timer(best));
+      if (trip.perfect > 0) offer(controls::prompt("watch") + "  watch the tool-assisted perfect run, " + timer(trip.perfect));
+      if (best > 0) offer(controls::prompt("best") + "  watch the best human run, " + timer(best));
     }
     if (more) {
       const bool narrow = w < 1460;
@@ -422,7 +424,7 @@ struct Hud {
       more(w, h);
       if (!pages.any) pages.last = 0;
       if (pages.last > 0) {
-        const std::string turn = std::format("Tab  {} of {}", pages.now + 1, pages.last + 1);
+        const std::string turn = std::format("{}  {} of {}", controls::prompt("boards"), pages.now + 1, pages.last + 1);
         box(36, h - 84, wide(plain, turn, 30) + 40, 48, BOARD), write(plain, turn, 56, h - 75, 30, CHALK);
       }
       if (pages.now > pages.last) pages.now = 0;

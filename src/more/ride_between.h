@@ -190,7 +190,7 @@ static void strip(const Hud &h, float w, float high) {
   const raylib::Color paint = Hud::paint(on.color);
   h.box(x, y, wide, 170, Hud::BOARD), h.box(x, y + 8, wide, 3, Hud::CHALK);
   h.bullet(on, x + 44, y + 46, 22), h.write(h.bold, "to " + on.toward, x + 78, y + 28, 34, Hud::CHALK);
-  const char *skip = "Enter  skip the ride";
+  const std::string skip = controls::prompt("start") + "  skip the ride";
   h.write(h.plain, skip, x + wide - 28 - h.wide(h.plain, skip, 28), y + 32, 28, Hud::FAR);
   const size_t last = ride.stops.size() - 1;
   const float share = ride.part == LEAVING ? 0.f : ride.part == TUNNEL ? std::clamp(ride.since / THROUGH, 0.f, 1.f) : 1.f, you = left + (right - left) * share;
@@ -259,7 +259,7 @@ static Idea idea{{
         },
     .keys =
         [](Game &g) {
-          if (!graphics::is_key_pressed(raylib::KEY_ENTER)) return;
+          if (!controls::pressed("start")) return;
           if (ride.part == TUNNEL) ride.since = std::max(ride.since, THROUGH - 1.2f), ride.went = std::max(ride.went, reached(ride.since));
           else if ((ride.part == WAITING || ride.part == COMING_IN) && can_ride(g)) set_off(g);
         },
@@ -281,7 +281,7 @@ static Idea idea{{
             if (const auto at = h.board(60)) h.write(h.plain, ride.caught.size() == 1 ? "1 train in a row so far" : std::format("{} trains in a row so far", ride.caught.size()), at->x + 22, at->y + 20, 28, Hud::SOFT);
             return;
           }
-          const char *words = "Enter  stay on for the next trip";
+          const std::string words = controls::prompt("start") + "  stay on for the next trip";
           const float wide = h.wide(h.bold, words, 32), x = w < 1460 ? w / 2 : std::min(w / 2, w - 545 - Card::W / 2), y = high - (g.watching ? 164 : 92);  // a replay has its own bar down there
           h.box(x - wide / 2 - 24, y, wide + 48, 58, Hud::BOARD), h.box(x - wide / 2 - 24, y, 5, 58, Hud::CHALK), h.write(h.bold, words, x - wide / 2, y + 13, 32, Hud::CHALK);
         },

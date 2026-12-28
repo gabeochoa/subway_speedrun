@@ -51,7 +51,7 @@ pub fn build(b: *std.Build) void {
     b.step("run", "Play. Anything after -- goes to the game").dependOn(&play.step);
 
     const checks = b.step("test", "Check the crowd, whole trips, every sign, and the maps");
-    for ([_][]const u8{ "crowd_test", "daily_test", "floors_test", "trip_test" }) |name|
+    for ([_][]const u8{ "crowd_test", "daily_test", "floors_test", "trip_test", "controls_test" }) |name|
         checks.dependOn(&launch(b, program(b, cxx, raylib, name, b.fmt("tests/{s}.cpp", .{name}), null, &.{}), &.{}).step);
     checks.dependOn(&script(b, ".", "map/check_map.py").step);
     checks.dependOn(&script(b, "map/nyc", "check.py").step);

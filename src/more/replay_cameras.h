@@ -18,7 +18,7 @@ inline Idea idea{{
     .start = [](Game &) { cameras.cut(); },
     .keys =
         [](Game &g) {
-          if (!graphics::is_key_pressed(raylib::KEY_F7)) return;
+          if (!controls::pressed("cameras")) return;
           on = !on, cameras.cut(), cameras.hint = 3.5f, g.fresh = true;
         },
     .camera =
@@ -34,7 +34,7 @@ inline Idea idea{{
             return;
           }
           mine = true;
-          g.hud.instead = [&g](float w, float high) { cameras.burnt(g, g.hud, w, high, "F7  your own eyes"); };
+          g.hud.instead = [&g](float w, float high) { cameras.burnt(g, g.hud, w, high, (controls::prompt("cameras") + "  your own eyes").c_str()); };
         },
     .people =
         [](Game &g, std::vector<CrowdView::Seat> &) {
