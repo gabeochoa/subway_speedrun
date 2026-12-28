@@ -39,15 +39,20 @@ for n in EXIT:
     if len(lamps) < 3 or min(lamps, default=99) > 3.2 or screens < 10 or set(shops) != set(range(5)) or any(a == b for a, b in zip(shops, shops[1:])): dark.append(n)
 if dark: raise SystemExit(f"a street has no light of its own: {dark}")
 
-# The landing beside the uptown 1 2 3 stair in the 41 St hall, where the map's slit used to pinch it to a metre.
-st = STAIR['irt_up_upper0']; widths = []
-for along in (4., 6., 8.):
-    w = 0
-    while w < 20:
-        q = st.p.put(st.x1 + .5 + w * .25, along)  # past the rail cells, which the diagonal spreads over a quarter metre[:2]
-        if (math.floor(q[0] / .25), math.floor(q[1] / .25)) not in PLAN.on[PLAN.sheet['upper_41']]: break
-        w += 1
-    widths.append(w * .25)
+# The landings the two uptown 1 2 3 flights come up into in the 41 St hall, where the map's slit used to pinch
+# the open pit to a metre. An enclosed flight has no landing beside its tiled bulkhead to measure, and the
+# finger it lands in is only as wide as the stair for a step or two, so this measures the hall floor either
+# side of the flight 1.6 m past its top, where somebody coming up has to be able to turn into the hall.
+widths = []
+for name in ('irt_up_upper0', 'irt_up_upper3'):
+    st = STAIR[name]
+    for start, way in ((st.x0 - .5, -1), (st.x1 + .5, 1)):
+        w = 0
+        while w < 20:
+            q = st.p.put(start + way * w * .25, st.ln + 1.6)
+            if (math.floor(q[0] / .25), math.floor(q[1] / .25)) not in PLAN.on[PLAN.sheet['upper_41']]: break
+            w += 1
+        widths.append(w * .25)
 print('irt_up landing widths', widths)
 if min(widths) < 2.5: raise SystemExit(f"the 41 St stair landing is pinched again: {widths}")
 
@@ -67,9 +72,9 @@ def strip(name, zone):
             if not c and start is not None: runs.append((-3.5 + start * .125, (i - start) * .125)); start = None
         worst.append([max([w for a, w in runs if (a > 0) == (side > 0)] + [0]) for side in (1, -1)])
     return [round(min(w[i] for w in worst), 2) for i in (0, 1)]
-strips = {'bmt_down_40': strip('bmt_down_40', 'bmt_down'), 'bmt_up_40': strip('bmt_up_40', 'bmt_up'), 'irt_up_lower': strip('irt_up_lower', 'irt_up')}
+strips = {n: strip(n, STAIR[n].lower) for n in ('bmt_down_40', 'bmt_down_40n', 'bmt_up_40', 'bmt_up_40n', 'irt_up_lower')}
 print('platform stair strips', strips)
-if min(strips['bmt_down_40']) < 1.5 or min(strips['irt_up_lower']) < 1.35: raise SystemExit(f"a platform stair strip is pinched again: {strips}")
+if min(strips['bmt_down_40']) < 1.5 or min(min(strips[n]) for n in ('bmt_down_40n', 'bmt_up_40n')) < 1.25 or min(strips['irt_up_lower']) < 1.35: raise SystemExit(f"a platform stair strip is pinched again: {strips}")
 
 sees = {s[0]: [s[0]] + s[1:] for s in PLAN.sees}; cache = {}; total = miss = 0; bad = []
 dirs = [(math.cos(p) * math.sin(i * math.pi / 8), math.cos(p) * math.cos(i * math.pi / 8), math.sin(p)) for p in (-.65, -.35, -.12, 0, .15, .38, .7) for i in range(16)]
