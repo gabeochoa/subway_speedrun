@@ -1,0 +1,67 @@
+# Union Sq, every kind of room, with nobody in the way and no words over it.
+on_day 2026 12 27
+never_finished 48
+show_words off
+
+key T
+type 48
+key ENTER
+key /
+type "people 1"
+key ENTER
+key ESC
+until 10
+
+stand l -21.9 -1.6 90 -.05
+expect_screenshot union_l
+
+stand l -10 0 90 .10
+expect_screenshot union_l_stairs
+
+stand train_l2 -16.98 -4.95 90 .1
+expect_screenshot union_l_train
+
+stand bway_down -31.6 72.4 345 -.05
+expect_screenshot union_bway
+
+stand bway_up -33 120 345 -.05
+expect_screenshot union_bway_up
+
+stand lex_down 40.6 67.4 0 -.05
+expect_screenshot union_lex
+
+stand lex_up 69.1 33.6 150 -.05
+expect_screenshot union_lex_up
+
+stand hall -14 38 20 .10
+expect_screenshot union_hall
+
+stand north -41.4 125.6 345 0
+expect_screenshot union_north
+
+stand link_e 36.6 42.6 300 -.03
+expect_screenshot union_corridor
+
+stand link_e 36.6 42.6 300 .30
+expect_screenshot union_ceiling
+
+stand main 74.1 6.9 255 0
+expect_screenshot union_south
+
+stand bridge_n 40.4 42.4 60 -.03
+expect_screenshot union_junction
+
+stand strip -25.32 67.20 41.9 -.05
+expect_screenshot union_long
+
+stand north_out -58.14 167.42 129 0
+expect_screenshot union_turnstiles
+
+stand gallery_d 42.5 65.5 0 0
+expect_screenshot union_gallery
+
+stand west -36.5 -1.5 60 0
+expect_screenshot union_west
+
+stand up_se 109.6 -10.4 180 0
+expect_screenshot union_street

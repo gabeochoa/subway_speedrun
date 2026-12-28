@@ -1,0 +1,74 @@
+# What is written over the picture, from the ride in to the card, and what comes after it.
+on_day 2026 12 27
+steam_name TestRunner
+never_finished 48
+key T
+type 48
+key ENTER
+until -2
+expect_screenshot ride_in
+until 6
+expect_screenshot on_a_run
+key P
+until_done
+run_for 2
+wait_until_wall 120 expect_text "Silver needs"
+wait_until_wall 120 expect_text "1 of 2"
+expect_screenshot the_card
+
+# The perfect run, and then the same through the cameras of the station.
+key V
+until 5
+expect_screenshot replay
+setting colorblind 1
+until 6
+expect_screenshot colorblind
+setting colorblind 0
+key F7
+until 8
+expect_screenshot replay_cameras
+key F7
+
+# Again, with your best run walking beside you.
+key R
+key /
+type "ghost on"
+key ENTER
+key ESC
+until 7.6
+expect_screenshot best_ghost
+
+# Straight across the platform is the wrong train, and standing around on it is none at all.
+key R
+hold_key W
+until 3
+release_key W
+until_done
+run_for 2
+expect_screenshot wrong_train
+key R
+hold_key W
+until 1.4
+release_key W
+until 44
+expect_screenshot missed
+
+# Both circles lit, then five in a row: the second stop, and the end of it.
+mode trip_after_trip+walk_only
+key T
+type 48
+key ENTER
+until 3
+expect_screenshot circles_on_a_run
+mode trip_after_trip
+key T
+type 48
+key ENTER
+key P
+until_done
+run_for 1.6
+expect_screenshot next_stop
+until_over
+run_for 1
+expect_screenshot five_in_a_row
+mode one_trip

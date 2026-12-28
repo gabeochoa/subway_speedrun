@@ -1,0 +1,52 @@
+# Times Sq, every kind of room, with nobody in the way and no words over it.
+on_day 2026 12 27
+never_finished TIMESSQ
+show_words off
+
+key T
+type TIMESSQ
+key ENTER
+key /
+type "people 1"
+key ENTER
+key ESC
+until 10
+
+stand irt_down -32.80 31.79 209 .06
+expect_screenshot times_123
+
+stand irt_up -64 -56 29 -.05
+expect_screenshot times_123_up
+
+stand bmt_up 49.3 4.8 10 -.05
+expect_screenshot times_nqrw
+
+stand bmt_up 19.41 -119.83 13 .06
+expect_screenshot times_nqrw_40
+
+stand seven -86 34 120 0
+expect_screenshot times_7
+
+stand shuttle 120.21 8.77 135 .1
+expect_screenshot times_shuttle
+
+stand upper_41 -22 5 119 0
+expect_screenshot times_41
+
+stand north_ent 47.88 69.62 0 0
+expect_screenshot times_42_hall
+
+stand hall42_w -12.12 105.62 180 0
+expect_screenshot times_42_west
+
+stand lower -38.12 15.12 90 0
+expect_screenshot times_lower
+
+stand seven_esc_w -65.88 23.62 90 .15
+expect_screenshot times_escalators
+
+stand pa_passage -95 34 300 -.10
+expect_screenshot times_passage
+
+stand bmt_40 13.32 -96.50 283 .08
+expect_screenshot times_40

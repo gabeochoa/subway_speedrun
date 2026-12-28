@@ -17,7 +17,7 @@ inline Idea idea{{
           // The frame, drawn as four turned bars so it can sit at an angle.
           for (const auto &[dx, dy, bw, bh] : {std::tuple{-104.f, -35.f, 208.f, 4.f}, {-104.f, 31.f, 208.f, 4.f}, {-104.f, -35.f, 4.f, 70.f}, {100.f, -35.f, 4.f, 70.f}})
             raylib::DrawRectanglePro({x * u, y * u, bw * u, bh * u}, {-dx * u, -dy * u}, angle, ink);
-          const std::time_t t = std::time(nullptr);
+          const std::time_t t = daily::now();
           char day[32];
           std::strftime(day, sizeof(day), "%d %b %Y", std::localtime(&t));
           for (char &c : day) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));

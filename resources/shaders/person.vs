@@ -21,7 +21,7 @@ const vec3 FEET[12] = vec3[](vec3(.012), vec3(.016), vec3(.02), vec3(.03), vec3(
 const vec3 SUITS[7] = vec3[](vec3(.012, .016, .036), vec3(.04, .04, .045), vec3(.010), vec3(.014), vec3(.09, .09, .095), vec3(.02, .035, .08), vec3(.055, .042, .028));
 const vec3 HAIR[16] = vec3[](vec3(.011, .010, .009), vec3(.012, .010, .009), vec3(.010, .009, .009), vec3(.014, .011, .009), vec3(.012, .010, .010), vec3(.016, .012, .010), vec3(.024, .015, .010), vec3(.028, .017, .010),
   vec3(.034, .020, .012), vec3(.055, .030, .016), vec3(.080, .046, .022), vec3(.22, .14, .065), vec3(.30, .29, .27), vec3(.17, .17, .17), vec3(.17, .035, .014), vec3(.10, .03, .17));
-float dice(float luck, float n) { return fract(sin(luck * 91.7 + n * 7.13) * 43758.5453); }
+float dice(float luck, float n) { return roll(uvec2(uint(luck * 1048576.0), uint(n))); }
 void wear(int k, float luck) {
   int part = int(skin.w * 128.0 + .5), what = part & 7; bool cover = part >= 64; dye = vec3(0); cloth = vec3(0, 1, 0); tone = tones[k];
   if (what == 0 || dyed == 0.0) return;

@@ -1,0 +1,98 @@
+# Every page of the menu, the way a player gets there.
+on_day 2026 12 27
+steam_name TestRunner
+best_time UNIONSQ 88.42
+best_time 48 102.17
+daily_result 1 78.42
+main_menu
+expect_screenshot menu
+
+key ENTER
+expect_screenshot menu_play
+key DOWN
+key ENTER
+key RIGHT
+key ENTER
+expect_screenshot menu_circles
+key ENTER
+key LEFT
+key ENTER
+key DOWN
+key DOWN
+key ENTER
+expect_screenshot menu_today
+key ESC
+key DOWN
+key ENTER
+type UNION
+expect_screenshot menu_seed
+key ESC
+key DOWN
+key DOWN
+key ENTER
+expect_screenshot menu_round
+key DOWN
+key ENTER
+expect_screenshot menu_people
+key ESC
+key DOWN
+key ENTER
+expect_screenshot menu_trains
+key ESC
+key DOWN
+key ENTER
+expect_screenshot menu_hear
+key ESC
+key DOWN
+key ENTER
+expect_screenshot menu_light
+key ESC
+key DOWN
+key ENTER
+expect_screenshot menu_station
+key ESC
+key DOWN
+key ENTER
+expect_screenshot menu_street
+key ESC
+key DOWN
+key ENTER
+expect_screenshot menu_screen
+key ESC
+key DOWN
+key ENTER
+expect_screenshot menu_harder
+key ESC
+key ESC
+key ESC
+
+key DOWN
+key ENTER
+expect_screenshot menu_your_trips
+key ESC
+key DOWN
+key ENTER
+expect_screenshot menu_settings
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key ENTER
+expect_screenshot menu_accessibility
+key ESC
+key ESC
+
+# And with a trip waiting behind it.
+key UP
+key UP
+key ENTER
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key ENTER
+type 48
+key ENTER
+until 6
+key ESC
+expect_screenshot menu_with_a_trip

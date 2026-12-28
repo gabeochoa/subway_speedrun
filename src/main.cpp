@@ -16,6 +16,10 @@
 #define AFTER_HOURS_ENTITY_QUERY
 #define AFTER_HOURS_SYSTEM
 #define AFTER_HOURS_ENABLE_E2E_TESTING
+#ifndef _WIN32
+#include <pwd.h>
+#include <unistd.h>
+#endif
 #include "ah.h"
 #include "src/drawing_helpers.h"
 #include "src/graphics.h"
@@ -61,6 +65,7 @@ struct Options {
   float seconds = 12, lead = 0, at = 4, scale = 1.25f;
   std::vector<std::string> set;    // settings, as name=value
   std::string stand;               // stills from these places instead: zone x d yaw pitch, over and over
+  float survey = 0;                // say where a person can stand, every so many metres, for tools/visual_baseline.py
   std::string menu;                // the look --menu asked for
   bool seed_asked = false;
   bool scripted = false;           // a test is playing
@@ -93,6 +98,7 @@ static Options read_options(int argc, char **argv) {
     else if (a == "--shot") o.shot = next();
     else if (a == "--keys") o.keys = next();
     else if (a == "--stand") o.stand = next();
+    else if (a == "--survey") o.survey = std::stof(next());
     else if (a == "--frames") o.frames = std::stoi(next());
     else if (a == "--at") o.at = std::stof(next());
     else if (a == "--bench") o.bench = true;
@@ -692,6 +698,19 @@ static void stills(Game &g) {
   }
 }
 
+// Everywhere a person can stand, on a grid, in the words --stand reads.
+static void survey(const Game &g) {
+  const FloorPlan &f = *g.floor;
+  const int by = std::max(1, static_cast<int>(g.options.survey / FloorPlan::CELL));
+  for (int j = by / 2; j < f.h; j += by)
+    for (int i = by / 2; i < f.w; i += by) {
+      const float x = f.x0 + (static_cast<float>(i) + .5f) * FloorPlan::CELL, z = f.z0 + (static_cast<float>(j) + .5f) * FloorPlan::CELL;
+      if (!f.walkable(x, z)) continue;
+      const size_t zone = f.zone[static_cast<size_t>(f.cell(x, z))];
+      std::printf("%s %.2f %.2f\n", f.zones[zone].c_str(), x + f.shift[zone].x, -z - f.shift[zone].z);
+    }
+}
+
 // The station waits while you do this.
 static void type_seed(Game &g) {
   auto pressed = [](std::initializer_list<int> any) { return std::ranges::any_of(any, [](int k) { return graphics::is_key_pressed(k); }); };
@@ -808,12 +827,29 @@ static void play(Game &g) {
 #include "commands.h"
 #include "e2e.h"
 
+// A script finishes trips, types names and turns settings, and none of that is ever done to the player's own. It gets a folder
+// of its own, the way Cartographer's do, unless whoever runs it has already given it one.
+static std::filesystem::path a_home_for_tests() {
+#ifdef _WIN32
+  return "";
+#else
+  const char *home = std::getenv("HOME");
+  const passwd *me = getpwuid(getuid());
+  if (home && me && std::string_view(home) != me->pw_dir) return "";
+  const std::filesystem::path own = std::filesystem::temp_directory_path() / std::format("subway_speedrun_test_{}", getpid());
+  std::filesystem::create_directories(own);
+  setenv("HOME", own.c_str(), 1);
+  return own;
+#endif
+}
+
 int main(int argc, char **argv) {
 #ifdef SUBWAY_DEMO
   demo::setup(argv[0]);
 #endif
   Options o = read_options(argc, argv);
-  bool quiet = o.scripted || o.bench || !o.shot.empty() || !o.record.empty();
+  bool quiet = o.scripted || o.bench || o.survey > 0 || !o.shot.empty() || !o.record.empty();
+  const std::filesystem::path borrowed = o.scripted ? a_home_for_tests() : "";
   if (!quiet) Setting::load(settings_file());  // a test or a picture is the same for everybody
   for (const std::string &s : o.set) {
     const size_t is = s.find('=');
@@ -832,6 +868,7 @@ int main(int argc, char **argv) {
     commands.add();
     if (!o.menu.empty() || (!quiet && !o.seed_asked && !o.perfect && !o.best && !o.bench && o.keys.empty() && o.room != "hall")) g.menu.show(g, false);
     if (o.scripted) failed = play_scripts(g, argc, argv);
+    if (o.survey > 0) return survey(g), 0;
     if (o.perfect) g.learn(true), g.watch();
     if (o.best) g.learn(true), g.watch_best();
     if (o.bench) bench(g);
@@ -853,5 +890,6 @@ int main(int argc, char **argv) {
     if (!quiet) play(g);
   }
   graphics::shutdown();
+  if (std::error_code gone; !borrowed.empty()) std::filesystem::remove_all(borrowed, gone);
   return failed;
 }

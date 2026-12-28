@@ -5,3 +5,4 @@ __pycache__/
 window.png
 .zig-cache/
 zig-out/
+tests/screenshots/

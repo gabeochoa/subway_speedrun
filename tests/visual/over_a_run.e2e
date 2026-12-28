@@ -1,0 +1,25 @@
+# What can lie over a run: the terminal, the line you leave, and what the accessibility settings add.
+on_day 2026 12 27
+never_finished 48
+key T
+type 48
+key ENTER
+setting sound_captions 1
+until .6
+expect_screenshot captions
+setting sound_captions 0
+until 6
+key /
+type clear
+key ENTER
+type "set "
+expect_screenshot terminal
+key ESC
+key EQUAL
+type "The stairs feel too steep"
+expect_screenshot feedback
+key ESC
+setting keys_on_screen 1
+until 9
+expect_screenshot keys_on_screen
+setting keys_on_screen 0
