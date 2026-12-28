@@ -173,8 +173,8 @@ def sign(p, x, d, front, back, up, h=2.18, zone=None, w=2.4):
         for arrow_, to in promises(b) if zone else ():
             q = p.put(x, d - .8 * way); f = p.put(x, d + .05 * way) - p.put(x, d - .05 * way); f /= np.hypot(*f[:2]); PLAN.spot(f'sign @ {f[0]:.3f} {f[1]:.3f} {arrow_} {",".join(to)}', zone, q[0], q[1])
     p.box(x - w / 2, x + w / 2, d, d + .06, h, h + hh, 'dark', 1, 'd+d-', 20)
-    if up > h + hh + .03:
-        for q in (-w/2+.3, w/2-.3): p.tube((x + q, d + .03, h + hh), 'h', .011, up - h - hh, 'steel', 5, 12)
+    for q, top in zip((-w/2+.3, w/2-.3), up if isinstance(up, (tuple, list)) else (up, up)):
+        if top > h + hh + .03: p.tube((x + q, d + .03, h + hh), 'h', .011, top - h - hh, 'steel', 5, 12)
 def framed(p, a, b, m, z=.85, tall=1.40, edge='steel'):
     """A picture on a wall, from a to b, seen from the right-hand side."""
     a, b = V(*a, 0), V(*b, 0); u = b - a; n = V(u[1], -u[0], 0) / np.linalg.norm(u); e = u / np.linalg.norm(u) * .05

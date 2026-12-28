@@ -6,7 +6,7 @@ def build(m):
     for h in (2.24, 2.565): m.box(-.52, .52, -.036, .036, h, h + .018, 'brushed', scale=.4)
     for x in (-.52, .52): m.box(x - .009, x + .009, -.036, .036, 2.24, 2.583, 'brushed', scale=.4)
     for x in (-.34, .34):
-        tube(m, (x, 0, 2.56), 'h', .013, .82, 'steel', 8)
+        tube(m, (x, 0, 2.56), 'h', .013, .10, 'steel', 8)
         m.box(x - .035, x + .035, -.045, .045, 2.56, 2.63, 'steel', scale=.3)
         for h in (2.30, 2.52): tube(m, (x, -.040, h), 'd', .009, -.008, 'brushed', 8)
 def paint():
