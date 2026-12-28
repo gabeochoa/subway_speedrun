@@ -1,7 +1,10 @@
-in vec3 P; in vec3 G; in vec3 N; in vec2 uv; in vec2 lm; in vec2 hm; flat in vec3 tint; flat in vec4 frame; flat in vec4 lifted; flat in vec2 climb; uniform float inner, dirt, printed; uniform int is_glass, see_through, yellow, water, mezz, wall, ceil, door_count, chrome; uniform vec4 doors[24];
+in vec3 P; in vec3 G; in vec3 N; in vec2 uv; in vec2 lm; in vec2 hm; flat in vec3 tint; uniform float inner, dirt, printed; uniform int is_glass, see_through, yellow, water, mezz, wall, ceil, door_count, chrome; uniform vec4 doors[24];
 uniform sampler2D color, bumps, baked, hue, border; uniform samplerCube cubemap; uniform float brightest; uniform vec3 cam; uniform vec4 look; uniform float metal, tinted; uniform int use_grid, is_lamp;
 uniform vec2 bay; uniform float ceiling, level; uniform vec4 walls, lie; uniform vec3 floor_c, wall_c, roof_c, lamp_c; uniform vec4 lamps[8]; uniform int lamp_count;
 out vec4 result;
+#ifdef CAR  // only a car asks for these, and sending them along with every corner of the station is slow
+flat in vec4 frame; flat in vec4 lifted; flat in vec2 climb;
+#endif
 // What a shiny surface sees: a box with the bay's lamps repeated along it.
 vec3 mirror(vec3 p, vec3 r, float rough) {
   vec3 q = sign(r + 1e-9) * max(abs(r), vec3(1e-4));
@@ -20,7 +23,13 @@ vec3 light_here() {
   float b = texture(baked, lm).r; vec2 h = texture(hue, hm).rg; return b * b * brightest * 3.0 * vec3(h.x, 1.0 - h.x - h.y, h.y);
 }
 float dice(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float cloud(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(dice(i), dice(i + vec2(1, 0)), f.x), mix(dice(i + vec2(0, 1)), dice(i + vec2(1, 1)), f.x), f.y); }
+float cloud(vec2 p) {  // a dice at each of four corners, and what two of them have in common is worked out once
+  vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f);
+  vec2 x = fract(vec2(i.x, i.x + 1.0) * 123.34), y = fract(vec2(i.y, i.y + 1.0) * 456.21), dx = x * (x + 45.32), dy = y * (y + 45.32);
+  vec2 low = dx + dy.x, high = dx + dy.y, a = fract((x + low) * (y.x + low)), b = fract((x + high) * (y.y + high));
+  return mix(mix(a.x, a.y, f.x), mix(b.x, b.y, f.x), f.y);
+}
+#ifdef CAR
 // Something at slope at, seen through a smear this tall.
 float above(float slope, float at, float smear) { return smoothstep(at - smear, at + smear, slope); }
 float glint(float slope, float at, float half_tall, float smear) { float w = half_tall + smear, o = (slope - at) / w; return exp(-o * o * 1.6) * half_tall / w; }
@@ -51,7 +60,12 @@ vec3 car_shine(vec3 n, vec3 r, float rough, bool sharp) {
   if (outer && n.x * side > 0.0) return platform(v, r, along, -lifted.z, sharp ? .015 : .42);
   return cabin(v, r, along, -lifted.z, sharp ? .02 : .34);
 }
-vec3 shine_at(vec3 n, vec3 r, float rough, bool sharp) { if (inner != 0.0) return car_shine(n, r, rough, sharp); vec3 p = P - vec3(0, level + lifted.y + dot(lie.zw, P.xz), 0); mat2 t = mat2(lie.x, -lie.y, lie.y, lie.x); p.xz = t * p.xz; r.xz = t * r.xz; if (n.y > .7) p.y = 0.0; return mirror(p, r, rough); }
+#endif
+vec3 shine_at(vec3 n, vec3 r, float rough, bool sharp) {
+#ifdef CAR
+  if (inner != 0.0) return car_shine(n, r, rough, sharp);
+#endif
+  vec3 p = P - vec3(0, level + P.y - G.y + dot(lie.zw, P.xz), 0); mat2 t = mat2(lie.x, -lie.y, lie.y, lie.x); p.xz = t * p.xz; r.xz = t * r.xz; if (n.y > .7) p.y = 0.0; return mirror(p, r, rough); }
 // Years of feet, leaks and steel dust.  It follows the station, so no two tiles of a picture look the same.
 float grime(vec3 n) {
   if (abs(n.y) > .6) {
@@ -79,7 +93,7 @@ void main() {
 #ifdef HOLES  // as soon as a shader may leave dots out, the graphics card can no longer skip what is hidden. So only gates and grates get this one
   if (t.a < .08) discard;
 #endif
-  vec3 a = t.rgb * mix(vec3(1), tint, tinted), g = normalize(N), n = g; a *= mix(1.0, grime(g), dirt); if (yellow == 1) a = scuffed(a);
+  vec3 a = t.rgb * mix(vec3(1), tint, tinted), g = normalize(N), n = g; if (dirt > 0.0) a *= mix(1.0, grime(g), dirt); if (yellow == 1) a = scuffed(a);
   if (look.w > 0.0) {
     vec3 dp1 = dFdx(P), dp2 = dFdy(P); vec2 d1 = dFdx(uv), d2 = dFdy(uv); vec3 p2 = cross(dp2, n), p1 = cross(n, dp1), T = p2 * d1.x + p1 * d2.x, B = p2 * d1.y + p1 * d2.y; float k = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12));
     vec2 m = (texture(bumps, uv).rg * 2.0 - 1.0) * vec2(look.w, -look.w); n = normalize(T * k * m.x + B * k * m.y + n * sqrt(max(0.0, 1.0 - dot(m, m))));

@@ -1,0 +1,30 @@
+# The computer walks a whole trip in both stations and every frame of it gets drawn. It fails if the frame rate drops under 60.
+# On its own, because it only means something while the computer has nothing else to do:
+#   ./output/subway --headless --size 1920 1080 --timeout 0 --test-script tests/perf/whole_trip.e2e
+fps 60
+
+never_finished 48
+key T
+type 48
+key ENTER
+key P
+until 0
+set_benchmark_fps 0
+until 10
+expect_fps_above 60
+until_done
+dump_profile 12
+expect_fps_above 60
+
+never_finished TIMESSQ
+key T
+type TIMESSQ
+key ENTER
+key P
+until 0
+set_benchmark_fps 0
+until 10
+expect_fps_above 60
+until_done
+dump_profile 12
+expect_fps_above 60

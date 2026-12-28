@@ -2,6 +2,7 @@
 // Rooms are a few pieces drawn many times. Each piece carries its own baked light.
 #include "floor_plan.h"
 #include "gpu.h"
+#include "src/plugins/frustum.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -31,6 +32,7 @@ struct LightGrid {
 
 struct Piece {
   enum Layer { SOLID, HOLES, DECALS, GLASS };  // in the order they are drawn
+  struct Lump { size_t first; GLsizei count; raylib::Vector3 middle; float round; };  // some of a part, close together, and the ball it fits in
   struct Part {
     GLsizei count; size_t first; Surface look; GLuint color, bumps; std::string name;
     // What the shader has to know about it, worked out once.
@@ -39,6 +41,7 @@ struct Piece {
     int mezz = name == "ts_lower_floor" ? 2 : name == "floor_mezz" || name == "floor_edge" || name == "floor_tile" || name == "floor_bway" || name == "ts_passage_floor" || name == "ts_floor" || name == "ts_hall_floor" || name == "ts_shuttle_floor" ? 1 : 0;  // 2 is the lower rooms, whose lamp glow runs long and soft
     float tinted = name == "band" || name == "cloth" ? 1.f : name == "enamel" ? .22f : 0.f;
     float rows = name == "car_sign" || name == "car_led" ? 18.f : name == "screens" ? 32.f : 1.f, next = name == "signs" ? 1 / 16.f : name == "screens" ? -1 / rows : rows > 1 ? 1 / rows : 0.f;
+    std::vector<Lump> lumps;  // a hall is one piece, and most of it is behind you
   };
   GLuint vao = 0, copies = 0, light = 0, hue = 0;  // light: how bright. hue: what color, for the ones that keep it apart
   float brightest = 0;
@@ -55,30 +58,23 @@ struct Piece {
 // What is in the picture: inside its four sides, and bigger than a dot.
 struct Sight {
   static constexpr float DOT = .0012f;
-  struct Side { float x, y, z, off; };
   raylib::Vector3 eye;
-  std::array<Side, 4> sides;
-  explicit Sight(const View &v) : eye(v.cam.position) {
-    const raylib::Matrix &m = v.vp;
-    const Side w{m.m3, m.m7, m.m11, m.m15}, across{m.m0, m.m4, m.m8, m.m12}, up{m.m1, m.m5, m.m9, m.m13};
-    auto side = [&](const Side &a, float s) {
-      const Side q{w.x + a.x * s, w.y + a.y * s, w.z + a.z * s, w.off + a.off * s};
-      const float n = 1 / std::sqrt(q.x * q.x + q.y * q.y + q.z * q.z);
-      return Side{q.x * n, q.y * n, q.z * n, q.off * n};
-    };
-    sides = {side(across, 1), side(across, -1), side(up, 1), side(up, -1)};
-  }
+  afterhours::Frustum frustum;  // only its four side planes: near and far would drop things drawn today
+  explicit Sight(const View &v) : eye(v.cam.position), frustum(afterhours::make_frustum(v.vp)) {}
   bool has(const Piece &p, const Placed &q) const {
     raylib::Vector3 m = p.middle;
     float big = std::max(p.round, p.reach);
     if (p.spins) big += std::sqrt(m.x * m.x + m.y * m.y + m.z * m.z), m = {0, 0, 0};  // wherever it has turned to
+    return has(q, m, big);
+  }
+  bool has(const Placed &q, raylib::Vector3 m, float big) const {
     if (m.x != 0 || m.z != 0) {
       const float s = std::sin(q.turn), c = std::cos(q.turn);
       m = {c * m.x + s * m.z, m.y, c * m.z - s * m.x}, m.y += q.lean_x * m.x + q.lean_z * m.z;
     }
     m = {m.x + q.x, m.y + q.y, m.z + q.z};
-    for (const Side &a : sides)
-      if (a.x * m.x + a.y * m.y + a.z * m.z + a.off < -big) return false;
+    for (int i = 0; i < 4; i++)
+      if (frustum.planes[i].distance(m.x, m.y, m.z) < -big) return false;
     const float x = m.x - eye.x, y = m.y - eye.y, z = m.z - eye.z;
     return big * big > DOT * DOT * (x * x + y * y + z * z);
   }
@@ -110,7 +106,7 @@ class Rooms {
     Dial look{program.at("look")}, metal{program.at("metal")}, dirt{program.at("dirt")}, yellow{program.at("yellow")}, sheet{program.at("sheet")}, tinted{program.at("tinted")}, is_lamp{program.at("is_lamp")}, see_through{program.at("see_through")}, water{program.at("water")}, chrome{program.at("chrome")}, mezz{program.at("mezz")}, wall{program.at("wall")}, ceil{program.at("ceil")}, printed{program.at("printed")}, spins{program.at("spins")}, use_grid{program.at("use_grid")}, brightest{program.at("brightest")};
     int shine = -1;  // whose lamps it knows
   };
-  Brush plain{{"room.vs", "room.fs", "light.glsl"}}, holes{{"room.vs", "room.fs", "light.glsl", "HOLES"}}, cut{{"room.vs", "room.fs", "light.glsl", "DOORS"}}, *brush = &plain;
+  Brush plain{{"room.vs", "room.fs", "light.glsl"}}, cars{{"room.vs", "room.fs", "light.glsl", "CAR"}}, holes{{"room.vs", "room.fs", "light.glsl", "HOLES 1\n#define CAR"}}, cut{{"room.vs", "room.fs", "light.glsl", "DOORS"}}, *brush = &plain;
 
   GLuint picture(const std::string &n) {
     auto [it, fresh] = pictures.try_emplace(n, 0);
@@ -412,19 +408,22 @@ public:
 
   void draw(const View &v, const LightGrid &grid, const Zones &seen) {
     begin(plain, v, grid);
-    const Sight sight(v);
+    const Sight &sight = in_sight.emplace(v);
     for (auto &[name, p] : pieces) {
       p.shown.clear();
       if ((p.zones & seen).none()) continue;
       for (const Placed &q : p.placed)
         if ((q.own <= 0 || seen[static_cast<size_t>(q.own) - 1]) && sight.has(p, q)) p.shown.push_back(q);
-      if (!p.shown.empty()) draw_piece(p, Piece::SOLID, (p.zones & door_zones).any() ? -1 : 0);
+      if (!p.shown.empty() && shines[static_cast<size_t>(p.shine)].inner == 0) draw_piece(p, Piece::SOLID, (p.zones & door_zones).any() ? -1 : 0);
     }
+    begin(cars, v, grid);
+    for (auto &[name, p] : pieces)
+      if (!p.shown.empty() && shines[static_cast<size_t>(p.shine)].inner != 0) draw_piece(p, Piece::SOLID, (p.zones & door_zones).any() ? -1 : 0);
     begin(cut, v, grid);  // walls that really have a door near them, and nothing else, in the discard brush
     for (auto &[name, p] : pieces)
       if (!p.shown.empty() && (p.zones & door_zones).any()) draw_piece(p, Piece::SOLID, 1);
     begin(holes, v, grid), glEnable(GL_SAMPLE_ALPHA_TO_COVERAGE), draw_layer(Piece::HOLES), glDisable(GL_SAMPLE_ALPHA_TO_COVERAGE);
-    begin(plain, v, grid);
+    begin(cars, v, grid);
     glEnable(GL_BLEND), glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA), glDepthMask(GL_FALSE), glEnable(GL_POLYGON_OFFSET_FILL), glPolygonOffset(-1, -4);
     draw_layer(Piece::DECALS);
     glDisable(GL_BLEND), glDepthMask(GL_TRUE), glDisable(GL_POLYGON_OFFSET_FILL);
@@ -433,12 +432,12 @@ public:
 
   // Windows go on last, over whatever is behind them.  Only pieces the last draw() showed have any.
   void draw_glass(const View &v, const LightGrid &grid) {
-    begin(plain, v, grid);
-    plain.program.set("is_glass", 1);
+    begin(cars, v, grid);
+    cars.program.set("is_glass", 1);
     glEnable(GL_BLEND), glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA), glDepthMask(GL_FALSE);
     draw_layer(Piece::GLASS);
     glDisable(GL_BLEND), glDepthMask(GL_TRUE);
-    plain.program.set("is_glass", 0);
+    cars.program.set("is_glass", 0);
     glBindVertexArray(0);
   }
 
@@ -464,6 +463,21 @@ private:
     for (auto &[name, p] : pieces)
       if (!p.shown.empty() && std::ranges::any_of(p.parts, [&](const Piece::Part &q) { return q.layer == which; })) draw_piece(p, which);
   }
+  std::optional<Sight> in_sight;
+  std::vector<GLsizei> counts;
+  std::vector<const void *> starts;
+  // What of this part is in the picture. Something that stands in many places at once is drawn whole.
+  bool pick(const Piece &p, const Piece::Part &q) {
+    counts.clear(), starts.clear();
+    size_t end = 0;
+    for (const Piece::Lump &l : q.lumps) {
+      if (!in_sight->has(p.shown[0], l.middle, l.round)) continue;
+      if (!counts.empty() && end == l.first) counts.back() += l.count;
+      else counts.push_back(l.count), starts.push_back(reinterpret_cast<const void *>(l.first));
+      end = l.first + static_cast<size_t>(l.count) * 4;
+    }
+    return !counts.empty();
+  }
   void draw_piece(Piece &p, Piece::Layer which, int walls = 0) {
     Brush &b = *brush;
     if (p.shine != b.shine) set_shine(shines[static_cast<size_t>(b.shine = p.shine)]);
@@ -475,10 +489,13 @@ private:
     show(2, p.light ? p.light : blank), show(6, p.hue ? p.hue : blank), turn(b.use_grid, p.light ? 0 : 1), turn(b.brightest, p.brightest), turn(b.spins, p.spins ? 1 : 0);
     for (const Piece::Part &q : p.parts) {
       if (q.layer != which || (walls < 0 && q.wall) || (walls > 0 && !q.wall)) continue;
+      const bool some = p.shown.size() == 1 && !q.lumps.empty();
+      if (some && !pick(p, q)) continue;
       show(0, q.color), show(1, q.bumps);
       if (b.look.turned({q.look.rough, q.look.shine, q.look.glow, q.look.bump})) glUniform4fv(b.look.at, 1, b.look.now.data());
       turn(b.metal, q.look.metal), turn(b.dirt, q.look.dirt), turn(b.yellow, q.yellow ? 1 : 0), turn(b.sheet, 1 / q.rows, q.next), turn(b.tinted, q.tinted), turn(b.is_lamp, q.lamp ? 1 : 0), turn(b.see_through, which == Piece::DECALS ? 1 : 0), turn(b.water, q.water ? 1 : 0), turn(b.mezz, q.mezz), turn(b.wall, q.wall ? 1 : 0), turn(b.ceil, q.ceil ? 1 : 0), turn(b.chrome, q.chrome ? 1 : 0), turn(b.printed, q.look.printed);
-      glDrawElementsInstanced(GL_TRIANGLES, q.count, GL_UNSIGNED_INT, reinterpret_cast<void *>(q.first), static_cast<GLsizei>(p.shown.size()));
+      if (some && counts.size() > 1) glMultiDrawElements(GL_TRIANGLES, counts.data(), GL_UNSIGNED_INT, starts.data(), static_cast<GLsizei>(counts.size()));
+      else glDrawElementsInstanced(GL_TRIANGLES, some ? counts[0] : q.count, GL_UNSIGNED_INT, some ? starts[0] : reinterpret_cast<const void *>(q.first), static_cast<GLsizei>(p.shown.size()));
     }
   }
 
@@ -517,7 +534,38 @@ private:
     if (!s.lamps.empty()) glUniform4fv(program.at("lamps"), static_cast<GLsizei>(s.lamps.size()), &s.lamps[0].x);
   }
 
-  void finish(Piece &p, const std::vector<uint8_t> &points, const std::vector<uint32_t> &order) {
+  // Puts what is close together next to each other, so that a hall can be drawn without what is behind you. Stains and glass lie
+  // on top of each other, and those stay in the order they were made in.
+  static void lump(Piece &p, const std::vector<uint8_t> &points, std::vector<uint32_t> &order) {
+    static constexpr float ACROSS = 12;
+    static constexpr size_t WORTH_IT = 600;
+    if (p.spins || p.reach > 0) return;
+    auto at = [&](uint32_t i) { raylib::Vector3 v; return std::memcpy(&v, &points[static_cast<size_t>(i) * 28], sizeof v), v; };
+    for (Piece::Part &q : p.parts) {
+      const size_t from = q.first / 4, n = static_cast<size_t>(q.count) / 3;
+      const bool apart = n > WORTH_IT && (q.layer == Piece::SOLID || q.layer == Piece::HOLES);
+      std::map<std::pair<int, int>, std::vector<uint32_t>> cells;
+      for (size_t t = 0; t < n; t++) {
+        const uint32_t *k = &order[from + t * 3];
+        const raylib::Vector3 a = at(k[0]), b = at(k[1]), c = at(k[2]);
+        auto cell = [&](float x, float y, float z) { return apart ? static_cast<int>(std::floor((x + y + z) / 3 / ACROSS)) : 0; };
+        std::vector<uint32_t> &to = cells[{cell(a.x, b.x, c.x), cell(a.z, b.z, c.z)}];
+        to.insert(to.end(), k, k + 3);
+      }
+      size_t next = from;
+      for (const auto &[where, all] : cells) {
+        raylib::Vector3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f};
+        for (uint32_t i : all) { const raylib::Vector3 v = at(i); lo = {std::min(lo.x, v.x), std::min(lo.y, v.y), std::min(lo.z, v.z)}, hi = {std::max(hi.x, v.x), std::max(hi.y, v.y), std::max(hi.z, v.z)}; }
+        const raylib::Vector3 m{(lo.x + hi.x) / 2, (lo.y + hi.y) / 2, (lo.z + hi.z) / 2};
+        float r = 0;
+        for (uint32_t i : all) { const raylib::Vector3 v = at(i); r = std::max(r, std::hypot(v.x - m.x, v.y - m.y, v.z - m.z)); }
+        q.lumps.push_back({next * 4, static_cast<GLsizei>(all.size()), m, r * 1.02f + .01f});
+        next = static_cast<size_t>(std::ranges::copy(all, order.begin() + static_cast<std::ptrdiff_t>(next)).out - order.begin());
+      }
+    }
+  }
+  void finish(Piece &p, const std::vector<uint8_t> &points, std::vector<uint32_t> &order) {
+    lump(p, points, order);
     // The ball it fits in. Most things stand on their own middle, and those need no turning to find it.
     auto at = [&](size_t i) { raylib::Vector3 v; return std::memcpy(&v, &points[i], sizeof v), v; };
     raylib::Vector3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f};

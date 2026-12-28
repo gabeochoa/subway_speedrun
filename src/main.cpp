@@ -20,12 +20,14 @@
 #include <pwd.h>
 #include <unistd.h>
 #endif
+#define AFTERHOURS_ENABLE_PROFILING 1
 #include "ah.h"
 #include "src/drawing_helpers.h"
 #include "src/graphics.h"
 #include "src/plugins/math3d.h"
 
 #include "src/plugins/e2e_testing/app.h"
+#include "src/plugins/profiling.h"
 
 #include "crowd.h"
 #include "crowd_view.h"
@@ -499,7 +501,7 @@ struct Game : Run {
     Zones seen = floor->sees[floor->zone[here()]];
     View v = you.eyes(static_cast<float>(film.out.w) / static_cast<float>(film.out.h), part, *floor, real.at, real.up, real.turn, menu::steps_in_camera_setting);
     view.whole = false;
-    Idea::each(&More::camera, *this, v, seen);
+    { AFTERHOURS_PROFILE_ZONE("ideas about the camera"); Idea::each(&More::camera, *this, v, seen); }
     if (menu.open && menu.look().camera) menu.look().camera(*this, menu, v, seen);
     menu.view = v, menu.have_view = menu.open;
     const bool cut = std::exchange(fresh, false);
@@ -511,22 +513,22 @@ struct Game : Run {
     const CrowdView::Footing on = CrowdView::footing(*floor, bx, bz, you.yaw);
     view.you = {bx, (menu.open ? -200.f : on.y + real.up), bz, you.yaw + real.turn, (steps * .5f - std::floor(steps * .5f)) * 24, std::fmod(you.time, 8.f) * 3, you.stopped, static_cast<float>(view.you_kind) + .45f, real.at.x, real.at.z, on.slope};
     if (cut) film.you_before = view.you, film.cut = true;
+    { AFTERHOURS_PROFILE_ZONE("seats and ideas about people");
     if (riding()) take_seats(*this, options.seed.number(), view, v.cam.position, seen, view.sitters);
     else view.sitters.clear();
-    Idea::each(&More::people, *this, view.sitters);
-    view.prepare(crowd, v, (static_cast<float>((beat + 3) % 4) + part) / 4, 1080.f / static_cast<float>(std::max(720, film.out.h)), cores, gone, seen);
+    Idea::each(&More::people, *this, view.sitters); }
+    { AFTERHOURS_PROFILE_ZONE("sorting people");
+    view.prepare(crowd, v, (static_cast<float>((beat + 3) % 4) + part) / 4, 1080.f / static_cast<float>(std::max(720, film.out.h)), cores, gone, seen); }
     prepare_ms = since(t);
-    if (riding()) place_trains(seen), run_escalators(), clocks->update(*floor, trip), hand_out_bags(view, station->rooms), let_the_rats_out(*this, options.seed.number(), seen, station->rooms);
-    sprites.face(v);
-    Idea::each(&More::things, *this, v, seen);
+    { AFTERHOURS_PROFILE_ZONE("trains, clocks and bags"); if (riding()) place_trains(seen), run_escalators(), clocks->update(*floor, trip), hand_out_bags(view, station->rooms), let_the_rats_out(*this, options.seed.number(), seen, station->rooms); }
+    { AFTERHOURS_PROFILE_ZONE("ideas about things"); sprites.face(v), Idea::each(&More::things, *this, v, seen); }
     film.scene.begin();
     glEnable(GL_DEPTH_TEST), glDepthMask(GL_TRUE), glEnable(GL_CULL_FACE), glDisable(GL_BLEND);
     glClearColor(0, 0, 0, 1), glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    station->rooms.draw(v, station->light, seen);
-    view.draw(v, station->light);
-    station->rooms.draw_glass(v, station->light);
-    sprites.draw(v);
-    if (!view.ghosts.empty()) {  // how far the real station is, so a ghost can melt where it meets a wall
+    { AFTERHOURS_PROFILE_ZONE("drawing the station"); station->rooms.draw(v, station->light, seen); }
+    { AFTERHOURS_PROFILE_ZONE("drawing people"); view.draw(v, station->light); }
+    { AFTERHOURS_PROFILE_ZONE("glass and sprites"); station->rooms.draw_glass(v, station->light), sprites.draw(v); }
+    if (!view.ghosts.empty()) { AFTERHOURS_PROFILE_ZONE("ghosts");  // how far the real station is, so a ghost can melt where it meets a wall
       film.scene.resolve();
       film.scene.begin();
       glEnable(GL_DEPTH_TEST);
@@ -547,8 +549,9 @@ struct Game : Run {
       }
     }
     gone_before = gone;
-    film.develop(v, before, view, you.time);
+    { AFTERHOURS_PROFILE_ZONE("the film"); film.develop(v, before, view, you.time); }
     before = v.vp;
+    AFTERHOURS_PROFILE_ZONE("the words");
     if (menu.open) menu.draw(*this);
     else if (typing) hud.ask(film.out, *typing);
     else if (riding() && options.words) {
