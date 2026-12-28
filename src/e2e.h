@@ -31,10 +31,12 @@
 //   expect_screenshot NAME   it looks like tests/baselines/NAME.png, and what it looks like now is in tests/screenshots. --update-baselines keeps them all as they are
 //   on_day YEAR MONTH DAY a quarter past seven in the evening of that day in New York, wherever a date is written
 //   show_words on|off     the clock, the splits and the hints over the picture, for looking at the station alone
+//   set_benchmark_fps 0   from here on every frame is drawn, as fast as it goes, and dump_profile, expect_fps_above and expect_p99_below say how fast
 //   expect_same NAME      it is all exactly the way it was then
 //   expect_other NAME     it is not
 //   expect_people NAME N  at least N% of the people are the same ones as then, wherever they have got to
 //   expect_in_place NAME N   and at least N% are within a metre of where they were
+#include "src/plugins/e2e_testing/perf_commands.h"
 #include "src/plugins/e2e_testing/terminal_commands.h"
 #include "src/plugins/e2e_testing/screenshot_baseline.h"
 #include <bit>
@@ -111,7 +113,9 @@ static int play_scripts(Game &g, int argc, char **argv) {
   Sounds sounds(true);
   Reel reel;
   std::string filming;
-  auto afresh = [&] { dt = 1 / static_cast<float>(g.options.fps), g.typing.reset(), g.terminal.open = false, g.speed = 1, g.options.seed = Seed(), g.options.room.clear(), g.options.people = 0, g.you.alone = false, g.options.words = true, g.menu.open = false, g.menu.held.reset(), g.menu.riding.reset(), menu::station_setting.set(0), menu::look_setting.set(0), modes::setting.set(0), modes::practice() ? modes::practice()->set(0) : void(), g.enter(), halt(); if (!g.options.menu.empty()) g.menu.show(g, false); };
+  bool every_frame = false;
+  std::vector<GLsync> flying;
+  auto afresh = [&] { every_frame = false, dt = 1 / static_cast<float>(g.options.fps), g.typing.reset(), g.terminal.open = false, g.speed = 1, g.options.seed = Seed(), g.options.room.clear(), g.options.people = 0, g.you.alone = false, g.options.words = true, g.menu.open = false, g.menu.held.reset(), g.menu.riding.reset(), menu::station_setting.set(0), menu::look_setting.set(0), modes::setting.set(0), modes::practice() ? modes::practice()->set(0) : void(), g.enter(), halt(); if (!g.options.menu.empty()) g.menu.show(g, false); };
 
   Feedback::folder = "output/feedback";
   auto app = E2EApp::create(argc, argv, [&](SystemManager &sm) {
@@ -235,6 +239,11 @@ static int play_scripts(Game &g, int argc, char **argv) {
       cmd.consume();
     });
     register_command<float>(sm, "ghost_strength", [&](PendingE2ECommand &cmd, float n) { ghosts::strength = n, cmd.consume(); });
+    register_command<int>(sm, "set_benchmark_fps", [&](PendingE2ECommand &cmd, int most) {
+      if (most) return cmd.fail("without a window there is no limit to set, only 0");
+      every_frame = true, perf_commands::builtin_profile::reset(), perf_commands::builtin_profile::enable(), cmd.consume();
+    });
+    perf_commands::register_perf_commands(sm);
     register_command<std::string>(sm, "keep", [&](PendingE2ECommand &cmd, std::string name) { notes.insert_or_assign(name, Snapshot(g)), cmd.consume(); });
     register_command<std::string>(sm, "remember", [&](PendingE2ECommand &cmd, std::string name) {
       const Snapshot &now = notes.insert_or_assign(name, Snapshot(g)).first->second;
@@ -267,12 +276,19 @@ static int play_scripts(Game &g, int argc, char **argv) {
   afresh();
   for (unsigned frame = 0; !app->finished(); frame++) {
     app->tick(dt), EntityHelper::cleanup();
-    use_keys(g, dt), g.tick(dt), g.sound(sounds, dt);
+    const auto began = Clock::now();
+    { AFTERHOURS_PROFILE_ZONE("everybody walks"); use_keys(g, dt), g.tick(dt); }
+    { AFTERHOURS_PROFILE_ZONE("sounds"); g.sound(sounds, dt); }
     if (!reel) sounds.hush();
     if (!filming.empty()) reel = Reel(std::filesystem::path(screenshot_path(app->args, std::exchange(filming, ""), app->default_screenshot_dir)).replace_extension(".mp4").string(), g.film.out.w, g.film.out.h, static_cast<int>(std::lround(1 / dt)));
-    if (running && frame % 8 && !reel) continue;
+    if (running && frame % 8 && !reel && !every_frame) continue;
     VisibleTextRegistry::instance().clear();
     g.draw();
+    if (every_frame) {  // the way a window does it: the graphics card is busy with the last picture while this one is being thought up
+      flying.push_back(glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0));
+      if (flying.size() > 2) glClientWaitSync(flying.front(), GL_SYNC_FLUSH_COMMANDS_BIT, 1000000000), glDeleteSync(flying.front()), flying.erase(flying.begin());
+      profiling::default_collector().end_frame(since(began));
+    }
     if (reel) reel.add(g.read(), sounds.mixed(dt));
     if (app->pending_screenshot.empty()) continue;
     const std::string path = screenshot_path(app->args, std::exchange(app->pending_screenshot, ""), app->default_screenshot_dir);

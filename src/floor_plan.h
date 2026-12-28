@@ -433,7 +433,7 @@ struct FloorPlan {
         }
     }
     find_slits(), find_sides(), find_splits(), find_leaps();
-    slot.assign(open.size(), -1);
+    slot.assign(open.size(), -1), floors.clear();
     for (int i = 0; i < w * h; i++)
       if (open[static_cast<size_t>(i)]) slot[static_cast<size_t>(i)] = static_cast<int>(floors.size()), floors.push_back({i, clear_around(i % w, i / w)});
     const size_t all = goals.size() * tastes;
@@ -464,7 +464,7 @@ private:
   // Finding every way to everywhere is most of the work of starting the game, and it comes out the same every time. So it is
   // done once for each floor plan. All that is kept is where people go next from each cell, a few MB for a station, because how
   // far it is follows from that. FINDER has to go up when spread would find something else, or when pack writes it differently.
-  static constexpr uint64_t FINDER = 5;
+  static constexpr uint64_t FINDER = 6;
   static constexpr size_t KEPT = 6;
   std::filesystem::path shelf() const {
     uint64_t h64 = FINDER;

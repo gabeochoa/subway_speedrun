@@ -80,11 +80,15 @@ struct Program {
   Program() = default;
   // with: a word the shader can look for, when there are two kinds of it.
   Program(const std::string &vs, const std::string &fs, const std::string &shared = "", const std::string &with = "") {
-    std::string dir = "resources/shaders/", both = (with.empty() ? "" : "#define " + with + "\n") + (shared.empty() ? "" : text(dir + shared));
+    std::string dir = "resources/shaders/", both = (with.empty() ? "" : "#define " + with + " 1\n") + (shared.empty() ? "" : text(dir + shared));
     shader = afterhours::graphics::load_shader_from_memory_named(fs, ("#version 330\n" + both + text(dir + vs)).c_str(), ("#version 330\n#define DOTS\n" + both + text(dir + fs)).c_str());
   }
   void use() const { glUseProgram(shader.id); }
-  GLint at(const char *n) const { return glGetUniformLocation(shader.id, n); }
+  GLint at(const char *n) const {  // asking the driver for a name takes longer than telling it the number, so it is asked once
+    for (const auto &[name, where] : known)
+      if (name == n) return where;
+    return known.emplace_back(n, glGetUniformLocation(shader.id, n)).second;
+  }
   void set(const char *n, int v) const { glUniform1i(at(n), v); }
   void set(const char *n, float v) const { glUniform1f(at(n), v); }
   void set(const char *n, float a, float b) const { glUniform2f(at(n), a, b); }
@@ -94,6 +98,9 @@ struct Program {
     float f[16] = {m.m0, m.m1, m.m2, m.m3, m.m4, m.m5, m.m6, m.m7, m.m8, m.m9, m.m10, m.m11, m.m12, m.m13, m.m14, m.m15};
     glUniformMatrix4fv(at(n), 1, GL_FALSE, f);
   }
+
+private:
+  mutable std::vector<std::pair<const char *, GLint>> known;
 };
 
 inline void bind(int unit, GLenum target, GLuint t) {
