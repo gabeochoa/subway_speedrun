@@ -9,7 +9,7 @@ inline int played = 0;
 inline float allowance = 0;
 inline Idea idea{{.name = "nearby_steps", .about = "other people's steps", .start = [](Game &) { phase.clear(); allowance = 0; }, .sound = [](Game &g, Sounds &s, float dt) {
   if (phase.size() < g.crowd.x.size()) phase.resize(g.crowd.x.size(), -1);
-  allowance = std::min(2.f, allowance + dt * 9);
+  allowance = std::min(2.f, allowance + dt * 15);
   struct Landed { float volume, pitch, pan; const char *kind; };
   std::vector<Landed> feet;
   const Berth::Moved me = g.where();
@@ -26,12 +26,12 @@ inline Idea idea{{.name = "nearby_steps", .about = "other people's steps", .star
     const size_t zone = g.floor->zone[static_cast<size_t>(g.floor->cell(g.crowd.x[i], g.crowd.z[i]))];
     if (zone != g.floor->zone[g.here()] && !g.floor->sees[g.floor->zone[g.here()]][zone]) continue;
     const Spot shift = g.floor->shift[zone];
-    if (std::hypot(g.crowd.x[i] + shift.x - g.you.x - me.at.x, g.crowd.z[i] + shift.z - g.you.z - me.at.z) > 4.5f) continue;
-    const Game::Ear e = g.ear(g.crowd.x[i] + shift.x, g.crowd.z[i] + shift.z, zone, 2.4f);
-    if (e.volume < .16f || g.inside() >= 0) continue;
+    if (std::hypot(g.crowd.x[i] + shift.x - g.you.x - me.at.x, g.crowd.z[i] + shift.z - g.you.z - me.at.z) > 9.f) continue;
+    const Game::Ear e = g.ear(g.crowd.x[i] + shift.x, g.crowd.z[i] + shift.z, zone, 5.f);
+    if (e.volume < .07f || g.inside() >= 0) continue;
     const float shoes = Crowd::share(g.crowd.dice[i], 61);
     const char *kind = shoes < .22f ? "heels" : shoes < .68f ? "sneakers" : "boots";
-    feet.push_back({.34f * e.volume * (.55f + .45f * std::min(1.f, fast / 1.8f)), .95f + .1f * Crowd::share(g.crowd.dice[i], 62), e.pan, kind});
+    feet.push_back({.72f * e.volume * (.55f + .45f * std::min(1.f, fast / 1.8f)), .95f + .1f * Crowd::share(g.crowd.dice[i], 62), e.pan, kind});
   }
   std::ranges::sort(feet, std::greater{}, &Landed::volume);
   for (const Landed &l : feet) {
