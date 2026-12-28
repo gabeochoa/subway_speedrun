@@ -38,6 +38,7 @@ Everybody else can be there too, once you have finished the trip once. A run som
 | B | Watch the best human run on this trip, which is yours until somebody beats it |
 | G | Ghosts on or off: your best run walking beside you |
 | O | Once you are in, watch the other runs still under way |
+| E | A vertical clip of your run, in Movies, with the game, your name and the seed on it |
 | H | One giant hall with thousands of people |
 | [ and ] | Fewer or more people |
 | P | Let it walk by itself |

@@ -9,6 +9,7 @@
 //   --menu NAME                  start in the main menu, wearing the look in src/menus/NAME.h. Without it a window starts there, and a test, a picture or a seed goes straight into the trip
 //   --test-script FILE           plays from a script, see e2e.h. With --headless there is no window
 //   --record out.mp4 --seconds 12  a film of it, with the sound. Seconds before it starts: --lead 8
+//   --clip share                  this copy is filming a run in that look, upright, with the game and your name on it
 //   --no-perfect                 do not work out the perfect run, which takes a few cores for a while
 //   --stand "hall 10 5 90 0 ..."    pictures from these places, or a film that glides from one to the next
 //   --frames N                   open the window, save window.png after N frames and quit
@@ -61,7 +62,7 @@ using Clock = std::chrono::steady_clock;
 static double since(Clock::time_point t) { return std::chrono::duration<double, std::milli>(Clock::now() - t).count(); }
 
 struct Options {
-  std::string room, record, shot, keys;
+  std::string room, record, shot, keys, clip;  // clip: which look this copy of the game is filming, if it is
   int frames = 0, people = 0, width = 1920, height = 1080, fps = 60, samples = 4;
   Seed seed;
   int cores = static_cast<int>(std::thread::hardware_concurrency()) - 2;
@@ -139,6 +140,7 @@ static Options read_options(int argc, char **argv) {
     else if (a == "--perfect") o.perfect = true;
     else if (a == "--best") o.best = true;
     else if (a == "--no-perfect") o.solve = false;
+    else if (a == "--clip") o.clip = next();
     else if (a == "--clean") o.clean = true;
     else if (a == "--no-words") o.words = false;
     else if (a == "--mute") o.mute = true;
@@ -1019,6 +1021,7 @@ static void play(Game &g) {
 
 
 #include "ghosts.h"
+#include "clip.h"
 #include "all_more.h"
 #include "loading.h"
 #include "commands.h"
