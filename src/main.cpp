@@ -27,6 +27,7 @@
 #include "crowd_view.h"
 #include "clocks.h"
 #include "feedback.h"
+#include "demo.h"
 #include "footage.h"
 #include "hud.h"
 #include "carried.h"
@@ -712,7 +713,9 @@ static void use_keys(Game &g, float dt) {
     }
     return;
   }
+#ifndef SUBWAY_DEMO
   if (graphics::is_key_pressed(raylib::KEY_SLASH) && !g.typing) return g.terminal.show();
+#endif
   if (g.menu.open) return g.menu.keys(g, dt);
   if (g.typing) return type_seed(g);
   if (graphics::is_key_pressed(raylib::KEY_ESCAPE) && g.riding() && (g.window || g.options.scripted || !g.options.menu.empty())) return g.menu.show(g, true);
@@ -730,7 +733,9 @@ static void use_keys(Game &g, float dt) {
   }
   look.x *= menu::look_speed_setting, look.y *= menu::look_speed_setting;  // 1 unless the player turned it, so a same-seed run is bit for bit what it was
   if ((forward != 0 || right != 0) && !g.watching) g.you.alone = false;
+#ifndef SUBWAY_DEMO
   if (graphics::is_key_pressed(raylib::KEY_P) && !g.watching) g.you.alone = !g.you.alone;
+#endif
   if (!g.you.alone && !g.watching) {
     g.you.yaw -= look.x * .0024f, g.you.pitch = std::clamp(g.you.pitch - look.y * .0020f, -1.2f, .7f);
     g.you.keys = {std::clamp(forward, -1.f, 1.f), std::clamp(right, -1.f, 1.f), graphics::is_key_down(raylib::KEY_LEFT_SHIFT) || (raylib::IsGamepadAvailable(0) && raylib::IsGamepadButtonDown(0, raylib::GAMEPAD_BUTTON_RIGHT_TRIGGER_2)), g.you.keys.tap};
@@ -746,9 +751,15 @@ static void use_keys(Game &g, float dt) {
     g.typing = "";
   }
   if (graphics::is_key_pressed(raylib::KEY_TAB)) g.hud.pages.now++;
+#ifndef SUBWAY_DEMO
   if (graphics::is_key_pressed(raylib::KEY_H)) g.options.room = g.riding() ? "hall" : "", g.people(g.riding() ? 6000 : 0);
+#endif
+#ifndef SUBWAY_DEMO
   if (graphics::is_key_pressed(raylib::KEY_RIGHT_BRACKET)) g.people(g.crowd.count() * 3 / 2);
+#endif
+#ifndef SUBWAY_DEMO
   if (graphics::is_key_pressed(raylib::KEY_LEFT_BRACKET)) g.people(g.crowd.count() * 2 / 3);
+#endif
 }
 
 static void play(Game &g) {
@@ -787,6 +798,9 @@ static void play(Game &g) {
 #include "e2e.h"
 
 int main(int argc, char **argv) {
+#ifdef SUBWAY_DEMO
+  demo::setup(argv[0]);
+#endif
   Options o = read_options(argc, argv);
   bool quiet = o.scripted || o.bench || !o.shot.empty() || !o.record.empty();
   if (!quiet) Setting::load(settings_file());  // a test or a picture is the same for everybody

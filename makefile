@@ -8,10 +8,10 @@ all:
 run:
 	$(ZIG) build run $(ZIG_FLAGS) -- $(ARGS)
 
-test bench:
+test bench demo demo-mac run-demo:
 	$(ZIG) build $@ $(ZIG_FLAGS)
 
 clean:
 	rm -rf output .zig-cache zig-out zig-pkg
 
-.PHONY: all run test bench clean
+.PHONY: all run test bench demo demo-mac run-demo clean
