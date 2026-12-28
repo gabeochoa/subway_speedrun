@@ -173,8 +173,8 @@ inline Idea idea{{.name = "lip_sync_singer", .about = "a singer under the mural 
     const Game::Ear ear = g.ear(at.at.x, at.at.z, at.zone, 13);
     const Berth::Moved me = g.where();
     const float off = std::hypot(at.at.x - g.you.x - me.at.x, at.at.z - g.you.z - me.at.z);
-    const float near = std::clamp(1 - (off - 4) / 18, 0.f, 1.f);
-    s.loop("lip_sync_singer_close", .86f * ear.volume * near, ear.pan);
-    s.loop("lip_sync_singer_far", .86f * ear.volume * (1 - near * .82f), ear.pan);
+    const float close_by = std::clamp(1 - (off - 4) / 18, 0.f, 1.f);
+    s.loop("lip_sync_singer_close", .86f * ear.volume * close_by, ear.pan);
+    s.loop("lip_sync_singer_far", .86f * ear.volume * (1 - close_by * .82f), ear.pan);
   }}};
 }

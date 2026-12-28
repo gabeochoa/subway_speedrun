@@ -83,7 +83,7 @@ struct Snapshot {
   }
 
   // How many people are in both, and how many of those are within this far of where they were.
-  struct Shared { size_t of = 0, both = 0, near = 0; };
+  struct Shared { size_t of = 0, both = 0, close_by = 0; };
   Shared with(const Snapshot &other, float reach) const {
     std::map<uint32_t, size_t> at;
     for (size_t i = 0; i < other.people.size(); i += EACH) at[other.people[i]] = i;
@@ -93,13 +93,13 @@ struct Snapshot {
       const auto it = at.find(people[i]);
       if (it == at.end()) continue;
       auto apart = [&](size_t k) { return std::bit_cast<float>(people[i + k]) - std::bit_cast<float>(other.people[it->second + k]); };
-      s.both++, s.near += std::hypot(apart(1), apart(2)) <= reach;
+      s.both++, s.close_by += std::hypot(apart(1), apart(2)) <= reach;
     }
     return s;
   }
   std::string against(const Snapshot &then) const {
     const Shared s = with(then, 0);
-    return std::format("{}, and {} of {} people are the same ones in the same place", run == then.run ? "the trip, the trains and you are the same" : "the trip, the trains or you are different", s.near, s.of);
+    return std::format("{}, and {} of {} people are the same ones in the same place", run == then.run ? "the trip, the trains and you are the same" : "the trip, the trains or you are different", s.close_by, s.of);
   }
 };
 
@@ -293,7 +293,7 @@ static int play_scripts(Game &g, int argc, char **argv) {
     register_command<std::string, float>(sm, "expect_in_place", [&, note](PendingE2ECommand &cmd, std::string name, float least) {
       if (const Snapshot *then = note(cmd, name)) {
         const auto s = Snapshot(g).with(*then, 1);
-        cmd.expect(static_cast<float>(s.near) >= least / 100 * static_cast<float>(s.of), std::format("only {} of {} people are where they were", s.near, s.of));
+        cmd.expect(static_cast<float>(s.close_by) >= least / 100 * static_cast<float>(s.of), std::format("only {} of {} people are where they were", s.close_by, s.of));
       }
     });
   }, "output/e2e");

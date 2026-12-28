@@ -2,6 +2,7 @@
 // A run is its seed, your keys, and the way it went. The keys are the proof it was honest, for as
 // long as people walk the way they did then; the way it went is what a ghost walks, so an update
 // to how people walk never takes somebody's best run away. A minute of it is a few KB.
+#include "paths.h"
 #include "small.h"
 #include "splits.h"
 #include <array>
@@ -81,13 +82,7 @@ struct Tape {
   }
 
   static std::filesystem::path shelf(const std::string &seed) {
-    const char *home = std::getenv("HOME");
-#ifdef __APPLE__
-    const char *folder = "Library/Application Support/Subway Speedrun/best";
-#else
-    const char *folder = ".local/share/subway_speedrun/best";
-#endif
-    return std::filesystem::path(home ? home : ".") / folder / std::format("{}.run", seed);
+    return paths::support() / "best" / std::format("{}.run", seed);
   }
   void save(const std::filesystem::path &path) const {
     std::error_code failed;

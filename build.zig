@@ -30,10 +30,11 @@ const flags = [_][]const u8{
 const frameworks = [_][]const u8{ "OpenGL", "CoreFoundation", "Cocoa", "IOKit", "CoreGraphics", "CoreVideo", "QuartzCore", "CoreAudio" };
 
 pub fn build(b: *std.Build) void {
+    const target = b.standardTargetOptions(.{});
     const cxx = compiler(b);
     if (!exists(b, "vendor/afterhours/ah.h")) say("The engine is not here yet. Get it with: git submodule update --init");
     const raylib = findRaylib(b);
-    if (raylib == null and builtin.os.tag == .macos) say("raylib is not installed. Get it with: brew install raylib   (or say where it is: zig build -Draylib=FOLDER)");
+    if (raylib == null and builtin.os.tag == .macos and target.result.os.tag != .windows) say("raylib is not installed. Get it with: brew install raylib   (or say where it is: zig build -Draylib=FOLDER)");
 
     // Every idea in src/more and every look for the menu in src/menus goes into the game, so adding one is only adding a file.
     const ideas = b.addSystemCommand(&.{ "sh", "-c", "{ echo '#pragma once'; ls src/more | grep '[.]h$' | sed 's|.*|#include \"more/&\"|'; ls src/menus | grep '[.]h$' | sed 's|.*|#include \"menus/&\"|'; } > \"$0\"" });
@@ -41,6 +42,8 @@ pub fn build(b: *std.Build) void {
     const list = ideas.addOutputFileArg("all_more.h");
     ideas.setCwd(b.path("."));
     ideas.has_side_effects = true;
+
+    if (target.result.os.tag == .windows) return windows(b, target, list.dirname());
 
     const game = program(b, cxx, raylib, "subway", "src/main.cpp", list.dirname(), &.{});
     const saved = b.addUpdateSourceFiles();
@@ -78,20 +81,32 @@ pub fn build(b: *std.Build) void {
     b.step("bench", "How fast it is as the crowd grows").dependOn(&station.step);
 
     const demo_game = program(b, cxx, raylib, "subway-demo", "src/main.cpp", list.dirname(), &.{ "-DSUBWAY_DEMO", "-mmacosx-version-min=26.0" });
-    const demo = b.step("demo", "A shareable demo zip in output/demo");
-    for ([_][]const u8{ "demo-mac", "run-demo" }) |name| {
-        const pack = b.addSystemCommand(&.{ "python3", "tools/package_demo.py", "--exe" });
-        pack.addFileArg(demo_game);
-        pack.addArgs(&.{ "--out", "output/demo" });
-        if (std.mem.eql(u8, name, "run-demo")) pack.addArgs(&.{ "--no-zip", "--run" });
-        pack.setCwd(b.path("."));
-        pack.has_side_effects = true;
-        pack.stdio = .inherit;
-        b.step(name, "The Mac demo").dependOn(&pack.step);
-        if (std.mem.eql(u8, name, "demo-mac")) demo.dependOn(&pack.step);
-    }
+    const demo_bin = b.addUpdateSourceFiles();
+    demo_bin.addCopyFileToSource(demo_game, "output/demo/subway-demo");
+    b.step("demo-mac-bin", "The Mac demo program").dependOn(&demo_bin.step);
 }
 
+fn windows(b: *std.Build, target: std.Build.ResolvedTarget, more: std.Build.LazyPath) void {
+    const optimize = b.standardOptimizeOption(.{ .preferred_optimize_mode = .ReleaseFast });
+    const debug_info = b.option(bool, "debug_info", "Keep debug info and enable demo logging") orelse false;
+    const mod = b.createModule(.{ .target = target, .optimize = optimize, .link_libcpp = true, .strip = !debug_info });
+    var cpp_flags: std.ArrayList([]const u8) = .empty;
+    cpp_flags.appendSlice(b.allocator, &flags) catch @panic("OOM");
+    cpp_flags.appendSlice(b.allocator, &.{
+        "-fno-sanitize=undefined", "-Wno-nullability-completeness", "-DWIN32_LEAN_AND_MEAN", "-DNOMINMAX", "-DSUBWAY_DEMO",
+        "-Isrc", "-isystem", "vendor/afterhours", "-isystem", "vendor/afterhours/vendor", "-Ivendor/raylib", "-Iplatform/windows",
+    }) catch @panic("OOM");
+    if (debug_info) cpp_flags.appendSlice(b.allocator, &.{ "-gline-tables-only", "-fno-omit-frame-pointer" }) catch @panic("OOM");
+    mod.addIncludePath(more);
+    mod.addCSourceFiles(.{ .files = &.{"src/main.cpp"}, .flags = cpp_flags.items, .language = .cpp });
+    // Compiled on their own: they include windows.h, which collides with raylib.
+    mod.addCSourceFiles(.{ .files = &.{ "src/windows_dpi.cpp", "vendor/afterhours/src/graphics/platform/headless_gl_windows.cpp" }, .flags = &.{ "-std=c++23", "-DWIN32_LEAN_AND_MEAN", "-DNOMINMAX", "-Iplatform/windows", "-fno-sanitize=undefined" }, .language = .cpp });
+    mod.addObjectFile(b.path("vendor/raylib/libraylib.a"));
+    for ([_][]const u8{ "opengl32", "gdi32", "winmm", "ole32", "shell32", "psapi", "winhttp" }) |lib| mod.linkSystemLibrary(lib, .{});
+    const exe = b.addExecutable(.{ .name = "Subway", .root_module = mod });
+    exe.subsystem = .windows;
+    b.installArtifact(exe);
+}
 fn exists(b: *std.Build, path: []const u8) bool {
     const there = if (@hasDecl(std.Build, "pathFromRoot")) b.pathFromRoot(path) else path; // 0.17 runs this where build.zig is
     std.Io.Dir.cwd().access(b.graph.io, there, .{}) catch return false;

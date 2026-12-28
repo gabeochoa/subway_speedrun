@@ -31,7 +31,7 @@ struct Trip {
   static std::string platform(const Berth &b) { return b.name.substr(0, b.name.find('/')); }
 
   // How far it is to a train, or to the top of the stairs for a way out.
-  static float far(const FloorPlan &f, size_t goal, Spot from) {
+  static float distance(const FloorPlan &f, size_t goal, Spot from) {
     auto left = [&](Spot s) { return f.left(goal * f.tastes, static_cast<size_t>(f.cell(s.x, s.z))); };
     return left(from) - (f.goals[goal].train < 0 ? left(f.goals[goal].front) : 0.f);
   }
@@ -60,7 +60,7 @@ struct Trip {
         if (a == b || (came < 0) != from_street || (boards < 0) != to_street) continue;
         if (came >= 0 && boards >= 0 && platform(f.trains[static_cast<size_t>(came)]) == platform(f.trains[static_cast<size_t>(boards)])) continue;
         const Spot door = first_step(f);
-        const float takes = far(f, to, door) / PACE;
+        const float takes = distance(f, to, door) / PACE;
         if (takes * PACE > 30 && takes * PACE < 420) ways.push_back({a, b, takes, draw(f.goals[a], f.goals[b])});
       }
     const Way &way = *std::ranges::max_element(ways, {}, &Way::draw);
@@ -87,7 +87,7 @@ struct Trip {
     for (size_t t = 0; t < times.size(); t++)
       if (const int n = static_cast<int>(t); !second(n)) times[t] = {62 + static_cast<float>(rng() % 26), 4 + static_cast<float>(rng() % 50), static_cast<int>(rng() % turns(n).size())};
     if (came >= 0) settle(from, came, turns(came)[static_cast<size_t>(times[static_cast<size_t>(came)].letter)]);
-    best = far(f, to, first_step(f)) / PACE;
+    best = distance(f, to, first_step(f)) / PACE;
     leaves = std::ceil((best * 1.5f + 8) / 5) * 5;
     trains.assign(f.trains.size(), {});
     for (size_t t = 0; t < trains.size(); t++) {

@@ -7,6 +7,7 @@
 // walks through anybody there.
 #include "by_the_seed.h"
 #include "exact.h"
+#include "paths.h"
 #include "small.h"
 #include <algorithm>
 #include <array>
@@ -107,13 +108,13 @@ struct Berth {  // where trains stop
     return {{back.x, back.z, mid.turn}, (a.y + b.y) / 2 - tilt * ln / 2, tilt};
   }
   float how_far(Spot p) const {  // along the track, to the nearest part of it
-    float least = 1e18f, far = 0;
+    float least = 1e18f, distance = 0;
     for (size_t i = 0; i + 1 < path.size(); i++) {
       const Knot &a = path[i], &b = path[i + 1];
       const float dx = b.x - a.x, dz = b.z - a.z, t = std::clamp(((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz), 0.f, 1.f), ox = p.x - a.x - dx * t, oz = p.z - a.z - dz * t, d = ox * ox + oz * oz;
-      if (d < least) least = d, far = (static_cast<float>(i) + t) * EVERY;
+      if (d < least) least = d, distance = (static_cast<float>(i) + t) * EVERY;
     }
-    return far - before;
+    return distance - before;
   }
   Spot out(Spot p) const {  // which way the platform is from here, straight across
     const float a = track(how_far(p)).at.turn;
@@ -267,7 +268,7 @@ struct FloorPlan {
     auto middle = [&](int c) { return Spot{x0 + (static_cast<float>(c % w) + .5f) * CELL, z0 + (static_cast<float>(c / w) + .5f) * CELL}; };
     // One slot a cell, kept by the thread and stamped, because a map of twelve thousand cells a search
     // is what the frame was paying for, and hundreds of people a trip ask.
-    struct Node { float far; int from, stamp; };
+    struct Node { float distance; int from, stamp; };
     static thread_local std::vector<Node> slots;
     static thread_local int stamp = 0;
     if (slots.size() < cells()) slots.assign(cells(), {0, -1, 0});
@@ -277,7 +278,7 @@ struct FloorPlan {
     auto seen = [&](int c) -> Node & { return slots[static_cast<size_t>(c)]; };
     // Aimed by how much route is left, or this would search the whole station in a circle every time
     // somebody stood still for three seconds, and the frame would pay for it.
-    auto aim = [&](int c, float far) { const float l = left(route, static_cast<size_t>(c)); return far * .15f + (here >= LOST || l >= LOST ? 0.f : std::max(0.f, l - enough)); };  // greedy: a way out, not the best way out
+    auto aim = [&](int c, float distance) { const float l = left(route, static_cast<size_t>(c)); return distance * .15f + (here >= LOST || l >= LOST ? 0.f : std::max(0.f, l - enough)); };  // greedy: a way out, not the best way out
     using Item = std::tuple<float, float, int>;
     std::priority_queue<Item, std::vector<Item>, std::greater<>> q;
     q.push({aim(start, 0), 0, start});
@@ -287,20 +288,20 @@ struct FloorPlan {
           const int nx = start % w + dx, nz = start / w + dz;
           if ((!dx && !dz) || nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
           const int n = nz * w + nx;
-          if (fits(static_cast<size_t>(n), middle(n))) seen(n) = {exact::hypot(static_cast<float>(dx), static_cast<float>(dz)) * CELL, start, mine}, seen_count++, q.push({aim(n, seen(n).far), seen(n).far, n});
+          if (fits(static_cast<size_t>(n), middle(n))) seen(n) = {exact::hypot(static_cast<float>(dx), static_cast<float>(dz)) * CELL, start, mine}, seen_count++, q.push({aim(n, seen(n).distance), seen(n).distance, n});
         }
     int target = -1, best = start;
     while (!q.empty() && seen_count < 3500) {
-      const auto [_, far, c] = q.top();
+      const auto [_, distance, c] = q.top();
       q.pop();
-      if (far > seen(c).far || far > 20) continue;
+      if (distance > seen(c).distance || distance > 20) continue;
       const float left_here = left(route, static_cast<size_t>(c));
       if (left_here < left(route, static_cast<size_t>(best))) best = c;
       if (c != start && (here >= LOST ? left_here < LOST : left_here <= enough)) { target = c; break; }
       auto go = [&](int n, float cost) {
         if (n < 0 || n >= static_cast<int>(cells())) return;
-        if (seen(n).stamp == mine && far + cost >= seen(n).far) return;
-        seen_count += seen(n).stamp != mine, seen(n) = {far + cost, c, mine}, q.push({aim(n, far + cost), far + cost, n});
+        if (seen(n).stamp == mine && distance + cost >= seen(n).distance) return;
+        seen_count += seen(n).stamp != mine, seen(n) = {distance + cost, c, mine}, q.push({aim(n, distance + cost), distance + cost, n});
       };
       if (const uint8_t k = c == start ? 0 : hop_at(static_cast<size_t>(c), d)) {  // stepping here puts you over there, and nowhere else
         go(c + hops[k].cells, 0);
@@ -329,8 +330,8 @@ struct FloorPlan {
   // The next step of a way out, given where somebody is now, or nothing when it is done. A step over a sheet
   // edge leaves the step before it behind on the other sheet, however near it was, so the one after it counts too.
   static const Spot *next_step(std::vector<Spot> &way, float x, float z) {
-    auto near = [&](Spot s, float r) { return exact::hypot(s.x - x, s.z - z) < r; };
-    while (!way.empty() && (near(way.back(), .16f) || (way.size() > 1 && near(way[way.size() - 2], .16f)) || (way.size() > 1 && exact::hypot(way.back().x - x, way.back().z - z) > 3 && near(way[way.size() - 2], 2)))) way.pop_back();
+    auto close_by = [&](Spot s, float r) { return exact::hypot(s.x - x, s.z - z) < r; };
+    while (!way.empty() && (close_by(way.back(), .16f) || (way.size() > 1 && close_by(way[way.size() - 2], .16f)) || (way.size() > 1 && exact::hypot(way.back().x - x, way.back().z - z) > 3 && close_by(way[way.size() - 2], 2)))) way.pop_back();
     return way.empty() ? nullptr : &way.back();
   }
 
@@ -485,13 +486,7 @@ private:
     mix(std::array<double, 5>{x0, z0, static_cast<double>(w), static_cast<double>(h), static_cast<double>(tastes)});
     for (const Goal &g : goals) mix(g.spots), mix(std::array<int, 2>{g.train, 0});
     for (const Berth &b : trains) mix(std::array<int, 2>{b.shares, b.into});
-    const char *home = std::getenv("HOME");
-#ifdef __APPLE__
-    const char *folder = "Library/Caches/Subway Speedrun";
-#else
-    const char *folder = ".cache/subway_speedrun";
-#endif
-    return std::filesystem::path(home ? home : ".") / folder / std::format("{:016x}.ways", h64);
+    return paths::cache() / std::format("{:016x}.ways", h64);
   }
   static std::vector<std::string> recall(const std::filesystem::path &from) {
     std::ifstream f(from, std::ios::binary);
@@ -527,7 +522,7 @@ private:
   }
 
   // What one helper works on, set out once for all of its tables. Where there is no floor it stays as it is.
-  struct Desk { std::vector<uint8_t> next; std::vector<float> far; };
+  struct Desk { std::vector<uint8_t> next; std::vector<float> distance; };
 
   // Goes through the cells in order. Where people go next is nearly always what it is in the cell beside or the one above.
   template <class Bit, class Number> void each_step(std::vector<uint8_t> &next, Bit &&bit, Number &&number) const {
@@ -535,9 +530,9 @@ private:
     std::vector<Room> rooms(256);
     for (const Floor &f : floors) {
       const int i = f.cell;
-      auto near = [&](int a, int b) { return f.clear & RIM && (i / w + b < 0 || i % w + a < 0 || i % w + a >= w) ? NOWHERE : next[static_cast<size_t>(i + b * w + a)]; };
-      const uint8_t beside = near(-1, 0), above = near(0, -1), corner = near(-1, -1), guess = beside == NOWHERE ? above : beside;
-      Room &r = rooms[static_cast<size_t>(guess * 16 + (beside == above) + 2 * (above == corner) + 4 * (above == near(1, -1)) + 8 * (beside == corner))];
+      auto close_by = [&](int a, int b) { return f.clear & RIM && (i / w + b < 0 || i % w + a < 0 || i % w + a >= w) ? NOWHERE : next[static_cast<size_t>(i + b * w + a)]; };
+      const uint8_t beside = close_by(-1, 0), above = close_by(0, -1), corner = close_by(-1, -1), guess = beside == NOWHERE ? above : beside;
+      Room &r = rooms[static_cast<size_t>(guess * 16 + (beside == above) + 2 * (above == corner) + 4 * (above == close_by(1, -1)) + 8 * (beside == corner))];
       uint8_t &n = next[static_cast<size_t>(i)];
       n = bit(r.same, n == guess) ? guess : above != guess && bit(r.above, n == above) ? above : number(r.which, n);
     }
@@ -745,8 +740,8 @@ private:
     auto floor = [&](int a, int b) { return open[static_cast<size_t>(at(a, b))]; };
     uint32_t bits = x < 2 || z < 2 || x >= w - 2 || z >= h - 2 ? RIM : 0;
     for (size_t j = 0; j < AROUND.size(); j++) {
-      const int a = AROUND[j].x, b = AROUND[j].z, p = a / 2, q = b / 2, far = a * a + b * b;
-      if (far == 2 ? floor(x + a, z) && floor(x, z + b) : far < 2 || (floor(x + p, z + q) && floor(x + a - p, z + b - q))) bits |= 1u << j;
+      const int a = AROUND[j].x, b = AROUND[j].z, p = a / 2, q = b / 2, distance = a * a + b * b;
+      if (distance == 2 ? floor(x + a, z) && floor(x, z + b) : distance < 2 || (floor(x + p, z + q) && floor(x + a - p, z + b - q))) bits |= 1u << j;
     }
     return bits;
   }
@@ -765,15 +760,15 @@ private:
     }
     const std::vector<float> *dislike = taste ? &mind : nullptr;
     std::vector<uint8_t> &next = desk.next;
-    if (next.empty()) next.assign(open.size(), NOWHERE), desk.far.assign(open.size(), 1e9f);
+    if (next.empty()) next.assign(open.size(), NOWHERE), desk.distance.assign(open.size(), 1e9f);
     const bool look = steps.empty() || !unpack(steps, next);
     if (look) {
       for (const Floor &f : floors) next[static_cast<size_t>(f.cell)] = NOWHERE;
-      desk.far = spread(from, false, dislike, left, g.train < 0 ? -1 : trains[static_cast<size_t>(g.train)].shares, &next), steps = pack(next);
-    } else retrace(from, next, dislike, left, desk.far);
-    const std::vector<float> &d = desk.far;
+      desk.distance = spread(from, false, dislike, left, g.train < 0 ? -1 : trains[static_cast<size_t>(g.train)].shares, &next), steps = pack(next);
+    } else retrace(from, next, dislike, left, desk.distance);
+    const std::vector<float> &d = desk.distance;
     std::vector<uint8_t> dir(floors.size(), STUCK);
-    std::vector<uint16_t> far(floors.size(), 65535);
+    std::vector<uint16_t> distance(floors.size(), 65535);
     std::array<int, AROUND.size()> jump;
     for (size_t j = 0; j < AROUND.size(); j++) jump[j] = AROUND[j].z * w + AROUND[j].x;
     auto step = [](float a) { return (a >= .5f) - (a <= -.5f); };
@@ -794,7 +789,7 @@ private:
             if (free(to, a, b))
               if (const float there = d[static_cast<size_t>(at(i % w + a, i / w + b))]; there < best) best = there, gx = static_cast<float>(a), gz = static_cast<float>(b);
       }
-      dir[to] = compass(exact::atan2(gx, gz) / 6.2831853f), far[to] = static_cast<uint16_t>(here / FINE);
+      dir[to] = compass(exact::atan2(gx, gz) / 6.2831853f), distance[to] = static_cast<uint16_t>(here / FINE);
     };
     // The slope down over two cells, so the compass turns smoothly. Only cells that are nearer count: a gate
     // lane somebody minds, or the wrong half of the stairs, reads several metres further than the cell beside
@@ -819,7 +814,7 @@ private:
           const Four turn = __builtin_convertvector(exact::atan2(a, b), Four) / 6.2831853f, len = __builtin_convertvector(__builtin_elementwise_sqrt(a * a + b * b), Four) + 1e-9f, ux = gx / len, uz = gz / len;
           for (size_t n = 0; n < 4; n++, to++) {
             if (clear[n] != ALL && !free(to, step(ux[n]), step(uz[n]))) point(to, gx[n], gz[n]);
-            else if (here[n] <= LOST) dir[to] = compass(turn[n]), far[to] = static_cast<uint16_t>(here[n] / FINE);
+            else if (here[n] <= LOST) dir[to] = compass(turn[n]), distance[to] = static_cast<uint16_t>(here[n] / FINE);
           }
           continue;
         }
@@ -836,8 +831,8 @@ private:
       point(to++, gx, gz);
     }
     for (int c : from)
-      if (!open[static_cast<size_t>(c)]) desk.far[static_cast<size_t>(c)] = 1e9f;  // a door in a wall
-    ways[k] = std::move(dir), lefts[k] = std::move(far);
+      if (!open[static_cast<size_t>(c)]) desk.distance[static_cast<size_t>(c)] = 1e9f;  // a door in a wall
+    ways[k] = std::move(dir), lefts[k] = std::move(distance);
     return look;
   }
 };

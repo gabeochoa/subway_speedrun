@@ -60,9 +60,9 @@ struct Cameras {
       if (at < 0 || at >= static_cast<int>(domes.size()) || dt < -.01f || dt > 1) return true;
       if (!f.sees[zone_of(at)][who.zone] && zone_of(at) != who.zone) return true;
       const raylib::Vector3 from = eye(at);
-      const float far = std::hypot(body.x - from.x, body.z - from.z);
+      const float distance = std::hypot(body.x - from.x, body.z - from.z);
       const auto [want_yaw, want_pitch] = angles(from, body);
-      return far < 2.8f || far > 36 || std::fabs(std::remainder(want_yaw - yaw, 2 * PI_F)) > .80f || std::fabs(want_pitch - pitch) > .45f;
+      return distance < 2.8f || distance > 36 || std::fabs(std::remainder(want_yaw - yaw, 2 * PI_F)) > .80f || std::fabs(want_pitch - pitch) > .45f;
     };
     if (lost()) {
       int best = -1;
@@ -74,19 +74,19 @@ struct Cameras {
         const size_t zone = zone_of(i);
         if (zone >= f.zones.size() || (!f.sees[zone][who.zone] && zone != who.zone)) continue;
         const raylib::Vector3 from = eye(i);
-        const float far = std::hypot(body.x - from.x, body.z - from.z), over = from.y - who.at.y;
-        if (far < 4 || far > 32 || over < 1.4f || over > 6.5f) continue;
+        const float distance = std::hypot(body.x - from.x, body.z - from.z), over = from.y - who.at.y;
+        if (distance < 4 || distance > 32 || over < 1.4f || over > 6.5f) continue;
         // In its own part of the station the plan can say whether a wall is in the way. A column
         // or two along the line is what a station looks like, a wall is not.
         float blocked = 0;
         if (zone == who.zone) {
-          const int steps = std::max(1, static_cast<int>(far / .4f));
+          const int steps = std::max(1, static_cast<int>(distance / .4f));
           for (int k = 1; k < steps; k++) blocked += !f.walkable((q.x - q.sx) + (who.x - (q.x - q.sx)) * static_cast<float>(k) / steps, (q.z - q.sz) + (who.z - (q.z - q.sz)) * static_cast<float>(k) / steps);
           blocked /= static_cast<float>(steps);
           if (blocked > .35f) continue;
         }
-        const float ahead = speed > .3f ? ((from.x - body.x) * who.vx + (from.z - body.z) * who.vz) / (far * speed) : 0;
-        const float want = std::fabs(far - 7.5f) * 1.2f + (zone == who.zone ? 0 : 18) + blocked * 22 - ahead * 3 + (i == was || i == at ? 30 : 0) + std::max(0.f, 2.4f - over) * 4;
+        const float ahead = speed > .3f ? ((from.x - body.x) * who.vx + (from.z - body.z) * who.vz) / (distance * speed) : 0;
+        const float want = std::fabs(distance - 7.5f) * 1.2f + (zone == who.zone ? 0 : 18) + blocked * 22 - ahead * 3 + (i == was || i == at ? 30 : 0) + std::max(0.f, 2.4f - over) * 4;
         if (want < score) score = want, best = i;
       }
       if (best < 0 && at < 0) return false;
@@ -172,8 +172,8 @@ struct Cameras {
             float d = 1;
             const int px = std::clamp(static_cast<int>(uv.x * g.film.scene.w) + dx, 0, g.film.scene.w - 1), py = std::clamp(static_cast<int>(uv.y * g.film.scene.h), 0, g.film.scene.h - 1);
             glReadPixels(px, py, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &d);
-            const float far = 2 * View::FAR * View::NEAR / ((View::FAR + View::NEAR) - (2 * d - 1) * (View::FAR - View::NEAR));
-            this_high |= far > want - 1.1f && far < want + 1.6f;
+            const float distance = 2 * View::FAR * View::NEAR / ((View::FAR + View::NEAR) - (2 * d - 1) * (View::FAR - View::NEAR));
+            this_high |= distance > want - 1.1f && distance < want + 1.6f;
           }
           seen_at += this_high;
         }

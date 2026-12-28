@@ -486,7 +486,7 @@ private:
     }
 
     // Everyone within reach: step aside for people we would brush past, never overlap, and stay level with friends.
-    float fx = 0, fz = 0, tx = 0, tz = 0, ahead = 0, spread = 0, near = 0;
+    float fx = 0, fz = 0, tx = 0, tz = 0, ahead = 0, spread = 0, close_by = 0;
     float hx = wish_x / (pace + 1e-6f), hz = wish_z / (pace + 1e-6f);
     const float my_side = lefty ? -keep_right : keep_right;
     const int mine = group[i] ? group[i] : -1;
@@ -501,7 +501,7 @@ private:
         float qx = dx - wx * t + uz * bias, qz = dz - wz * t - ux * bias, q = std::sqrt(qx * qx + qz * qz) + 1e-4f;
         float in_reach = d2 < REACH * REACH && d2 > 1e-8f ? 1.f : 0.f, pal = og[k] == mine ? in_reach : 0.f, other = in_reach - pal;
         float side = (q < .78f ? .78f - q : 0.f) * (2.2f - t) * other / q;
-        fx -= qx * side, fz -= qz * side, near += in_reach;
+        fx -= qx * side, fz -= qz * side, close_by += in_reach;
         float d = std::sqrt(d2) + 1e-4f, touch = (d < SHOULDERS ? SHOULDERS - d : 0.f) * in_reach / d;
         tx -= dx * touch, tz -= dz * touch;
         float front = dx * hx + dz * hz, across = dx * hz - dz * hx, off = across < 0 ? -across : across;
@@ -514,7 +514,7 @@ private:
       int a = start[static_cast<size_t>(r * gw + cx - 2)], b = start[static_cast<size_t>(r * gw + cx + 3)];
       look(&sx[0] + a, &sz[0] + a, &svx[0] + a, &svz[0] + a, &sgroup[0] + a, b - a);
     }
-    packed[i] += (std::clamp((near - 1) / 6, 0.f, 1.f) - packed[i]) * std::min(1.f, TICK * 2);
+    packed[i] += (std::clamp((close_by - 1) / 6, 0.f, 1.f) - packed[i]) * std::min(1.f, TICK * 2);
     fx *= room, fz *= room;
     if (player.here) {
       // Most people do not make room for you. A few see you coming.

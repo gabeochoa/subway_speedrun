@@ -38,16 +38,16 @@ static Idea rain_at_night_idea{{
             const auto dice = Crowd::scramble(static_cast<uint32_t>(cx * 73856093 ^ cz * 19349663 ^ k * 83492791));
             const float fall = std::fmod(Crowd::share(dice, 2) * 4 - g.you.time * (7.5f + Crowd::share(dice, 5) * 3) + 400, 4.f);
             const raylib::Vector3 at{cx + Crowd::share(dice, 1) + fall * .16f, eye.y - 1.3f + fall, cz + Crowd::share(dice, 3)};
-            const float far = std::hypot(at.x - eye.x, at.z - eye.z);
-            if (far <= .5f || far >= 10) continue;
+            const float distance = std::hypot(at.x - eye.x, at.z - eye.z);
+            if (distance <= .5f || distance >= 10) continue;
             // Rain is only as bright as what it falls through: a cone under each lamp, almost nothing between.
             float r = .10f, gr = .13f, b = .22f;
             for (const Lit &l : lamps) {
               const float d = std::hypot(at.x - l.at.x, at.z - l.at.z), lit = std::exp(-d * d / 14) * std::clamp(1.3f - (at.y - l.at.y) / 5, .25f, 1.f);
               r += l.r * lit, gr += l.g * lit, b += l.b * lit;
             }
-            const float focus = far < 1.4f ? .35f : 1.f;  // too close to be sharp
-            g.sprites.add(at, far < 1.4f ? .0032f : .0015f, {r, gr, b, .62f * focus * std::clamp(1.25f - far / 10, 0.f, 1.f), 1}, Sprites::SOFT, 30 + 18 * Crowd::share(dice, 7), .10f);
+            const float focus = distance < 1.4f ? .35f : 1.f;  // too close to be sharp
+            g.sprites.add(at, distance < 1.4f ? .0032f : .0015f, {r, gr, b, .62f * focus * std::clamp(1.25f - distance / 10, 0.f, 1.f), 1}, Sprites::SOFT, 30 + 18 * Crowd::share(dice, 7), .10f);
           }
           }
 
@@ -59,8 +59,8 @@ static Idea rain_at_night_idea{{
               const auto dice = Crowd::scramble(static_cast<uint32_t>(cx * 73856093 ^ cz * 19349663 ^ k * 83492791) + 733);
               const float age = std::fmod(g.you.time * (1.4f + Crowd::share(dice, 5)) + Crowd::share(dice, 2) * 7, 1.f);
               const raylib::Vector3 at{cx + Crowd::share(dice, 1), ground, cz + Crowd::share(dice, 3)};
-              const float far = std::hypot(at.x - eye.x, at.z - eye.z);
-              if (far < .8f || far > 8) continue;
+              const float distance = std::hypot(at.x - eye.x, at.z - eye.z);
+              if (distance < .8f || distance > 8) continue;
               const float r = .008f + age * .045f;
               for (int seg = 0; seg < 10; seg++) {
                 const float a0 = seg * .6283f, a1 = a0 + .6283f;
@@ -75,15 +75,15 @@ static Idea rain_at_night_idea{{
           }
           for (const auto &t : rain_at_night::LAMPS) {
             const Game::Place p = g.place(t.zone, t.x, t.d);
-            const float dx = v.cam.position.x - p.at.x, dz = v.cam.position.z - p.at.z, far = std::hypot(dx, dz);
-            if (!seen[p.zone] || far > 44 || far < .4f) continue;
-            const float ux = dx / far, uz = dz / far;
+            const float dx = v.cam.position.x - p.at.x, dz = v.cam.position.z - p.at.z, distance = std::hypot(dx, dz);
+            if (!seen[p.zone] || distance > 44 || distance < .4f) continue;
+            const float ux = dx / distance, uz = dz / distance;
             auto corner = [&](float a, float s) { return raylib::Vector3{p.at.x + ux * a - uz * s, p.at.y + .035f, p.at.z + uz * a + ux * s}; };
             // A lamp on wet asphalt is a long broken streak toward you, never a pool.
             for (int i = 0; i < 16; i++) {
               const float a = .25f + static_cast<float>(i) * .48f, wide = .035f + .016f * static_cast<float>(i) + .025f * Crowd::share(Crowd::scramble(static_cast<uint32_t>(i * 977 + t.x * 13)), 1);
               const float sway = std::sin(static_cast<float>(i) * 2.7f + g.you.time * 3) * .035f * static_cast<float>(i);
-              if (a > far - .4f) break;
+              if (a > distance - .4f) break;
               g.sprites.quad({corner(a, sway - wide), corner(a + .42f, sway - wide * 1.1f), corner(a + .42f, sway + wide * 1.1f), corner(a, sway + wide)},
                               {t.r * .55f, t.g * .55f, t.b * .55f, .13f * std::exp(-a / 4.5f) * (i % 3 == 2 ? .35f : 1.f), 1}, Sprites::SOFT);
             }

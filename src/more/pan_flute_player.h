@@ -26,8 +26,8 @@ inline Idea idea{{.name = "pan_flute_player", .about = "a flute player at the ra
     if (ear.volume <= .002f) return;
     const Berth::Moved me = g.where();
     const float off = std::hypot(at.at.x - g.you.x - me.at.x, at.at.z - g.you.z - me.at.z);
-    const float near = std::clamp(1 - (off - 4) / 18, 0.f, 1.f);
-    s.loop("pan_flute_close", .42f * ear.volume * near, ear.pan);
-    s.loop("pan_flute_far", .42f * ear.volume * (1 - near * .82f), ear.pan);
+    const float close_by = std::clamp(1 - (off - 4) / 18, 0.f, 1.f);
+    s.loop("pan_flute_close", .42f * ear.volume * close_by, ear.pan);
+    s.loop("pan_flute_far", .42f * ear.volume * (1 - close_by * .82f), ear.pan);
   }}};
 }

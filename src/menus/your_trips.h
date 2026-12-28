@@ -47,7 +47,7 @@ template <class G> void Menu::load_trips(G &g) {
 }
 
 inline void draw_your_trips(Game &, Menu &m, Canvas &c) {
-  const Ink white{244, 244, 242, 255}, soft{178, 180, 178, 255}, far{126, 128, 126, 255}, black{12, 12, 14, 255}, yellow{252, 204, 10, 255};
+  const Ink white{244, 244, 242, 255}, soft{178, 180, 178, 255}, distance{126, 128, 126, 255}, black{12, 12, 14, 255}, yellow{252, 204, 10, 255};
   if (m.look().station)
     c.rect(0, 0, c.w, c.h, {3, 4, 6, 55});  // the station, put well behind the signs
   else
@@ -68,10 +68,10 @@ inline void draw_your_trips(Game &, Menu &m, Canvas &c) {
   c.rect(x, list_y + (m.pos - first) * row, list_w, row, white);
   for (size_t i = 0; i < m.choices.size(); i++) {
     const Choice &ch = m.choices[i];
-    const float y = list_y + (static_cast<float>(i) - first) * row, near = clamp01(1.15f - std::fabs(m.pos - static_cast<float>(i)) * 1.7f);
+    const float y = list_y + (static_cast<float>(i) - first) * row, close_by = clamp01(1.15f - std::fabs(m.pos - static_cast<float>(i)) * 1.7f);
     if (y + row < list_y || y > list_y + list_h) continue;
     if (i) c.rect(x + 30, y, list_w - 60, 2, {128, 128, 128, 58});
-    const Ink ink = mix(white, black, near), dim = mix(far, {84, 84, 86, 255}, near);
+    const Ink ink = mix(white, black, close_by), dim = mix(distance, {84, 84, 86, 255}, close_by);
     float label_x = x + 36;
     if (ch.kind == Choice::TripRow) {
       const Ink medal = ch.medal == "Gold" || ch.medal == "Top time" ? Ink{246, 190, 40, 255} : ch.medal == "Silver" ? Ink{186, 196, 204, 255} : ch.medal == "Bronze" ? Ink{196, 116, 60, 255} : Ink{90, 90, 92, 255};
@@ -101,7 +101,7 @@ inline void draw_your_trips(Game &, Menu &m, Canvas &c) {
     c.text(one.seed, px, dy + 34, narrow ? 52 : 76, white, true, -1);
     c.text(one.where, px, dy + (narrow ? 98 : 128), narrow ? 30 : 38, soft, false);
     c.text(Hud::timer(one.best), px, dy + (narrow ? 142 : 196), narrow ? 76 : 116, white, true, -2);
-    c.text(one.medal, px + c.wide(Hud::timer(one.best), narrow ? 76 : 116, true, -2) + 34, dy + (narrow ? 184 : 268), narrow ? 32 : 42, one.medal == "Gold" || one.medal == "Top time" ? yellow : one.medal == "Silver" ? Ink{186, 196, 204, 255} : one.medal == "Bronze" ? Ink{196, 116, 60, 255} : far);
+    c.text(one.medal, px + c.wide(Hud::timer(one.best), narrow ? 76 : 116, true, -2) + 34, dy + (narrow ? 184 : 268), narrow ? 32 : 42, one.medal == "Gold" || one.medal == "Top time" ? yellow : one.medal == "Silver" ? Ink{186, 196, 204, 255} : one.medal == "Bronze" ? Ink{196, 116, 60, 255} : distance);
 
     float y = dy + (narrow ? 248 : 368);
     if (!one.history.tries.empty()) {
@@ -111,7 +111,7 @@ inline void draw_your_trips(Game &, Menu &m, Canvas &c) {
         const float tall = std::max(14.f, (narrow ? 58.f : 112.f) * one.history.tries[i] / most), bx = px + each * static_cast<float>(i);
         c.rect(bx, foot - tall, each - 14, tall, i + 1 == one.history.tries.size() ? white : Ink{104, 104, 100, 255});
         if (one.history.tries[i] == one.best) c.rect(bx, foot - tall - 11, each - 14, 7, yellow);
-        c.text(Hud::timer(one.history.tries[i]), bx + (each - 14) / 2, foot + 10, 26, far, false, 0, 1);
+        c.text(Hud::timer(one.history.tries[i]), bx + (each - 14) / 2, foot + 10, 26, distance, false, 0, 1);
       }
       c.rect(px, foot, each * static_cast<float>(one.history.tries.size()) - 14, 3, {160, 160, 156, 255});
       y = foot + (narrow ? 58 : 84);
@@ -119,7 +119,7 @@ inline void draw_your_trips(Game &, Menu &m, Canvas &c) {
     if (one.mode != "trip_after_trip") {
     c.text("Race", px, y, 34, white);
     c.text(std::format("<  {}  >", trips::races(one.history.race)), px + 130, y - 4, 40, white);
-    if (one.ways_made) c.text(std::format("{} of {} ways", one.ways_made, one.ways), px, y + (narrow ? 56 : 82), 30, far, false);
+    if (one.ways_made) c.text(std::format("{} of {} ways", one.ways_made, one.ways), px, y + (narrow ? 56 : 82), 30, distance, false);
     }
   }
   c.text("Enter plays it      Esc goes back", 92, c.h - 62, 28, {214, 216, 214, 210}, false);

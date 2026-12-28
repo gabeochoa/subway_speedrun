@@ -583,8 +583,8 @@ struct Canvas {
     text(letter, at.x, at.y - r * .78f, r * 1.5f, alpha(ink, see), true, 0, 1);
   }
 
-  std::optional<Dot> project(raylib::Vector3 q, float *far = nullptr) const {
-    return m.have_view ? on_picture(m.view.vp, m.view.aspect, q, w, h, .1f, lens, .30f, .10f, .74f, far) : std::optional<Dot>{};
+  std::optional<Dot> project(raylib::Vector3 q, float *distance = nullptr) const {
+    return m.have_view ? on_picture(m.view.vp, m.view.aspect, q, w, h, .1f, lens, .30f, .10f, .74f, distance) : std::optional<Dot>{};
   }
 };
 

@@ -164,11 +164,11 @@ private:
   void look_around(const Crowd &c) {
     seen.clear();
     for (const Near &i : close) {
-      float ax = c.x[i.who] + i.x - x, az = c.z[i.who] + i.z - z, far = exact::hypot(ax, az);
+      float ax = c.x[i.who] + i.x - x, az = c.z[i.who] + i.z - z, distance = exact::hypot(ax, az);
       bool hidden = false;
       for (const Near &j : close) {
-        float bx = c.x[j.who] + j.x - x, bz = c.z[j.who] + j.z - z, near = exact::hypot(bx, bz);
-        hidden |= near < far - .45f && near > .3f && ax * bx + az * bz > 0 && std::fabs(ax * bz - az * bx) < .20f * far;
+        float bx = c.x[j.who] + j.x - x, bz = c.z[j.who] + j.z - z, close_by = exact::hypot(bx, bz);
+        hidden |= close_by < distance - .45f && close_by > .3f && ax * bx + az * bz > 0 && std::fabs(ax * bz - az * bx) < .20f * distance;
       }
       if (!hidden) seen.push_back(i);
     }
@@ -407,10 +407,10 @@ private:
   }
 
   void gates(const FloorPlan &f, float &nx, float &nz) {
-    int near = -1;
+    int close_by = -1;
     for (size_t i = 0; i < f.gates.size(); i++)
-      if (std::fabs(f.gates[i].aside(x, z)) < .5f && std::fabs(f.gates[i].past(x, z)) < READER * 2.4f) near = static_cast<int>(i);
-    if (near != gate) gate = near, paid = false;
+      if (std::fabs(f.gates[i].aside(x, z)) < .5f && std::fabs(f.gates[i].past(x, z)) < READER * 2.4f) close_by = static_cast<int>(i);
+    if (close_by != gate) gate = close_by, paid = false;
     refused = std::max(0.f, refused - STEP);
     if (gate < 0) return void(keys.tap = false);
     const FloorPlan::Gate &g = f.gates[static_cast<size_t>(gate)];

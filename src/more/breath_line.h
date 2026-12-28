@@ -28,8 +28,8 @@ inline Idea idea{{
           if (e <= 0) return;
           const float in = lungs(), dip = .02f * e + .028f * e * (.5f + .5f * in);
           raylib::Vector3 look{v.cam.target.x - v.cam.position.x, 0, v.cam.target.z - v.cam.position.z};
-          const float far = std::max(.001f, std::hypot(look.x, look.z)), sway = .018f * e * in;
-          const raylib::Vector3 side{-look.z / far, 0, look.x / far};
+          const float distance = std::max(.001f, std::hypot(look.x, look.z)), sway = .018f * e * in;
+          const raylib::Vector3 side{-look.z / distance, 0, look.x / distance};
           v.cam.position.x += side.x * sway, v.cam.position.z += side.z * sway, v.cam.position.y -= dip;
           v.cam.target.x += side.x * sway, v.cam.target.z += side.z * sway, v.cam.target.y -= dip + .025f * e;
           v.cam.fovy += -2.5f * e + 1.2f * e * in;  // the picture breathes with you, a little

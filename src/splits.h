@@ -31,9 +31,9 @@ struct Splits {
   void follow(const Run &r, const Splits *best = nullptr, Legs *legs = nullptr) {
     if (over || !r.riding() || r.trip.state == Trip::RIDING) return;
     const FloorPlan &f = *r.floor;
-    const float now = at = start + r.trip.lasted(), far = f.left_from(r.trip.to * f.tastes, r.you.x, r.you.z);
+    const float now = at = start + r.trip.lasted(), distance = f.left_from(r.trip.to * f.tastes, r.you.x, r.you.z);
     const bool race = best && best->over;
-    if (far < FloorPlan::LOST) left = far;
+    if (distance < FloorPlan::LOST) left = distance;
     if (left < 1e9f && (marks.empty() || now >= marks.back().time + .05f)) marks.push_back({left, now});
     if (r.trip.state >= Trip::MADE_IT) {
       over = r.trip.state == Trip::MADE_IT;

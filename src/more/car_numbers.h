@@ -51,7 +51,7 @@ static Idea car_numbers({.name = "car_numbers",
                                for (float middle : {(a + b) / 2, length - (a + b) / 2})
                                  carnumbers::numbered(p, c, wide ? *p.wide : *p.narrow, number, side * (c.kind->half + .006f), middle, 1.675f, side > 0 ? 0.f : PI_F, wide ? .125f : .105f, .018f);
                              // And over the doors at the ends, where you read it from inside, so only on a car you could be in.
-                             if (c.far > 35) return;
+                             if (c.distance > 35) return;
                              carnumbers::numbered(p, c, *p.inside, number, 0, .13f, 2.005f, PI_F / 2, .072f, .012f, true);
                              carnumbers::numbered(p, c, *p.inside, number, 0, length - .13f, 2.005f, -PI_F / 2, .072f, .012f, true);
                            });

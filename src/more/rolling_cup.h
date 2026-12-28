@@ -6,12 +6,12 @@ using cars::put;
 
 // How far the cup has rolled from where it started: forward as the train brakes, back as it starts.
 inline float rolled(Game &g, const CarAt &c) {
-  auto go = [](float x, float far) {
+  auto go = [](float x, float distance) {
     if (x <= 0) return 0.f;
     const float hit = 2.6f;
-    if (x < hit) { const float t = x / hit; return far * t * t * (2 - t) * .96f; }
+    if (x < hit) { const float t = x / hit; return distance * t * t * (2 - t) * .96f; }
     const float t = x - hit;
-    return far * (.96f + .04f * (1 - std::exp(-t * 3)) - .05f * std::exp(-t * 2.2f) * std::sin(t * 7));
+    return distance * (.96f + .04f * (1 - std::exp(-t * 3)) - .05f * std::exp(-t * 2.2f) * std::sin(t * 7));
   };
   const float braking = go(g.trip.clock - (c.visit->due - 6.4f), 2.35f);
   const float starting = go(g.trip.clock - (c.visit->leaves + .4f), 2.0f);
@@ -26,10 +26,10 @@ static Idea rolling_cup({.name = "rolling_cup",
                            for (int i = 0; i < 12; i++) g.station->rooms.piece(std::format("rolling_cup_{}", i)).placed.clear();
                            cars::each_car(g, v, seen, 80996, [&](const rollingcup::CarAt &c) {
                              if (Crowd::share(c.dice, 61) > .42f) return;
-                             const float far = rollingcup::rolled(g, c);
+                             const float distance = rollingcup::rolled(g, c);
                              const float home = c.kind->doors[1] - c.berth->drives * 1.5f + (Crowd::share(c.dice, 62) - .5f);
-                             const int pose = static_cast<int>(std::floor(std::fabs(far) / .045f / 6.2831853f * 12)) % 12;
-                             rollingcup::put(g, std::format("rolling_cup_{}", pose), c, (Crowd::share(c.dice, 63) - .5f) * .55f + far * .05f, home + far, .002f, (Crowd::share(c.dice, 64) - .5f) * .25f);
+                             const int pose = static_cast<int>(std::floor(std::fabs(distance) / .045f / 6.2831853f * 12)) % 12;
+                             rollingcup::put(g, std::format("rolling_cup_{}", pose), c, (Crowd::share(c.dice, 63) - .5f) * .55f + distance * .05f, home + distance, .002f, (Crowd::share(c.dice, 64) - .5f) * .25f);
                            });
                          },
                          .sound = [](Game &g, Sounds &s, float dt) {
