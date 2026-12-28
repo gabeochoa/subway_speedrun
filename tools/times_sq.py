@@ -406,6 +406,137 @@ def end_wall(n, p, x, d, clear):
         a, b, c, e = local_box(p, st.p.area(st.x0, st.x1, 0, st.ln))
         if c - .1 < d < e + .1: spans = [q for s, t in spans for q in ((s, min(t, a)), (max(s, b), t)) if q[1] - q[0] > .05]
     for a, b in spans: wall(p, *(((a, d), (b, d)) if d else ((b, d), (a, d))), clear + .16, LOOK[n][1])
+# ---- the shuttle. The walks show a steel arcade, not a centre row of posts: two rows of riveted black
+# columns on the old 4.57 m bays, plate girders over them, knee braces up into the ceiling, cream
+# panels between the steel, and lamps in every bay. The traced island is 8.6 m wide, narrower than the
+# rebuilt room in the walks, so the rows stand 2.88 m from the middle. That leaves the whole middle for
+# walking and a metre and a quarter between a column and the yellow edge for boarding, and a column
+# that would stand in either west flight is left out while its girder carries on over the stair.
+SHUTTLE_ROW = 2.88
+SHUTTLE_COLUMNS, SHUTTLE_PLATES = [], []
+def shuttle_bays():
+    return [7.0 + 4.57 * i for i in range(21)]
+def shuttle_lamp(p, x, d, ln, across=False):
+    """A slim suspended strip with the diffuser showing, not a trough. The old troughs threw everything
+    down and kept the cream ceiling in the dark, which is why the floor measured three times its
+    ceiling. These spill a little of their light up round the spine, the way the strips in the walks do."""
+    a, b = (ln / 2, .027) if across else (.027, ln / 2); p.box(x - a, x + a, d - b, d + b, 2.830, 2.905, 'lamp', 1, '', 10)
+    a, b = (ln / 2 - .07, .016) if across else (.016, ln / 2 - .07); p.box(x - a, x + a, d - b, d + b, 2.905, 2.965, 'ts_charcoal', .8, 'h+', 10)
+    for s in (-1, 1):
+        q = (x + s * ln / 2, d) if across else (x, d + s * ln / 2); p.box(q[0] - .045, q[0] + .045, q[1] - .045, q[1] + .045, 2.835, 2.960, 'ts_charcoal', .5, '', 10)
+        q = (x + s * ln * .36, d) if across else (x, d + s * ln * .36); p.tube((q[0], q[1], 2.96), 'h', .010, .24, 'steel', 5, 8)
+def shuttle_roof(p, ln, x, clear):
+    plate(p, -x, x, 0, ln + 4.5, clear, LOOK['shuttle'][2], True, den=34)
+    # Cream panel runners, a little below the painted panels, so the ceiling is made of something at
+    # the distance a player reads it from and not only a picture with seams in it.
+    for q in (-1.44, 0., 1.44): p.box(q - .026, q + .026, 0, ln + 2.8, clear - .030, clear, 'ts_cream', 1.2, 'h+', 12)
+    for d in np.arange(2.43, ln + 2.0, 1.523):
+        if min(abs(d - b) for b in shuttle_bays()) < .30: continue
+        for a, b in ((-x, -SHUTTLE_ROW - .20), (-SHUTTLE_ROW + .20, SHUTTLE_ROW - .20), (SHUTTLE_ROW + .20, x)):
+            p.box(a, b, d - .026, d + .026, clear - .030, clear, 'ts_cream', 1.2, 'h+', 12)
+    for sign in (-1, 1):
+        q = sign * SHUTTLE_ROW
+        p.box(q - .016, q + .016, 1.5, ln + 2.8, 2.82, clear, 'ts_charcoal', 1.2, 'h+', 16)   # the girder web
+        p.box(q - .18, q + .18, 1.5, ln + 2.8, 2.775, 2.82, 'ts_charcoal', 1.2, 'h+', 16)     # and its bottom flange
+        for d in np.arange(4.715, ln + 2.4, 2.285): p.box(q - .15, q + .15, d - .013, d + .013, 2.82, clear - .03, 'ts_charcoal', .8, 'h+', 12)
+        for d in np.arange(2.0, ln + 2.6, .46):   # rivet heads down the face of the web the platform sees
+            for z in (2.905, 3.105): p.box(*sorted((q - sign * .016, q - sign * .036)), d - .013, d + .013, z - .013, z + .013, 'ts_charcoal', .3, '', 6)
+        p.tube((sign * 2.57, .5, 3.095), 'd', .021, ln + 2.3, 'iron', 6, 8); p.tube((sign * 2.48, .5, 3.045), 'd', .013, ln + 2.3, 'iron', 5, 8)
+        for d in shuttle_bays(): p.tube((sign * 2.53, d + .8, 3.06), 'h', .008, .14, 'steel', 4, 8)
+    for d in [2.43, *shuttle_bays(), ln + 2.55]:
+        # Only outside the girders. Between them the cream panels run flat in the walks, and the
+        # knee braces disappear up into them, so a black beam across every bay was our invention.
+        for a, b in ((-x, -SHUTTLE_ROW), (SHUTTLE_ROW, x)):
+            p.box(a, b, d - .014, d + .014, 2.94, clear, 'ts_charcoal', 1.2, 'h+x+x-', 14)
+            p.box(a, b, d - .10, d + .10, 2.905, 2.94, 'ts_charcoal', 1.2, 'h+x+x-', 14)
+    # Two strips a bay, clear of the braces at the columns, or the cream between one strip and the
+    # next came out in dark bands. The edge strips run the other way, over the yellow edge.
+    for d in np.arange(3.57, ln + 1.0, 2.285): shuttle_lamp(p, 0, float(d), 4.40, True)
+    for d in np.arange(4.715, ln + 1.0, 4.57):
+        for sign in (-1, 1): shuttle_lamp(p, sign * 3.78, float(d), 2.70)
+def shuttle_column(p, sign, d, i):
+    x = sign * SHUTTLE_ROW; SHUTTLE_COLUMNS.append((sign, float(d)))
+    p.box(x - .21, x + .21, d - .19, d + .19, 0, .032, 'ts_charcoal', .7, 'h-', 14)
+    p.box(x - .18, x + .18, d - .16, d + .16, .032, .10, 'ts_charcoal', .7, 'h-', 14)
+    for s in (-1, 1):
+        p.box(x - .17, x + .17, *sorted((d + s * .112, d + s * .14)), .03, 2.78, 'ts_charcoal', 1, 'h+h-', 24)
+        for z in np.arange(.30, 2.70, .145):
+            for o in (-.105, .105): p.box(x + o - .011, x + o + .011, *sorted((d + s * .14, d + s * .150)), z - .011, z + .011, 'ts_charcoal', .3, '', 6)
+    p.box(x - .014, x + .014, d - .112, d + .112, .03, 2.78, 'ts_charcoal', 1, 'h+h-d+d-', 24)
+    for a in (-1, 1):
+        for b in (-1, 1): p.box(x + a * .048 - .031, x + a * .048 + .031, d + b * .082 - .030, d + b * .082 + .030, .03, 2.78, 'ts_charcoal', .8, 'h+h-', 16)
+    p.box(x - .22, x + .22, d - .20, d + .20, 2.73, 2.785, 'ts_charcoal', .7, '', 14)
+    p.box(x - .13, x + .13, d - .016, d + .016, 2.20, 2.60, 'ts_charcoal', .8, '', 14)   # the gusset the braces land on
+    p.rod((x, d, 2.27), (x - sign * .88, d, 3.04), .038, 'ts_charcoal', 6, 12)
+    p.rod((x, d, 2.27), (x + sign * .78, d, 2.98), .034, 'ts_charcoal', 6, 12)
+    if i % 4 == 2: SHUTTLE_PLATES.append((sign, float(d)))
+    else:
+        for s in (-1, 1):
+            p.quad((x + s * .15, d + s * .166, 1.62), (-s * .30, 0, 0), (0, 0, .42), 'plates', ((0, i % 2 / 4 + .25), (1, 0), (0, -.25)), 50)
+            if i % 6 == 3: p.quad((x + s * .118, d + s * .168, 1.16), (-s * .236, 0, 0), (0, 0, .355), 'notice', (((i + (s > 0)) % 4 / 4, 1), (.25, 0), (0, -1)), 50)
+    block(p, x - .20, x + .20, d - .17, d + .17, 'shuttle')
+def shuttle_lean(p, d):
+    """The stainless leaning rails that took the wooden benches away: two bars, so either side can use
+    one, with nothing to sit on and the whole platform still to walk round them."""
+    for x in (-.24, .24):
+        p.rod((x, d - 1.65, 1.02), (x, d + 1.65, 1.02), .027, 'brushed', 9, 12)
+        for e in (-1.35, 1.35):
+            p.rod((x, d + e, .02), (x, d + e, 1.02), .021, 'brushed', 8, 12); p.tube((x, d + e, 0), 'h', .090, .020, 'steel', 10, 10)
+    for e in (-1.65, 1.65): p.rod((-.24, d + e, 1.02), (.24, d + e, 1.02), .024, 'brushed', 8, 12)
+    for e in (-1.35, 1.35): p.rod((-.24, d + e, .18), (.24, d + e, .18), .013, 'brushed', 7, 10)
+    block(p, -.31, .31, d - 1.72, d + 1.72, 'shuttle')
+def shuttle_railing(p, pts):
+    """Black iron rails of the kind round the west track ends in the walks: a heavy top bar, three bars
+    under it, and posts with ball tops, rather than the stainless tube of a stair well."""
+    for (x, d), (x2, d2) in zip(pts, pts[1:]):
+        for z, r in ((1.08, .025), (.82, .014), (.56, .014), (.30, .014)): p.rod((x, d, z), (x2, d2, z), r, 'iron', 7, 10)
+        n = max(1, round(math.hypot(x2 - x, d2 - d) / 1.15))
+        for i in range(n + 1):
+            qx, qd = x + (x2 - x) * i / n, d + (d2 - d) * i / n
+            p.tube((qx, qd, 0), 'h', .029, 1.13, 'iron', 8, 10); p.tube((qx, qd, 1.13), 'h', .048, .055, 'iron', 8, 8); p.tube((qx, qd, 0), 'h', .086, .025, 'iron', 10, 8)
+def shuttle_door(p, x, d, wide=.95, slope=0.):
+    """A dark service door in a wall that faces back down the platform, with its window, louver, kick
+    plate and handle. slope is how far the wall moves along the platform for every metre across it."""
+    def face(x0, x1, z0, z1, m, off=0.):
+        p.quad((x0, d + slope * (x0 - x) - off, z0), (x1 - x0, slope * (x1 - x0), 0), (0, 0, z1 - z0), m, ((0, 1), ((x1 - x0) / .8, 0), (0, -(z1 - z0) / .8)), 22)
+    face(x - wide / 2 - .075, x + wide / 2 + .075, 0, 2.22, 'dark', .018); face(x - wide / 2, x + wide / 2, .025, 2.14, 'ts_charcoal', .040)
+    face(x - .165, x + .165, 1.44, 1.94, 'dark', .056); face(x - wide / 2 + .035, x + wide / 2 - .035, .035, .29, 'steel', .056)
+    for z in np.arange(.40, .74, .072): face(x - .29, x + .29, float(z), float(z) + .026, 'dark', .058)
+    for z in (.35, 1.05, 1.90): face(x - wide / 2 - .02, x - wide / 2 + .055, z, z + .13, 'steel', .065)
+    q = x + wide / 2 - .14; p.rod((q, d + slope * (q - x) - .105, .90), (q, d + slope * (q - x) - .105, 1.14), .015, 'brushed', 7, 10)
+def shuttle_portal(p, sign):
+    """Where a shuttle track goes into the tunnel at the east end: a tiled bulkhead with one dark hole
+    the train fits through, instead of a lit track running on past the passage to nothing. The hole is
+    measured off the cars, and the signal the game stands past the platform stays in front of it."""
+    d, c = 100.9, sign * 5.76; a, b = sorted((sign * 8.42, -3.45 if sign < 0 else 4.28)); lo, hi = max(a, c - 1.75), min(b, c + 1.75)
+    spans = [(q, r, -1.15, 3.36) for q, r in ((a, lo), (hi, b)) if r - q > .03] + [(lo, hi, 2.92, 3.36)]
+    for x0, x1, z0, z1 in spans:
+        for lo_, hi_, m in ((z0, min(z1, 0.), 'iron'), (max(z0, 0.), z1, LOOK['shuttle'][1])):
+            if hi_ - lo_ < .02: continue
+            uv = ((x0 / BAY, 1 - lo_ / TILE), ((x1 - x0) / BAY, 0), (0, -(hi_ - lo_) / TILE)) if m != 'iron' else ((x0 / 3, 1), ((x1 - x0) / 3, 0), (0, -(hi_ - lo_) / 3))
+            p.quad((x0, d, lo_), (x1 - x0, 0, 0), (0, 0, hi_ - lo_), m, uv, 18)
+            p.quad((x1, d + .20, lo_), (x0 - x1, 0, 0), (0, 0, hi_ - lo_), 'iron', ((x0 / 3, 1), ((x1 - x0) / 3, 0), (0, -(hi_ - lo_) / 3)), 10)
+    for q in (lo, hi): p.box(q - .095, q + .095, d - .06, d + .26, -1.15, 3.02, 'ts_charcoal', 1, '', 14)
+    p.box(lo - .14, hi + .14, d - .09, d + .29, 2.92, 3.15, 'ts_charcoal', 1.2, '', 14)
+    for q in np.arange(lo + .22, hi, .38): p.box(q - .018, q + .018, d - .125, d - .09, 3.015, 3.055, 'ts_slate', .3, '', 6)
+    for q in np.arange(-.7, 2.9, .46):
+        for x in (lo, hi): p.box(x - .018, x + .018, d - .095, d - .06, q - .018, q + .018, 'ts_slate', .3, '', 6)
+def shuttle_ends(p, ln, x):
+    # West, the two flights and the first doors take nearly all of both edges, and the trains come in
+    # that way, so the iron rails go round the platform stubs that are really there: across the end
+    # between the flights, and round the south track end as far as the first door. East of the last
+    # door both edges are railed to the passage, which is where a player would otherwise walk off.
+    shuttle_railing(p, [(-3.55, .28), (-.18, .28)]); shuttle_railing(p, [(2.95, .28), (4.02, .28), (4.02, 3.30)])
+    block(p, -3.55, -.18, .05, .45, 'shuttle'); block(p, 2.95, 4.3, .05, .45, 'shuttle'); block(p, 3.94, 4.3, .28, 3.30, 'shuttle')
+    shuttle_railing(p, [(-4.02, 93.8), (-4.02, 99.3), (-3.30, 99.3)]); shuttle_railing(p, [(4.02, 93.8), (4.02, 99.25)])
+    block(p, -4.3, -3.94, 93.8, 99.4, 'shuttle'); block(p, 3.94, 4.3, 93.8, 99.4, 'shuttle'); block(p, -4.3, -3.30, 99.1, 99.55, 'shuttle')
+    for sign in (-1, 1): shuttle_portal(p, sign)
+    p.quad((-4.3, 99.35, 0), (.98, 0, 0), (0, 0, 3.2), LOOK['shuttle'][1], ((0, 1), (.98 / BAY, 0), (0, -3.2 / TILE)), 26)
+    p.quad((-3.32, 99.55, 0), (-.98, 0, 0), (0, 0, 3.2), 'iron', ((0, 1), (.4, 0), (0, -1)), 12)
+    shuttle_door(p, -3.82, 99.35, .76)
+    # The tiled wall where the Bryant Park passage narrows, which is the east wall a player meets.
+    for q in (1.35, 2.75): shuttle_door(p, q, 103.14 - .102 * (q - .27), slope=-.102)
+
 INNER = {'irt_down': 1, 'irt_up': -1, 'bmt_down': 1, 'bmt_up': -1}
 for n, (p, ln, w) in FRAME.items():
     clear, x = CLEAR[n], w / 2; floor_holes = [local_box(p, r) for r in FLOOR_HOLES[n]]; lid_holes = [local_box(p, r) for r in LID_HOLES[n]]
@@ -431,7 +562,9 @@ for n, (p, ln, w) in FRAME.items():
     # Only a stair leaving a platform cuts its roof. One arriving from below comes up under a ceiling that is
     # still there. The Broadway well is the other real cut, patched back to its traced ring round the stair in it.
     ob = local_box(p, OVAL) if n.startswith('bmt') else None; patch = bool(ob and ob[0] < x and ob[1] > -x and ob[2] < ln and ob[3] > 0)
-    hung = len(p.room.q); roof(p, w, 0, ln + 4.5 if n == 'shuttle' else ln, clear, LOOK[n][2], holes=lid_holes + ([ob] if patch else []), lamps=(('edge', 3.9), ('middle', 3.6 if n == 'shuttle' else 2.4)))
+    hung = len(p.room.q)
+    if n == 'shuttle': shuttle_roof(p, ln, x, clear)
+    else: roof(p, w, 0, ln, clear, LOOK[n][2], holes=lid_holes + ([ob] if patch else []), lamps=(('edge', 3.9), ('middle', 2.4)))
     if n == 'seven':
         # The 7 is deep and its ceiling is mostly plant: a bundle each side of the middle lamps, a tray
         # over the columns, sprinkler drops and junction boxes, all stopping where a stair comes through.
@@ -461,16 +594,22 @@ for n, (p, ln, w) in FRAME.items():
         track_roof(n, p, lo, hi, -15, ln + 15, clear + .16); lip(p, sgn * x, sgn, 0 if n == 'shuttle' else -15, ln + 2.8 if n == 'shuttle' else ln + 15, clear)
         inner or track_wall(p, far, sgn, -15, ln + 15, clear + .16, LOOK[n][1], tab=TABLET[n], post=LOOK[n][3])
         [cap(p, lo, hi, q, way, clear + .16) for q, way in ((ln + 15, 1), (-15, -1))]
-    if n == 'shuttle': plate(p, -x, x, ln + 2.8, ln + 15, -.02, 'dark', den=6)
+    if n == 'shuttle': plate(p, -x, x, ln + 2.8, ln + 15, -.02, 'dark', den=6); shuttle_ends(p, ln, x)
     else: end_wall(n, p, x, ln, clear); end_wall(n, p, x, 0., clear)
-    for i, q in enumerate(np.arange(5.7, ln - 3, 4.57)):
+    if n == 'shuttle':
+        for i, q in enumerate(shuttle_bays()):
+            for sgn in (-1, 1):
+                if not near_stair(n, *p.put(sgn * SHUTTLE_ROW, q)[:2], .85): shuttle_column(p, sgn, q, i)
+    for i, q in enumerate(np.arange(5.7, ln - 3, 4.57) if n != 'shuttle' else []):
         # A column keeps clear of the whole flight, not just the hole in the roof over the top of it.
-        if not near_stair(n, *p.put(0, q)[:2], 2.2) and all(abs(q - t) > 1.1 for t in [*np.arange(28, ln, 48.), *np.arange(18, ln, 44.)]): draw_column(Place(p.room, *p.put(0, q)[:2], float(p.put(0, q)[2]), math.radians(p.heading(q))), clear, n, 'charcoal' if n == 'shuttle' else 'green', .17 if n == 'shuttle' else .15, i % 2, i % 4 if i % 6 == 2 else None)
+        if not near_stair(n, *p.put(0, q)[:2], 2.2) and all(abs(q - t) > 1.1 for t in [*np.arange(28, ln, 48.), *np.arange(18, ln, 44.)]): draw_column(Place(p.room, *p.put(0, q)[:2], float(p.put(0, q)[2]), math.radians(p.heading(q))), clear, n, 'green', .15, i % 2, i % 4 if i % 6 == 2 else None)
     for i, q in enumerate(np.arange(16., ln - 8, 27.4)):
         # A bench in the middle of the platform here and there, a bin by it, and seats people can actually use.
         if near_stair(n, *p.put(0, q)[:2], 4.0): continue
-        prop(p, 'bench', 0, float(q), n, foot=(.65, 2.4)); prop(p, 'bin', .75, float(q + 1.7), n, foot=(.6, .6)); prop(p, 'dome_cam', 0, float(q), n, h=clear - .06)  # a station camera over every platform, as there is
-        for k in (-.9, -.3, .3, .9):
+        if n == 'shuttle': shuttle_lean(p, float(q))
+        else: prop(p, 'bench', 0, float(q), n, foot=(.65, 2.4))
+        prop(p, 'bin', 1.15 if n == 'shuttle' else .75, float(q + 2.7 if n == 'shuttle' else q + 1.7), n, foot=(.6, .6)); prop(p, 'dome_cam', 0, float(q), n, h=clear - .06)  # a station camera over every platform, as there is
+        for k in (-.9, -.3, .3, .9) if n != 'shuttle' else ():
             for s_ in (-1, 1): PLAN.spot(f'stool {n} @ ' + ' '.join(f'{c:.3f}' for c in (p.put(s_, q)[:2] - p.put(0, q)[:2])), n, *p.put(s_ * .25, q + k)[:2])
     # A clock or a name board that lands on a flight goes, rather than hanging in the stair somebody is reading
     # the Exit board over. The flights that turned round moved their feet into two of these spots.
@@ -1053,6 +1192,16 @@ hall_sign('upper_bway', (3450, 2300), (3550, 1700), long_board(3.1, '^', 'Exit',
 hall_sign('upper_7ave', (2820, 1800), (3100, 1450), long_board(3.1, '^', 'Exit', '(S)', to=[('^', ('shuttle',))]))
 hall_sign('upper_41', (2750, 2350), (3350, 2680), long_board(3.1, '^', '(7NQRW)', to=[('^', ('seven', 'bmt_down', 'bmt_up'))]))
 hall_sign('pa_passage', (1150, 1550), (1900, 1980), long_board(3.1, '^', '(7)', 'Times Sq', to=[('^', ('seven',))]))
+
+# Track plates on the shuttle columns, Track 4 on the north row and Track 1 on the south, facing both
+# ways down the platform the way the name plates do. They are asked for last, so every board already on
+# the sign sheet keeps the place it had. Nothing here points anywhere, so no sign promises a route.
+p, ln, w = FRAME['shuttle']
+for sgn, d in SHUTTLE_PLATES:
+    i = board(long_board(.38, 'Track\n4' if sgn < 0 else 'Track\n1')); u, v = i % 2 * .5, i // 2 / 64; x = sgn * SHUTTLE_ROW
+    for s in (-1, 1):
+        p.box(x - .20, x + .20, *sorted((d + s * .14, d + s * .176)), 1.58, 2.11, 'dark', .6, '', 12)
+        p.quad((x + s * .19, d + s * .183, 1.62), (-s * .38, 0, 0), (0, 0, .45), 'sign_board', ((u, v + 1 / 64), (.5, 0), (0, -1 / 64)), 50)
 
 # The kit hardcodes a few names (hanging signs, column plates, wall tablets, stair aprons, cream beams). This station
 # owns all of them, so they take ts_ names here rather than the kit changing under Union Sq. The sign sheet holds

@@ -85,6 +85,25 @@ flat = [(n, round(float(P[2]), 2), m) for n in ('ts_irt', 'ts_bmt') for P, U, W,
 print('soffits in a hall floor', flat)
 if flat: raise SystemExit(f"a stair soffit is in the hall floor again: {flat}")
 
+# The shuttle is two rows of columns, and they must not take the platform away from the people on it.
+# The middle stays wide enough for two streams and the leaning rails, the strip between a column and
+# the yellow edge stays a boarding strip, and every sampled spot in both is still shuttle floor after
+# the blocks go in. Track 4 is the north row and Track 1 the south, and no wooden bench or seat for
+# one is back on the island.
+p, ln, w = FRAME['shuttle']; rows = {q: [d for s, d in SHUTTLE_COLUMNS if s == q] for q in (-1, 1)}
+print('shuttle columns', {q: len(v) for q, v in rows.items()}, 'row', SHUTTLE_ROW, 'plates', SHUTTLE_PLATES)
+if min(map(len, rows.values())) < 19 or w / 2 - SHUTTLE_ROW - .20 < 1.15 or 2 * (SHUTTLE_ROW - .20) < 5.0: raise SystemExit(f"the shuttle columns are not two clear rows again: {rows}")
+if any(abs(b - a - 4.57) > .02 for v in rows.values() for a, b in zip(v, v[1:]) if b - a < 6): raise SystemExit('the shuttle columns are off their bays')
+if {s for s, _ in SHUTTLE_PLATES} != {-1, 1} or len(SHUTTLE_PLATES) < 8: raise SystemExit(f"a shuttle track has lost its plates: {SHUTTLE_PLATES}")
+if any(z == 'shuttle' and (t.startswith('prop bench ') or t.startswith('stool shuttle')) for t, z, *_ in PLAN.after): raise SystemExit('a wooden bench is back on the shuttle')
+shut = []
+for d in np.arange(14., 93., 2.):
+    for x in (-3.62, -1.70, 1.70, 3.62):
+        q = p.put(x, float(d)); v = PLAN.on[PLAN.sheet['shuttle']].get((math.floor(q[0] / .25), math.floor(q[1] / .25)))
+        if not v or v[0] != 'shuttle': shut.append((x, round(float(d), 1), v and v[0]))
+print('shuttle clear spots shut', shut)
+if shut: raise SystemExit(f"the shuttle columns or rails shut the platform: {shut[:12]}")
+
 sees = {s[0]: [s[0]] + s[1:] for s in PLAN.sees}; cache = {}; total = miss = 0; bad = []
 dirs = [(math.cos(p) * math.sin(i * math.pi / 8), math.cos(p) * math.cos(i * math.pi / 8), math.sin(p)) for p in (-.65, -.35, -.12, 0, .15, .38, .7) for i in range(16)]
 for zone in PLAN.names:
