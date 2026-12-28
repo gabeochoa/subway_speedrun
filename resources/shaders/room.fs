@@ -1,5 +1,5 @@
 in vec3 P; in vec3 G; in vec3 N; in vec2 uv; in vec2 lm; in vec2 hm; flat in vec3 tint; flat in vec4 frame; flat in vec4 lifted; flat in vec2 climb; uniform float inner, dirt; uniform int is_glass, see_through, yellow, water, mezz, wall, ceil, door_count; uniform vec4 doors[24];
-uniform sampler2D color, bumps, baked, hue; uniform float brightest; uniform vec3 cam; uniform vec4 look; uniform float metal, tinted; uniform int use_grid, is_lamp;
+uniform sampler2D color, bumps, baked, hue, border; uniform float brightest; uniform vec3 cam; uniform vec4 look; uniform float metal, tinted; uniform int use_grid, is_lamp;
 uniform vec2 bay; uniform float ceiling, level; uniform vec4 walls, lie; uniform vec3 floor_c, wall_c, roof_c, lamp_c; uniform vec4 lamps[8]; uniform int lamp_count;
 out vec4 result;
 // What a shiny surface sees: a box with the bay's lamps repeated along it.

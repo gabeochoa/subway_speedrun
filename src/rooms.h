@@ -96,7 +96,7 @@ struct Shine {  // what a glossy surface sees: one bay of lamps, repeated
 class Rooms {
   std::map<std::string, GLuint> pictures;
   GLuint blank = 0;
-  std::array<GLuint, 7> bound{};  // which picture is where
+  std::array<GLuint, 8> bound{};  // which picture is where
   // A number in the shader. Looking one up and sending it again is most of the work of drawing something small, so it is only sent when it is another one.
   struct Dial {
     GLint at;
@@ -400,7 +400,7 @@ private:
   void begin(Brush &b, const View &v, const LightGrid &grid) {
     brush = &b, b.shine = -1, bound = {}, b.program.use();
     b.program.set("vp", v.vp), b.program.set("cam", v.cam.position);
-    b.program.set("color", 0), b.program.set("bumps", 1), b.program.set("baked", 2), b.program.set("hue", 6);
+    b.program.set("color", 0), b.program.set("bumps", 1), b.program.set("baked", 2), b.program.set("hue", 6), b.program.set("border", 7); show(7, picture("dark_border"));
     grid.apply(b.program, 3);
     b.program.set("door_count", static_cast<int>(std::min<size_t>(doors.size(), 24)));
     if (!doors.empty()) glUniform4fv(b.program.at("doors"), static_cast<GLsizei>(std::min<size_t>(doors.size(), 24)), doors[0].data());

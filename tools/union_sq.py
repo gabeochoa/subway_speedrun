@@ -334,13 +334,21 @@ for n in FLAT:
                     else:
                         upright(room, c, d, (lambda x, d: TL - .01) if n in OPEN_LANDINGS else HIGH[n], LID[n], m); n in OPEN_LANDINGS and hung(n, c, d); far = tuple(k + o * .3 for k, o in zip(mid(c, d), out))
                         if inside(far, CUT) and not any(inside(far, RING[o]) for o in ABOVE): upright(lex, *(tuple(k + o * .08 for k, o in zip(p, out)) for p in (d, c)), lambda x, d, n=n: HIGH[n](x, d) - SLAB, lambda x, d, n=n: LID[n](x, d) + .02, 'iron', 10)   # its back, from the tracks.  In the very same place as its front it would keep the light off it
-                    if room is mezz: margin(n, c, d, out)
                     i = e
             if other and h > g:
                 lower = lambda x, d, o=other: min(o(x, d), LID[n](x, d)); upright(room, go(max(g, s)), go(h), lower, LID[n], m, lift=HIGH[n])
             s = max(s, h)
     if room is mezz and any(inside(p, FOOT) for p in ring):   # the edge of this floor, from the platforms
         for a, b in pairs(ring): upright(lex, b, a, lambda x, d, n=n: HIGH[n](x, d) - SLAB, lambda x, d, n=n: max(HIGH[n](x, d) - .02, lexh(x, d) + LOW_X if inside((x, d), FOOT) and not inside((x, d), CUT) else 0), 'cream', 12)
+for n in FLAT:  # dark band as geometry: one straight strip along every outer wall, mitred by overlap at corners
+    if PIECE[n] is not mezz: continue
+    for a,b in pairs(RING[n]):
+        ln=math.dist(a,b)
+        if ln<.2: continue
+        out=(-(b[1]-a[1])/ln,(b[0]-a[0])/ln)
+        # ring is clockwise, inside is on the right
+        Q_=[a,b,(b[0]-out[0]*.62,b[1]-out[1]*.62),(a[0]-out[0]*.62,a[1]-out[1]*.62)]
+        PIECE[n].face(*((*q,HIGH[n](*q)+.007) for q in Q_[::-1]),'floor_edge',[(q[0]/4.5,q[1]/4.5) for q in Q_[::-1]],18)
 for n in ('z1', 'z2', 'z3'):   # a few steps between the walks and the mezzanine
     st = STAIR[n]; p = st.stand(mezz); treads(p, st.x0, st.x1, 0, st.n, st.up / st.n, run=st.ln / st.n); handrails(p, st); h = lambda x, d, st=st: st.step(x, d) - .02
     for x, way in ((st.x0, -1), (st.x1, 1)): a, b = (p.put(x, d)[:2] for d in (0, st.ln)); railing(mezz, a, b, h, (st.lower, st.upper)); PLAN.block(n, st.p.area(*sorted((x, x + way * .1)), 0, st.ln), .02)
