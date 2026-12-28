@@ -24,7 +24,7 @@ inline Idea idea{{.name = "curve_squeal", .about = "the curve under the 4 5 6", 
     const bool in_sight = here == static_cast<size_t>(b.zone) || g.floor->sees[here][static_cast<size_t>(b.zone)];
     const float moving = std::min(1.f, (fast - .7f) / 3.5f) * (.72f + .28f * std::min(1.f, fast / Train::FULL));
     const float inside = g.inside() == static_cast<int>(i) ? .55f : 1.f;
-    s.loop("curve_squeal", .38f * moving * best.volume * (in_sight ? 1.f : .16f) * inside, best.pan, .95f + .07f * std::min(1.f, fast / Train::FULL));
+    s.loop("curve_squeal", .32f * moving * best.volume * (in_sight ? 1.f : .16f) * inside, best.pan, .95f + .07f * std::min(1.f, fast / Train::FULL));
   }
 }}};
 }
