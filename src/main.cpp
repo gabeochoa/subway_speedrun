@@ -836,16 +836,16 @@ static void play(Game &g) {
 #include "commands.h"
 #include "e2e.h"
 
-// A script finishes trips, types names and turns settings, and none of that is ever done to the player's own. It gets a folder
-// of its own, the way Cartographer's do, unless whoever runs it has already given it one.
+// A script finishes trips, types names and turns settings, and none of that is ever done to the player's own. It always gets a
+// fresh folder of its own, the way Cartographer's do. A folder somebody gave it kept the last run's learned keys and finished
+// ways, so the same picture test showed different hints the second time it ran.
 static std::filesystem::path a_home_for_tests() {
 #ifdef _WIN32
   return "";
 #else
-  const char *home = std::getenv("HOME");
-  const passwd *me = getpwuid(getuid());
-  if (home && me && std::string_view(home) != me->pw_dir) return "";
   const std::filesystem::path own = std::filesystem::temp_directory_path() / std::format("subway_speedrun_test_{}", getpid());
+  std::error_code stale;
+  std::filesystem::remove_all(own, stale);
   std::filesystem::create_directories(own);
   setenv("HOME", own.c_str(), 1);
   return own;

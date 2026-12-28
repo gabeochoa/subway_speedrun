@@ -38,11 +38,9 @@ struct Cameras {
     const FloorPlan &f = *g.floor;
     const auto &domes = g.station->rooms.piece("dome_cam").placed;
     if (domes.empty() || who.zone >= f.zones.size()) return false;
-    if (date.empty()) {
-      const std::time_t now = daily::now();
-      char words[16];
-      std::strftime(words, sizeof(words), "%Y-%m-%d", std::localtime(&now));
-      date = words;
+    {  // New York's day, and asked every time: localtime made the same on_day another date in another time zone
+      const std::string day = daily::today().seed();
+      date = day.substr(0, 4) + "-" + day.substr(4, 2) + "-" + day.substr(6, 2);
     }
     // Right under the ceiling the dome hangs from, as the plan measured it.
     auto eye = [&](int i) { const Placed &q = domes[static_cast<size_t>(i)]; return raylib::Vector3{q.x, q.y - .40f, q.z}; };

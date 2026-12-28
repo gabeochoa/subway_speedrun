@@ -42,6 +42,7 @@ struct Piece {
     float tinted = name == "band" || name == "cloth" ? 1.f : name == "enamel" ? .22f : 0.f;
     float rows = name == "car_sign" || name == "car_led" ? 18.f : name == "screens" ? 32.f : 1.f, next = name == "signs" ? 1 / 16.f : name == "screens" ? -1 / rows : rows > 1 ? 1 / rows : 0.f;
     std::vector<Lump> lumps;  // a hall is one piece, and most of it is behind you
+    GLuint signed_color = 0; float signed_glow = -1;  // what blanking the signs put away, kept on the part itself: a cache by address outlives the station and hands a new part a deleted picture
   };
   GLuint vao = 0, copies = 0, light = 0, hue = 0;  // light: how bright. hue: what color, for the ones that keep it apart
   float brightest = 0;
