@@ -109,7 +109,7 @@ class Rooms {
     Dial look{program.at("look")}, metal{program.at("metal")}, dirt{program.at("dirt")}, yellow{program.at("yellow")}, sheet{program.at("sheet")}, tinted{program.at("tinted")}, is_lamp{program.at("is_lamp")}, see_through{program.at("see_through")}, water{program.at("water")}, mezz{program.at("mezz")}, wall{program.at("wall")}, ceil{program.at("ceil")}, spins{program.at("spins")}, use_grid{program.at("use_grid")}, brightest{program.at("brightest")};
     int shine = -1;  // whose lamps it knows
   };
-  Brush plain{{"room.vs", "room.fs", "light.glsl"}}, holes{{"room.vs", "room.fs", "light.glsl", "HOLES"}}, *brush = &plain;
+  Brush plain{{"room.vs", "room.fs", "light.glsl"}}, holes{{"room.vs", "room.fs", "light.glsl", "HOLES"}}, cut{{"room.vs", "room.fs", "light.glsl", "DOORS"}}, *brush = &plain;
 
   GLuint picture(const std::string &n) {
     auto [it, fresh] = pictures.try_emplace(n, 0);
@@ -227,7 +227,7 @@ public:
   std::vector<Shine> shines{1};
   std::string own;  // how this station's own pictures start. They come before the ones every station has
 
-  std::vector<std::array<float, 4>> doors;  // service doors, so the wall can leave a hole for each
+  std::vector<std::array<float, 4>> doors; Zones door_zones;  // service doors, so the wall can leave a hole for each
   Rooms() {
     glGenTextures(1, &blank);
     uint8_t dot[4] = {128, 128, 255, 255};
@@ -370,8 +370,11 @@ public:
       if ((p.zones & seen).none()) continue;
       for (const Placed &q : p.placed)
         if ((q.own <= 0 || seen[static_cast<size_t>(q.own) - 1]) && sight.has(p, q)) p.shown.push_back(q);
-      if (!p.shown.empty()) draw_piece(p, Piece::SOLID);
+      if (!p.shown.empty()) draw_piece(p, Piece::SOLID, (p.zones & door_zones).any() ? -1 : 0);
     }
+    begin(cut, v, grid);  // walls that really have a door near them, and nothing else, in the discard brush
+    for (auto &[name, p] : pieces)
+      if (!p.shown.empty() && (p.zones & door_zones).any()) draw_piece(p, Piece::SOLID, 1);
     begin(holes, v, grid), glEnable(GL_SAMPLE_ALPHA_TO_COVERAGE), draw_layer(Piece::HOLES), glDisable(GL_SAMPLE_ALPHA_TO_COVERAGE);
     begin(plain, v, grid);
     glEnable(GL_BLEND), glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA), glDepthMask(GL_FALSE), glEnable(GL_POLYGON_OFFSET_FILL), glPolygonOffset(-1, -4);
@@ -412,7 +415,7 @@ private:
     for (auto &[name, p] : pieces)
       if (!p.shown.empty() && std::ranges::any_of(p.parts, [&](const Piece::Part &q) { return q.layer == which; })) draw_piece(p, which);
   }
-  void draw_piece(Piece &p, Piece::Layer which) {
+  void draw_piece(Piece &p, Piece::Layer which, int walls = 0) {
     Brush &b = *brush;
     if (p.shine != b.shine) set_shine(shines[static_cast<size_t>(b.shine = p.shine)]);
     glBindVertexArray(p.vao);
@@ -422,7 +425,7 @@ private:
     }
     show(2, p.light ? p.light : blank), show(6, p.hue ? p.hue : blank), turn(b.use_grid, p.light ? 0 : 1), turn(b.brightest, p.brightest), turn(b.spins, p.spins ? 1 : 0);
     for (const Piece::Part &q : p.parts) {
-      if (q.layer != which) continue;
+      if (q.layer != which || (walls < 0 && q.wall) || (walls > 0 && !q.wall)) continue;
       show(0, q.color), show(1, q.bumps);
       if (b.look.turned({q.look.rough, q.look.shine, q.look.glow, q.look.bump})) glUniform4fv(b.look.at, 1, b.look.now.data());
       turn(b.metal, q.look.metal), turn(b.dirt, q.look.dirt), turn(b.yellow, q.yellow ? 1 : 0), turn(b.sheet, 1 / q.rows, q.next), turn(b.tinted, q.tinted), turn(b.is_lamp, q.lamp ? 1 : 0), turn(b.see_through, which == Piece::DECALS ? 1 : 0), turn(b.water, q.water ? 1 : 0), turn(b.mezz, q.mezz ? 1 : 0), turn(b.wall, q.wall ? 1 : 0), turn(b.ceil, q.ceil ? 1 : 0);
