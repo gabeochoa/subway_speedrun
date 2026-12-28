@@ -1,0 +1,19 @@
+# Her gear under the mural, and room to walk round her and everybody who has stopped. The hall is
+# wide here, so the half circle leaves the way through behind it completely open.
+thing lip_sync_singer hall42 9.135 78.982 212.5
+block hall42 9.13 78.98 0.58
+block hall42 9.89 79.09 0.38
+block hall42 8.58 79.45 0.36
+block hall42 8.69 77.91 0.34
+block hall42 9.11 79.73 0.28
+block hall42 5.63 80.09 0.30
+block hall42 5.37 78.65 0.30
+block hall42 5.86 77.28 0.30
+block hall42 6.56 76.06 0.30
+block hall42 7.66 75.65 0.30
+block hall42 8.04 74.76 0.30
+block hall42 9.73 75.17 0.30
+block hall42 11.31 75.70 0.30
+block hall42 12.63 76.46 0.30
+block hall42 5.44 75.70 0.30
+block hall42 8.26 73.79 0.30
