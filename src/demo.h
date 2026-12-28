@@ -2,16 +2,11 @@
 // A demo starts wherever it is put: resources beside the program, and everything written in
 // Application Support, with a log and a crash file next to the runs.
 #ifdef SUBWAY_DEMO
-#include <csignal>
+#include "src/crash_handler.h"
 #include <cstdio>
-#include <exception>
 
 namespace demo {
 inline std::filesystem::path support;
-inline void crash(int signal) {
-  if (FILE *f = std::fopen((support / "crash.log").string().c_str(), "a")) std::fprintf(f, "signal %d\n", signal), std::fclose(f);
-  std::_Exit(128 + signal);
-}
 inline void setup(const char *argv0) {
   std::error_code failed;
   const std::filesystem::path exe = std::filesystem::weakly_canonical(std::filesystem::absolute(argv0, failed), failed);
@@ -26,8 +21,7 @@ inline void setup(const char *argv0) {
   std::string build;
   std::getline(id, build);
   std::printf("Subway Speedrun %s\n", build.c_str()), std::fflush(stdout);
-  for (int s : {SIGSEGV, SIGABRT, SIGBUS, SIGILL, SIGFPE}) std::signal(s, crash);
-  std::set_terminate([] { crash(SIGABRT); });
+  afterhours::crash::install((support / "crash.log").string().c_str());
 }
 }  // namespace demo
 #endif
