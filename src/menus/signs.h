@@ -30,6 +30,8 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
     for (const Berth &b : g.floor->trains)
       for (const Service &v : b.services)
         if (!v.letter.empty() && !std::ranges::contains(letters, v.letter)) letters.push_back(v.letter);
+    // In the order every other sign writes them, not the order the plan happens to list tracks in.
+    std::ranges::sort(letters, {}, [](const std::string &a) { return std::string_view("1234567LNQRWS").find(a.empty() ? '?' : a[0]); });
     float bx = x + 806 - 40 - static_cast<float>(letters.size()) * 46 + 18;
     for (const std::string &letter : letters) c.bullet(letter, {bx, 224}, 19), bx += 46;
     if (m.page == Menu::Main && c.w >= 1400) {  // the train you are always trying to make, on the page it belongs to
@@ -95,7 +97,14 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
             if (close_by > .5f && static_cast<int>(k) == m.modifier_at) c.ring({cx, y + 40}, 24, 27, white);
             Hud::modifier_icon(every[k]->id, cx * c.u, c.Y(y + 40), 22 * snap * c.u, every[k]->color, !daily_picked && modes::on(*every[k]));
           }
-          if (!every.empty()) c.text(every[static_cast<size_t>(std::clamp(m.modifier_at, 0, static_cast<int>(every.size()) - 1))]->label, cx + 8, y + 20, 36, white, true, -.5f);
+          // The row names the circle you are on, or the ones that are lit. Naming the
+          // first circle beside three dark ones read as the mode you were about to play.
+          std::string named;
+          if (m.at == static_cast<int>(i) && !every.empty()) named = every[static_cast<size_t>(std::clamp(m.modifier_at, 0, static_cast<int>(every.size()) - 1))]->label;
+          else if (!daily_picked)
+            for (const modes::Mode *one : every)
+              if (modes::on(*one)) named += (named.empty() ? "" : " + ") + one->label;
+          c.text(named, cx + 8, y + 20, c.fits(named, 36, x + w - cx - 40), white, true, -.5f);
           c.hit(static_cast<int>(i), x, y, w, row);
           continue;
         }
