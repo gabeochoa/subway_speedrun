@@ -259,6 +259,34 @@ static void check_platform_edge(const FloorPlan &plan, const std::string &name, 
   check(at_the_doors < samples, std::format("{}: people wait back from the yellow strip, not on the doors", name));
 }
 
+// You cannot walk onto the tracks. Every door in the station, with every train's doors shut, walked at head
+// on and at an angle and held there: the slide along the edge is fine, and the slow squeeze through a gap
+// with floor behind it is not, because beside a few sills on the curves that floor was the inside of a car.
+static void check_you_at_the_edge(const FloorPlan &plan, const std::string &name) {
+  Crowd c;
+  c.plan = &plan, c.doors.shut.fill(true);
+  int tries = 0, through = 0;
+  for (const Berth &b : plan.trains)
+    for (Spot d : b.doors)
+      for (float deg : {0.f, 30.f, -45.f}) {
+        const Spot out = b.out(d);
+        Player you;
+        you.alone = false, you.x = you.last_x = d.x + b.home.x + out.x * 2.2f, you.z = you.last_z = d.z + b.home.z + out.z * 2.2f;
+        if (!c.walkable(you.x, you.z)) continue;
+        you.yaw = exact::atan2(-out.x, -out.z) + deg * PI_F / 180, you.keys = {1, 0, false, false};
+        tries++;
+        bool bad = false;
+        for (int k = 0; k < 6 * 120; k++) {
+          you.step(c, 1);
+          const size_t cell = static_cast<size_t>(plan.cell(you.x, you.z));
+          bad |= plan.car[plan.zone[cell]] >= 0 || plan.door[cell] || plan.onto[cell][0] || !plan.open[cell];
+        }
+        through += bad;
+      }
+  std::printf("      %s: %d walks at shut doors, %d of them got onto the tracks\n", name.c_str(), tries, through);
+  check(tries > 500 && through == 0, std::format("{}: holding forward at the edge never puts you on the tracks", name));
+}
+
 // The computer plays each trip as well as it can. That has to work, never wait for a train, and be the same every time.
 static void check_perfect(auto start, Workers &cores) {
   int made = 0, waited = 0, top = 0, medals[5]{};
@@ -412,6 +440,7 @@ static void check_station(const std::string &name) {
   check_signs(plan, file);
   check_turns(plan);
   check_platform_edge(plan, name, seven);
+  check_you_at_the_edge(plan, name);
   int made = 0, tried = 0;
   for (unsigned seed = 1; tried < 12; seed++) {
     if (Seed(std::to_string(seed)).station() != name) continue;
@@ -473,6 +502,7 @@ int main() {
   check_signs(plan, file);
   check_turns(plan);
   check_platform_edge(plan, "union_sq", seven);
+  check_you_at_the_edge(plan, "union_sq");
 
   Trip first;
   first.plan(plan, 48);

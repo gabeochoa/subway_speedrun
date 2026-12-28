@@ -234,6 +234,10 @@ struct FloorPlan {
     // The strip inside a shared train's doors leads back to the platform, and only while they are open.
     // Left alone it put people who had stopped in the doorway out onto the tracks after the train had gone.
     if (const int in = car[zone[c]]; in >= 0 && d.shut[static_cast<size_t>(in)]) return 0;
+    // An ordinary sheet edge never leads into a train. At the shuttle stair one lands in a car cell,
+    // because the sheets meet exactly where the platform ends. The strip inside a shared train's open
+    // doors is the way out of it, and the shut check above is what closes that one.
+    if (const uint8_t k = hop[c]; k && car[zone[c]] < 0 && car[zone[static_cast<size_t>(static_cast<int>(c) + hops[k].cells)]] >= 0) return 0;
     return hop[c];
   }
   // The other sheet people here are felt on. For a train that is only while its doors are open.
