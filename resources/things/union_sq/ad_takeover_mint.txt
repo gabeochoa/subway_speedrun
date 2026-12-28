@@ -1,0 +1,1 @@
+thing ad_takeover_mint out_pw -30.43 36.32 340.1
