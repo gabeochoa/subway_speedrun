@@ -20,7 +20,7 @@ inline Idea idea{{.name = "turnstile_others", .about = "other people at the gate
       if (g.crowd.vx[i] * gate.out.x + g.crowd.vz[i] * gate.out.z > -.3f) continue;  // leaving, or not really going in
       if (std::fabs(gate.aside(g.crowd.x[i], g.crowd.z[i])) > .45f || std::fabs(gate.past(g.crowd.x[i], g.crowd.z[i])) > .55f) continue;
       quiet[i] = 6;
-      if (g.crowd.time() - last > .35f) last = g.crowd.time(), s.once(std::format("turnstile_others{}", played++ % 3), .50f * e.volume, 1, e.pan);
+      if (g.crowd.time() - last > .35f) last = g.crowd.time(), s.once(std::format("turnstile_others{}", played++ % 3), .38f * e.volume, 1, e.pan);
       break;
     }
   }
