@@ -5,21 +5,17 @@ using namespace menu;
 
 const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .station = true, .station_sound = .8f, .stiff = 260, .damp = 31,
   .camera = [](Game &g, Menu &m, View &v, Zones &seen) {
-    // The same amount as the steps, so the row changes the station behind the menu at once: at None this
-    // camera holds still while the trains come and go, and at More it drifts twice as far. Moving the
-    // picking still pans it, because that is the player asking.
-    const float moves = steps_in_camera_setting;
-    const float sway = (std::sin(m.time * .13f) * 1.6f + std::sin(m.time * .041f) * 2.2f) * moves;
-    if (g.station && g.station->name == "times_sq")
-      stand(g, v, seen, "irt_up", -38 + std::sin(m.time * .07f) * .35f * moves, -18 - std::cos(m.time * .05f) * .5f * moves, 24 + sway + (m.pos - 2.5f) * .55f, -.07f + std::sin(m.time * .09f) * .008f * moves, 1.66f, 84);
-    else
-      stand(g, v, seen, "bway_up", -48.6f + std::sin(m.time * .07f) * .35f * moves, 164.6f - std::cos(m.time * .05f) * .5f * moves, 342 + sway + (m.pos - 2.5f) * .55f, -.07f + std::sin(m.time * .09f) * .008f * moves, 1.66f, 84);
+    // The camera holds still while the station carries on behind the menu. It doesn't answer
+    // to the row you're on, the page you opened, or the time.
+    (void)m;
+    if (g.station && g.station->name == "times_sq") stand(g, v, seen, "irt_up", -38, -18, 22.6f, -.07f, 1.66f, 84);
+    else stand(g, v, seen, "bway_up", -48.6f, 164.6f, 340.6f, -.07f, 1.66f, 84);
   },
   .draw = [](Game &g, Menu &m, Canvas &c) {
     const Ink white{244, 244, 242, 255}, soft{178, 180, 178, 255}, distance{126, 128, 126, 255}, black{12, 12, 14, 255}, yellow{252, 204, 10, 255};
     c.shade_across(0, 0, c.w * .62f, c.h, {3, 4, 6, 132}, {3, 4, 6, 0});
     c.shade(0, c.h - 240, c.w, 240, {0, 0, 0, 0}, {0, 0, 0, 105});
-    const float in = ease_out(m.since_page() / .45f), x = 88 - (1 - in) * 56;
+    const float x = 88;
     const bool main = m.page == Menu::Main;
     const float w = main ? 760.f : m.page == Menu::Daily || m.page == Menu::Controls ? 980.f : 900.f;
     std::vector<std::string> letters;
