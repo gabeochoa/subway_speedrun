@@ -95,6 +95,15 @@ for d in np.arange(14., 93., 2.):
 print('shuttle clear spots shut', shut)
 if shut: raise SystemExit(f"the shuttle columns or rails shut the platform: {shut[:12]}")
 
+# An enclosed flight's flat soffit is the underside of the hall slab. In the same plane as the hall
+# floor it shadowed that floor in the bake, a black rectangle over every such flight and no light at
+# all measured in the 41 St hall. No old ceiling in a platform room may sit at a hall floor height.
+flat = [(n, round(float(P[2]), 2), m) for n in ('ts_irt', 'ts_bmt') for P, U, W, m, *_ in ROOMS[n].q
+    if m.rstrip('*') == 'ts_ceiling_old' and abs(np.cross(U, W)[2]) > .1 and abs(U[2]) < .001 and abs(W[2]) < .001
+    and min(abs(float(P[2]) - h) for h in (7., 9.6, 11.)) < .03]
+print('soffits in a hall floor', flat)
+if flat: raise SystemExit(f"a stair soffit is in the hall floor again: {flat}")
+
 sees = {s[0]: [s[0]] + s[1:] for s in PLAN.sees}; cache = {}; total = miss = 0; bad = []
 dirs = [(math.cos(p) * math.sin(i * math.pi / 8), math.cos(p) * math.cos(i * math.pi / 8), math.sin(p)) for p in (-.65, -.35, -.12, 0, .15, .38, .7) for i in range(16)]
 for zone in PLAN.names:
