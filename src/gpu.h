@@ -68,6 +68,25 @@ inline GLuint upload(const Picture &p, float sharp = 8) {
   return t;
 }
 
+// Six packed pictures as the faces of a cube, in OpenGL's order: east, west, up, down,
+// south, north. A mirror can then be the place itself instead of a drawing of one.
+inline GLuint upload_cube(const std::vector<Picture> &faces) {
+  if (faces.size() != 6 || std::ranges::any_of(faces, [](const Picture &p) { return p.data.empty(); })) return 0;
+  GLuint t = 0;
+  glGenTextures(1, &t);
+  glBindTexture(GL_TEXTURE_CUBE_MAP, t);
+  for (int face = 0; face < 6; face++) {
+    const Picture &p = faces[static_cast<size_t>(face)];
+    for (int l = 0; l < p.levels; l++)
+      glCompressedTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + static_cast<GLenum>(face), l, p.format(), std::max(1, p.w >> l), std::max(1, p.h >> l), 0, static_cast<GLsizei>(p.data[static_cast<size_t>(l)].size()), p.data[static_cast<size_t>(l)].data());
+  }
+  glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAX_LEVEL, faces[0].levels - 1);
+  sampling(GL_TEXTURE_CUBE_MAP, true, GL_CLAMP_TO_EDGE);
+  glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
+  glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
+  return t;
+}
+
 inline std::string text(const std::string &path) {
   std::ifstream f(path);
   std::stringstream s;
