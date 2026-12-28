@@ -12,6 +12,7 @@ bool asked = false;
 inline Idea idea{{
     .name = "next_medal",
     .about = "the stretch between you and the next medal",
+    .settle = [](Game &) { if (soon.valid()) soon.wait(); },
     .start =
         [](Game &g) {
           const std::string trip = std::format("{}:{}:{}", g.options.seed.name, g.trip.from, g.trip.to);

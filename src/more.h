@@ -44,6 +44,7 @@ public:
 
 struct More {
   std::string name, about;
+  std::function<void(Game &)> settle{}; // background work that can change a picture, waited for before a test takes one
   std::function<void(Game &)> start{};  // a trip has just been set out, or set out again
   std::function<void(Game &)> step{};   // and has moved on a little
   std::function<void(Game &)> keys{};   // you are playing, and may have pressed something

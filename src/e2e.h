@@ -203,6 +203,7 @@ static int play_scripts(Game &g, int argc, char **argv) {
       daily::forced_clock() = daily::midnight(daily::Date{sys_days{std::chrono::year{year} / month / day}}) + 19 * 3600 + 15 * 60, cmd.consume();
     });
     sm.register_update_system(std::make_unique<HandleExpectScreenshotCommand>([&](const std::string &path) {
+      Idea::each(&More::settle, g);  // no board lands halfway through a picture: the route map and the medal board race each other otherwise
       for (int i = 0; i < 2; i++) g.fresh = true, g.draw();  // twice from a standstill, so that nothing of the frames before is in it
       std::vector<uint8_t> px = g.read();
       const raylib::Image now{px.data(), g.film.out.w, g.film.out.h, 1, raylib::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8};

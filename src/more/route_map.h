@@ -33,6 +33,7 @@ void lay_floors(const FloorPlan &f) {
 inline Idea idea{{
     .name = "route_map",
     .about = "the way you went, on the plan of each floor",
+    .settle = [](Game &) { if (soon.valid()) soon.wait(); },
     .start =
         [](Game &g) {
           mine.clear(), next = 0;

@@ -96,6 +96,7 @@ void standings(Game &g, Hud &h, float w, float tall) {
 inline Idea idea{{
     .name = "friends_ghost",
     .about = "Everybody with a run on this seed walks it with you. G turns them on and off",
+    .settle = [](Game &) { if (soon.valid()) soon.wait(); },
     .start =
         [](Game &g) {
           const std::string trip = std::format("{}:{}:{}:{}:{}", g.options.seed.name, g.options.people, g.mode().id, g.trip.from, g.trip.to);

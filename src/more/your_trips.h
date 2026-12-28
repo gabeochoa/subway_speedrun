@@ -31,6 +31,7 @@ bool same(const Splits &a, const Splits &b) { return a.over && !a.gates.empty() 
 inline Idea idea{{
     .name = "your_trips",
     .about = "your tries and ways, kept for the menu",
+    .settle = [](Game &) { if (soon.valid()) soon.wait(); },
     .start =
         [](Game &g) {
           history = g.mode().chains ? trips::History{} : trips::read_file(modes::shelf(g.mode(), g.options.seed.name).replace_extension(".history")), perfect = house = {}, soon = {}, asked = put_away = false, until = -999;

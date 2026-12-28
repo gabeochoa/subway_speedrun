@@ -14,6 +14,7 @@ std::string seed;
 inline Idea idea{{
     .name = "best_ghost",
     .about = "G turns it on and off",
+    .settle = [](Game &) { if (soon.valid()) soon.wait(); },
     .start =
         [](Game &g) {
           if (g.options.seed.name != seed) ghost = {}, soon = {}, gone = false;
