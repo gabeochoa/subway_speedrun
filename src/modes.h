@@ -30,12 +30,14 @@ struct Mode {
   bool counts = true;     // runs in it are kept at all
   bool chains = false;    // one trip runs into the next, on one clock
   bool can_hurry = true;  // you, and the computer when it plays your trip
-  float (*pace)(float) = nullptr;  // what this mode does to the speed somebody was given
+  std::function<float(float)> pace;  // what this mode does to the speed somebody was given
   std::string note;       // the one word beside the clock, when the mode needs one and it never changes
   // Medals on the best times page, against the shortest way at a good walk. The perfect run
   // only exists while that trip is being played, so the page measures against the walk, and
   // a mode where nobody can hurry needs its own numbers or the medals would be a lie.
   std::array<float, 3> medal{.78f, .88f, 1.04f};
+  int set = 0;  // which circles, one bit each in number order
+  raylib::Color color{120, 120, 120, 255};
   std::string shelf;  // where its records live, when that is not its own name
   std::function<void(Game &)> starting{};  // a run is about to be set out, and can say which trip it starts on
   std::function<void(Game &)> began{};   // a trip in this mode has just been set out
@@ -44,7 +46,7 @@ struct Mode {
   std::function<Checked(const Run &, const Tape &, const Seed &, const std::string &, std::stop_token)> check{};
 };
 
-inline Setting setting{"mode", "How you play", 0, 0, 9};
+inline Setting setting{"mode", "How you play", 0, 0, 31};  // one bit a modifier. 1 was five trips before, and still is
 
 inline const Mode &one_trip() {
   static const Mode one{.id = "one_trip", .number = 0, .order = 0, .label = "One trip", .detail = ""};
@@ -56,7 +58,7 @@ inline std::vector<const Mode *> &registered() {
 }
 struct Added {
   Mode what;
-  explicit Added(Mode m) : what(std::move(m)) { registered().push_back(&what); }
+  explicit Added(Mode m) : what(std::move(m)) { what.set = 1 << (what.number - 1), registered().push_back(&what); }
 };
 inline Setting *practice() { return Setting::find("practice_mode"); }
 inline const Mode &practice_mode() {
@@ -64,24 +66,72 @@ inline const Mode &practice_mode() {
   return it;
 }
 
-// The row, in order. Practice is the last of them whenever the game has it.
-inline std::vector<const Mode *> all() {
-  std::vector<const Mode *> every{&one_trip()};
-  every.insert(every.end(), registered().begin(), registered().end());
-  if (practice()) every.push_back(&practice_mode());
+// The circles, in row order. A modifier is on or off, never instead of another.
+inline std::vector<const Mode *> modifiers() {
+  std::vector<const Mode *> every = registered();
   std::ranges::sort(every, {}, &Mode::order);
   return every;
 }
+inline bool on(const Mode &m) { return static_cast<int>(setting) & m.set; }
 
-// Practice sits on top of the setting rather than in it. Z or the terminal can turn it on in
-// the middle of anything, and the row shows Practice while it is on and whatever you were
-// playing before it once it is off, without anybody having to remember.
+// One exact set of circles as one mode, so everything that knew a mode still does. None on is
+// the ordinary trip itself and one on is that mode itself, records and all. More than one is
+// made here: pace and the rest applied one after the other in row order, however they were
+// turned on, and its records live under the whole set and nowhere else.
+inline const Mode &composite(int bits) {
+  std::vector<const Mode *> mine;
+  for (const Mode *m : modifiers())
+    if (bits & m->set) mine.push_back(m);
+  if (mine.empty()) return one_trip();
+  if (mine.size() == 1) return *mine[0];
+  static std::map<int, Mode> made;
+  if (const auto it = made.find(bits); it != made.end()) return it->second;
+  Mode out;
+  out.set = bits, out.counts = true;
+  for (const Mode *m : mine) {
+    out.id += (out.id.empty() ? "" : "+") + m->id, out.label += (out.label.empty() ? "" : " + ") + m->label;
+    out.counts &= m->counts, out.chains |= m->chains, out.can_hurry &= m->can_hurry;
+    for (size_t i = 0; i < out.medal.size(); i++) out.medal[i] = std::max(out.medal[i], m->medal[i]);
+    if (!out.check) out.check = m->check;
+  }
+  auto each = [mine](auto hook) {
+    return [mine, hook](Game &g) {
+      for (const Mode *m : mine)
+        if (m->*hook) (m->*hook)(g);
+    };
+  };
+  out.starting = each(&Mode::starting), out.began = each(&Mode::began), out.stepped = each(&Mode::stepped);
+  out.pace = [mine](float given) {
+    for (const Mode *m : mine)
+      if (m->pace) given = m->pace(given);
+    return given;
+  };
+  out.words = [mine](Game &g) {
+    for (const Mode *m : mine)
+      if (m->words) return m->words(g);
+    std::string note;
+    for (const Mode *m : mine) note += (note.empty() || m->note.empty() ? "" : "  ") + m->note;
+    return Hud::Wording{.note = note};
+  };
+  return made[bits] = std::move(out);
+}
+
+// Every set there is, for records, and Practice behind them. Practice is no modifier.
+inline std::vector<const Mode *> all() {
+  std::vector<const Mode *> every;
+  const int n = static_cast<int>(modifiers().size());
+  for (int bits = 0; bits < 1 << n; bits++) {
+    int set = 0;
+    for (int i = 0; i < n; i++)
+      if (bits >> i & 1) set |= modifiers()[static_cast<size_t>(i)]->set;
+    every.push_back(&composite(set));
+  }
+  if (practice()) every.push_back(&practice_mode());
+  return every;
+}
 inline const Mode &picked() {
-  const Setting *on = practice();
-  if (on && *on > 0) return practice_mode();
-  for (const Mode *m : all())
-    if (m->number == static_cast<int>(setting) && m->id != "practice") return *m;
-  return one_trip();
+  const Setting *on_ = practice();
+  return on_ && *on_ > 0 ? practice_mode() : composite(static_cast<int>(setting));
 }
 inline const Mode *by_id(const std::string &id) {
   for (const Mode *m : all())
@@ -89,17 +139,12 @@ inline const Mode *by_id(const std::string &id) {
   return nullptr;
 }
 inline void pick(const Mode &m) {
-  if (Setting *on = practice()) on->set(m.id == "practice" ? 1.f : 0.f);
-  if (m.id != "practice") setting.set(static_cast<float>(m.number));
+  if (Setting *on_ = practice()) on_->set(m.id == "practice" ? 1.f : 0.f);
+  if (m.id != "practice") setting.set(static_cast<float>(m.set));
 }
-// The menu row, turned one either way and round the end.
-inline void turn(int by) {
-  const std::vector<const Mode *> every = all();
-  int now = 0;
-  for (size_t i = 0; i < every.size(); i++)
-    if (every[i]->id == picked().id) now = static_cast<int>(i);
-  const int n = static_cast<int>(every.size());
-  pick(*every[static_cast<size_t>(((now + by) % n + n) % n)]);
+inline void toggle(const Mode &m) {
+  if (Setting *on_ = practice()) on_->set(0);
+  setting.set(static_cast<float>(static_cast<int>(setting) ^ m.set));
 }
 
 // Every mode keeps its own records, under the ordinary ones and never in them. One trip is

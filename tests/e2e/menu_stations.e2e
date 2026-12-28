@@ -14,9 +14,11 @@ key DOWN
 key DOWN
 key DOWN
 key DOWN
+key DOWN
 key RIGHT
 key RIGHT
 expect_text "Times Sq"
+key UP
 key UP
 key UP
 key UP

@@ -15,12 +15,10 @@ mode one_trip
 main_menu
 key ENTER
 key DOWN
-expect_text "Mode"
-expect_text "One trip"
-key RIGHT
 expect_text "Five trips in a row"
+key ENTER
 key RIGHT
-expect_text "Practice"
+expect_text "Walking only"
 key LEFT
 key ESC
 key DOWN
@@ -32,6 +30,7 @@ expect_text "SEPARATE"
 key ESC
 key UP
 key ENTER
+key DOWN
 key DOWN
 key DOWN
 key DOWN

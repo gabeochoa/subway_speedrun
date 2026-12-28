@@ -24,7 +24,38 @@ struct Hud {
     bool good = true, card = true;
     struct Stop { Service train; float split = 0, total = 0; bool missed = false; };
     std::vector<Stop> stops;  // at the end: each stop on its own, and the clock when you made it
+    std::vector<std::pair<std::string, raylib::Color>> circles;  // the modifiers lit for this run
   } wording;
+
+
+  // A modifier, the way a line is: a white icon in a full colour circle, no letters. Drawn from
+  // lines and circles at whatever size it is asked for, so it is sharp at 44 dots and at 24.
+  static void modifier_icon(const std::string &id, float x, float y, float r, raylib::Color color, bool lit = true) {
+    const raylib::Color back = lit ? color : raylib::Color{52, 52, 54, 255}, ink = lit ? CHALK : raylib::Color{150, 150, 150, 255};  // dark is gray, no colour left in it
+    raylib::DrawCircleV({x, y}, r, back);
+    auto line = [&](float ax, float ay, float bx, float by, float thick = .13f) { raylib::DrawLineEx({x + ax * r, y + ay * r}, {x + bx * r, y + by * r}, std::max(1.2f, thick * r), ink); };
+    auto dot = [&](float ax, float ay, float rr, raylib::Color c) { raylib::DrawCircleV({x + ax * r, y + ay * r}, rr * r, c); };
+    if (id == "trip_after_trip") {
+      line(-.78f, 0, .78f, 0, .25f);
+      dot(-.58f, 0, .29f, ink), dot(0, 0, .29f, ink), dot(.58f, 0, .29f, ink);  // a line and three solid stops, plain at 24 dots. A 5 was a train
+    } else if (id == "walk_only") {
+      dot(.12f, -.62f, .17f, ink);
+      line(.05f, -.42f, -.08f, .02f, .20f);                    // back
+      line(-.08f, .02f, .30f, .34f, .19f), line(.30f, .34f, .28f, .72f, .19f);   // front leg
+      line(-.08f, .02f, -.38f, .30f, .19f), line(-.38f, .30f, -.58f, .66f, .19f); // leg behind
+      line(.02f, -.34f, .38f, -.08f, .16f), line(.02f, -.34f, -.34f, -.02f, .16f); // arms
+    } else if (id == "with_a_suitcase") {
+      raylib::DrawRectangleRounded({x - .38f * r, y - .08f * r, .76f * r, .72f * r}, .18f, 8, ink);
+      line(-.12f, -.08f, -.12f, -.48f, .11f), line(.18f, -.08f, .34f, -.58f, .11f), line(-.12f, -.48f, .34f, -.58f, .13f);
+      dot(-.22f, .76f, .11f, ink), dot(.24f, .76f, .11f, ink);
+    } else if (id == "no_signs") {
+      raylib::DrawRectangleRounded({x - .62f * r, y - .42f * r, 1.24f * r, .62f * r}, .12f, 8, ink);
+      line(0, .20f, 0, .74f, .13f), line(-.68f, .68f, .68f, -.68f, .18f);
+    } else if (id == "lamps_out") {
+      raylib::DrawTriangle({x + .05f * r, y - .12f * r}, {x + .78f * r, y - .58f * r}, {x + .78f * r, y + .42f * r}, ink);
+      raylib::DrawRectangleV({x - .62f * r, y - .18f * r}, {.62f * r, .30f * r}, ink);
+    }
+  }
 
   float wide(const raylib::Font &f, const std::string &s, float size) const { return raylib::MeasureTextEx(f, s.c_str(), size * u, 0).x / u; }
   void write(const raylib::Font &f, const std::string &s, float x, float y, float size, raylib::Color c) const {
@@ -103,10 +134,11 @@ struct Hud {
       while (wide(plain, which, fits) > WIDE - 52 - wide(bold, now, 64)) fits -= .5f;
       write(plain, which, x + 18, top + 44 - fits * .5f, fits, SOFT);
       write(bold, now, edge - wide(bold, now, 64), top + 12, 64, raced ? pace(mine.off, mine.off) : CHALK);
-    if (!wording.note.empty()) {  // its own little sign, hung beside the clock
-      const float note_wide = wide(bold, wording.note, 38) + 44;
+    if (!wording.note.empty() || !wording.circles.empty()) {  // their own box left of the seed, 1 of 5 behind its circle
+      const float circles_wide = static_cast<float>(wording.circles.size()) * 34, note_wide = circles_wide + (wording.note.empty() ? 12 : wide(bold, wording.note, 38) + 34);
       box(x - note_wide - 10, top, note_wide, 84, BOARD), box(x - note_wide - 10, top + 6, note_wide, 3, {246, 190, 40, 255});
-      write(bold, wording.note, x - note_wide + 12, top + 24, 38, CHALK);
+      for (size_t i = 0; i < wording.circles.size(); i++) modifier_icon(wording.circles[i].first, (x - note_wide + 12 + static_cast<float>(i) * 34) * u, (top + 42) * u, 12 * u, wording.circles[i].second);
+      if (!wording.note.empty()) write(bold, wording.note, x - note_wide + circles_wide + 8, top + 24, 38, CHALK);
     }
     }
     if (!wording.stops.empty()) {
@@ -210,7 +242,8 @@ struct Hud {
       const std::string keys = "R  again   N  new trip   T  type a seed";
       float fits = 34;
       while (wide(bold, keys, fits) + wide(bold, which, fits) > Card::W - 270) fits -= .5f;
-      write(bold, keys, 206, Card::END + 23 - fits * .5f, fits, CHALK), write(bold, which, Card::W - 30 - wide(bold, which, fits), Card::END + 23 - fits * .5f, fits, CHALK);
+      write(bold, keys, std::max(206.f, 78 + static_cast<float>(wording.circles.size()) * 38), Card::END + 23 - fits * .5f, fits, CHALK), write(bold, which, Card::W - 30 - wide(bold, which, fits), Card::END + 23 - fits * .5f, fits, CHALK);
+      for (size_t i = 0; i < wording.circles.size(); i++) modifier_icon(wording.circles[i].first, (52 + static_cast<float>(i) * 38) * u, (Card::END + 23) * u, 16 * u, wording.circles[i].second);
     });
     u = was;
     return done;
@@ -299,6 +332,7 @@ struct Hud {
       const std::string which = std::format("Seed {}", seed);
       const float sw = wide(plain, which, 28);
       box(w - 72 - sw, 36, sw + 36, 48, BOARD), write(plain, which, w - 54 - sw, 46, 28, SOFT);
+      for (size_t i = 0; i < wording.circles.size(); i++) modifier_icon(wording.circles[i].first, (w - 92 - sw - static_cast<float>(wording.circles.size() - 1 - i) * 30) * u, 60 * u, 13 * u, wording.circles[i].second);
     }
     if (const int n = trip.countdown()) count(std::to_string(n), "#EE352E", w, h, static_cast<float>(n) - (Trip::GO - trip.clock));
     if (trip.state == Trip::WALKING && trip.came < 0 && trip.lasted() < .8f) count("Go", "#00933C", w, h, trip.lasted());

@@ -168,6 +168,7 @@ inline modes::Added mode{modes::Mode{
     .label = "Five trips in a row",
     .detail = "",
     .chains = true,
+    .color = {255, 99, 25, 255},
     .shelf = "trip_after_trip_five",  // a survival record from an earlier shape of this is not a five-stop time
     .starting = [](Game &g) { g.mode_state.seed = g.options.seed = seed_for(g.mode_state.base, 0, g.station->name, *g.station->plan); },
     .began = [](Game &g) { settle(g.mode_state, g, g.splits); },

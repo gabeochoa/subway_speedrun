@@ -12,8 +12,9 @@ expect_text "Quit"
 key ENTER
 expect_text "Today"
 key DOWN
-expect_text "Mode"
-expect_text "One trip"
+expect_text "Five trips in a row"
+expect_text "Practice"
+key DOWN
 key DOWN
 key DOWN
 key DOWN
@@ -88,6 +89,7 @@ expect_same the_trip
 key ESC
 key DOWN
 key ENTER
+key DOWN
 key DOWN
 key DOWN
 key DOWN

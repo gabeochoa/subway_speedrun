@@ -137,13 +137,13 @@ struct Look;
 inline std::vector<const Look *> &looks();
 
 struct Choice {
-  enum Kind { None, Continue, Play, Today, GoSeed, GoTrips, GoSettings, Quit, Back, StartSeed, ModeRow, StationRow, LookRow, CameraRow, SettingRow, TripRow, DailyRow, GoAccessibility, GoRound, GroupRow, GoPlay, NextTripRow };
+  enum Kind { None, Continue, Play, Today, GoSeed, GoTrips, GoSettings, Quit, Back, StartSeed, ModeRow, StationRow, LookRow, CameraRow, SettingRow, TripRow, DailyRow, GoAccessibility, GoRound, GroupRow, GoPlay, NextTripRow, PracticeRow };
   Kind kind = None;
   std::string id, label, detail, value;
   int index = -1;              // which setting, for a setting
   std::string seed, medal, station;  // station: which one this seed is in, small     // and what was done on it, for a best time
   float seconds = 0;
-  bool turns() const { return kind == ModeRow || kind == StationRow || kind == CameraRow || kind == SettingRow || kind == NextTripRow; }
+  bool turns() const { return kind == ModeRow || kind == StationRow || kind == CameraRow || kind == SettingRow || kind == NextTripRow || kind == PracticeRow; }
 };
 
 struct Noise {
@@ -174,7 +174,7 @@ struct Menu {
   // main page, for a look that goes round instead of coming back.
   float pos = 0, vel = 0, ring = 0, ring_vel = 0, ring_to = 0;
   float time = 0, moved = -9, turned = 0, picked = -9, opened = 0;
-  int group = 0;               // which group of the station's settings is open, on the group page
+  int group = 0, modifier_at = 0;  // which circle the picking is on               // which group of the station's settings is open, on the group page
   std::string typed, wanted, shown_day;  // the seed so far, the look --menu asked for, and the day on the page, so midnight rebuilds it under you
   struct Ride { std::string seed, from, to; float since = 0; };
   std::optional<Ride> riding;  // on the train to the other station, while it is found
@@ -244,7 +244,8 @@ struct Menu {
       choices.push_back({Choice::Quit, "quit", "Quit", "", ""});
     } else if (page == PlayPage) {
       choices.push_back({Choice::Play, "play", "Start", "", ""});
-      choices.push_back({Choice::ModeRow, "mode", "Mode", "", modes::picked().label});
+      choices.push_back({Choice::ModeRow, "mode", "", "", ""});
+      if (modes::practice()) choices.push_back({Choice::PracticeRow, "practice", "Practice", "", *modes::practice() > 0 ? "On" : "Off"});
       const daily::Date date = daily::today();
       Choice day{Choice::Today, "today", std::format("Today #{}", date.number()), "", ""};
       day.station = station_short(Seed(date.seed()).station());
@@ -720,7 +721,14 @@ template <class G> void Menu::keys(G &g, float dt) {
   // amount up and round again, so the mouse on its own can set everything on the page.
   auto turn = [&](int by, bool picking = false) {
     const Choice c = here();
-    if (c.kind == Choice::ModeRow) modes::turn(by);
+    if (c.kind == Choice::ModeRow) {
+      const auto every = modes::modifiers();
+      if (every.empty()) return;
+      if (picking) modes::toggle(*every[static_cast<size_t>(std::clamp(modifier_at, 0, static_cast<int>(every.size()) - 1))]);
+      else modifier_at = std::clamp(modifier_at + by, 0, static_cast<int>(every.size()) - 1);
+    } else if (c.kind == Choice::PracticeRow) {
+      if (Setting *on = modes::practice()) on->set(picking ? (*on > 0 ? 0.f : 1.f) : by > 0 ? 1.f : 0.f);
+    }
     else if (c.kind == Choice::NextTripRow) {
       Setting *ride = Setting::find("ride_between"), *itself = Setting::find("ride_by_itself");
       if (!ride || !itself) return;

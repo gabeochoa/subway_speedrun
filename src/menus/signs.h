@@ -59,7 +59,13 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
     } else {
       const int showing = m.page == Menu::Main ? 7 : 10;  // the settings fit whole, Back and all
       const float row = m.page == Menu::Main ? 86 : 54, top = m.page == Menu::Main ? 342.f : 368.f, first = m.scroll(showing);
-      const float tall = std::min(static_cast<float>(showing), static_cast<float>(m.choices.size())) * row;
+      auto height_of = [&](size_t i) { return m.choices[i].kind == Choice::ModeRow ? 93.f : row; };  // circles get their room, and a gap before Practice
+      auto offset_of = [&](float at) {
+        float out = 0;
+        for (size_t i = 0; i < m.choices.size(); i++) out += height_of(i) * std::clamp(at - static_cast<float>(i), 0.f, 1.f);
+        return out;
+      };
+      const float tall = offset_of(std::min(static_cast<float>(showing), static_cast<float>(m.choices.size())) + first) - offset_of(first);
       if (m.page != Menu::Main) {
         sign_box(c, x, top - 82, w, 70);
         c.text(m.title(), x + 34, top - 70, 42, white);
@@ -67,11 +73,10 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
       }
       sign_box(c, x, top, w, tall);
       c.clip(x, top, w, tall);
-      const float bar = top + (m.pos - first) * row;
-      c.rect(x, bar, w, row, white);
+      if (m.here().kind != Choice::ModeRow) c.rect(x, top + offset_of(m.pos) - offset_of(first), w, height_of(static_cast<size_t>(std::clamp(m.at, 0, static_cast<int>(m.choices.size()) - 1))), white);  // no white behind circles
       for (size_t i = 0; i < m.choices.size(); i++) {
         const Choice &ch = m.choices[i];
-        const float y = top + (static_cast<float>(i) - first) * row, near = clamp01(1.15f - std::fabs(m.pos - static_cast<float>(i)) * 1.7f);
+        const float row = height_of(i), y = top + offset_of(static_cast<float>(i)) - offset_of(first), near = clamp01(1.15f - std::fabs(m.pos - static_cast<float>(i)) * 1.7f);
         if (y + row < top || y > top + tall) continue;
         if (i) c.rect(x + 30, y, w - 60, 2, {128, 128, 128, 58});
         const Ink ink = mix(white, black, near), dim = mix(far, {84, 84, 86, 255}, near);
@@ -80,6 +85,19 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
           const Ink medal = ch.medal == "Gold" || ch.medal == "Top time" ? Ink{246, 190, 40, 255} : ch.medal == "Silver" ? Ink{186, 196, 204, 255} : ch.medal == "Bronze" ? Ink{196, 116, 60, 255} : Ink{90, 90, 92, 255};
           c.circle({label_x + 13, y + row / 2}, 13, medal), c.circle({label_x + 13, y + row / 2}, 7, alpha(Ink{255, 255, 255, 255}, .35f));
           label_x += 48;
+        }
+        if (ch.kind == Choice::ModeRow) {
+          const auto every = modes::modifiers();
+          const bool daily_picked = m.here().kind == Choice::Today;
+          float cx = x + 62;
+          for (size_t k = 0; k < every.size(); k++, cx += 56) {
+            const float snap = near > .5f && static_cast<int>(k) == m.modifier_at ? 1 + .18f * std::max(0.f, 1 - (m.time - m.picked) * 6) : 1;
+            if (near > .5f && static_cast<int>(k) == m.modifier_at) c.ring({cx, y + 40}, 24, 27, white);
+            Hud::modifier_icon(every[k]->id, cx * c.u, c.Y(y + 40), 22 * snap * c.u, every[k]->color, !daily_picked && modes::on(*every[k]));
+          }
+          if (!every.empty()) c.text(every[static_cast<size_t>(std::clamp(m.modifier_at, 0, static_cast<int>(every.size()) - 1))]->label, cx + 8, y + 20, 36, white, true, -.5f);
+          c.hit(static_cast<int>(i), x, y, w, row);
+          continue;
         }
         // Room for what the row actually says on the right, arrows and all. A long amount must not sit on its label.
         const float size = c.fits(ch.label, m.page == Menu::Main ? 52 : 42, w - (label_x - x) - std::max(270.f, ch.turns() ? c.wide(ch.value, 38) + 140 : 0.f));

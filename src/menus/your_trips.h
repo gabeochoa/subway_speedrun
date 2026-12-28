@@ -81,6 +81,11 @@ inline void draw_your_trips(Game &, Menu &m, Canvas &c) {
     if (!ch.station.empty()) c.text(ch.station, label_x + c.wide(ch.label, 40, true, -.5f) + 18, y + row / 2 - 14, 26, dim, false);
     if (!ch.value.empty()) c.text(ch.value, x + list_w - 34, y + row / 2 - 22, 38, ink, true, 0, 2);
     if (ch.kind == Choice::TripRow && !narrow) c.text(ch.medal, x + list_w - 180, y + row / 2 - 15, 27, dim, false, 0, 2);
+    if (ch.kind == Choice::TripRow) {
+      float cx = x + list_w - 210;
+      for (const modes::Mode *one : modes::modifiers())
+        if (modes::by_id(m.trips_page.trips[static_cast<size_t>(ch.index)].mode)->set & one->set) Hud::modifier_icon(one->id, (cx -= 30) * c.u, c.Y(y + row / 2), 12 * c.u, one->color);
+    }
     c.hit(static_cast<int>(i), x, y, list_w, row);
   }
   c.unclip();
