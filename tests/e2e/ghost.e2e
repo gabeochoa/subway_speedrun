@@ -3,6 +3,8 @@
 # whether your best run is walking beside you or not.
 steam_name TestRunner
 never_finished 48
+setting best_ghost 0
+setting friends_ghost 0
 key T
 type 48
 key ENTER
@@ -17,6 +19,14 @@ key P
 until_done
 expect_text "TestRunner"
 
+# Its name at the start, from where the platform is clear.
+key R
+key G
+stand l -16 -1 80 0
+until 2.5
+expect_text "TestRunner"
+key G
+
 # Once without it, a moment behind where the run was.
 key R
 key P
@@ -30,7 +40,6 @@ key R
 key P
 key G
 until 1.6
-expect_text "TestRunner"
 key P
 until 7
 expect_same plain

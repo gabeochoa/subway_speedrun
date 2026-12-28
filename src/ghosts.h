@@ -72,8 +72,9 @@ struct Tag { std::string name; raylib::Vector3 head; raylib::Color color; float 
 inline float strength = .40f;  // whoever looks for it finds it, whoever does not never thinks about it
 inline std::vector<Tag> tags;
 inline View seen_from;
+inline Zones seen_zones;
 
-inline void begin(const View &v) { tags.clear(), seen_from = v; }
+inline void begin(const View &v, const Zones &seen) { tags.clear(), seen_from = v, seen_zones = seen; }
 
 // Can you see them, or is there a wall in the way? The plan knows where the floors are, so a line that
 // leaves every floor in the station for more than a step has gone through something. A column is not a wall.
@@ -100,7 +101,7 @@ inline bool clear_line(const Game &g, raylib::Vector3 a, raylib::Vector3 b) {
 
 // One of them, where they are now, with their name kept for the writing on top of the picture.
 inline void show(Game &g, const Trail &trail, const std::string &name, Ink ink, const View &v, const Zones &seen) {
-  if (g.watching || g.trip.state != Trip::WALKING) return;
+  if (g.watching || (g.trip.state != Trip::WALKING && g.trip.state != Trip::MADE_IT)) return;  // and after you are in, for whoever is still under way
   const std::optional<Frame> f = now(trail, g.trip.lasted());
   if (!f || static_cast<size_t>(f->zone) >= g.floor->zones.size() || !seen[static_cast<size_t>(f->zone)]) return;
   const raylib::Vector3 body{f->x + f->sx, f->y, f->z + f->sz};
@@ -139,11 +140,30 @@ inline void draw_tags(Game &g, Hud &h, float w, float tall) {
   struct Put { Tag tag; float x, y, wide, high, size, ax, ay; };
   std::vector<Put> puts;
   std::ranges::sort(tags, {}, &Tag::far);
-  for (const Tag &tag : tags) {
+  // The station's own signs in this picture, projected from where the plan keeps them.
+  std::vector<raylib::Rectangle> signs;
+  for (const FloorPlan::Sign &sign : g.floor->signs) {
+    if (!g.floor->walkable(sign.x, sign.z) || !seen_zones[g.floor->zone[static_cast<size_t>(g.floor->cell(sign.x, sign.z))]]) continue;
+    const Spot to = g.floor->shift_at(sign.x, sign.z);
+    const raylib::Vector3 middle{sign.x + to.x, g.floor->height(sign.x, sign.z) + 2.62f, sign.z + to.z};
+    if (std::hypot(middle.x - seen_from.cam.position.x, middle.z - seen_from.cam.position.z) > 38 || sign.fx * (seen_from.cam.position.x - middle.x) + sign.fz * (seen_from.cam.position.z - middle.z) <= 0 || !clear_line(g, seen_from.cam.position, middle)) continue;
+    float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
+    bool there = true;
+    for (float across : {-1.45f, 1.45f})
+      for (float up : {-.34f, .34f}) {
+        const auto at = project(g, {middle.x + sign.fz * across, middle.y + up, middle.z - sign.fx * across}, w, tall);
+        if (!at) there = false;
+        else x0 = std::min(x0, at->x), y0 = std::min(y0, at->y), x1 = std::max(x1, at->x), y1 = std::max(y1, at->y);
+      }
+    if (there && x1 > 0 && x0 < w && y1 > 0 && y0 < tall) signs.push_back({x0, y0, x1 - x0, y1 - y0});
+  }
+  // Three names at the most, the nearest. The others are just their shape.
+  const std::vector<Tag> near(tags.begin(), tags.begin() + std::min<size_t>(tags.size(), 3));
+  for (const Tag &tag : near) {
     const auto at = project(g, tag.head, w, tall);
     if (!at || at->x < -160 || at->x > w + 160 || at->y < -320 || at->y > tall + 160) continue;
-    const float size = std::clamp(30.f / std::sqrt(1 + tag.far / 6), 17.f, 25.f);
-    Put put{tag, 0, 0, h.wide(h.plain, tag.name, size) + 8, size * 1.25f, size, at->x, at->y};
+    const float size = std::clamp(38.f / std::sqrt(1 + tag.far / 6), 21.f, 30.f);
+    Put put{tag, 0, 0, h.wide(h.plain, tag.name, size) + 20, size * 1.25f, size, at->x, at->y};
     put.x = std::clamp(put.ax - put.wide / 2, 8.f, std::max(8.f, w - put.wide - 8));
     const float home = put.ay - put.high - 8;
     auto overlap = [&](float y) {
@@ -157,13 +177,15 @@ inline void draw_tags(Game &g, Hud &h, float w, float tall) {
     put.y = std::clamp(home, 8.f, tall - put.high - 8);
     float least = 1e18f;
     bool somewhere = false;
-    for (int step = 0; step <= 16; step++)
+    for (int step = 0; step <= 1; step++)  // one row either way, never a pile
       for (float way : step ? std::vector{1.f, -1.f} : std::vector{0.f}) {  // down the body first
         const float y = step ? home + way * static_cast<float>(step) * (put.high + 7) : put.y;
         if (y < 8 || y > tall - put.high - 8 || !clear(y)) continue;
         if (const float much = overlap(y) + static_cast<float>(step); much < least) least = much, put.y = y, somewhere = true;
       }
-    if (somewhere) puts.push_back(put);  // nowhere clear this moment, so no name this moment
+    // Over a sign of the station it fades out until it is off it. Reading that sign is the game.
+    const bool over_sign = std::ranges::any_of(signs, [&](const raylib::Rectangle &b) { return put.x < b.x + b.width && put.x + put.wide > b.x && put.y < b.y + b.height && put.y + put.high > b.y; });
+    if (somewhere && !over_sign) puts.push_back(put);  // nowhere clear this moment, so no name this moment
   }
   h.taken.clear();  // the boards are about to be drawn again, and say where they are
   auto faded = [](raylib::Color c, float a) { c.a = static_cast<unsigned char>(std::clamp(static_cast<float>(c.a) * a, 0.f, 255.f)); return c; };
@@ -172,8 +194,9 @@ inline void draw_tags(Game &g, Hud &h, float w, float tall) {
     const float a = put.tag.alpha, middle = put.x + put.wide / 2;
     if (std::fabs(put.y + put.high - put.ay) > 20 || std::fabs(middle - put.ax) > 30)
       raylib::DrawLineEx({middle * h.u, (put.y + (put.y < put.ay ? put.high : 0)) * h.u}, {put.ax * h.u, (put.ay - 8) * h.u}, std::max(1.2f * h.u, 1.f), faded(put.tag.color, a * .45f));
-    h.write(h.plain, put.tag.name, put.x + 5, put.y + put.high / 2 - put.size * .54f + 1.5f, put.size, faded({8, 8, 10, 255}, a * .55f));
-    h.write(h.plain, put.tag.name, put.x + 4, put.y + put.high / 2 - put.size * .54f, put.size, faded(put.tag.color, a));
+    raylib::DrawCircleV({(put.x + 6) * h.u, (put.y + put.high / 2) * h.u}, 4.5f * h.u, faded(put.tag.color, a));
+    h.write(h.plain, put.tag.name, put.x + 17, put.y + put.high / 2 - put.size * .54f + 1.5f, put.size, faded({8, 8, 10, 255}, a * .55f));
+    h.write(h.plain, put.tag.name, put.x + 16, put.y + put.high / 2 - put.size * .54f, put.size, faded(put.tag.color, a));
   }
 }
 
