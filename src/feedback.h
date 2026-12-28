@@ -75,9 +75,9 @@ struct Feedback {
     static constexpr float SIZE = 36, STEP = 46;
     if (!open) {
       if (!showing()) return;
-      const std::string thanks = "Kept as " + std::filesystem::path(kept).stem().string();
+      const std::string thanks = "Saved";
       const float wide = h.wide(h.plain, thanks, 30) + 48;
-      return h.box((w - wide) / 2, 36, wide, 58, Hud::BOARD), h.write(h.plain, thanks, (w - wide) / 2 + 24, 49, 30, Hud::CHALK);
+      return h.box((w - wide) / 2, tall - 92, wide, 58, Hud::BOARD), h.write(h.plain, thanks, (w - wide) / 2 + 24, tall - 79, 30, Hud::CHALK);
     }
     const float wide = std::min(w - 80, 1240.f), x = (w - wide) / 2;
     std::vector<std::pair<size_t, size_t>> rows{{0, 0}};  // where each line starts, and how long it is

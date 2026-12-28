@@ -91,7 +91,7 @@ inline Idea idea{{
           const auto at = h.board(72);
           if (!at) return;
           h.box(at->x, at->y, Hud::BOARD_WIDE, 5, {38, 98, 190, 255});
-          h.write(h.bold, std::format("Splits race {}", trips::races(history.race)), at->x + 22, at->y + 23, 29, Hud::CHALK);
+          h.write(h.bold, std::format("Race: {}", trips::races(history.race)), at->x + 22, at->y + 23, 29, Hud::CHALK);
         },
 }};
 

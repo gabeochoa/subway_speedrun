@@ -32,12 +32,13 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
         if (!v.letter.empty() && !std::ranges::contains(letters, v.letter)) letters.push_back(v.letter);
     float bx = x + 806 - 40 - static_cast<float>(letters.size()) * 46 + 18;
     for (const std::string &letter : letters) c.bullet(letter, {bx, 224}, 19), bx += 46;
-    // And the train you are always trying to make.
-    const float tx = c.w - 88 - 318;
-    sign_box(c, tx, 66, 318, 116, true);
-    c.rect(tx + 26, 88, 266, 5, white);
-    c.text("Next train", tx + 26, 104, 30, soft, false);
-    c.text("7:05", tx + 292, 92, 72, white, true, -1, 2);
+    if (m.page == Menu::Main && c.w >= 1400) {  // the train you are always trying to make, on the page it belongs to
+      const float tx = c.w - 88 - 318;
+      sign_box(c, tx, 66, 318, 116, true);
+      c.rect(tx + 26, 88, 266, 5, white);
+      c.text("Next train", tx + 26, 104, 30, soft, false);
+      c.text("7:05", tx + 292, 92, 72, white, true, -1, 2);
+    }
 
     const bool list = m.page != Menu::SeedPage;
     const float w = m.page == Menu::Daily ? 850 : m.page == Menu::Main ? 700 : 960;  // every settings page is the wide sign
@@ -48,7 +49,6 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
       const std::string shown = m.typed.empty() ? "--------" : m.typed;
       c.text(shown, x + 32, 424, 124, m.typed.empty() ? Ink{70, 72, 74, 255} : white, true, 6);
       if (!m.typed.empty()) c.rect(x + 44 + c.wide(m.typed, 124, true, 6), 442, 7, 92, alpha(yellow, .35f + .65f * std::fabs(std::sin(m.time * 2.4f))));
-      c.text("Letters and numbers, up to eight.", x + 36, 582, 29, far, false);
       for (int i = 0; i < 2; i++) {
         const float y = 700 + i * 88.f, near = clamp01(1 - std::fabs(m.pos - static_cast<float>(i)));
         sign_box(c, x, y, 430, 76);
@@ -58,19 +58,17 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
       }
     } else {
       const int showing = m.page == Menu::Main ? 7 : 10;  // the settings fit whole, Back and all
-      const float row = m.page == Menu::Main ? 86 : 54, top = m.page == Menu::Main ? 306.f : 368.f, first = m.scroll(showing);
+      const float row = m.page == Menu::Main ? 86 : 54, top = m.page == Menu::Main ? 342.f : 368.f, first = m.scroll(showing);
       const float tall = std::min(static_cast<float>(showing), static_cast<float>(m.choices.size())) * row;
       if (m.page != Menu::Main) {
         sign_box(c, x, top - 82, w, 70);
         c.text(m.title(), x + 34, top - 70, 42, white);
         if (m.page == Menu::Daily) c.text(daily::countdown(), x + w - 34, top - 78, 54, daily::seconds_left() <= 600 ? Ink{226, 62, 48, 255} : white, true, 0, 2);
-        else c.text(m.page == Menu::Everything ? "Enter opens a group" : "Left and right change a setting", x + w - 34, top - 62, 28, far, false, 0, 2);
       }
       sign_box(c, x, top, w, tall);
       c.clip(x, top, w, tall);
       const float bar = top + (m.pos - first) * row;
       c.rect(x, bar, w, row, white);
-      c.rect(x, bar, 10, row, yellow);
       for (size_t i = 0; i < m.choices.size(); i++) {
         const Choice &ch = m.choices[i];
         const float y = top + (static_cast<float>(i) - first) * row, near = clamp01(1.15f - std::fabs(m.pos - static_cast<float>(i)) * 1.7f);
@@ -103,15 +101,8 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
         c.rounded(x + w + 14, top + 15, 7, track, 3, {255, 255, 255, 54});
         c.rounded(x + w + 14, top + 15 + (track - thumb) * first / std::max(1.f, static_cast<float>(m.choices.size() - showing)), 7, thumb, 3, {255, 255, 255, 190});
       }
-      // What the one you are on is, on a sign of its own, when there is anything to say.
-      if (!m.here().detail.empty()) {
-        const float y = top + tall + 18;
-        sign_box(c, x, y, w, 72);
-        c.rect(x, y, 10, 72, yellow);
-        c.text(m.here().detail, x + 36, y + 20, c.fits(m.here().detail, 33, w - 70, false), soft, false);
-      }
     }
-    c.text(m.page == Menu::SeedPage ? "Enter starts it      Esc goes back" : "Up and down choose      Enter picks      Esc goes back", 92, c.h - 62, 28, {214, 216, 214, 210}, false);
+    c.text(m.page == Menu::SeedPage ? "Enter starts it      Esc goes back" : m.page == Menu::Main && !m.held ? "Up and down choose      Enter picks      Esc closes" : m.page == Menu::Main ? "Up and down choose      Enter picks      Esc back to the trip" : "Up and down choose      Enter picks      Esc goes back", 92, c.h - 62, 28, {214, 216, 214, 210}, false);
     c.vignette(66, 220);
   }}};
 
