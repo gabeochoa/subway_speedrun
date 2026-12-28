@@ -1145,10 +1145,26 @@ def police_barrier():
 def newspaper_box():
     m=Mesh(); m.box(-.32,.32,-.25,.25,0,1.05,'navy',scale=.5); m.front(-.27,-.24,.24,.62,.98,'booth_glass',(0,0,1,1),-1); m.box(-.24,.24,-.28,-.24,.45,.52,'dark',scale=.3); return m
 
+
 def plain_door():
-    m = Mesh(); m.box(-.55, .55, -.05, 0, 0, 2.24, 'steel', scale=.6); m.box(-.48, .48, -.065, -.04, .02, 2.16, 'cream', scale=.9)
-    for h in np.arange(.20, .48, .035): m.box(-.26, .26, -.075, -.06, h, h + .014, 'car_dark', scale=.3)   # a small louver
-    m.box(.36, .43, -.11, -.06, .96, 1.03, 'brushed', scale=.3); return m
+    # Inset 12 cm into a real opening the wall leaves for it: tile return round the
+    # hole, dark threshold, steel frame at the back, nothing sticking out.
+    m = Mesh(); o = .12
+    for a, b in ((-.58, -.55), (.55, .58)): m.box(a, b, 0, o, 0, 2.27, 'cream', scale=.3)
+    m.box(-.58, .58, 0, o, 2.24, 2.27, 'cream', scale=.3)
+    m.box(-.58, .58, -.02, o, 0, .025, 'car_dark', scale=.3)
+    m.box(-.55, .55, o - .035, o, 0, 2.24, 'car_dark', scale=.5)
+    for a, b, h0, h1 in ((-.50, -.47, 0, 2.20), (.47, .50, 0, 2.20), (-.50, .50, 2.16, 2.20)): m.box(a, b, o - .040, o - .025, h0, h1, 'steel', scale=.2)
+    m.box(-.47, .47, o - .068, o - .025, .025, 2.16, 'cream', scale=.9)
+    for a, b, h0, h1 in ((-.40, -.36, .55, 1.95), (.36, .40, .55, 1.95), (-.40, .40, 1.91, 1.95), (-.40, .40, .55, .59)): m.box(a, b, o - .078, o - .066, h0, h1, 'steel', scale=.2)
+    for h in np.arange(.16, .44, .032): m.box(-.27, .27, o - .082, o - .064, h, h + .013, 'car_dark', scale=.2)
+    m.box(-.47, .47, o - .076, o - .064, .025, .14, 'brushed', scale=.3)
+    for h in (.35, 1.1, 1.85): tube(m, (-.485, o - .07, h), 'h', .014, .13, 'steel', 8)
+    m.box(.34, .45, o - .085, o - .065, .92, 1.10, 'brushed', scale=.2); rod(m, (.39, o - .12, 1.01), (.24, o - .12, 1.01), .011, 'brushed', 8)
+    m.box(-.30, .05, o - .10, o - .06, 2.02, 2.13, 'steel', scale=.2); rod(m, (.0, o - .08, 2.08), (.34, o - .05, 2.18), .008, 'steel', 6)
+    m.box(-.18, .18, o - .078, o - .068, 1.62, 1.78, 'car_dark', scale=.2)
+    return m
+
 def info_totem():
     m=Mesh(); m.box(-.10,.10,-.375,.375,0,2.2,'car_dark',scale=.5)
     for s in (-1,1): m.front(s*.38,-.10,.10,0,2.2,'info_totem',(0,0,1,1),s); m.side(s*.105,-.30,.30,.9,1.9,'prop_screens',SCR['map'],s)
