@@ -46,6 +46,7 @@ struct Crowd {
   std::vector<PersonKind> kinds;
   unsigned seed = 1;
   float keep_right = .20f, friends = .22f;
+  float (*pace_rule)(float) = nullptr;  // a mode can say how fast the station goes, whoever comes in
 
   struct Body { float x = 0, z = 0, vx = 0, vz = 0; bool here = false; } player;
 
@@ -217,7 +218,7 @@ private:
     size_t w = 0;
     while (w + 1 < PERSONAS.size() && (r -= group[i] ? PERSONAS[w].together : PERSONAS[w].alone) > 0) w++;
     const Persona &p = PERSONAS[w];
-    who[i] = static_cast<uint8_t>(w), pace[i] = (p.slow + (p.fast - p.slow) * share(lot, 2)) * (group[i] ? .85f : 1.f), luck[i] = mine.between(0, 1), phase[i] = last_phase[i] = mine.between(0, 1);
+    who[i] = static_cast<uint8_t>(w), pace[i] = (p.slow + (p.fast - p.slow) * share(lot, 2)) * (group[i] ? .85f : 1.f), pace[i] = pace_rule ? pace_rule(pace[i]) : pace[i], luck[i] = mine.between(0, 1), phase[i] = last_phase[i] = mine.between(0, 1);
     for (int t = 0; t < 40; t++)
       if (kind[i] = static_cast<uint8_t>(mine.next() % kinds.size()); kinds[kind[i]].clothes & p.wears) break;
     keeps_left[i] = share(lot, 3) < p.wrong_side, taste[i] = static_cast<uint8_t>(plan->taste(share(lot, 4), keeps_left[i])), proper[i] = static_cast<uint8_t>(plan->taste(share(lot, 4), false)), minds[i] = 0;

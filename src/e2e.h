@@ -12,9 +12,15 @@
 //   main_menu             opens the main menu, pausing the trip if there is one. The look is whatever --menu says
 //   every_setting_once    every setting is on the settings page or in one group under it, and a name nobody has sorted still lands somewhere
 //   setting NAME N        one setting, by name, without the terminal flashing up in the middle of a film
-//   best_time SEED SECONDS  a finished trip on the shelf, the way the game leaves one
 //   daily_result DAYS_AGO SECONDS  a daily trip counted that many days ago, with today left unplayed, so a script can be played twice
 //   daily_clock SECONDS  the daily clock, that many seconds before midnight in New York, or after it below zero
+//   best_time SEED SECONDS  a finished trip on the shelf of the mode you picked
+//   mode NAME            pick how you play, the way the menu row does
+//   run_for SECONDS      let it run this long from here, across trips if it has to
+//   until_over           let it run until the whole run is over, however many trips that is
+//   expect_stop N        the chain is on this stop
+//   expect_pace_under X  nobody in the station walks faster than this
+//   expect_record MODE SEED, expect_no_record MODE SEED   what is on that mode's shelf
 //   keep NAME             writes down everything: the trip, the trains, you, and everybody in the station
 //   remember NAME         the same, and with --check it also has to be what an earlier game wrote down under that name in --notes
 //   expect_same NAME      it is all exactly the way it was then
@@ -90,12 +96,13 @@ static int play_scripts(Game &g, int argc, char **argv) {
   std::map<std::string, Snapshot> notes;
   const std::filesystem::path folder = g.options.notes;
   auto halt = [&] { g.stop = [] { return true; }; };
-  bool running = false;  // on the way to somewhere, so only some of the pictures are worth drawing
+  bool running = false;
+  unsigned run_to = 0;  // on the way to somewhere, so only some of the pictures are worth drawing
   float dt = 0;
   Sounds sounds(true);
   Reel reel;
   std::string filming;
-  auto afresh = [&] { dt = 1 / static_cast<float>(g.options.fps), g.typing.reset(), g.terminal.open = false, g.speed = 1, g.options.seed = Seed(), g.options.room.clear(), g.options.people = 0, g.you.alone = false, g.menu.open = false, g.menu.held.reset(), g.menu.riding.reset(), menu::station_setting.set(0), menu::look_setting.set(0), g.enter(), halt(); if (!g.options.menu.empty()) g.menu.show(g, false); };
+  auto afresh = [&] { dt = 1 / static_cast<float>(g.options.fps), g.typing.reset(), g.terminal.open = false, g.speed = 1, g.options.seed = Seed(), g.options.room.clear(), g.options.people = 0, g.you.alone = false, g.menu.open = false, g.menu.held.reset(), g.menu.riding.reset(), menu::station_setting.set(0), menu::look_setting.set(0), modes::setting.set(0), modes::practice() ? modes::practice()->set(0) : void(), g.enter(), halt(); if (!g.options.menu.empty()) g.menu.show(g, false); };
 
   Feedback::folder = "output/feedback";
   auto app = E2EApp::create(argc, argv, [&](SystemManager &sm) {
@@ -110,6 +117,11 @@ static int play_scripts(Game &g, int argc, char **argv) {
     };
     register_command<float>(sm, "until", [&, run_until](PendingE2ECommand &cmd, float t) { run_until(cmd, [&g, t] { return g.trip.clock >= t; }); });
     register_command(sm, "until_done", [&, run_until](PendingE2ECommand &cmd) { run_until(cmd, [&g] { return g.trip.state >= Trip::MADE_IT || g.trip.clock > 400; }); });
+    register_command<float>(sm, "run_for", [&](PendingE2ECommand &cmd, float t) {
+      if (cmd.start_running(0)) run_to = (g.mode().chains ? g.mode_state.at : g.beat) + static_cast<unsigned>(t * 120), g.stop = [&] { return (g.mode().chains ? g.mode_state.at : g.beat) >= run_to; }, running = true;
+      if ((g.mode().chains ? g.mode_state.at : g.beat) >= run_to) halt(), running = false, cmd.consume();
+    });
+    register_command(sm, "until_over", [&, run_until](PendingE2ECommand &cmd) { run_until(cmd, [&g] { return g.over || g.mode_state.at > 120 * 1800; }); });
     register_command<float>(sm, "fps", [&](PendingE2ECommand &cmd, float n) { dt = 1 / n, cmd.consume(); });
     register_command<std::string>(sm, "film", [&](PendingE2ECommand &cmd, std::string name) { filming = name, cmd.consume(); });
     register_command(sm, "cut", [&](PendingE2ECommand &cmd) { reel.finish(), cmd.consume(); });
@@ -168,9 +180,25 @@ static int play_scripts(Game &g, int argc, char **argv) {
       cmd.expect(wrong.empty() && first <= 10 && lands && volume_setting.usual == 1 && look_speed_setting.usual == 1 && steps_in_camera_setting.usual == 1,
                  std::format("settings are not exactly once:{}, the first page has {} rows, and an unsorted idea lands in group {}", wrong, first, tomorrow));
     });
-    register_command<std::string, float>(sm, "best_time", [&](PendingE2ECommand &cmd, std::string seed, float seconds) { Tape t; t.time = seconds, t.steps.assign(static_cast<size_t>(seconds * 120), {}), t.save(Tape::shelf(Seed(seed).name)), cmd.consume(); });
+    register_command<std::string, float>(sm, "best_time", [&](PendingE2ECommand &cmd, std::string seed, float seconds) { Tape t; t.time = seconds, t.steps.assign(static_cast<size_t>(seconds * 120), {}), t.save(modes::shelf(modes::picked(), Seed(seed).name)), cmd.consume(); });
     register_command<int, float>(sm, "daily_result", [&](PendingE2ECommand &cmd, int ago, float seconds) { daily::Result r; r.ended = daily::Result::MADE, r.time = seconds, r.medal = 3, r.bumps = 2, r.squares = "GGYGR", r.tries = 1, daily::book().erase(daily::today()), daily::book()[daily::today() - ago] = r, daily::save(), cmd.consume(); });
     register_command<int>(sm, "daily_clock", [&](PendingE2ECommand &cmd, int seconds) { daily::forced_clock() = daily::midnight(daily::today() + 1) - seconds, cmd.consume(); });
+    register_command<std::string>(sm, "mode", [&](PendingE2ECommand &cmd, std::string id) {
+      const modes::Mode *m = modes::by_id(id);
+      if (!m) return cmd.fail(std::format("there is no mode called {}", id));
+      modes::pick(*m), cmd.consume();
+    });
+    register_command<int>(sm, "expect_stop", [&](PendingE2ECommand &cmd, int n) { cmd.expect(g.mode_state.leg + 1 == n, std::format("stop {}, not {}", g.mode_state.leg + 1, n)); });
+    register_command<float>(sm, "expect_pace_under", [&](PendingE2ECommand &cmd, float top) {
+      const float fastest = g.crowd.pace.empty() ? 0.f : *std::ranges::max_element(g.crowd.pace);
+      cmd.expect(fastest <= top, std::format("somebody walks at {:.2f} metres a second", fastest));
+    });
+    for (bool there : {true, false})
+      register_command<std::string, std::string>(sm, there ? "expect_record" : "expect_no_record", [&, there](PendingE2ECommand &cmd, std::string id, std::string seed) {
+        const modes::Mode *m = modes::by_id(id);
+        if (!m) return cmd.fail(std::format("there is no mode called {}", id));
+        cmd.expect(std::filesystem::exists(modes::shelf(*m, Seed(seed).name)) == there, std::format("{} record for {} in {}", there ? "no" : "a", seed, id));
+      });
     register_command<std::string>(sm, "keep", [&](PendingE2ECommand &cmd, std::string name) { notes.insert_or_assign(name, Snapshot(g)), cmd.consume(); });
     register_command<std::string>(sm, "remember", [&](PendingE2ECommand &cmd, std::string name) {
       const Snapshot &now = notes.insert_or_assign(name, Snapshot(g)).first->second;

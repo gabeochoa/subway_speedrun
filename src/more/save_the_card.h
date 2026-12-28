@@ -13,12 +13,12 @@ inline Idea idea{{
     .start = [](Game &) { saved.clear(); },
     .keys =
         [](Game &g) {
-          if (!graphics::is_key_pressed(raylib::KEY_K) || g.trip.state < Trip::MADE_IT) return;
+          if (!graphics::is_key_pressed(raylib::KEY_K) || g.trip.state < Trip::MADE_IT || g.mode_state.between) return;
           const FloorPlan &plan = *g.floor;
           const bool out_to = g.trip.boards < 0;
           const Service street{"", "#FFFFFF", "", "#000000", plan.goals[g.trip.to].label, "Up to the street"}, &to = out_to ? street : plan.trains[static_cast<size_t>(g.trip.boards)].services[static_cast<size_t>(g.trip.want)];
           const Service none{}, &came = g.trip.came < 0 ? none : plan.trains[static_cast<size_t>(g.trip.came)].services[static_cast<size_t>(g.trip.rode)];
-          const raylib::Texture2D card = g.hud.ticket(g.trip, plan, g.options.seed.name, g.before_best, g.watching, came, to);
+          const raylib::Texture2D card = g.hud.ticket(g.trip, plan, g.shown_seed(), g.before_best, g.watching, came, to);
           raylib::Image picture = raylib::LoadImageFromTexture(card);
           raylib::ImageFlipVertical(&picture);
           const char *home = std::getenv("HOME");
@@ -34,7 +34,7 @@ inline Idea idea{{
         },
     .hud =
         [](Game &g, Hud &h, float, float high) {
-          if (g.trip.state < Trip::MADE_IT) return;
+          if (g.trip.state < Trip::MADE_IT || g.mode_state.between) return;
           const std::string words = saved.empty() || g.trip.clock < from ? "K  save the card as a picture" : saved;
           (void)high;
           const auto at = h.board(72);

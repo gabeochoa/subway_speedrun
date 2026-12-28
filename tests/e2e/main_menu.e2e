@@ -8,9 +8,12 @@ expect_text "Your trips"
 expect_text "Settings"
 expect_text "Quit"
 
-# New trips at Union Sq for this script, whatever the last one chose.
+# New trips at Union Sq for this script, whatever the last one chose. Mode is under Start.
 key ENTER
 expect_text "Today"
+key DOWN
+expect_text "Mode"
+expect_text "One trip"
 key DOWN
 key DOWN
 key DOWN
@@ -85,6 +88,7 @@ expect_same the_trip
 key ESC
 key DOWN
 key ENTER
+key DOWN
 key DOWN
 key DOWN
 key ENTER

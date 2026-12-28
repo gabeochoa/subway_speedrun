@@ -23,6 +23,7 @@ struct Splits {
   std::bitset<64> been;
   int from = END;                       // where it began
   float left = 1e9f, off = 0;           // how it is going right now
+  float start = 0, at = 0;              // the clock this trip started on, and where that clock is now
   float looked = -1;
   bool over = false;
 
@@ -30,13 +31,13 @@ struct Splits {
   void follow(const Run &r, const Splits *best = nullptr, Legs *legs = nullptr) {
     if (over || !r.riding() || r.trip.state == Trip::RIDING) return;
     const FloorPlan &f = *r.floor;
-    const float now = r.trip.lasted(), far = f.left_from(r.trip.to * f.tastes, r.you.x, r.you.z);
+    const float now = at = start + r.trip.lasted(), far = f.left_from(r.trip.to * f.tastes, r.you.x, r.you.z);
     const bool race = best && best->over;
     if (far < FloorPlan::LOST) left = far;
     if (left < 1e9f && (marks.empty() || now >= marks.back().time + .05f)) marks.push_back({left, now});
     if (r.trip.state >= Trip::MADE_IT) {
       over = r.trip.state == Trip::MADE_IT;
-      if (over) pass(END, r.trip.time, race ? best : nullptr, legs);
+      if (over) pass(END, start + r.trip.time, race ? best : nullptr, legs);
       return;
     }
     if (race && now > looked + .2f) looked = now, off = best->lead(left, now);  // often enough to believe, seldom enough to read

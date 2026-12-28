@@ -32,13 +32,13 @@ inline Idea idea{{
     .start = [](Game &) { moments.clear(), was = nullptr, paused = false, longest = 0; },
     .step =
         [](Game &g) {
-          if (!g.watching) return void(was = nullptr);
+          if (!g.watching || g.mode().chains) return void(was = nullptr);  // a chain has more than one trip in it, and this only knows one clock per trip
           if (was != g.watching) moments.clear(), was = g.watching, longest = g.you.alone ? g.perfect.time : g.best.time;
           if (moments.empty() || g.trip.clock >= moments.back().clock + 2) moments.push_back({g.trip.clock, static_cast<const Run &>(g), g.splits});
         },
     .keys =
         [](Game &g) {
-          if (!g.watching) return;
+          if (!g.watching || g.mode().chains) return;
           if (graphics::is_key_pressed(raylib::KEY_LEFT)) paused = false, go(g, g.trip.clock - 5);
           if (graphics::is_key_pressed(raylib::KEY_RIGHT)) paused = false, go(g, g.trip.clock + 5);
           if (graphics::is_key_pressed(raylib::KEY_SPACE) && !g.options.scripted) {
