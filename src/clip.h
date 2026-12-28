@@ -52,7 +52,7 @@ inline bool make(Game &g, const std::string &look, float seconds = 0, float lead
   const std::filesystem::path to = folder / (look == "share" ? std::format("subway-{}-{}.mp4", g.options.seed.name, when) : std::format("subway-{}-{}-{}.mp4", look, g.options.seed.name, when));
   file = to.filename().string(), said = "Filming your clip in the background";
   const std::string command = std::format("{} --seed {} --keys {} --record {} --size 1080 1920 --fps 30 --lead {:.2f} --seconds {:.2f} --clip {} --set mode={} --cores 2 >/dev/null 2>&1",
-                                          quoted(executable()), g.options.seed.name, quoted(source), quoted(to), lead, seconds > 0 ? seconds : time + 4.5f, look, g.mode().number);
+                                          quoted(executable()), g.options.seed.name, quoted(source), quoted(to), lead, seconds > 0 ? seconds : time + 4.5f, look, g.mode().set);
   making = std::async(std::launch::async, [command] { return std::system(command.c_str()); });
   return true;
 }
@@ -71,6 +71,9 @@ inline void sign(Game &g, Hud &h) {
   h.box(28, 28, w, 128, {10, 10, 11, 234}), h.box(28, 28, w, 4, Hud::CHALK);
   h.write(h.bold, "Subway Speedrun", 53, 44, 47, Hud::CHALK);
   h.write(h.plain, under, 54, 104, 33, Hud::SOFT);
+  float cx = 52;
+  for (const modes::Mode *m : modes::modifiers())
+    if (g.mode().set & m->set) Hud::modifier_icon(m->id, cx * h.u, 190 * h.u, 24 * h.u, m->color), cx += 60;
 }
 
 // A look drawing on the finished picture, at the clip's own size, in a recording. A look that
