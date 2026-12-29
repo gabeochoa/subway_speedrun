@@ -837,7 +837,7 @@ template <class G> void Menu::keys(G &g, float dt) {
           was_at = at, at = hit.at, pos = ring = ring_to = static_cast<float>(at), vel = ring_vel = 0, moved = time;  // there at once
           noises.push_back({Noise::Move, at});  // once per row, however fast the mouse crosses them
         }
-        if (hit.circle >= 0) modifier_at = hit.circle;
+        if (hit.circle >= 0 && hit.circle != modifier_at) { modifier_at = hit.circle; if (noises.empty()) noises.push_back({Noise::Move, at}); }
         if (clicked) pick();
         break;
       }
