@@ -129,8 +129,8 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
             // An arrow is dim only at the end of its range, or when the row does nothing at the moment.
             const bool locked = ch.value == "After you finish" || ch.value == "One trip only";
             const bool left = !locked && ch.value != "Off" && ch.value != "None", right = !locked && ch.value != "On" && ch.value != "More" && ch.value != "By itself";
-            c.shape({{value_x - 28, y + row / 2}, {value_x - 12, y + row / 2 - 12}, {value_x - 12, y + row / 2 + 12}}, left ? row_ink : ink::on_row(ink::unavailable, close_by));
-            c.shape({{value_x + c.wide(ch.value, vs) + 28, y + row / 2}, {value_x + c.wide(ch.value, vs) + 12, y + row / 2 - 12}, {value_x + c.wide(ch.value, vs) + 12, y + row / 2 + 12}}, right ? row_ink : ink::on_row(ink::unavailable, close_by));
+            c.shape({{value_x - 28, y + row / 2}, {value_x - 12, y + row / 2 - 12}, {value_x - 12, y + row / 2 + 12}}, left ? row_ink : ink::unavailable);
+            c.shape({{value_x + c.wide(ch.value, vs) + 28, y + row / 2}, {value_x + c.wide(ch.value, vs) + 12, y + row / 2 - 12}, {value_x + c.wide(ch.value, vs) + 12, y + row / 2 + 12}}, right ? row_ink : ink::unavailable);
           }
           c.text(ch.value, value_x, y + row / 2 - vs * .58f, vs, row_ink, close_by > .5f);
         }
