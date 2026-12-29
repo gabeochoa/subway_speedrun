@@ -12,7 +12,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
     else stand(g, v, seen, "bway_up", -48.6f, 164.6f, 340.6f, -.07f, 1.66f, 84);
   },
   .draw = [](Game &g, Menu &m, Canvas &c) {
-    const Ink white = ink::usable, soft = ink::second, black = ink::picked, yellow = ink::yellow;
+    const Ink white = ink::usable, soft = ink::second, yellow = ink::yellow;
     c.shade_across(0, 0, c.w * .62f, c.h, {3, 4, 6, 132}, {3, 4, 6, 0});
     c.shade(0, c.h - 240, c.w, 240, {0, 0, 0, 0}, {0, 0, 0, 105});
     const float x = 88;
