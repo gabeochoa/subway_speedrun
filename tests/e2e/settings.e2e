@@ -22,7 +22,7 @@ key DOWN
 key ENTER
 expect_text "Settings"
 expect_text "Sound"
-expect_text "50%"
+expect_no_text "50%"
 expect_no_text "The menu itself"
 expect_text "Accessibility"
 expect_no_text "First-trip hints"

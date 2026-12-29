@@ -120,7 +120,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
           c.rect(sx + (one.usual - one.low) / (one.high - one.low) * (sw - knob) + knob / 2 - 2, y + row / 2 - 16, 4, 32, readable);  // 100%, so the usual place can be found again
           c.circle({kx + knob / 2, y + row / 2}, knob / 2, row_ink), c.ring({kx + knob / 2, y + row / 2}, knob / 2 - 2, knob / 2, readable);
           c.text(ch.value, sx + sw + 28, y + row / 2 - 22, 38, row_ink, close_by > .5f);
-        } else if (ch.kind == Choice::Today) c.text(daily::countdown() + " left", value_x, y + row / 2 - 18, 34, daily::seconds_left() <= 600 ? ink::alert : readable, false);
+        }
         else if (!ch.value.empty()) {
           // One way to show a choice: the word, with its arrows always there and brighter on the picked row.
           const float vs = c.fits(ch.value, 38, x + w - value_x - 90);

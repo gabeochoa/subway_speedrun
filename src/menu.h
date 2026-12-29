@@ -269,9 +269,7 @@ struct Menu {
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == Settings) {
       // A short list of big rows. Each opens a small page, apart from Next trip, which is one value.
-      Choice sound{Choice::GoSound, "sound", "Sound", "", amount(volume_setting)};
-      sound.changed = static_cast<float>(volume_setting) != volume_setting.usual;
-      choices.push_back(sound);
+      choices.push_back({Choice::GoSound, "sound", "Sound", "", ""});  // a folder shows no value
       choices.push_back({Choice::GoCamera, "camera_page", "Camera", "", ""});
       choices.push_back({Choice::GoGhosts, "ghosts", "Ghosts", "", ""});
       choices.push_back({Choice::GoControls, "controls", "Controls", "", ""});

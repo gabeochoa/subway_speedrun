@@ -6,8 +6,8 @@ main_menu
 key ENTER
 key DOWN
 expect_text "trip #"
-expect_text "0:00:10"
 key ENTER
+expect_text "0:00:10 left"
 expect_text "Earlier days"
 expect_text "1:18.42"
 key ENTER
