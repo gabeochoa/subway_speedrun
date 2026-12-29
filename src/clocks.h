@@ -79,7 +79,7 @@ public:
       for (size_t i = 0; i < static_cast<size_t>(displays[p].lines) && i < next.size(); i++) {
         const float y = static_cast<float>(p) * TALL + static_cast<float>(i) * pitch;
         const Service &s = *next[i].what;
-        std::string when = std::format("{} min", static_cast<int>(std::max(0.f, next[i].due) / 60 + .5f));
+        std::string when = std::format("{} min", next[i].due <= 14 ? 0 : static_cast<int>(std::ceil(next[i].due / 60)));  // 0 only once the train is coming in, which starts at due minus 14
         const raylib::Color c = next[i].due < 8 ? SOON : LIT;
         Hud::badge(font, s, pitch * .55f, y + pitch / 2, pitch * .38f, true);
         float size = size0;
