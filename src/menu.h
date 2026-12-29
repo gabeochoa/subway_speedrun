@@ -177,7 +177,7 @@ struct Menu {
   std::vector<Hit> hits;
   struct Slider { int at; float x, y, w, h; };
   std::vector<Slider> sliders;  // where the last picture put each amount, for dragging
-  int dragging = -1;       // where the last picture put the choices, for the mouse
+  int dragging = -1, drag_step = -999;       // where the last picture put the choices, for the mouse
   std::map<std::pair<bool, int>, raylib::Font> fonts;
   std::map<std::string, raylib::RenderTexture2D> layers;
   std::optional<Run> ambient;
@@ -817,7 +817,7 @@ template <class G> void Menu::keys(G &g, float dt) {
       if (mouse.x >= sl.x - 4 && mouse.x <= sl.x + sl.w + 4 && mouse.y >= sl.y - 6 && mouse.y <= sl.y + sl.h + 6) dragging = sl.at, at = sl.at, pos = ring = ring_to = static_cast<float>(at);
   if (!afterhours::testing::platform_input::is_mouse_button_down(MOUSE_BUTTON_LEFT)) {
     if (dragging >= 0 && g.window) Setting::save(Tape::shelf("any").parent_path().parent_path() / "settings.txt");
-    dragging = -1;
+    dragging = -1, drag_step = -999;
   }
   if (dragging >= 0 && dragging < static_cast<int>(choices.size())) {
     for (const Slider &sl : sliders)
@@ -825,6 +825,7 @@ template <class G> void Menu::keys(G &g, float dt) {
         Setting &one = *Setting::all()[static_cast<size_t>(choices[static_cast<size_t>(dragging)].index)];
         const float knob = 28, usable = std::max(1.f, sl.w - knob);
         one.set(std::round((one.low + std::clamp((mouse.x - sl.x - knob / 2) / usable, 0.f, 1.f) * (one.high - one.low)) * 100) / 100);
+        if (const int step = static_cast<int>(std::lround(static_cast<float>(one) * 10)); step != drag_step) drag_step = step, noises.push_back({Noise::Turn, at});
         const int keep = at;
         rebuild(g), at = keep, pos = ring = ring_to = static_cast<float>(at);
       }
@@ -835,7 +836,7 @@ template <class G> void Menu::keys(G &g, float dt) {
       if (mouse.x >= hit.x && mouse.x <= hit.x + hit.w && mouse.y >= hit.y && mouse.y <= hit.y + hit.h) {
         if (hit.at != at && hit.at >= 0 && hit.at < static_cast<int>(choices.size())) {
           was_at = at, at = hit.at, pos = ring = ring_to = static_cast<float>(at), vel = ring_vel = 0, moved = time;  // there at once
-          if (time - mouse_last > .3f) noises.push_back({Noise::Move, at});
+          noises.push_back({Noise::Move, at});  // once per row, however fast the mouse crosses them
         }
         if (clicked) pick();
         break;
