@@ -1,0 +1,15 @@
+# The open menu, with the station running behind it and no limit on the pictures. It fails if the frame rate drops under 210.
+# The limit is 210 and not the 240 the menu reaches, because one run on a warm machine wanders a few percent either way and a
+# test that cries wolf gets ignored. The regressions this catches, a discard back in the room shader or the looks back in a
+# pass each, cost far more than that margin.
+# On its own, because it only means something while the computer has nothing else to do:
+#   ./output/subway --headless --size 1920 1080 --timeout 0 --test-script tests/perf/menu.e2e
+fps 60
+on_day 2026 12 27
+main_menu
+until 5
+set_benchmark_fps 0
+until 35
+dump_profile 12
+expect_fps_above 210
+expect_p99_below 8

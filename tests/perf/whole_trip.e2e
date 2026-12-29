@@ -1,4 +1,7 @@
-# The computer walks a whole trip in both stations and every frame of it gets drawn. It fails if the frame rate drops under 60.
+# The computer walks a whole trip in both stations and every frame of it gets drawn. It fails if the frame rate drops under 210.
+# The limit is 210 and not the 240 both stations reach, because one run on a warm machine wanders a few percent either way and a
+# test that cries wolf gets ignored. The regressions this catches, a discard back in the room shader or the looks back in a pass
+# each, cost far more than that margin. The menu has its own script beside this one.
 # On its own, because it only means something while the computer has nothing else to do:
 #   ./output/subway --headless --size 1920 1080 --timeout 0 --test-script tests/perf/whole_trip.e2e
 fps 60
@@ -11,10 +14,11 @@ key P
 until 0
 set_benchmark_fps 0
 until 10
-expect_fps_above 60
+expect_fps_above 200
 until_done
 dump_profile 12
-expect_fps_above 60
+expect_fps_above 210
+expect_p99_below 12
 
 never_finished TIMESSQ
 key T
@@ -24,7 +28,8 @@ key P
 until 0
 set_benchmark_fps 0
 until 10
-expect_fps_above 60
+expect_fps_above 200
 until_done
 dump_profile 12
-expect_fps_above 60
+expect_fps_above 210
+expect_p99_below 12
