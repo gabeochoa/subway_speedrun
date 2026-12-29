@@ -12,7 +12,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
     else stand(g, v, seen, "bway_up", -48.6f, 164.6f, 340.6f, -.07f, 1.66f, 84);
   },
   .draw = [](Game &g, Menu &m, Canvas &c) {
-    const Ink white{244, 244, 242, 255}, soft{178, 180, 178, 255}, distance{126, 128, 126, 255}, black{12, 12, 14, 255}, yellow{252, 204, 10, 255};
+    const Ink white = ink::usable, soft = ink::second, black = ink::picked, yellow = ink::yellow;
     c.shade_across(0, 0, c.w * .62f, c.h, {3, 4, 6, 132}, {3, 4, 6, 0});
     c.shade(0, c.h - 240, c.w, 240, {0, 0, 0, 0}, {0, 0, 0, 105});
     const float x = 88;
@@ -43,20 +43,20 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
       sign_box(c, x, 50, w, 124, true);
       c.rect(x + 34, 74, w - 68, 6, white);
       c.text(m.title(), x + 32, 92, c.fits(m.title(), 68, w - 64), white, true, -1.2f);
-      if (m.page == Menu::Daily) c.text(daily::countdown() + " left", x + w - 34, 116, 34, daily::seconds_left() <= 600 ? Ink{226, 62, 48, 255} : distance, false, 0, 2);
+      if (m.page == Menu::Daily) c.text(daily::countdown() + " left", x + w - 34, 116, 34, daily::seconds_left() <= 600 ? Ink{226, 62, 48, 255}  : soft, false, 0, 2);
     }
 
     if (m.page == Menu::SeedPage) {
       sign_box(c, x, 210, w, 280);
-      c.text("Letters and numbers, up to 8", x + 36, 262, 30, distance, false);
+      c.text("Letters and numbers, up to 8", x + 36, 262, 30, soft, false);
       const std::string shown = m.typed.empty() ? "--------" : m.typed;
-      c.text(shown, x + 32, 316, 124, m.typed.empty() ? Ink{70, 72, 74, 255} : white, true, 6);
+      c.text(shown, x + 32, 316, 124, m.typed.empty() ? ink::unavailable : white, true, 6);
       if (!m.typed.empty()) c.rect(x + 44 + c.wide(m.typed, 124, true, 6), 334, 7, 92, alpha(yellow, .35f + .65f * std::fabs(std::sin(m.time * 2.4f))));
       for (int i = 0; i < 2; i++) {
         const float y = 524 + i * 92.f, tall = i ? 64.f : 88.f, wide = i ? 300.f : 470.f, close_by = clamp01(1 - std::fabs(m.pos - static_cast<float>(i)));
         sign_box(c, x, y, wide, tall);
         if (close_by > 0) c.rect(x, y, wide, tall, alpha(white, close_by));
-        c.text(m.choices[static_cast<size_t>(i)].label, x + 34, y + tall / 2 - (i ? 20 : 28), i ? 42 : 52, mix(i ? distance : white, black, close_by));
+        c.text(m.choices[static_cast<size_t>(i)].label, x + 34, y + tall / 2 - (i ? 20 : 28), i ? 42 : 52, ink::on_row(i == 0 && m.typed.empty() ? ink::unavailable : white, close_by));
         c.hit(i, x, y, wide, tall);
       }
     } else {
@@ -87,7 +87,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
           c.text(ch.section, x + 36, y0 + 16, 32, soft, false, 1.2f);
         } else if (i && !primary(i)) c.rect(x + 34, y, w - 68, 1, {128, 128, 128, 42});
         const bool quiet = ch.kind == Choice::Back || ch.kind == Choice::Quit;
-        const Ink ink = mix(quiet ? distance : white, black, close_by);
+        const Ink row_ink = ink::on_row(white, close_by);
         float label_x = x + 36;
         if (ch.kind == Choice::ModeRow) {
           const auto every = modes::modifiers();
@@ -96,33 +96,34 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
           label_x += 62;
         }
         const float size = c.fits(ch.label, primary(i) ? 56 : main ? 52 : 42, (ch.value.empty() && ch.kind != Choice::Today ? w - 90 : value_x - label_x - 18) - (ch.station.empty() ? 0.f : 150.f));
-        c.text(ch.label, label_x, y + row / 2 - size * .58f, size, ink, true, -.5f);
-        if (!ch.station.empty()) c.text(ch.station, label_x + c.wide(ch.label, size, true, -.5f) + 18, y + row / 2 - 16, 30, mix(Ink{205, 207, 205, 255}, black, close_by), false);
-        const Ink readable = mix(Ink{205, 207, 205, 255}, black, close_by);
+        c.text(ch.label, label_x, y + row / 2 - size * .58f, size, row_ink, true, -.5f);
+        if (!ch.station.empty()) c.text(ch.station, label_x + c.wide(ch.label, size, true, -.5f) + 18, y + row / 2 - 16, 30, ink::on_row(soft, close_by), false);
+        const Ink readable = ink::on_row(soft, close_by);
         const bool slider = ch.kind == Choice::SettingRow && (ch.id.ends_with("_volume") || ch.id == "setting:volume" || ch.id == "setting:look_speed");
         if (slider) {
           const Setting &one = *Setting::all()[static_cast<size_t>(ch.index)];
           const float sx = x + 420, sw = 300, knob = 28, v = (static_cast<float>(one) - one.low) / (one.high - one.low), kx = sx + v * (sw - knob);
           m.sliders.push_back({static_cast<int>(i), sx, y + row / 2 - 14, sw, 28});
           c.rounded(sx, y + row / 2 - 5, sw, 10, 5, mix(Ink{86, 88, 92, 255}, Ink{190, 190, 190, 255}, close_by));
-          c.rounded(sx, y + row / 2 - 5, kx - sx + knob / 2, 10, 5, ink);
+          c.rounded(sx, y + row / 2 - 5, kx - sx + knob / 2, 10, 5, row_ink);
           c.rect(sx + (one.usual - one.low) / (one.high - one.low) * (sw - knob) + knob / 2 - 2, y + row / 2 - 16, 4, 32, readable);  // 100%, so the usual place can be found again
-          c.circle({kx + knob / 2, y + row / 2}, knob / 2, ink), c.ring({kx + knob / 2, y + row / 2}, knob / 2 - 2, knob / 2, readable);
-          c.text(ch.value, sx + sw + 28, y + row / 2 - 22, 38, readable, close_by > .5f);
-        } else if (ch.kind == Choice::Today) c.text(daily::countdown() + " left", value_x, y + row / 2 - 18, 34, daily::seconds_left() <= 600 ? Ink{226, 62, 48, 255} : readable, false);
+          c.circle({kx + knob / 2, y + row / 2}, knob / 2, row_ink), c.ring({kx + knob / 2, y + row / 2}, knob / 2 - 2, knob / 2, readable);
+          c.text(ch.value, sx + sw + 28, y + row / 2 - 22, 38, row_ink, close_by > .5f);
+        } else if (ch.kind == Choice::Today) c.text(daily::countdown() + " left", value_x, y + row / 2 - 18, 34, daily::seconds_left() <= 600 ? ink::alert : readable, false);
         else if (!ch.value.empty()) {
           // One way to show a choice: the word, with its arrows always there and brighter on the picked row.
-          const Ink value_ink = ch.value == "On" ? ink : readable;
           const float vs = c.fits(ch.value, 38, x + w - value_x - 90);
           if (ch.turns()) {
-            const Ink arrow = close_by > .5f ? ink : readable;
-            c.shape({{value_x - 28, y + row / 2}, {value_x - 12, y + row / 2 - 12}, {value_x - 12, y + row / 2 + 12}}, arrow);
-            c.shape({{value_x + c.wide(ch.value, vs) + 28, y + row / 2}, {value_x + c.wide(ch.value, vs) + 12, y + row / 2 - 12}, {value_x + c.wide(ch.value, vs) + 12, y + row / 2 + 12}}, arrow);
+            // An arrow is dim only at the end of its range, or when the row does nothing at the moment.
+            const bool locked = ch.value == "After you finish" || ch.value == "One trip only";
+            const bool left = !locked && ch.value != "Off" && ch.value != "None", right = !locked && ch.value != "On" && ch.value != "More" && ch.value != "By itself";
+            c.shape({{value_x - 28, y + row / 2}, {value_x - 12, y + row / 2 - 12}, {value_x - 12, y + row / 2 + 12}}, left ? row_ink : ink::on_row(ink::unavailable, close_by));
+            c.shape({{value_x + c.wide(ch.value, vs) + 28, y + row / 2}, {value_x + c.wide(ch.value, vs) + 12, y + row / 2 - 12}, {value_x + c.wide(ch.value, vs) + 12, y + row / 2 + 12}}, right ? row_ink : ink::on_row(ink::unavailable, close_by));
           }
-          c.text(ch.value, value_x, y + row / 2 - vs * .58f, vs, value_ink, ch.value == "On" || close_by > .5f);
+          c.text(ch.value, value_x, y + row / 2 - vs * .58f, vs, row_ink, close_by > .5f);
         }
         if (!ch.turns() && !quiet && !primary(i) && ch.kind != Choice::None && ch.kind != Choice::DailyRow && ch.kind != Choice::ControlRow)
-          c.shape({{x + w - 38, y + row / 2}, {x + w - 54, y + row / 2 - 13}, {x + w - 54, y + row / 2 + 13}}, readable);
+          c.shape({{x + w - 38, y + row / 2}, {x + w - 54, y + row / 2 - 13}, {x + w - 54, y + row / 2 + 13}}, row_ink);
         if (y >= top && y + row <= top + tall) c.hit(static_cast<int>(i), x, y, w, row);
       }
       c.unclip();
@@ -133,7 +134,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
       }
     }
     const bool pad = controls::last == afterhours::input::Device::Gamepad;
-    c.text(pad ? (m.page == Menu::SeedPage ? "A starts it      B goes back" : m.page == Menu::Main && !m.held ? "Up and down choose      A picks      B closes" : m.page == Menu::Main ? "Up and down choose      A picks      B back to the trip" : "Up and down choose      A picks      B goes back") : (m.page == Menu::SeedPage ? "Enter starts it      Esc goes back" : m.page == Menu::Main && !m.held ? "Up and down choose      Enter picks      Esc closes" : m.page == Menu::Main ? "Up and down choose      Enter picks      Esc back to the trip" : "Up and down choose      Enter picks      Esc goes back"), 92, c.h - 62, 30, {214, 216, 214, 210}, false);
+    { const std::string hints = pad ? (m.page == Menu::SeedPage ? "A starts it      B goes back" : m.page == Menu::Main && !m.held ? "Up and down choose      A picks      B closes" : m.page == Menu::Main ? "Up and down choose      A picks      B back to the trip" : "Up and down choose      A picks      B goes back") : (m.page == Menu::SeedPage ? "Enter starts it      Esc goes back" : m.page == Menu::Main && !m.held ? "Up and down choose      Enter picks      Esc closes" : m.page == Menu::Main ? "Up and down choose      Enter picks      Esc back to the trip" : "Up and down choose      Enter picks      Esc goes back"); c.rect(76, c.h - 78, c.wide(hints, 30, false) + 32, 58, {8, 8, 10, 225}); c.text(hints, 92, c.h - 62, 30, white, false); }
     c.vignette(66, 220);
   }}};
 

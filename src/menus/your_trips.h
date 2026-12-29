@@ -47,7 +47,7 @@ template <class G> void Menu::load_trips(G &g) {
 }
 
 inline void draw_your_trips(Game &, Menu &m, Canvas &c) {
-  const Ink white{244, 244, 242, 255}, soft{178, 180, 178, 255}, distance{126, 128, 126, 255}, black{12, 12, 14, 255}, yellow{252, 204, 10, 255};
+  const Ink white = ink::usable, soft = ink::second, yellow = ink::yellow;
   if (m.look().station)
     c.rect(0, 0, c.w, c.h, {3, 4, 6, 55});  // the station, put well behind the signs
   else
@@ -71,17 +71,17 @@ inline void draw_your_trips(Game &, Menu &m, Canvas &c) {
     const float y = list_y + (static_cast<float>(i) - first) * row, close_by = clamp01(1.15f - std::fabs(m.pos - static_cast<float>(i)) * 1.7f);
     if (y + row < list_y || y > list_y + list_h) continue;
     if (i) c.rect(x + 30, y, list_w - 60, 2, {128, 128, 128, 58});
-    const Ink ink = mix(white, black, close_by), dim = mix(distance, {84, 84, 86, 255}, close_by);
+    const Ink row_ink = ink::on_row(white, close_by), second = ink::on_row(soft, close_by);
     float label_x = x + 36;
     if (ch.kind == Choice::TripRow) {
-      const Ink medal = ch.medal == "Gold" || ch.medal == "Top time" ? Ink{246, 190, 40, 255} : ch.medal == "Silver" ? Ink{186, 196, 204, 255} : ch.medal == "Bronze" ? Ink{196, 116, 60, 255} : Ink{90, 90, 92, 255};
+      const Ink medal = ch.medal == "Gold" || ch.medal == "Top time" ? Ink{246, 190, 40, 255} : ch.medal == "Silver" ? Ink{186, 196, 204, 255} : ch.medal == "Bronze" ? Ink{196, 116, 60, 255} : second;
       c.circle({label_x + 15, y + row / 2}, 15, medal);
       label_x += 54;
     }
-    c.text(ch.label, label_x, y + row / 2 - 27, 46, ink, true, -.5f);
-    if (!ch.station.empty()) c.text(ch.station, label_x + c.wide(ch.label, 46, true, -.5f) + 18, y + row / 2 - 16, 30, dim, false);
-    if (!ch.value.empty()) c.text(ch.value, x + list_w - 34, y + row / 2 - 27, 46, ink, true, 0, 2);
-    if (ch.kind == Choice::TripRow && !narrow) c.text(ch.medal, x + list_w - 205, y + row / 2 - 18, 34, dim, false, 0, 2);
+    c.text(ch.label, label_x, y + row / 2 - 27, 46, row_ink, true, -.5f);
+    if (!ch.station.empty()) c.text(ch.station, label_x + c.wide(ch.label, 46, true, -.5f) + 18, y + row / 2 - 16, 30, second, false);
+    if (!ch.value.empty()) c.text(ch.value, x + list_w - 34, y + row / 2 - 27, 46, row_ink, true, 0, 2);
+    if (ch.kind == Choice::TripRow && !narrow) c.text(ch.medal, x + list_w - 205, y + row / 2 - 18, 34, second, false, 0, 2);
     if (ch.kind == Choice::TripRow) {
       float cx = x + list_w - 235;
       for (const modes::Mode *one : modes::modifiers())
@@ -101,7 +101,7 @@ inline void draw_your_trips(Game &, Menu &m, Canvas &c) {
     c.text(one.seed, px, dy + 34, narrow ? 52 : 56, white, true, -1);
     c.text(one.where, px, dy + (narrow ? 98 : 112), narrow ? 34 : 42, soft, false);
     c.text(Hud::timer(one.best), px, dy + (narrow ? 142 : 178), narrow ? 84 : 140, white, true, -2);
-    c.text(one.medal, px + c.wide(Hud::timer(one.best), narrow ? 84 : 140, true, -2) + 34, dy + (narrow ? 184 : 270), narrow ? 36 : 48, one.medal == "Gold" || one.medal == "Top time" ? yellow : one.medal == "Silver" ? Ink{186, 196, 204, 255} : one.medal == "Bronze" ? Ink{196, 116, 60, 255} : distance);
+    c.text(one.medal, px + c.wide(Hud::timer(one.best), narrow ? 84 : 140, true, -2) + 34, dy + (narrow ? 184 : 270), narrow ? 36 : 48, one.medal == "Gold" || one.medal == "Top time" ? yellow : one.medal == "Silver" ? Ink{186, 196, 204, 255} : one.medal == "Bronze" ? Ink{196, 116, 60, 255} : soft);
 
     float y = dy + (narrow ? 248 : 368);
     if (!one.history.tries.empty()) {
@@ -109,9 +109,9 @@ inline void draw_your_trips(Game &, Menu &m, Canvas &c) {
       const float most = *std::max_element(one.history.tries.begin(), one.history.tries.end()), foot = y + (narrow ? 104 : 168), each = std::min(112.f, pw / static_cast<float>(one.history.tries.size()));
       for (size_t i = 0; i < one.history.tries.size(); i++) {
         const float tall = std::max(14.f, (narrow ? 58.f : 112.f) * one.history.tries[i] / most), bx = px + each * static_cast<float>(i);
-        c.rect(bx, foot - tall, each - 14, tall, i + 1 == one.history.tries.size() ? white : Ink{104, 104, 100, 255});
+        c.rect(bx, foot - tall, each - 14, tall, i + 1 == one.history.tries.size() ? white : ink::unavailable);
         if (one.history.tries[i] == one.best) c.rect(bx, foot - tall - 11, each - 14, 7, yellow);
-        c.text(Hud::timer(one.history.tries[i]), bx + (each - 14) / 2, foot + 10, 30, distance, false, 0, 1);
+        c.text(Hud::timer(one.history.tries[i]), bx + (each - 14) / 2, foot + 10, 30, white, false, 0, 1);
       }
       c.rect(px, foot, each * static_cast<float>(one.history.tries.size()) - 14, 3, {160, 160, 156, 255});
       y = foot + (narrow ? 58 : 84);
@@ -119,10 +119,11 @@ inline void draw_your_trips(Game &, Menu &m, Canvas &c) {
     if (one.mode != "trip_after_trip") {
     c.text("Race", px, y, 38, white);
     c.text(std::format("<  {}  >", trips::races(one.history.race)), px + 130, y - 4, 40, white);
-    if (one.ways_made) c.text(std::format("{} of {} ways", one.ways_made, one.ways), px, y + (narrow ? 56 : 82), 30, distance, false);
+    if (one.ways_made) c.text(std::format("{} of {} ways", one.ways_made, one.ways), px, y + (narrow ? 56 : 82), 30, white, false);
     }
   }
-  c.text("Enter plays it      Left and right pick the race      Esc goes back", 92, c.h - 62, 30, {214, 216, 214, 210}, false);
+  c.rect(76, c.h - 78, c.wide("Enter plays it      Left and right pick the race      Esc goes back", 30, false) + 32, 58, {8, 8, 10, 225});
+  c.text("Enter plays it      Left and right pick the race      Esc goes back", 92, c.h - 62, 30, white, false);
 }
 
 }  // namespace menu

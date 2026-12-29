@@ -30,6 +30,17 @@ inline Ink mix(Ink a, Ink b, float t) {
   auto one = [t](unsigned char x, unsigned char y) { return static_cast<unsigned char>(static_cast<float>(x) + (static_cast<float>(y) - static_cast<float>(x)) * t); };
   return {one(a.r, b.r), one(a.g, b.g), one(a.b, b.b), one(a.a, b.a)};
 }
+// The menu's colours, in one place. Dim means you can't use this right now, and nothing else:
+// everything you can pick or need to read is white, and smaller is enough to make a thing second.
+namespace ink {
+inline constexpr Ink usable{244, 244, 242, 255};     // every row, value and arrow that does something
+inline constexpr Ink second{220, 222, 220, 255};     // group names and the small words beside a row, near white
+inline constexpr Ink unavailable{126, 128, 126, 255}; // an arrow at the end of its range, a row that does nothing now
+inline constexpr Ink picked{12, 12, 14, 255};        // all the text on the white picked row
+inline constexpr Ink alert{226, 62, 48, 255};
+inline constexpr Ink yellow{252, 204, 10, 255};
+inline Ink on_row(Ink colour, float close_by) { return mix(colour, picked, close_by); }
+}  // namespace ink
 inline Ink alpha(Ink c, float t) { c.a = static_cast<unsigned char>(std::clamp(static_cast<float>(c.a) * t, 0.f, 255.f)); return c; }
 inline Dot between(Dot a, Dot b, float t) { return {a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t}; }
 // A point inside a four cornered shape, s across and t down. The corners go round from the top left.
