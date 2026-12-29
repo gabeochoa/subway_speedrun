@@ -3,6 +3,17 @@ gamepad_connect 0
 until 8
 main_menu
 gamepad_button 0 LEFT_FACE_DOWN
+gamepad_button 0 RIGHT_FACE_DOWN
+gamepad_button 0 LEFT_FACE_DOWN
+gamepad_button 0 LEFT_FACE_DOWN
+gamepad_button 0 LEFT_FACE_DOWN
+gamepad_button 0 LEFT_FACE_DOWN
+gamepad_button 0 LEFT_FACE_RIGHT
+expect_text "Walking only"
+gamepad_button 0 RIGHT_FACE_DOWN
+expect_text "It's on. A turns it off."
+gamepad_button 0 RIGHT_FACE_DOWN
+gamepad_button 0 RIGHT_FACE_RIGHT
 gamepad_button 0 LEFT_FACE_DOWN
 gamepad_button 0 LEFT_FACE_DOWN
 gamepad_button 0 RIGHT_FACE_DOWN

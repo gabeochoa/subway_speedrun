@@ -22,10 +22,9 @@ key DOWN
 key DOWN
 key DOWN
 key DOWN
-key DOWN
+key RIGHT
 expect_text "Walking only"
 key ENTER
-key UP
 key UP
 key UP
 key ENTER

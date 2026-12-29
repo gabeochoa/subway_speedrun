@@ -98,7 +98,7 @@ struct Choice {
   float seconds = 0;
   std::string section;   // a heading the look draws before this row, when a group starts here
   bool changed = false;  // not how the game came, so the look can let it stand out
-  bool turns() const { return kind == ModeRow || kind == StationRow || kind == CameraRow || kind == SettingRow || kind == NextTripRow || kind == PracticeRow; }
+  bool turns() const { return kind == StationRow || kind == CameraRow || kind == SettingRow || kind == NextTripRow || kind == PracticeRow; }
 };
 
 struct Noise {
@@ -173,7 +173,7 @@ struct Menu {
   // pages still gets a sensible name from page_name.
   std::string title() const { return page_name(page); }
 
-  struct Hit { int at; float x, y, w, h; };
+  struct Hit { int at; float x, y, w, h; int circle = -1; };
   std::vector<Hit> hits;
   struct Slider { int at; float x, y, w, h; };
   std::vector<Slider> sliders;  // where the last picture put each amount, for dragging
@@ -192,7 +192,7 @@ struct Menu {
     held = pause ? std::optional<Run>(static_cast<Run &>(g)) : std::nullopt;
     ambient = g.opening;
     open = true, page = was_page = Main, at = was_at = 0, pos = ring = ring_to = 0, vel = ring_vel = 0;
-    opened = turned = time, moved = time - 9, typed.clear(), hits.clear(), have_view = false, trips_page = {}, trips_station.clear(), trips_return = Main;
+    opened = turned = time, moved = time - 9, modifier_at = 0, typed.clear(), hits.clear(), have_view = false, trips_page = {}, trips_station.clear(), trips_return = Main;
     g.you.keys = {}, g.fresh = true;
     rebuild(g);
   }
@@ -218,12 +218,7 @@ struct Menu {
       Choice station{Choice::StationRow, "station", "Station", "", station_setting == 0 ? "Either" : station_short(Seed::STATIONS[static_cast<size_t>(station_setting) - 1])};
       station.section = "This trip", station.changed = station_setting > 0;
       choices.push_back(station);
-      const auto every = modes::modifiers();
-      for (size_t i = 0; i < every.size(); i++) {
-        Choice mode{Choice::ModeRow, "mode:" + every[i]->id, every[i]->label, "", modes::on(*every[i]) ? "On" : "Off", static_cast<int>(i)};
-        mode.changed = modes::on(*every[i]);
-        choices.push_back(mode);
-      }
+      choices.push_back({Choice::ModeRow, "modes", "Harder", "", ""});  // the circles themselves, one row
       if (modes::practice()) {
         Choice practice{Choice::PracticeRow, "practice", "Practice", "", *modes::practice() > 0 ? "On" : "Off"};
         practice.changed = *modes::practice() > 0;
@@ -703,9 +698,13 @@ template <class G> void Menu::keys(G &g, float dt) {
     const Choice c = here();
     if (c.kind == Choice::ModeRow) {
       const auto every = modes::modifiers();
-      if (c.index < 0 || c.index >= static_cast<int>(every.size())) return;
-      modifier_at = c.index;
-      if (picking || modes::on(*every[static_cast<size_t>(c.index)]) != (by > 0)) modes::toggle(*every[static_cast<size_t>(c.index)]);
+      if (picking) modes::toggle(*every[static_cast<size_t>(std::clamp(modifier_at, 0, static_cast<int>(every.size()) - 1))]);
+      else {
+        const int to = std::clamp(modifier_at + by, 0, static_cast<int>(every.size()) - 1);
+        if (to == modifier_at) return noises.push_back({Noise::Denied, at});
+        modifier_at = to, noises.push_back({Noise::Move, at});
+        return;
+      }
     } else if (c.kind == Choice::PracticeRow) {
       if (Setting *on = modes::practice()) on->set(picking ? (*on > 0 ? 0.f : 1.f) : by > 0 ? 1.f : 0.f);
     }
@@ -754,7 +753,7 @@ template <class G> void Menu::keys(G &g, float dt) {
     const Choice c = here();
     picked = time, picked_at = at;
     if (c.kind == Choice::ControlRow) { waiting_key = c.index, refused.clear(); while (afterhours::graphics::get_key_pressed()) {} const int keep = at; rebuild(g); at = keep; pos = ring = ring_to = static_cast<float>(at); return; }
-    if (c.turns()) return turn(1, true);
+    if (c.turns() || c.kind == Choice::ModeRow) return turn(1, true);
     if (c.kind == Choice::None) return noises.push_back({Noise::Denied, at});
     if (c.kind == Choice::Continue) {
       noises.push_back({Noise::Start, at});
@@ -790,13 +789,13 @@ template <class G> void Menu::keys(G &g, float dt) {
   }
   if (pressed({KEY_UP}) || (!typing && pressed({KEY_W})) || pad(GAMEPAD_BUTTON_LEFT_FACE_UP)) move(-1);
   if (pressed({KEY_DOWN}) || (!typing && pressed({KEY_S})) || pad(GAMEPAD_BUTTON_LEFT_FACE_DOWN)) move(1);
-  if (pressed({KEY_LEFT}) || (!typing && pressed({KEY_A})) || pad(GAMEPAD_BUTTON_LEFT_FACE_LEFT)) page == YourTrips ? race(-1) : here().turns() ? turn(-1) : move(-1);
-  if (pressed({KEY_RIGHT}) || (!typing && pressed({KEY_D})) || pad(GAMEPAD_BUTTON_LEFT_FACE_RIGHT)) page == YourTrips ? race(1) : here().turns() ? turn(1) : move(1);
+  if (pressed({KEY_LEFT}) || (!typing && pressed({KEY_A})) || pad(GAMEPAD_BUTTON_LEFT_FACE_LEFT)) page == YourTrips ? race(-1) : (here().turns() || here().kind == Choice::ModeRow) ? turn(-1) : move(-1);
+  if (pressed({KEY_RIGHT}) || (!typing && pressed({KEY_D})) || pad(GAMEPAD_BUTTON_LEFT_FACE_RIGHT)) page == YourTrips ? race(1) : (here().turns() || here().kind == Choice::ModeRow) ? turn(1) : move(1);
   stick_wait -= dt;
   if (afterhours::input::is_gamepad_available(0) && stick_wait <= 0) {
     const float y = afterhours::input::get_gamepad_axis_mvt(0, GAMEPAD_AXIS_LEFT_Y), x = afterhours::input::get_gamepad_axis_mvt(0, GAMEPAD_AXIS_LEFT_X);
     if (std::fabs(y) > .55f || std::fabs(x) > .55f) controls::last = afterhours::input::Device::Gamepad;
-    if (std::fabs(y) > .55f || std::fabs(x) > .55f) (std::fabs(y) >= std::fabs(x) ? move(y > 0 ? 1 : -1) : (page == YourTrips ? race(x > 0 ? 1 : -1) : here().turns() ? turn(x > 0 ? 1 : -1) : move(x > 0 ? 1 : -1))), stick_wait = .2f;
+    if (std::fabs(y) > .55f || std::fabs(x) > .55f) (std::fabs(y) >= std::fabs(x) ? move(y > 0 ? 1 : -1) : (page == YourTrips ? race(x > 0 ? 1 : -1) : (here().turns() || here().kind == Choice::ModeRow) ? turn(x > 0 ? 1 : -1) : move(x > 0 ? 1 : -1))), stick_wait = .2f;
   }
   if (const float wheel = GetMouseWheelMove(); wheel != 0 && !g.options.scripted) move(wheel < 0 ? 1 : -1);
 
@@ -837,6 +836,7 @@ template <class G> void Menu::keys(G &g, float dt) {
           was_at = at, at = hit.at, pos = ring = ring_to = static_cast<float>(at), vel = ring_vel = 0, moved = time;  // there at once
           if (time - mouse_last > .3f) noises.push_back({Noise::Move, at});
         }
+        if (hit.circle >= 0) modifier_at = hit.circle;
         if (clicked) pick();
         break;
       }
