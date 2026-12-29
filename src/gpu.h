@@ -107,6 +107,12 @@ struct Program {
     std::string dir = "resources/shaders/", both = (with.empty() ? "" : "#define " + with + " 1\n") + (shared.empty() ? "" : text(dir + shared));
     shader = afterhours::graphics::load_shader_from_memory_named(fs, ("#version 330\n" + both + text(dir + vs)).c_str(), ("#version 330\n#define DOTS\n" + both + text(dir + fs)).c_str());
   }
+  // A shader built out of pieces of other shaders, over the same full-picture corners.
+  static Program over_the_picture(const std::string &name, const std::string &source) {
+    Program p;
+    p.shader = afterhours::graphics::load_shader_from_memory_named(name, ("#version 330\n" + text("resources/shaders/screen.vs")).c_str(), ("#version 330\n" + source).c_str());
+    return p;
+  }
   void use() const { glUseProgram(shader.id); }
   GLint at(const char *n) const {  // asking the driver for a name takes longer than telling it the number, so it is asked once
     for (const auto &[name, where] : known)

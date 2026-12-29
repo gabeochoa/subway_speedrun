@@ -84,6 +84,7 @@ private:
   std::vector<uint16_t> bucket;
   std::vector<int> counts, starts;
   std::vector<Seat> near_seats;
+  mutable std::vector<unsigned> dressed;  // programs that already know every body
 
 public:
   CrowdView() : solid("person.vs", "person.fs", "light.glsl"), hair("person.vs", "hair.fs", "light.glsl"), blob("blob.vs", "blob.fs"), ghost_program("person.vs", "ghost.fs", "light.glsl") {
@@ -488,6 +489,8 @@ private:
     gpu::bind(0, GL_TEXTURE_2D_ARRAY, photos), gpu::bind(1, GL_TEXTURE_2D_ARRAY, motion);
     p.set("photos", 0), p.set("motion", 1);
     grid.apply(p, 2);
+    if (std::ranges::find(dressed, p.shader.id) != dressed.end()) return;  // the bodies never change, and eight lists of them a picture was real work for the driver
+    dressed.push_back(p.shader.id);
     glUniform3fv(p.at("low"), static_cast<GLsizei>(kinds_n), lows.data()), glUniform3fv(p.at("size"), static_cast<GLsizei>(kinds_n), sizes.data());
     glUniform3fv(p.at("sit_low"), static_cast<GLsizei>(kinds_n), sit_lows.data()), glUniform3fv(p.at("sit_size"), static_cast<GLsizei>(kinds_n), sit_sizes.data());
     glUniform3fv(p.at("play_low"), static_cast<GLsizei>(kinds_n), play_lows.data()), glUniform3fv(p.at("play_size"), static_cast<GLsizei>(kinds_n), play_sizes.data());

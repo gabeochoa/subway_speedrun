@@ -1,4 +1,4 @@
-in vec2 uv; uniform sampler2D picture; uniform float aspect, time; uniform vec2 size; out vec4 result;
+in vec2 uv; uniform sampler2D picture; uniform float aspect, time; uniform vec2 size; out vec4 result;  // one dot: this look reads only the dot it writes, so it can share a pass with its neighbours
 void main() {
   // With the ceilings already dark, only the middle tones still need bringing down, and only a little.
   vec3 c = texture(picture, uv).rgb; float l = dot(c, vec3(.3, .59, .11));

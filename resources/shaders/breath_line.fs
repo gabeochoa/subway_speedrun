@@ -1,4 +1,4 @@
-in vec2 uv; uniform sampler2D picture; uniform float aspect, time; uniform vec2 size, amount; out vec4 result;
+in vec2 uv; uniform sampler2D picture; uniform float aspect, time; uniform vec2 size, amount; out vec4 result;  // one dot: this look reads only the dot it writes, so it can share a pass with its neighbours
 // The edges closing in while you run out of breath. On the picture only, before the clock,
 // the train or the splits are written, so the writing stays as white as ever.
 void main() {

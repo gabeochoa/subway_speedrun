@@ -1,4 +1,4 @@
-in vec2 uv; uniform sampler2D picture, depth; uniform vec3 lens, eye; uniform mat4 back; uniform float aspect, time; uniform vec2 size; out vec4 result;
+in vec2 uv; uniform sampler2D picture, depth; uniform vec3 lens, eye; uniform mat4 back; uniform float aspect, time; uniform vec2 size; out vec4 result;  // one dot: this look reads only the dot it writes, so it can share a pass with its neighbours
 float dice(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float smooth_noise(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
