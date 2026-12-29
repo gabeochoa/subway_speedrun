@@ -63,7 +63,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
       const float top = main ? 310.f : 202.f;
       // One usual thing, big and first. The rest stand in groups, and Back is quiet at the end.
       auto primary = [&](size_t i) { return i == 0 && (main || m.page == Menu::PlayPage); };
-      auto row_h = [&](size_t i) { return primary(i) ? 100.f : main ? 86.f : m.page == Menu::Daily ? 72.f : m.page == Menu::Controls || m.page == Menu::PlayPage ? 60.f : 82.f; };
+      auto row_h = [&](size_t i) { return m.choices[i].kind == Choice::ModeRow ? 116.f : primary(i) ? 100.f : main ? 86.f : m.page == Menu::Daily ? 72.f : m.page == Menu::Controls || m.page == Menu::PlayPage ? 60.f : 82.f; };
       auto lead = [&](size_t i) { return !m.choices[i].section.empty() ? 44.f : m.choices[i].kind == Choice::Back && i ? 8.f : 0.f; };
       auto height_of = [&](size_t i) { return lead(i) + row_h(i); };
       auto offset_of = [&](float at) {
@@ -76,7 +76,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
       const float first = std::clamp(offset_of(m.pos) + height_of(here) / 2 - tall / 2, 0.f, std::max(0.f, total - tall));
       sign_box(c, x, top, w, tall);
       c.clip(x, top, w, tall);
-      c.rect(x, top + offset_of(m.pos) + lead(here) - first, w, row_h(here), white);
+      if (m.choices[here].kind != Choice::ModeRow) c.rect(x, top + offset_of(m.pos) + lead(here) - first, w, row_h(here), white);
       const float value_x = x + (m.page == Menu::Controls ? 600.f : m.page == Menu::Daily ? 690.f : 540.f);
       for (size_t i = 0; i < m.choices.size(); i++) {
         const Choice &ch = m.choices[i];
@@ -90,10 +90,22 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
         const Ink row_ink = ink::on_row(white, close_by);
         float label_x = x + 36;
         if (ch.kind == Choice::ModeRow) {
+          // The circles are the row. Left and right move along them, Enter lights one or puts it out,
+          // and the panel beside the menu says what the picked one means.
           const auto every = modes::modifiers();
-          const modes::Mode &mode = *every[static_cast<size_t>(std::clamp(ch.index, 0, static_cast<int>(every.size()) - 1))];
-          Hud::modifier_icon(mode.id, (label_x + 20) * c.u, c.Y(y + row / 2), 23 * c.u, mode.color, modes::on(mode));
-          label_x += 62;
+          c.text("Harder", label_x, y + row / 2 - 24, 42, white, true, -.5f);
+          for (size_t k = 0; k < every.size(); k++) {
+            const float cx = x + 285 + static_cast<float>(k) * 118;
+            if (static_cast<int>(i) == m.at && static_cast<int>(k) == m.modifier_at) c.ring({cx, y + row / 2}, 46, 54, white);
+            Hud::modifier_icon(every[k]->id, cx * c.u, c.Y(y + row / 2), 38 * c.u, every[k]->color, modes::on(*every[k]));
+            m.hits.push_back({static_cast<int>(i), cx - 55, y, 110, row, static_cast<int>(k)});
+          }
+          if (static_cast<int>(i) != m.at) {
+            float ny = y + 18;
+            for (const modes::Mode *mode : every) if (modes::on(*mode)) c.text(mode->label, x + 625, ny, 34, white, true), ny += 42;
+          }
+          m.hits.push_back({static_cast<int>(i), x, y, 200, row, -1});
+          continue;
         }
         const float size = c.fits(ch.label, primary(i) ? 56 : main ? 52 : 42, (ch.value.empty() && ch.kind != Choice::Today ? w - 90 : value_x - label_x - 18) - (ch.station.empty() ? 0.f : 150.f));
         c.text(ch.label, label_x, y + row / 2 - size * .58f, size, row_ink, true, -.5f);
@@ -132,9 +144,33 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
         c.rounded(x + w + 14, top + 15, 7, track, 3, {255, 255, 255, 54});
         c.rounded(x + w + 14, top + 15 + (track - thumb) * first / std::max(1.f, total - tall), 7, thumb, 3, {255, 255, 255, 190});
       }
+      if (m.page == Menu::PlayPage && m.here().kind == Choice::ModeRow) {
+        const auto every = modes::modifiers();
+        const modes::Mode &mode = *every[static_cast<size_t>(std::clamp(m.modifier_at, 0, static_cast<int>(every.size()) - 1))];
+        const float px = x + w + 36, pw = 680, py = top + 210;
+        sign_box(c, px, py, pw, 470, true);
+        c.rect(px + 36, py + 34, pw - 72, 6, white);
+        Hud::modifier_icon(mode.id, (px + 86) * c.u, c.Y(py + 118), 50 * c.u, mode.color, modes::on(mode));
+        c.text(mode.label, px + 162, py + 86, c.fits(mode.label, 58, pw - 198), white, true, -1);
+        const std::string about = mode.id == "trip_after_trip" ? "Five trips in the same station, one after another. Catch your train and the next trip starts on the same clock, so you get one total time." : mode.id == "walk_only" ? "Shift does nothing, and nobody else hurries either." : "Every board, plate and arrival clock is blank. You find your train from the tile, the columns and what you remember.";
+        std::string line;
+        float ly = py + 196;
+        for (size_t at_word = 0; at_word <= about.size();) {
+          const size_t space = about.find(' ', at_word);
+          const std::string word = about.substr(at_word, space == std::string::npos ? std::string::npos : space - at_word);
+          if (!line.empty() && c.wide(line + " " + word, 40, false) > pw - 72) c.text(line, px + 36, ly, 40, white, false), ly += 52, line.clear();
+          line += (line.empty() ? "" : " ") + word;
+          if (space == std::string::npos) break;
+          at_word = space + 1;
+        }
+        if (!line.empty()) c.text(line, px + 36, ly, 40, white, false);
+        const std::string button = controls::last == afterhours::input::Device::Gamepad ? "A" : "Enter";
+        c.text(modes::on(mode) ? "It's on. " + button + " turns it off." : "It's off. " + button + " turns it on.", px + 36, py + 406, 38, white, true);
+      }
     }
     const bool pad = controls::last == afterhours::input::Device::Gamepad;
-    { const std::string hints = pad ? (m.page == Menu::SeedPage ? "A starts it      B goes back" : m.page == Menu::Main && !m.held ? "Up and down choose      A picks      B closes" : m.page == Menu::Main ? "Up and down choose      A picks      B back to the trip" : "Up and down choose      A picks      B goes back") : (m.page == Menu::SeedPage ? "Enter starts it      Esc goes back" : m.page == Menu::Main && !m.held ? "Up and down choose      Enter picks      Esc closes" : m.page == Menu::Main ? "Up and down choose      Enter picks      Esc back to the trip" : "Up and down choose      Enter picks      Esc goes back"); c.rect(76, c.h - 78, c.wide(hints, 30, false) + 32, 58, {8, 8, 10, 225}); c.text(hints, 92, c.h - 62, 30, white, false); }
+    { const std::string picked_mode = m.page == Menu::PlayPage && !m.choices.empty() && m.here().kind == Choice::ModeRow ? (modes::on(*modes::modifiers()[static_cast<size_t>(std::clamp(m.modifier_at, 0, static_cast<int>(modes::modifiers().size()) - 1))]) ? "off" : "on") : "";
+      const std::string hints = !picked_mode.empty() ? "Left and right choose      " + std::string(pad ? "A" : "Enter") + " turns it " + picked_mode + "      " + (pad ? "B" : "Esc") + " goes back" : pad ? (m.page == Menu::SeedPage ? "A starts it      B goes back" : m.page == Menu::Main && !m.held ? "Up and down choose      A picks      B closes" : m.page == Menu::Main ? "Up and down choose      A picks      B back to the trip" : "Up and down choose      A picks      B goes back") : (m.page == Menu::SeedPage ? "Enter starts it      Esc goes back" : m.page == Menu::Main && !m.held ? "Up and down choose      Enter picks      Esc closes" : m.page == Menu::Main ? "Up and down choose      Enter picks      Esc back to the trip" : "Up and down choose      Enter picks      Esc goes back"); c.rect(76, c.h - 78, c.wide(hints, 30, false) + 32, 58, {8, 8, 10, 225}); c.text(hints, 92, c.h - 62, 30, white, false); }
     c.vignette(66, 220);
   }}};
 

@@ -34,8 +34,9 @@ struct Hud {
   // A modifier, the way a line is: a white icon in a full colour circle, no letters. Drawn from
   // lines and circles at whatever size it is asked for, so it is sharp at 44 dots and at 24.
   static void modifier_icon(const std::string &id, float x, float y, float r, raylib::Color color, bool lit = true) {
-    const raylib::Color back = lit ? color : raylib::Color{52, 52, 54, 255}, ink = lit ? CHALK : raylib::Color{150, 150, 150, 255};  // dark is gray, no colour left in it
+    const raylib::Color back = lit ? color : raylib::Color{18, 18, 20, 255}, ink = CHALK;  // unlit is still usable, so the icon stays white
     raylib::DrawCircleV({x, y}, r, back);
+    if (!lit) raylib::DrawRing({x, y}, r - std::max(1.5f, r * .06f), r, 0, 360, 64, {220, 222, 220, 255});
     auto line = [&](float ax, float ay, float bx, float by, float thick = .13f) { raylib::DrawLineEx({x + ax * r, y + ay * r}, {x + bx * r, y + by * r}, std::max(1.2f, thick * r), ink); };
     auto dot = [&](float ax, float ay, float rr, raylib::Color c) { raylib::DrawCircleV({x + ax * r, y + ay * r}, rr * r, c); };
     if (id == "trip_after_trip") {

@@ -11,7 +11,32 @@ expect_text "Quit"
 # New trips at Union Sq for this script, whatever the last one chose.
 key ENTER
 expect_text "Today"
+expect_text "Harder"
+# The circles are one row: keys move along them and Enter lights one, then the mouse does the same.
+key DOWN
+key DOWN
+key DOWN
+key DOWN
 expect_text "Five trips in a row"
+expect_text "It's off. Enter turns it on."
+key RIGHT
+expect_text "Walking only"
+key ENTER
+expect_text "It's on. Enter turns it off."
+key UP
+expect_text "Walking only"
+wait 2
+mouse_move 203 195
+expect_text "No signs"
+click 203 195
+expect_text "It's on. Enter turns it off."
+key ENTER
+key LEFT
+key ENTER
+key UP
+key UP
+key UP
+key UP
 expect_text "Practice"
 key DOWN
 key DOWN

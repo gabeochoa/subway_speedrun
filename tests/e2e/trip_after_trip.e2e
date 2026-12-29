@@ -20,7 +20,7 @@ key DOWN
 key DOWN
 expect_text "Five trips in a row"
 key ENTER
-key DOWN
+key RIGHT
 expect_text "Walking only"
 key LEFT
 key ESC
