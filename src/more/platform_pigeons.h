@@ -45,7 +45,7 @@ static Idea platform_pigeons({.name = "platform_pigeons",
                                   }});
 
 static Idea pigeon_camera({.name = "pigeon_camera",
-                           .about = "A low camera by one pigeon",
+                           .about = "A low camera by one pigeon", .terminal = true,
                            .camera = [](Game &g, View &v, Zones &seen) {
                              if (!pigeon_detail::have) return;
                              seen = g.floor->sees[pigeon_detail::zone];

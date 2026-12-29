@@ -14,8 +14,10 @@ public:
   const std::string name, about;
   const float usual, low, high;
   bool part = false;  // always part of the game: no menu shows it and nothing saves it, so --set and the terminal last one session
+  bool terminal = false;  // a view for looking at one thing up close. The same, and it starts off
+  const std::string covers;  // switches this one took over, so a 0 saved for one of them still counts
 
-  Setting(std::string called, std::string what, float value, float least = 0, float most = 1) : now(value), name(std::move(called)), about(std::move(what)), usual(value), low(least), high(most) { all().push_back(this); }
+  Setting(std::string called, std::string what, float value, float least = 0, float most = 1, std::string covered = "") : now(value), name(std::move(called)), about(std::move(what)), usual(value), low(least), high(most), covers(std::move(covered)) { all().push_back(this); }
   Setting(const Setting &) = delete;
   operator float() const { return now; }
   void set(float v) { now = std::clamp(v, low, high); }
@@ -30,22 +32,30 @@ public:
   }
   static void load(const std::filesystem::path &path) {
     std::ifstream f(path);
-    float v = 0;
-    for (std::string called; f >> called >> v;)
-      if (Setting *s = find(called); s && !s->part) s->set(v);  // a 0 saved before it was part of the game does not take it out again
+    std::vector<std::pair<std::string, float>> saved;
+    for (std::string called; f >> called;) { float v = 0; f >> v, saved.push_back({called, v}); }
+    for (const auto &[called, v] : saved)
+      if (Setting *s = find(called); s && !s->part && !s->terminal) s->set(v);  // a 0 saved before it was part of the game does not take it out again
+    // A 0 for a switch another one took over still counts, whatever order the file keeps them in. Somebody who
+    // turned the flickering lamp off must not get it back because the switch got a better name.
+    for (const auto &[called, v] : saved)
+      if (v <= 0)
+        for (Setting *one : all())
+          if ((" " + one->covers + " ").contains(" " + called + " ")) one->set(0);
   }
   static void save(const std::filesystem::path &path) {
     std::error_code failed;
     std::filesystem::create_directories(path.parent_path(), failed);
     std::ofstream f(path);
     for (const Setting *s : all())
-      if (!s->part && s->now != s->usual) f << s->name << ' ' << s->now << '\n';
+      if (!s->part && !s->terminal && s->now != s->usual) f << s->name << ' ' << s->now << '\n';
   }
 };
 
 struct More {
   std::string name, about;
   bool part = false;  // it is simply the station, so nobody chooses it. On, in no menu, and only the terminal or --set can move it, for one session
+  bool terminal = false;  // for looking at one thing up close, so no menu lists it and nothing saves it either
   std::function<void(Game &)> settle{}; // background work that can change a picture, waited for before a test takes one
   std::function<void(Game &)> start{};  // a trip has just been set out, or set out again
   std::function<void(Game &)> step{};   // and has moved on a little
@@ -65,7 +75,7 @@ class Idea {
   Setting on;
 
 public:
-  explicit Idea(More m) : what(std::move(m)), on(what.name, what.about, what.part ? 1.f : what.usual) { on.part = what.part, all().push_back(this); }
+  explicit Idea(More m) : what(std::move(m)), on(what.name, what.about, what.part ? 1.f : what.usual) { on.part = what.part, on.terminal = what.terminal, all().push_back(this); }
   static std::vector<Idea *> &all() {
     static std::vector<Idea *> every;
     return every;

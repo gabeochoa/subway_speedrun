@@ -24,7 +24,7 @@ static Idea work_lanyards({.name = "work_lanyards",
                       }
                     }});
 
-static Idea work_lanyards_row({.name = "work_lanyards_row", .about = "Close row", .people = [](Game &g, std::vector<CrowdView::Seat> &out) {
+static Idea work_lanyards_row({.name = "work_lanyards_row", .about = "Close row", .terminal = true, .people = [](Game &g, std::vector<CrowdView::Seat> &out) {
   if (!g.riding()) return;
   out.push_back(g.somebody(g.place("main", 64.6f, 8.5f), 255, static_cast<float>(g.view.named("Business_Male_02")) + 0.237846f));
 }, .usual = 0});

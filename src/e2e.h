@@ -164,18 +164,18 @@ static int play_scripts(Game &g, int argc, char **argv) {
     register_command(sm, "expect_saved_settings", [&](PendingE2ECommand &cmd) {
       // A 0 somebody saved before an idea became part of the game is ignored, and moving that idea in the
       // terminal is never written down. A real choice beside it is kept both ways.
-      Setting *part = Setting::find("bags_at_feet"), *choice = Setting::find("colorblind");
-      if (!part || !part->part || !choice) return cmd.fail("bags_at_feet is not part of the game, or colorblind is not here");
-      const float part_was = *part, choice_was = *choice;
+      Setting *part = Setting::find("bags_at_feet"), *choice = Setting::find("colorblind"), *flicker = Setting::find("flickering_lights"), *camera = Setting::find("dog_camera");
+      if (!part || !part->part || !choice || !flicker || !camera || !camera->terminal) return cmd.fail("bags_at_feet is not part of the game, or colorblind, flickering_lights or dog_camera is not here");
+      const float part_was = *part, choice_was = *choice, flicker_was = *flicker, camera_was = *camera;
       const std::filesystem::path file = std::filesystem::temp_directory_path() / "subway_settings_test.txt";
-      { std::ofstream f(file); f << "bags_at_feet 0\ncolorblind 1\n"; }
-      part->set(1), choice->set(0), Setting::load(file);
-      const bool loaded = *part == 1 && *choice == 1;
+      { std::ofstream f(file); f << "bags_at_feet 0\ncolorblind 1\nflickering_lights 1\ncar_lights_blink 0\ndog_camera 1\n"; }  // the old 0 comes after the new name on purpose
+      part->set(1), choice->set(0), flicker->set(1), camera->set(0), Setting::load(file);
+      const bool loaded = *part == 1 && *choice == 1 && *flicker == 0 && *camera == 0;  // flicker stays off, and a test camera is not a setting to come back to
       part->set(0), Setting::save(file);  // the way the terminal does it: set, then save everything
       std::ifstream f(file);
       const std::string kept{std::istreambuf_iterator<char>(f), {}};
       const bool session_only = *part == 0 && !kept.contains("bags_at_feet") && kept.contains("colorblind");
-      part->set(part_was), choice->set(choice_was);
+      part->set(part_was), choice->set(choice_was), flicker->set(flicker_was), camera->set(camera_was);
       std::error_code failed;
       std::filesystem::remove(file, failed);
       cmd.expect(loaded && session_only, std::format("a saved 0 for part of the game counted, or a choice was lost: {}", kept));

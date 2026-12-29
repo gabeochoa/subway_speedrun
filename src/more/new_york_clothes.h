@@ -1,7 +1,7 @@
 #pragma once
 // For looking at the clothes: five people side by side. Off unless somebody asks. The clothes themselves are in person.vs.
 static Idea new_york_clothes({.name = "new_york_clothes_row",
-                              .about = "Five people in winter clothes",
+                              .about = "Five people in winter clothes", .terminal = true,
                               .people = [](Game &g, std::vector<CrowdView::Seat> &out) {
                                 if (!g.riding()) return;
                                 const float who[] = {20.209179f, 21.213015f, 33.271925f, 3.210000f, 20.247265f};
