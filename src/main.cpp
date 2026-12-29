@@ -808,7 +808,16 @@ static void play(Game &g) {
   float smooth = 1 / 60.f;
   int shown = 0;
   bool cursor = false;
+  int rate = 240;
+  std::vector<GLsync> flying;
   while (!graphics::window_should_close() && !g.quit) {
+    // A trip keeps the 240 limit it has always had. The menu only needs the display's own rate, and never more than 60,
+    // because drawing a station faster than the screen can show it just holds the graphics card at full load until a
+    // fanless laptop gets hot. A window in the background or minimized gets a few pictures a second.
+    const int refresh = raylib::GetMonitorRefreshRate(raylib::GetCurrentMonitor());
+    const int want = !raylib::IsWindowFocused() || raylib::IsWindowMinimized() || raylib::IsWindowHidden() ? 5 : g.menu.open ? std::min(refresh > 0 ? refresh : 60, 60) : 240;
+    if (want != rate) raylib::SetTargetFPS(rate = want);
+    while (flying.size() >= 2) glClientWaitSync(flying.front(), GL_SYNC_FLUSH_COMMANDS_BIT, 1000000000), glDeleteSync(flying.front()), flying.erase(flying.begin());
     float dt = std::min(graphics::get_frame_time(), .05f);
     smooth += (graphics::get_frame_time() - smooth) * .05f;
     use_keys(g, dt), g.tick(dt), g.draw();
@@ -821,6 +830,8 @@ static void play(Game &g) {
     glViewport(0, 0, graphics::get_render_width(), graphics::get_render_height());
     glBindFramebuffer(GL_FRAMEBUFFER, 0), glUseProgram(0), glDisable(GL_DEPTH_TEST), glDisable(GL_CULL_FACE), glEnable(GL_BLEND), glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     if (!g.riding()) draw_text(std::format("{:.0f} fps   {} people, {} on screen", 1 / smooth, g.crowd.count(), g.view.drawn).c_str(), 14, 12, 20, Color{255, 255, 255, 220});
+    // No more than two pictures wait on the graphics card, the way the test loop in e2e.h does it.
+    flying.push_back(glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0));
     graphics::end_drawing();
     if (++shown == g.options.frames) {
       graphics::take_screenshot("window.png");
