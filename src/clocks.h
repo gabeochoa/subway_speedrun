@@ -31,6 +31,8 @@ public:
   ~Clocks() { raylib::UnloadRenderTexture(sheet), raylib::UnloadFont(font); }
 
   GLuint picture() const { return sheet.texture.id; }
+  // One face of the sheet, drawn flat, so the menu can hang the station's own clock instead of a copy of it.
+  void draw(int row, float x, float y, float w, float h) const { raylib::DrawTexturePro(sheet.texture, {0, static_cast<float>((Rooms::SCREENS - row) * TALL), static_cast<float>(WIDE), -static_cast<float>(TALL)}, {x, y, w, h}, {0, 0}, 0, {255, 255, 255, 255}); }
   int row_for(const Rooms::Countdown &q) {
     for (size_t i = 0; i < displays.size(); i++)
       if (displays[i].shows == q.shows && displays[i].lines == q.lines) return static_cast<int>(i);

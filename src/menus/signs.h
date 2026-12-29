@@ -31,12 +31,11 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
       c.text(g.floor->trains.empty() ? "" : g.floor->trains[0].stop, x + 36, 205, 34, soft, false);
       float bx = x + 806 - 40 - static_cast<float>(letters.size()) * 46 + 18;
       for (const std::string &letter : letters) c.bullet(letter, {bx, 224}, 19), bx += 46;
-      if (c.w >= 1400) {
-        const float tx = c.w - 88 - 318;
-        sign_box(c, tx, 66, 318, 116, true);
-        c.rect(tx + 26, 88, 266, 5, white);
-        c.text("Next train", tx + 26, 104, 30, soft, false);
-        c.text("7:05", tx + 292, 92, 72, white, true, -1, 2);
+      if (c.w >= 1400 && g.clocks) {
+        // The station's own arrival clock, the same lit face that hangs behind the menu, in its black case.
+        const float tx = c.w - 88 - 650, th = 650.f * 240 / 1024;
+        sign_box(c, tx, 66, 650, th + 36, true);
+        g.clocks->draw(g.clocks->row(g.station && g.station->name == "times_sq" ? "irt_up" : "bway_up"), (tx + 18) * c.u, c.Y(84), 614 * c.u, (th - 8) * c.u);
       }
     } else {
       // Inside, the page itself is the biggest thing. The game doesn't introduce itself again.
