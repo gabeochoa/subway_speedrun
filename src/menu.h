@@ -789,13 +789,22 @@ template <class G> void Menu::keys(G &g, float dt) {
   }
   if (pressed({KEY_UP}) || (!typing && pressed({KEY_W})) || pad(GAMEPAD_BUTTON_LEFT_FACE_UP)) move(-1);
   if (pressed({KEY_DOWN}) || (!typing && pressed({KEY_S})) || pad(GAMEPAD_BUTTON_LEFT_FACE_DOWN)) move(1);
-  if (pressed({KEY_LEFT}) || (!typing && pressed({KEY_A})) || pad(GAMEPAD_BUTTON_LEFT_FACE_LEFT)) page == YourTrips ? race(-1) : (here().turns() || here().kind == Choice::ModeRow) ? turn(-1) : move(-1);
-  if (pressed({KEY_RIGHT}) || (!typing && pressed({KEY_D})) || pad(GAMEPAD_BUTTON_LEFT_FACE_RIGHT)) page == YourTrips ? race(1) : (here().turns() || here().kind == Choice::ModeRow) ? turn(1) : move(1);
+  // A row with an arrow into a page opens to the right, and left comes back out of a page whose
+  // picked row isn't using left itself.
+  auto sideways = [&](int by) {
+    if (page == YourTrips && here().kind == Choice::TripRow) return race(by);
+    if (here().turns() || here().kind == Choice::ModeRow) return turn(by);
+    static constexpr Choice::Kind PAGES[] = {Choice::Today, Choice::GoSeed, Choice::GoTrips, Choice::GoSettings, Choice::GoAccessibility, Choice::GoSound, Choice::GoCamera, Choice::GoGhosts, Choice::GoPlay, Choice::GoControls};
+    if (by > 0 && std::ranges::contains(PAGES, here().kind)) return pick();
+    if (by < 0 && page != Main) noises.push_back({Noise::Back, at}), go(up());
+  };
+  if (pressed({KEY_LEFT}) || (!typing && pressed({KEY_A})) || pad(GAMEPAD_BUTTON_LEFT_FACE_LEFT)) sideways(-1);
+  if (pressed({KEY_RIGHT}) || (!typing && pressed({KEY_D})) || pad(GAMEPAD_BUTTON_LEFT_FACE_RIGHT)) sideways(1);
   stick_wait -= dt;
   if (afterhours::input::is_gamepad_available(0) && stick_wait <= 0) {
     const float y = afterhours::input::get_gamepad_axis_mvt(0, GAMEPAD_AXIS_LEFT_Y), x = afterhours::input::get_gamepad_axis_mvt(0, GAMEPAD_AXIS_LEFT_X);
     if (std::fabs(y) > .55f || std::fabs(x) > .55f) controls::last = afterhours::input::Device::Gamepad;
-    if (std::fabs(y) > .55f || std::fabs(x) > .55f) (std::fabs(y) >= std::fabs(x) ? move(y > 0 ? 1 : -1) : (page == YourTrips ? race(x > 0 ? 1 : -1) : (here().turns() || here().kind == Choice::ModeRow) ? turn(x > 0 ? 1 : -1) : move(x > 0 ? 1 : -1))), stick_wait = .2f;
+    if (std::fabs(y) > .55f || std::fabs(x) > .55f) (std::fabs(y) >= std::fabs(x) ? move(y > 0 ? 1 : -1) : sideways(x > 0 ? 1 : -1)), stick_wait = .2f;
   }
   if (const float wheel = GetMouseWheelMove(); wheel != 0 && !g.options.scripted) move(wheel < 0 ? 1 : -1);
 

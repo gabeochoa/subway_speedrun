@@ -64,8 +64,14 @@ key RIGHT
 key LEFT
 key ESC
 
-# Settings, which is a short page now. The camera goes off and comes back on.
+# Right opens a page the arrow points into, and left comes back.
 key DOWN
+key RIGHT
+expect_text "Camera"
+key LEFT
+expect_text "Your trips"
+
+# Settings, which is a short page now. The camera goes off and comes back on.
 key ENTER
 expect_text "Sound"
 expect_no_text "The menu itself"
