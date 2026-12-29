@@ -635,7 +635,7 @@ template <class G> void Menu::sound(G &g, Sounds &s, float dt) {
   else
     for (const Noise &n : noises)
       if (n.kind == Noise::Move) s.once("menu_move", .5f);
-      else if (n.kind == Noise::Pick) s.once("menu_pick", .42f);
+      else if (n.kind == Noise::Pick) s.once("card_swoosh", .5f);  // a card at the turnstile, not its beep
       else if (n.kind == Noise::Start) s.once("menu_start", .85f);
       else if (n.kind == Noise::Back) s.once("menu_back", .65f);
       else if (n.kind == Noise::Denied) s.once("menu_denied", .5f);
