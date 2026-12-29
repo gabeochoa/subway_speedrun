@@ -168,9 +168,6 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
         c.text(modes::on(mode) ? "It's on. " + button + " turns it off." : "It's off. " + button + " turns it on.", px + 36, py + 406, 38, white, true);
       }
     }
-    const bool pad = controls::last == afterhours::input::Device::Gamepad;
-    { const std::string picked_mode = m.page == Menu::PlayPage && !m.choices.empty() && m.here().kind == Choice::ModeRow ? (modes::on(*modes::modifiers()[static_cast<size_t>(std::clamp(m.modifier_at, 0, static_cast<int>(modes::modifiers().size()) - 1))]) ? "off" : "on") : "";
-      const std::string hints = !picked_mode.empty() ? "Left and right choose      " + std::string(pad ? "A" : "Enter") + " turns it " + picked_mode + "      " + (pad ? "B" : "Esc") + " goes back" : pad ? (m.page == Menu::SeedPage ? "A starts it      B goes back" : m.page == Menu::Main && !m.held ? "Up and down choose      A picks      B closes" : m.page == Menu::Main ? "Up and down choose      A picks      B back to the trip" : "Up and down choose      A picks      B goes back") : (m.page == Menu::SeedPage ? "Enter starts it      Esc goes back" : m.page == Menu::Main && !m.held ? "Up and down choose      Enter picks      Esc closes" : m.page == Menu::Main ? "Up and down choose      Enter picks      Esc back to the trip" : "Up and down choose      Enter picks      Esc goes back"); c.rect(76, c.h - 78, c.wide(hints, 30, false) + 32, 58, {8, 8, 10, 225}); c.text(hints, 92, c.h - 62, 30, white, false); }
     c.vignette(66, 220);
   }}};
 

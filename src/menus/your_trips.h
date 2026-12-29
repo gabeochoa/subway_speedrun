@@ -122,8 +122,6 @@ inline void draw_your_trips(Game &, Menu &m, Canvas &c) {
     if (one.ways_made) c.text(std::format("{} of {} ways", one.ways_made, one.ways), px, y + (narrow ? 56 : 82), 30, white, false);
     }
   }
-  c.rect(76, c.h - 78, c.wide("Enter plays it      Left and right pick the race      Esc goes back", 30, false) + 32, 58, {8, 8, 10, 225});
-  c.text("Enter plays it      Left and right pick the race      Esc goes back", 92, c.h - 62, 30, white, false);
 }
 
 }  // namespace menu
