@@ -65,7 +65,7 @@ struct PersonalSetting { const char *name, *label, *detail; };
 inline const std::array<PersonalSetting, 4> &accessibility_settings() {
   static constexpr std::array<PersonalSetting, 4> all{{
       {"sound_captions", "Captions for sounds", ""},
-      {"colorblind", "Blue and orange splits", "Blue and orange splits, with a shape as well as a color"},
+      {"colorblind", "Colorblind colors", "Blue and orange splits, with a shape as well as a color"},
       {"keys_on_screen", "Keys on screen", ""},
       {"first_run_keys", "First-trip hints", ""},
   }};

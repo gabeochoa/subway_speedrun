@@ -59,7 +59,7 @@ key DOWN
 key DOWN
 key ENTER
 expect_text "Captions for sounds"
-expect_text "Blue and orange splits"
+expect_text "Colorblind colors"
 expect_text "Keys on screen"
 expect_text "First-trip hints"
 expect_no_text "Camera effects"
