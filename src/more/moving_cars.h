@@ -4,6 +4,7 @@ struct CarStreet { const char *zone; float x, d, ux, ud, vx, vd, y; };
 static constexpr CarStreet CARSTREETS[] = {{"up_pw", -42.13f, 34.08f, -0.345f, 0.939f, -0.938f, -0.346f, 12.20f}, {"up_pk", 13.88f, 65.87f, 1.000f, -0.011f, 0.011f, 1.000f, 12.85f}, {"up_16w", -69.43f, 156.21f, -0.987f, 0.160f, -0.159f, -0.987f, 16.10f}, {"up_16", -66.10f, 185.02f, 0.993f, -0.119f, 0.120f, 0.993f, 16.40f}, {"up_lw", -41.76f, -14.59f, -0.012f, 1.000f, -1.000f, -0.013f, 11.30f}, {"up_sw", -10.45f, -13.30f, 0.025f, -1.000f, 1.000f, 0.025f, 11.30f}, {"up_4w", 50.99f, -8.56f, -0.005f, 1.000f, -1.000f, -0.005f, 11.40f}, {"up_4e", 65.89f, -8.59f, 0.000f, -1.000f, 1.000f, 0.000f, 11.40f}, {"up_se", 111.03f, -10.88f, -0.025f, 1.000f, -1.000f, -0.025f, 11.40f}, {"up_see", 124.27f, -10.60f, 0.000f, -1.000f, 1.000f, 0.001f, 11.40f}, {"up_zk", 118.07f, 18.98f, 0.005f, -1.000f, 1.000f, 0.006f, 12.10f}, {"up_15", 58.32f, 74.48f, 0.830f, 0.558f, -0.558f, 0.830f, 13.70f}};
 static const char *MOVING_CAR_PIECES[] = {"car_taxi", "car_dark2", "car_suv", "car_white", "car_blue", "car_red"};
 static std::vector<std::vector<Placed>> moving_car_parked;
+static std::string moving_car_station;  // parked cars belong to the station they were read from
 static float moving_car_at(float time, int i, int lane) {
   static constexpr float OFF[] = {0, 19, 41, 63, 82};
   const float fast = lane ? 7.4f : 8.6f;
@@ -30,8 +31,10 @@ static Idea moving_cars({.name = "moving_cars",
                          .things =
                              [](Game &g, const View &, const Zones &seen) {
                                if (!g.riding()) return;
-                               if (moving_car_parked.empty())
+                               if (moving_car_station != g.station->name) {
+                                 moving_car_station = g.station->name, moving_car_parked.clear();
                                  for (const char *n : MOVING_CAR_PIECES) moving_car_parked.push_back(g.station->rooms.piece(n).placed);
+                               }
                                for (size_t i = 0; i < std::size(MOVING_CAR_PIECES); i++) g.station->rooms.piece(MOVING_CAR_PIECES[i]).placed = moving_car_parked[i];
                                g.station->rooms.piece("car_wheel").placed.clear(), g.station->rooms.piece("car_driver").placed.clear();
                                for (const auto &parked : moving_car_parked)
