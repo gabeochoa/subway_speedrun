@@ -172,6 +172,16 @@ goal high 1 spot 50 28
     check(days > 540 && days < 660 && kept, "some .3 is there about three days in ten, and never on a kept seed");
     check(blocked && seeded.open == clear && seeded.rise == heights && seeded.left(0, static_cast<size_t>(seeded.cell(1, -5))) == was, "its block moves people that day, and the floor comes back exactly");
   }
+  // A dead escalator changes no block, so it used to leave the old ways in place. The same
+  // seed then depended on whichever seed had been played before it.
+  {
+    const float running = plan.left(high, cell(114, 13));
+    plan.belt.assign(plan.belt.size(), 0);
+    const bool refound = plan.by_the_seed("48", 48);
+    const float dead = plan.left(high, cell(114, 13));
+    check(refound && dead != running, "a dead escalator finds the ways again, blocks or no blocks");
+    check(!plan.by_the_seed("48", 48), "and the same day twice does no extra work");
+  }
   std::printf(failures ? "%d failed\n" : "all good\n", failures);
   return failures;
 }

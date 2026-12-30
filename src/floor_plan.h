@@ -189,7 +189,7 @@ struct FloorPlan {
   size_t tastes = 1;                      // ways to each goal, because people do not agree on the best one. 0 is the shortest, the last few keep left
   struct InTheWay { std::array<std::string, 4> where; Some some; };  // a round block from a things file, some days or every day
   std::vector<InTheWay> blocks;
-  std::vector<uint8_t> clear_floor, blocks_now;
+  std::vector<uint8_t> clear_floor, blocks_now, belts_now;  // and the belts the ways were found with, because a dead escalator is not a block
   std::vector<float> clear_rise;  // and its heights, before they were carried into any walls a block made  // the floor with no some-day blocks on it, and which of them are on it now
 
   FloorPlan(float x_min, float z_min, float x_max, float z_max)
@@ -429,16 +429,21 @@ struct FloorPlan {
     std::vector<uint8_t> want;
     for (const InTheWay &b : blocks)
       if (!b.some.group.empty()) want.push_back(there(b.some));
-    if (want == blocks_now) return false;
-    blocks_now = want, open = clear_floor, rise = clear_rise;
-    size_t k = 0;
-    for (const InTheWay &b : blocks)
-      if (!b.some.group.empty() && want[k++]) put_block(b.where);
+    if (want == blocks_now && belt == belts_now) return false;
+    const bool same_floor = want == blocks_now;
+    blocks_now = want;
+    if (!same_floor) open = clear_floor, rise = clear_rise;
+    if (!same_floor) {
+      size_t k = 0;
+      for (const InTheWay &b : blocks)
+        if (!b.some.group.empty() && want[k++]) put_block(b.where);
+    }
     finish();
     return true;
   }
 
   void finish() {
+    belts_now = belt;
     std::vector<int> blocked;
     for (size_t i = 0; i < open.size(); i++)
       if (!open[i]) blocked.push_back(static_cast<int>(i));
