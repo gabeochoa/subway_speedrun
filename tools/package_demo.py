@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 """A shareable Subway Speedrun demo: an ad-hoc signed Mac app, or a Windows folder."""
-import argparse, datetime, plistlib, shutil, subprocess
+import argparse, datetime, plistlib, shutil, subprocess, sys
 from pathlib import Path
 
 # No program opens these: no room, plan, thing or line of code names them, and no
 # dynamic name makes them. Everything else is opened, including _n normal maps.
-UNOPENED = {"resources/tex/poster_2.tex", "resources/tex/shiny_leak.tex", "resources/tex/soft_hand_truck.tex"}
+UNOPENED = {"resources/tex/poster_2.tex", "resources/tex/shiny_leak.tex", "resources/tex/soft_hand_truck.tex",
+            "resources/tex/ts_step.tex", "resources/tex/ts_step_n.tex", "resources/tex/flat_cable_bucket.tex",
+            "resources/tex/shiny_cable_umb.tex", "resources/tex/flat_guitar_dark.tex"} | {
+            f"resources/rooms/{n}.room" for n in ("cage", "cctv", "disc_unit", "do_not_enter", "door_a", "door_b",
+            "drain", "eagle", "emergency_gate", "fence_circle", "newspaper_rack", "scratched_windows_door",
+            "storefront", "ts_grime_b", "wet_floor", "zebra")}
 README = """Subway Speedrun {ident}
 
 Needs an Apple Silicon Mac on macOS 26 or newer.
@@ -50,8 +55,13 @@ def zip_it(stage, windows=False):
 
 def main():
     a = argparse.ArgumentParser(); a.add_argument("--exe"); a.add_argument("--windows-exe"); a.add_argument("--out", required=True); a.add_argument("--no-zip", action="store_true"); a.add_argument("--run", action="store_true"); a = a.parse_args()
+    if not a.exe and not a.windows_exe: sys.exit("nothing to package: pass --exe, --windows-exe, or both")
+    for given in (a.exe, a.windows_exe):
+        if given and (not Path(given).is_file() or not Path(given).stat().st_size): sys.exit(f"{given} is missing or empty")
+    if not Path("resources").is_dir() or not any(Path("resources").iterdir()): sys.exit("resources/ is missing or empty")
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip() or "local"
-    ident, out = f"{datetime.date.today().isoformat()}-{commit}", Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    dirty = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True).stdout.strip()
+    ident, out = f"{datetime.date.today().isoformat()}-{commit}{'-dirty' if dirty else ''}", Path(a.out); out.mkdir(parents=True, exist_ok=True)
     if a.exe:
         stage = fresh(out / f"Subway-Speedrun-{ident}"); app = stage / "Subway Speedrun.app"; contents = app / "Contents"
         (contents / "MacOS").mkdir(parents=True); shutil.copy2(a.exe, contents / "MacOS/Subway Speedrun")
