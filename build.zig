@@ -167,6 +167,7 @@ fn program(b: *std.Build, cxx: []const []const u8, raylib: ?[]const u8, name: []
 
     const link = b.addSystemCommand(cxx);
     link.setName(b.fmt("link {s}", .{name}));
+    for (extra) |flag| if (std.mem.startsWith(u8, flag, "-mmacosx-version-min=")) link.addArg(flag);
     link.addFileArg(object);
     if (raylib) |p| link.addFileArg(.{ .cwd_relative = b.fmt("{s}/lib/libraylib.a", .{p}) }) else link.addArg("-lraylib");
     if (builtin.os.tag == .macos) {
