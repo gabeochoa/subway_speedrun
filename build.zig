@@ -82,9 +82,11 @@ pub fn build(b: *std.Build) void {
 
     // What it looks like, against the pictures in tests/baselines.
     const looks = [_][]const u8{ "--headless", "--test-script-dir", "tests/visual", "--timeout", "0", "--size", "1280", "720" };
-    const same = launch(b, game, &looks);
+    // Both write tests/screenshots, and one rewrites the baselines the other reads, so a combined
+    // command takes a lock instead of racing. A dependency would make either step drag in the other.
+    const same = launchLocked(b, game, &looks);
     b.step("test-visual", "Hold what it looks like against the pictures in tests/baselines").dependOn(&same.step);
-    b.step("update-baselines", "Keep the pictures as they are now").dependOn(&launch(b, game, &(looks ++ [_][]const u8{"--update-baselines"})).step);
+    b.step("update-baselines", "Keep the pictures as they are now").dependOn(&launchLocked(b, game, &(looks ++ [_][]const u8{"--update-baselines"})).step);
 
     const hall = launch(b, game, &.{ "--bench", "--room", "hall" });
     const station = launch(b, game, &.{"--bench"});
@@ -181,6 +183,17 @@ fn program(b: *std.Build, cxx: []const []const u8, raylib: ?[]const u8, name: []
 /// Runs a program we built, from the top of the repo so it finds its resources.
 fn launch(b: *std.Build, exe: std.Build.LazyPath, args: []const []const u8) *Run {
     const r = Run.create(b, "run");
+    r.addFileArg(exe);
+    r.addArgs(args);
+    r.setCwd(b.path("."));
+    r.has_side_effects = true;
+    r.stdio = .inherit;
+    return r;
+}
+
+fn launchLocked(b: *std.Build, exe: std.Build.LazyPath, args: []const []const u8) *Run {
+    const r = Run.create(b, "run");
+    r.addArgs(&.{ "python3", "tools/one_at_a_time.py", "output/visual.lock" });
     r.addFileArg(exe);
     r.addArgs(args);
     r.setCwd(b.path("."));
