@@ -26,6 +26,20 @@ int main() {
     some_days("musician sax_player", some);
     check(valid && reset && musician && some.group == "sax_player", "a malformed seeded line does not hand its props to the group before it");
   }
+  {
+    std::filesystem::create_directories("output");
+    auto plan = [](const std::string &text) { std::ofstream("output/bad.plan") << text; return plan_error("output/bad.plan"); };
+    check(plan_error("resources/rooms/union_sq.plan").empty() && plan_error("resources/rooms/times_sq.plan").empty(), "both shipped stations pass the plan check unchanged");
+    check(!plan_error("output/there_is_no_station_here.plan").empty(), "a missing plan is a named error, not an enormous allocation");
+    check(plan("zone room 0 0\nfloor 0 0 10 10 0 0 d room\n").empty(), "a small honest plan is fine");
+    check(!plan("zone room 0 0\nfloor 0 0 10\n").empty(), "a short line says what it is missing");
+    check(plan("zone room 0 0\nfloor 0 0 10 10 0 0 d nowhere\n").contains("nowhere"), "an unknown zone is named");
+    check(plan("zone room 0 0\nfloor 0 0 10 10 0 0 d room\ndoor ghost 1 1\n").contains("ghost"), "an unknown train is named too");
+    std::string many = "car c 10 1 5\nzone room 0 0\nfloor 0 0 10 10 0 0 d room\n";
+    for (int i = 0; i < 17; i++) many += std::format("train t{} 1 4 1 room Stop c\n", i);
+    check(plan(many).contains("17 trains"), "a seventeenth train cannot overrun the doors");
+    check(!plan("zone room 0 0\nfloor 0 0 nan 10 0 0 d room\n").empty(), "a floor cannot be NaN metres wide");
+  }
   // Downstairs is 20 by 30 at 0 0. Upstairs is really right above it, but its sheet sits 40 m to the side, the stairs
   // are on a sheet at 80 and the escalator at 100.
   std::filesystem::create_directories("output");

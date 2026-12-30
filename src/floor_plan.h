@@ -23,7 +23,9 @@
 #include <fstream>
 #include <functional>
 #include <iterator>
+#include <map>
 #include <queue>
+#include <set>
 #include <sstream>
 #include <string>
 #include <thread>
@@ -916,8 +918,111 @@ private:
   }
 };
 
+
+// What is wrong with a plan, in words a builder can act on, or nothing. Only limits the code
+// already has: sixteen trains because Doors holds sixteen, 256 zones because a zone is a byte
+// and a bit, 64 places because splits keep a bitset of them, and a cell count an int can name.
+// read() exits on anything this returns, so a missing file is a named error instead of an
+// attempt to allocate the distance between two sentinels.
+inline std::string plan_error(const std::string &path) {
+  std::ifstream f(path);
+  if (!f) return std::format("{}: there is no station plan here", path);
+  std::vector<std::pair<int, std::vector<std::string>>> lines;
+  for (std::string l; std::getline(f, l);) {
+    std::istringstream in(l);
+    std::vector<std::string> words{std::istream_iterator<std::string>(in), {}};
+    if (!words.empty() && words[0][0] != '#') lines.push_back({static_cast<int>(lines.size()) + 1, std::move(words)});
+  }
+  auto bad = [&](const std::vector<std::string> &l, const std::string &what) { return std::format("{}: {} line {}: {}", path, l.empty() ? "?" : l[0], l.size() > 1 ? l[1] : std::string{}, what); };
+  auto number = [](const std::string &s, float *out = nullptr) {
+    try {
+      size_t used = 0;
+      const float v = std::stof(s, &used);
+      if (out) *out = v;
+      return used == s.size() && std::isfinite(v);
+    } catch (...) { return false; }
+  };
+  // The least each line this file reads can have, and which fields are numbers.
+  static const std::map<std::string, size_t> LEAST{{"car", 4}, {"chair", 6}, {"zone", 2}, {"sees", 3}, {"side", 3}, {"floor", 9}, {"stair", 10}, {"lane", 6}, {"hop", 7}, {"twin", 7}, {"belt", 7}, {"train", 8}, {"path", 6}, {"service", 9}, {"stool", 6}, {"sign", 5}, {"gate", 4}, {"block", 5}, {"share", 3}, {"beside", 6}, {"onto", 8}, {"place", 3}, {"door", 4}, {"sill", 6}, {"goal", 5}, {"away", 4}, {"seat", 4}};
+  std::set<std::string> zones, trains, cars, places, hop_offsets;
+  size_t floors = 0, sides = 1, belts = 1;
+  float ax = 1e9f, az = 1e9f, bx = -1e9f, bz = -1e9f;
+  for (const auto &[at, l] : lines) {
+    (void)at;
+    const auto least = LEAST.find(l[0]);
+    if (least == LEAST.end()) continue;  // props, pieces and the rest belong to the station, not the plan
+    if (l.size() < least->second) return bad(l, std::format("only {} fields, and this line needs at least {}", l.size(), least->second));
+    // Numbers are every field the reader converts; names and letters are checked as references below.
+    std::vector<size_t> numeric;
+    if (l[0] == "floor" || l[0] == "stair") numeric = {1, 2, 3, 4, 5, 6};
+    else if (l[0] == "hop" || l[0] == "twin" || l[0] == "belt" || l[0] == "onto") numeric = {1, 2, 3, 4, 5, 6};
+    else if (l[0] == "lane" || l[0] == "beside" || l[0] == "sill") numeric = {1, 2, 3, 4};
+    else if (l[0] == "car" || l[0] == "path") for (size_t i = 2; i < l.size(); i++) numeric.push_back(i);
+    else if (l[0] == "chair" || l[0] == "stool") numeric = {2, 3, 4, 5};
+    else if (l[0] == "train") numeric = {2, 3, 4};
+    else if (l[0] == "service") numeric = {8};
+    else if (l[0] == "side") numeric = {1, 2};
+    else if (l[0] == "sign" || l[0] == "block" || l[0] == "gate") for (size_t i = 1; i < std::min<size_t>(l.size(), 5); i++) numeric.push_back(i);
+    else if (l[0] == "door" || l[0] == "away" || l[0] == "seat") numeric = {2, 3};
+    else if (l[0] == "goal") numeric = l[3] == "spot" && l.size() >= 6 ? std::vector<size_t>{2, 4, 5} : std::vector<size_t>{2};
+    else if (l[0] == "zone" && l.size() > 3) numeric = {2, 3};
+    for (size_t i : numeric)
+      if (i < l.size() && !number(l[i])) return bad(l, std::format("'{}' is not a finite number", l[i]));
+    if (l[0] == "zone") { if (!zones.insert(l[1]).second) return bad(l, "this zone is already in the plan"); }
+    if (l[0] == "train") { if (!trains.insert(l[1]).second) return bad(l, "this train is already in the plan"); }
+    if (l[0] == "car") { if (!cars.insert(l[1]).second) return bad(l, "this car is already in the plan"); }
+    if (l[0] == "place") places.insert(l[2]);
+    if (l[0] == "hop" || l[0] == "twin" || l[0] == "onto") hop_offsets.insert(l[5] + " " + l[6]);
+    sides += l[0] == "side", belts += l[0] == "belt";
+    if (l[0] == "floor" || l[0] == "stair") {
+      floors++;
+      float a = 0, b = 0, c = 0, d = 0;
+      number(l[1], &a), number(l[2], &b), number(l[3], &c), number(l[4], &d);
+      ax = std::min(ax, a), bz = std::max(bz, -b), bx = std::max(bx, c), az = std::min(az, -d);
+    }
+    if (l[0] == "path" && (l.size() - 3) % 3) return bad(l, "the path is not whole knots of three numbers");
+    if (l[0] == "goal" && l[3] == "spot" && l.size() < 6) return bad(l, "a spot goal needs where it is");
+  }
+  if (!floors) return std::format("{}: the plan has no floor or stair lines", path);
+  if (trains.size() > 16) return std::format("{}: {} trains, and Doors holds 16", path, trains.size());
+  if (zones.size() > 256) return std::format("{}: {} zones, and a zone is one byte and one bit of 256", path, zones.size());
+  if (places.size() > 64) return std::format("{}: {} places, and splits keep a bitset of 64", path, places.size());
+  if (hop_offsets.size() >= 256) return std::format("{}: {} different hops, and a cell names one with a byte", path, hop_offsets.size());
+  if (sides >= 256 || belts >= 256) return std::format("{}: {} sides and {} belts, and a cell names each with a byte", path, sides, belts);
+  const double w = std::ceil((bx + 3 - std::floor((ax - 3) / FloorPlan::CELL) * FloorPlan::CELL) / FloorPlan::CELL), h = std::ceil((bz + 3 - std::floor((az - 3) / FloorPlan::CELL) * FloorPlan::CELL) / FloorPlan::CELL);
+  if (!(w > 0 && h > 0 && w * h <= 2147483647.0)) return std::format("{}: the floor spans {:.0f} by {:.0f} cells, more than an int can name", path, w, h);
+  for (const auto &[at, l] : lines) {
+    (void)at;
+    auto zone = [&](size_t i) { return zones.contains(l[i]) ? std::string{} : bad(l, std::format("there is no zone called {}", l[i])); };
+    auto train = [&](size_t i) { return trains.contains(l[i]) ? std::string{} : bad(l, std::format("there is no train called {}", l[i])); };
+    auto car = [&](size_t i) { return cars.contains(l[i]) ? std::string{} : bad(l, std::format("there is no car called {}", l[i])); };
+    std::string wrong;
+    if (l[0] == "sees") for (size_t i = 1; wrong.empty() && i < l.size(); i++) wrong = zone(i);
+    else if (l[0] == "floor" || l[0] == "stair") wrong = zone(8);
+    else if (l[0] == "train") wrong = zone(5).empty() ? car(7) : zone(5);
+    else if (l[0] == "path" || l[0] == "door") wrong = train(1);
+    else if (l[0] == "service") wrong = train(1).empty() && l.size() > 9 ? car(9) : train(1);
+    else if (l[0] == "share") wrong = train(1).empty() ? train(2) : train(1);
+    else if (l[0] == "beside" || l[0] == "sill") wrong = train(5);
+    else if (l[0] == "onto") wrong = train(7);
+    else if (l[0] == "stool" || l[0] == "place") wrong = zone(1);
+    else if (l[0] == "chair") wrong = car(1);
+    else if (l[0] == "goal") wrong = l[3] == "spot" ? (l.size() > 7 ? zone(7) : std::string{}) : train(4);
+    else if (l[0] == "seat") wrong = train(1);
+    if (!wrong.empty()) return wrong;
+    // A lane or a stair half names a side by number.
+    if (l[0] == "stair" || l[0] == "lane") {
+      const std::string &half = l[l[0] == "stair" ? 9 : 5];
+      float v = 0;
+      if (!number(half, &v) || v < 0 || v >= static_cast<float>(sides) || std::floor(v) != v) return bad(l, std::format("side {} is not one of the {} sides", half, sides));
+    }
+  }
+  return {};
+}
+
 // Reads what the station tools write. The file measures d the other way round from z, and is already set out in sheets.
 inline FloorPlan FloorPlan::read(const std::string &path) {
+  if (const std::string wrong = plan_error(path); !wrong.empty()) std::fprintf(stderr, "%s\n", wrong.c_str()), std::exit(2);
   std::vector<std::vector<std::string>> lines;
   std::ifstream f(path);
   for (std::string l; std::getline(f, l);) {
