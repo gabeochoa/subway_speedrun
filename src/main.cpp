@@ -1,5 +1,5 @@
 // Subway Speedrun. Walk with W A S D and the mouse, hold shift to hurry, space to tap in at a turnstile.
-//   / type a command   R start again   N new trip   T type a seed   V watch the tool-assisted run   B watch the best human run   P let it walk by itself   [ ] fewer or more people   C camera effects   H one giant hall   Esc quit
+//   / type a command   R start again   N new trip   T type a seed   V watch the tool-assisted run   B watch the best human run   P let it walk by itself   [ ] fewer or more people   C camera effects   H one giant hall   Esc the main menu
 //   --room union_sq|times_sq|hall  --people N  --seed N  --size W H  --mute     without a room, the seed says which station
 //   --bench                      how long a frame takes as the crowd grows
 //   --shot out.png --at 5        one picture
@@ -49,6 +49,7 @@
 #include "terminal.h"
 #include "menu.h"
 
+#include <charconv>
 #include <chrono>
 #include <functional>
 #include <future>
@@ -76,33 +77,61 @@ struct Options {
   bool bench = false, clean = false, words = true, mute = false, perfect = false, best = false, solve = true;
 };
 
+[[noreturn]] static void bad_option(const std::string &what) {
+  std::fprintf(stderr, "%s\n", what.c_str());
+  std::exit(2);
+}
+template <typename T> static T number_option(const std::string &option, const std::string &value, T low, T high) {
+  T out{};
+  bool whole = false;
+  if constexpr (std::is_integral_v<T>) {
+    const auto [end, failed] = std::from_chars(value.data(), value.data() + value.size(), out);
+    whole = failed == std::errc{} && end == value.data() + value.size();
+  } else {
+    char *end = nullptr;
+    errno = 0, out = std::strtof(value.c_str(), &end);
+    whole = errno == 0 && end == value.data() + value.size() && std::isfinite(out);
+  }
+  if (value.empty() || !whole || !(out >= low && out <= high)) bad_option(std::format("{} needs a number from {} to {}, not '{}'", option, low, high, value));
+  return out;
+}
+
 static Options read_options(int argc, char **argv) {
   Options o;
   o.scripted = testing::should_run_e2e(argc, argv);
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
-    auto next = [&] { return std::string(i + 1 < argc ? argv[++i] : ""); };
-    if (a == "--room") o.room = next();
-    else if (a == "--people") o.people = std::stoi(next());
+    auto next = [&] {
+      if (i + 1 >= argc) bad_option(a + " needs a value");
+      return std::string(argv[++i]);
+    };
+    auto whole = [&](int low, int high) { return number_option<int>(a, next(), low, high); };
+    auto real = [&](float low, float high) { return number_option<float>(a, next(), low, high); };
+    if (a == "--room") {
+      o.room = next();
+      if (o.room != "union_sq" && o.room != "times_sq" && o.room != "hall") bad_option("--room is union_sq, times_sq or hall, not '" + o.room + "'");
+    } else if (a == "--people") o.people = whole(0, 100000);
     else if (a == "--seed") o.seed = Seed(next()), o.seed_asked = true;
     else if (a == "--menu") o.menu = next();
-    else if (a == "--cores") o.cores = std::stoi(next());
+    else if (a == "--cores") o.cores = whole(0, 256);
     else if (a == "--set") o.set.push_back(next());
     else if (a == "--notes") o.notes = next();
     else if (a == "--check") o.check = true;
-    else if (a == "--size") o.width = std::stoi(next()), o.height = std::stoi(next());
-    else if (a == "--fps") o.fps = std::stoi(next());
-    else if (a == "--samples") o.samples = std::stoi(next());
-    else if (a == "--scale") o.scale = std::stof(next());
+    else if (a == "--size") o.width = whole(16, 16384), o.height = whole(16, 16384);
+    else if (a == "--fps") o.fps = whole(1, 1000);
+    else if (a == "--samples") o.samples = whole(1, 16);
+    else if (a == "--scale") o.scale = real(.1f, 4);
     else if (a == "--record") o.record = next();
-    else if (a == "--seconds") o.seconds = std::stof(next());
-    else if (a == "--lead") o.lead = std::stof(next());
+    else if (a == "--seconds") o.seconds = real(0, 3600);
+    else if (a == "--lead") o.lead = real(0, 3600);
     else if (a == "--shot") o.shot = next();
-    else if (a == "--keys") o.keys = next();
-    else if (a == "--stand") o.stand = next();
-    else if (a == "--survey") o.survey = std::stof(next());
-    else if (a == "--frames") o.frames = std::stoi(next());
-    else if (a == "--at") o.at = std::stof(next());
+    else if (a == "--keys") {
+      o.keys = next();
+      if (!std::filesystem::exists(o.keys)) bad_option("--keys cannot find " + o.keys);
+    } else if (a == "--stand") o.stand = next();
+    else if (a == "--survey") o.survey = real(.1f, 100);
+    else if (a == "--frames") o.frames = whole(0, 1000000);
+    else if (a == "--at") o.at = real(0, 3600);
     else if (a == "--bench") o.bench = true;
     else if (a == "--perfect") o.perfect = true;
     else if (a == "--best") o.best = true;
@@ -110,7 +139,7 @@ static Options read_options(int argc, char **argv) {
     else if (a == "--clean") o.clean = true;
     else if (a == "--no-words") o.words = false;
     else if (a == "--mute") o.mute = true;
-    else if (!o.scripted) log_warn("unknown option {}", a);
+    else if (!o.scripted) bad_option("unknown option " + a);  // a script's own options belong to the test harness
   }
   return o;
 }
@@ -881,8 +910,9 @@ int main(int argc, char **argv) {
   if (!quiet) Setting::load(settings_file());  // a test or a picture is the same for everybody
   for (const std::string &s : o.set) {
     const size_t is = s.find('=');
-    if (Setting *it = Setting::find(s.substr(0, is))) it->set(is == std::string::npos ? 1.f : std::stof(s.substr(is + 1)));
-    else log_warn("no setting called {}", s.substr(0, is));
+    Setting *it = Setting::find(s.substr(0, is));
+    if (!it) bad_option("no setting called " + s.substr(0, is));
+    it->set(is == std::string::npos ? 1.f : number_option<float>("--set " + s.substr(0, is), s.substr(is + 1), -1e9f, 1e9f));
   }
   graphics::Config cfg;
   cfg.display = quiet ? graphics::DisplayMode::Headless : graphics::DisplayMode::Windowed;
