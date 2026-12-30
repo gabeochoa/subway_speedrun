@@ -48,6 +48,8 @@ The keys for the actions in the settings can be changed under Controls. The seco
 
 `make demo` packs the game for somebody else: a zip with a Mac app, and a zip for Windows, both built on a Mac.
 
+There isn't a loading screen. A trip opens in the car you are riding, or at the top of the stairs if you came in off the street, and the station loads behind the tunnel walls while you look around. When it is ready the real train carries you in and the doors open on the same clock as always, so loading time can never touch a run. `python3 tools/loading_times.py` checks the first picture, the worst loading frame, and that the run handed over is the one the old synchronous path made.
+
 `zig build bench` shows how the frame rate holds up as the crowd grows. `zig build test` checks the crowd, plays whole trips, checks the map, and plays the real game from the scripts in [tests/e2e](tests/e2e). `zig build e2e` does only the scripts. `make` still works and does the same things.
 
 `zig build test-visual` plays the scripts in [tests/visual](tests/visual) and holds every picture against the ones in [tests/baselines](tests/baselines): every kind of room in both stations, everybody who plays or sells something, all the people, a run from the ride in to the card, and every page of the menu. When one is off, what it looks like now is in tests/screenshots. `zig build update-baselines` keeps them as they are now. [tools/visual_baseline.py](tools/visual_baseline.py) does the same for every place a person can stand, before and after a change.
@@ -61,6 +63,7 @@ The keys for the actions in the settings can be changed under Controls. The seco
 - `src`: the game. `run.h` is one run, `trip.h` is the goal and the clock, `splits.h` is how you are doing against your best run, `perfect.h` is how the computer finds the best run, `persona.h` is who is in the crowd, `crowd.h` is how they move, `player.h` is you, `rooms.h` draws the station, `footage.h` is the camera
 - `resources/rooms/union_sq.plan` and `times_sq.plan`: where people can walk, written by `tools/union_sq.py` and `tools/times_sq.py`
 - `src/modes.h` is how you play, one small description for each mode in `src/more`, and where each one keeps its records
+- `src/loading.h` is the ride in: the plan, crowd, pieces and sounds arriving in the background, in the order you can see them
 - `src/menu.h` is the main menu and `src/menus` has one file for each look it can wear
 - `src/more`: one file for each idea that the game can do without. `src/more.h` says how they work, and each has a setting with its name, so `--set NAME=0` turns one off
 - `tools/things`: one file for each thing that stands or hangs somewhere, built by `tools/things.py`. `resources/things/union_sq` says where they go
