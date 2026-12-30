@@ -131,17 +131,17 @@ static int play_scripts(Game &g, int argc, char **argv) {
     notes.clear(), daily::forced_clock() = 0, ghosts::strength = .40f, g.feedback.open = false, g.feedback.kept.clear(), g.feedback.picture.clear();
     every_frame = false, dt = 1 / static_cast<float>(g.options.fps), g.typing.reset(), g.terminal.open = false, g.speed = 1, g.options.seed = Seed(), g.options.room.clear(), g.options.people = 0, g.you.alone = false, g.options.words = true, g.menu.open = false, g.menu.held.reset(), g.menu.riding.reset(), menu::station_setting.set(0), menu::look_setting.set(0), modes::setting.set(0), modes::practice() ? modes::practice()->set(0) : void(), g.enter(), halt(); if (!g.options.menu.empty()) g.menu.show(g, false); };
 
+  auto stuck = [&] {
+    const unsigned now = g.mode().chains ? g.mode_state.at : g.beat;
+    if (now != progress_at) progress_at = now, still_frames = 0;
+    return ++still_frames > 1200;  // generous for a fast frame rate, finite for a terminal left open
+  };
   Feedback::folder = paths::support() / "feedback";  // this test's own home, not a folder every checkout shares
   auto app = E2EApp::create(argc, argv, [&](SystemManager &sm) {
     auto note = [&](PendingE2ECommand &cmd, const std::string &name) -> const Snapshot * {
       const auto it = notes.find(name);
       if (it == notes.end()) cmd.fail(std::format("nothing was kept under {}", name));
       return it == notes.end() ? nullptr : &it->second;
-    };
-    auto stuck = [&] {
-      const unsigned now = g.mode().chains ? g.mode_state.at : g.beat;
-      if (now != progress_at) progress_at = now, still_frames = 0;
-      return ++still_frames > 1200;  // generous for a fast frame rate, finite for a terminal left open
     };
     auto run_until = [&](PendingE2ECommand &cmd, std::function<bool()> there, const char *too_long = nullptr, std::function<bool()> really = {}) {
       if (cmd.start_running(0)) g.stop = there, running = true, progress_at = g.mode().chains ? g.mode_state.at : g.beat, still_frames = 0;
