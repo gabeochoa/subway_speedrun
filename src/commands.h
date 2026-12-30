@@ -53,7 +53,9 @@ struct Commands {
     return std::format("Seed {}: {}, {}", g.options.seed.name, from, to);
   }
 
-  void start(const Seed &seed) { g.options.seed = seed, g.people(g.options.people); }
+  void start(const Seed &seed) {  // a command reads the trip it just made, so it loads the old way
+    g.options.seed = seed, g.sync_loading = true, g.people(g.options.people), g.sync_loading = false;
+  }
 
   static constexpr std::array<const char *, 2> STATIONS{"14 St-Union Sq", "Times Sq-42 St"};
   static size_t station_of(const std::string &name) { return static_cast<size_t>(std::ranges::find(Seed::STATIONS, name) - Seed::STATIONS.begin()); }
@@ -144,7 +146,7 @@ struct Commands {
     if (a.empty()) return {std::format("{} people are in the station", g.crowd.count())};
     const auto n = a.get<int>(0);
     if (!n && a[0] != "usual") return {"Say how many, or usual", false};
-    g.people(n ? std::max(1, *n) : 0);
+    g.sync_loading = true, g.people(n ? std::max(1, *n) : 0), g.sync_loading = false;
     return {std::format("{} people, and whoever the trains bring", g.options.people > 0 ? g.options.people : g.crowd.count())};
   }
   Result speed(Args a) {

@@ -299,7 +299,7 @@ inline void discover(Game &g, const std::shared_ptr<Game::Loading::Pending> &p) 
   else g.hang_clocks();
   p->train = g.trip.came;
   p->zone = g.floor->zone[g.here()];
-  Zones seen;
+  Zones seen = p->train >= 0 ? Zones{} : g.floor->sees[p->zone];
   seen.set(p->zone);
   Player walk = g.you;
   const View v = camera(g, walk);
@@ -322,10 +322,10 @@ inline void discover(Game &g, const std::shared_ptr<Game::Loading::Pending> &p) 
     for (const char *name : {"phone", "backpack", "messenger", "tote", "thank_you", "paper_bag"}) p->required.insert(name);
   } else {
     for (const std::string &name : p->station->plan_pieces)
-      if (p->station->rooms.pieces[name].zones[p->zone] && p->station->rooms.pieces[name].zones.count() <= 2) p->required.insert(name);
+      if ((p->station->rooms.pieces[name].zones & seen).any()) p->required.insert(name);  // the entrance and the first flight, which is what you can see from the top
   }
   for (const auto &[name, piece] : p->station->rooms.pieces)
-    if (std::ranges::any_of(piece.placed, [&](const Placed &q) { return q.own == static_cast<float>(p->zone + 1); })) p->required.insert(name);
+    if (std::ranges::any_of(piece.placed, [&](const Placed &q) { return q.own > 0 && seen[static_cast<size_t>(q.own) - 1]; })) p->required.insert(name);
   for (const std::string &name : p->required) l.queue(p->station, name, true);
   for (const std::string &name : p->station->plan_pieces) l.queue(p->station, name);
   for (const auto &[name, piece] : p->station->rooms.pieces) if (!piece.vao) l.queue(p->station, name);
@@ -592,7 +592,7 @@ inline void Game::loading_tunnel(const View &v) {
 
 inline void Game::loading_draw() {
   auto &l = *loading;
-  Zones seen;
+  Zones seen = l.train >= 0 ? Zones{} : floor->sees[l.zone];
   seen.set(l.zone);
   View v = loading_detail::camera(*this, l.walk);
   // The car's own lean, from the distance the tunnel has gone past rather than a clock that
@@ -699,7 +699,7 @@ inline int loading_times_run(Game &g) {
     int n = 0;
     auto deadline = std::chrono::steady_clock::now();
     const double start = loading_times::now();
-    while (!done() && (loading_times::now() - start) / 1000 < limit_s) {
+    while ((!n || !done()) && (loading_times::now() - start) / 1000 < limit_s) {
       const double frame = loading_times::now();
       const bool was_tunnel = g.in_tunnel;
       if (reel && g.in_tunnel && g.loading->settling < 0) {
@@ -724,7 +724,7 @@ inline int loading_times_run(Game &g) {
       if (!arrival_still && g.portal && g.trip.clock > -4.5f) arrival_still = true, keep_still("coming_in");
       if (!doors_still && !g.in_tunnel && g.trip.clock > .7f) doors_still = true, keep_still("doors_open");
       if (reel) reel.add(g.read(), std::vector<float>(Sounds::RATE / 60 * 2, 0)), filmed++;
-      if (was_tunnel || n) worst = std::max(worst, took), total += took, n++;
+      worst = std::max(worst, took), total += took, n++; (void)was_tunnel;
       deadline += std::chrono::microseconds(16667);
       std::this_thread::sleep_until(deadline);
       if (deadline < std::chrono::steady_clock::now() - std::chrono::milliseconds(100)) deadline = std::chrono::steady_clock::now();
@@ -741,12 +741,27 @@ inline int loading_times_run(Game &g) {
     loading_times::print();
     return 0;
   }
+  auto hash = [&] {
+    uint64_t h = 1469598103934665603ull;
+    auto blob = [&](const void *p, size_t n) { for (size_t i = 0; i < n; i++) h = (h ^ static_cast<const uint8_t *>(p)[i]) * 1099511628211ull; };
+    auto one = [&](const auto &v) { blob(&v, sizeof v); };
+    auto vec = [&](const auto &v) { blob(v.data(), v.size() * sizeof v[0]); };
+    const Run &r = g.opening;
+    one(r.trip.from), one(r.trip.to), one(r.trip.came), one(r.trip.boards), one(r.trip.want), one(r.trip.rode), one(r.trip.clock), one(r.trip.leaves), one(r.trip.best), one(r.beat), one(r.you.x), one(r.you.z), one(r.you.yaw);
+    for (const Train &t : r.trip.trains) for (const auto &v : t.visits) one(v.due), one(v.leaves), one(v.service);
+    vec(r.crowd.x), vec(r.crowd.z), vec(r.crowd.vx), vec(r.crowd.vz), vec(r.crowd.yaw), vec(r.crowd.pace), vec(r.crowd.luck), vec(r.crowd.kind), vec(r.crowd.goal), vec(r.crowd.taste), vec(r.crowd.dice), vec(r.crowd.group);
+    blob(r.gone.data(), sizeof r.gone);
+    loading_times::mark(std::format("hash {:016x} {} people", h, r.crowd.x.size()));
+  };
   frames([&] { return !g.in_tunnel; }, "loading");
+  hash();
   loading_times::mark("playable");
+  if (!g.options.shot.empty() && !g.menu.open) frames([&] { return g.trip.clock > .8f; }, "coming in", 30);
   if (g.menu.open) g.menu.hide(g);
   g.options.seed = Seed(g.station->name == "times_sq" ? "48" : "TIMESSQ"), g.options.room.clear();
   { loading_times::Span timed("other station asked"); g.people(g.options.people); }
   frames([&] { return !g.in_tunnel; }, "other station loading");
+  hash();
   loading_times::mark("other station playable");
   { loading_times::Span timed("restart"); g.again(); }
   g.tick(1 / 60.f), g.draw(), glFinish();

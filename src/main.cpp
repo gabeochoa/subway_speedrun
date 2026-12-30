@@ -74,7 +74,7 @@ struct Options {
   bool scripted = false;           // a test is playing
   std::string notes;               // where it writes down what it saw, or checks that it sees the same again
   bool check = false;
-  bool loading_times = false, ride = false;  // a window, where the train comes first and the station loads behind it
+  bool loading_times = false, ride = false, no_ride = false;  // a window, where the train comes first and the station loads behind it
   bool bench = false, clean = false, words = true, mute = false, perfect = false, best = false, solve = true;
 };
 
@@ -134,6 +134,7 @@ static Options read_options(int argc, char **argv) {
     else if (a == "--frames") o.frames = whole(0, 1000000);
     else if (a == "--at") o.at = real(0, 3600);
     else if (a == "--loading-times") o.loading_times = true, loading_times::wanted() = true;
+    else if (a == "--no-ride") o.no_ride = true;
     else if (a == "--bench") o.bench = true;
     else if (a == "--perfect") o.perfect = true;
     else if (a == "--best") o.best = true;
@@ -954,7 +955,7 @@ int main(int argc, char **argv) {
 #endif
   Options o = read_options(argc, argv);
   bool quiet = o.loading_times || o.scripted || o.bench || o.survey > 0 || !o.shot.empty() || !o.record.empty();
-  o.ride = (o.loading_times || !quiet) && !o.scripted && o.room != "hall" && !o.perfect && !o.best && o.keys.empty() && !o.bench;
+  o.ride = !o.no_ride && (o.loading_times || !quiet) && !o.scripted && o.room != "hall" && !o.perfect && !o.best && o.keys.empty() && !o.bench;
   controls::file = settings_file().parent_path() / "controls.txt";  // a script has a home of its own, so what it changes stays there
   if (!quiet) controls::load(controls::file);
   if (!quiet) Setting::load(settings_file());  // a test or a picture is the same for everybody

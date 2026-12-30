@@ -516,6 +516,20 @@ int main() {
     for (size_t r = 0; r < found.goals.size() * found.tastes; r++)
       for (size_t c = 0; c < found.cells(); c++) same &= kept.way(r, c) == found.way(r, c) && kept.left(r, c) == found.left(r, c);
     check(same, std::format("the ways that were kept are the ways it finds, and they are there in {:.2f} s", took));
+    // The loading ride names the trip from the shortest ways and finds the rest behind the
+    // tunnel walls, so splitting the work can't be allowed to change a single cell.
+    FloorPlan::remember = false;
+    FloorPlan split = FloorPlan::read(file, false);
+    split.finish_floor(), split.find_routes(true);
+    bool shortest = true;
+    for (size_t g = 0; g < found.goals.size(); g++)
+      for (size_t c = 0; c < found.cells(); c++) shortest &= split.way(g * split.tastes, c) == found.way(g * found.tastes, c) && split.left(g * split.tastes, c) == found.left(g * found.tastes, c);
+    split.find_routes();
+    FloorPlan::remember = true;
+    bool whole = split.open == found.open && split.rise == found.rise && split.wall == found.wall;
+    for (size_t r = 0; r < found.goals.size() * found.tastes; r++)
+      for (size_t c = 0; c < found.cells(); c++) whole &= split.way(r, c) == found.way(r, c) && split.left(r, c) == found.left(r, c);
+    check(shortest && whole, "the shortest ways first and the rest later are the ways it finds all at once, cell for cell");
   }
   const std::vector<PersonKind> kinds(8, {1.1f, 20.f, 1.4f});
   Workers seven(7), none(0);
