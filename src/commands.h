@@ -191,8 +191,12 @@ struct Commands {
     for (const auto &v : g.station->some_voices) note(v.some);
     for (const auto &b : g.floor->blocks) note(b.some);
     if (groups.empty()) return {"Nothing here is only there some days yet"};
+    const std::vector<std::string> chosen = g.floor->chosen(g.options.seed.name, g.options.seed.number());
     std::string all;
-    for (const Some &some : groups) all += std::format("{}: {}\n", some.group, there_today(some, g.options.seed.name, g.options.seed.number()) ? "there today" : "not today");
+    for (const Some &some : groups) {
+      const bool stands = std::ranges::any_of(g.floor->blocks, [&](const FloorPlan::InTheWay &b) { return b.some.group == some.group; });
+      all += std::format("{}: {}\n", some.group, (stands ? std::ranges::contains(chosen, some.group) : there_today(some, g.options.seed.name, g.options.seed.number())) ? "there today" : "not today");
+    }
     return {all};
   }
   Result ghost(Args a) {
