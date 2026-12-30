@@ -59,13 +59,14 @@ struct Commands {
   static size_t station_of(const std::string &name) { return static_cast<size_t>(std::ranges::find(Seed::STATIONS, name) - Seed::STATIONS.begin()); }
   // Go to the next seed that is in this one.
   Result station(Args a) {
-    const std::string now = plain(g.room());
+    if (a.empty() && !g.riding()) return {"You are in the giant hall"};
     if (a.empty()) return {std::format("You are at {}", STATIONS[station_of(g.room())])};
-    if (a[0] == "either") return start(Seed::any()), Result{trip()};
+    if (a[0] == "either") return g.options.room.clear(), start(Seed::any()), Result{trip()};
     const auto it = std::ranges::find_if(Seed::STATIONS, [&](const char *s) { return plain(s) == a[0]; });
     if (it == Seed::STATIONS.end()) return {std::format("There is no {} yet. Press Tab after station to see them", a[0]), false};
     unsigned n = here();
     while (Seed(std::to_string(++n)).station() != *it) {}
+    g.options.room.clear();  // the seed says which station, even from the hall or a forced room
     start(Seed(std::to_string(n)));
     return {std::format("{}. {}", STATIONS[station_of(*it)], trip())};
   }
@@ -74,6 +75,7 @@ struct Commands {
 
   // Every seed is a trip already, so this looks for the next one that is this trip. Then you can also give it to somebody.
   Result route(Args a) {
+    if (!g.riding()) return {"Routes need a station, and this is the giant hall", false};
     if (a.size() != 2) return {"Say where from and where to: route l-brooklyn w-downtown", false};
     const FloorPlan &f = *g.floor;
     const std::vector<End> all = ends(f);
