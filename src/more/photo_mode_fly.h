@@ -14,7 +14,7 @@ static Idea photo_mode_fly_idea{{
     .about = "Photo mode, on F2", .part = true,
     .start =
         [](Game &g) {
-          if (photo_mode::on) g.options.words = photo_mode::was_words;
+          if (photo_mode::on) g.options.words = photo_mode::was_words, g.stop = photo_mode::was_stop;  // a new trip moves, whatever photo mode left behind
           photo_mode::on = false;
         },
     .keys =

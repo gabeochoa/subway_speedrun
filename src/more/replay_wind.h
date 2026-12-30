@@ -29,7 +29,7 @@ void go(Game &g, float clock) {
 inline Idea idea{{
     .name = "replay_wind",
     .about = "wind a replay back and forward", .part = true,
-    .start = [](Game &) { moments.clear(), was = nullptr, paused = false, longest = 0; },
+    .start = [](Game &g) { if (paused) g.stop = {}; moments.clear(), was = nullptr, paused = false, longest = 0; },
     .step =
         [](Game &g) {
           if (!g.watching || g.mode().chains) return void(was = nullptr);  // a chain has more than one trip in it, and this only knows one clock per trip
@@ -39,8 +39,8 @@ inline Idea idea{{
     .keys =
         [](Game &g) {
           if (!g.watching || g.mode().chains) return;
-          if (controls::pressed("replay_back")) paused = false, go(g, g.trip.clock - 5);
-          if (controls::pressed("replay_forward")) paused = false, go(g, g.trip.clock + 5);
+          if (controls::pressed("replay_back")) paused = false, g.stop = {}, go(g, g.trip.clock - 5);
+          if (controls::pressed("replay_forward")) paused = false, g.stop = {}, go(g, g.trip.clock + 5);
           if (controls::pressed("replay_pause") && !g.options.scripted) {
             paused = !paused;
             g.stop = paused ? std::function<bool()>([] { return true; }) : std::function<bool()>{};
