@@ -78,7 +78,7 @@ inline void draw_your_trips(Game &, Menu &m, Canvas &c) {
       c.circle({label_x + 15, y + row / 2}, 15, medal);
       label_x += 54;
     }
-    c.text(ch.label, label_x, y + row / 2 - 27, 42, row_ink, true, -.5f);
+    c.text(ch.label, label_x, y + row / 2 - (ch.kind == Choice::Back ? 18 : 27), ch.kind == Choice::Back ? 30 : 42, row_ink, true, -.5f);
     if (!ch.station.empty()) c.text(ch.station, label_x + c.wide(ch.label, 42, true, -.5f) + 18, y + row / 2 - 16, 30, second, false);
     if (!ch.value.empty()) c.text(ch.value, x + list_w - 34, y + row / 2 - 27, 42, row_ink, true, 0, 2);
     if (ch.kind == Choice::TripRow && !narrow) c.text(ch.medal, x + list_w - 205, y + row / 2 - 16, 30, second, false, 0, 2);

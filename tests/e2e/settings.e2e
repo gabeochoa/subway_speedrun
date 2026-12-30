@@ -103,7 +103,7 @@ type "set volume 1"
 key ENTER
 key ESC
 key LEFT
-expect_text "Wait for me"
+expect_text "When I'm ready"
 key ESC
 expect_text "Accessibility"
 expect_text "Controls"

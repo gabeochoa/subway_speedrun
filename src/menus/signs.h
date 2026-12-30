@@ -12,7 +12,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
     else stand(g, v, seen, "bway_up", -48.6f, 164.6f, 340.6f, -.07f, 1.66f, 84);
   },
   .draw = [](Game &g, Menu &m, Canvas &c) {
-    const Ink white = ink::usable, soft = ink::second, yellow = ink::yellow;
+    const Ink white = ink::usable, soft = ink::second;
     c.shade_across(0, 0, c.w * .62f, c.h, {3, 4, 6, 132}, {3, 4, 6, 0});
     c.shade(0, c.h - 240, c.w, 240, {0, 0, 0, 0}, {0, 0, 0, 105});
     const float x = 88;
@@ -44,19 +44,19 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
       c.text("Letters and numbers, up to 8", x + 36, 262, 30, soft, false);
       const std::string shown = m.typed.empty() ? "--------" : m.typed;
       c.text(shown, x + 32, 316, 124, m.typed.empty() ? ink::unavailable : white, true, 6);
-      if (!m.typed.empty()) c.rect(x + 44 + c.wide(m.typed, 124, true, 6), 334, 7, 92, alpha(yellow, .35f + .65f * std::fabs(std::sin(m.time * 2.4f))));
+      if (!m.typed.empty()) c.rect(x + 44 + c.wide(m.typed, 124, true, 6), 334, 7, 92, alpha(white, .35f + .65f * std::fabs(std::sin(m.time * 2.4f))));
       for (int i = 0; i < 2; i++) {
         const float y = 524 + i * 92.f, tall = i ? 64.f : 88.f, wide = i ? 300.f : 470.f, close_by = clamp01(1 - std::fabs(m.pos - static_cast<float>(i)));
         sign_box(c, x, y, wide, tall);
         if (close_by > 0) c.rect(x, y, wide, tall, alpha(white, close_by));
-        c.text(m.choices[static_cast<size_t>(i)].label, x + 34, y + tall / 2 - (i ? 20 : 28), 42, ink::on_row(i == 0 && m.typed.empty() ? ink::unavailable : white, close_by));
+        c.text(m.choices[static_cast<size_t>(i)].label, x + 34, y + tall / 2 - (i ? 18 : 25), i ? 30 : 42, ink::on_row(i == 0 && m.typed.empty() ? ink::unavailable : white, close_by));
         c.hit(i, x, y, wide, tall);
       }
     } else {
       const float top = main ? 310.f : 202.f;
       // One usual thing, big and first. The rest stand in groups, and Back is quiet at the end.
       auto primary = [&](size_t i) { return i == 0 && (main || m.page == Menu::PlayPage); };
-      auto row_h = [&](size_t i) { return m.choices[i].kind == Choice::ModeRow ? 240.f : m.choices[i].kind == Choice::Today ? 112.f : primary(i) ? 100.f : main ? 86.f : m.page == Menu::Daily ? 72.f : m.page == Menu::Controls || m.page == Menu::PlayPage ? 60.f : 82.f; };
+      auto row_h = [&](size_t i) { return m.choices[i].kind == Choice::ModeRow ? 240.f : m.choices[i].kind == Choice::Today ? 112.f : primary(i) ? 100.f : main ? 86.f : m.page == Menu::Daily ? 72.f : m.page == Menu::Controls ? 60.f : 82.f; };
       auto lead = [&](size_t i) { return !m.choices[i].section.empty() ? (m.page == Menu::Controls ? 76.f : 44.f) : m.choices[i].kind == Choice::Back && i ? 8.f : 0.f; };
       auto height_of = [&](size_t i) { return lead(i) + row_h(i); };
       auto offset_of = [&](float at) {

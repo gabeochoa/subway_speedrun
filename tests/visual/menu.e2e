@@ -13,6 +13,8 @@ wait 2
 expect_screenshot menu_play
 key DOWN
 key ENTER
+wait 2
+expect_screenshot menu_plan
 key DOWN
 key DOWN
 key DOWN
@@ -71,6 +73,11 @@ key DOWN
 key ENTER
 wait 2
 expect_screenshot menu_accessibility
+key ESC
+key DOWN
+key ENTER
+wait 2
+expect_screenshot menu_graphics
 key ESC
 key ESC
 

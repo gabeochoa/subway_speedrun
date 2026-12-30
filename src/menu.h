@@ -300,7 +300,7 @@ struct Menu {
       for (auto [name, label] : {std::pair{"best_ghost", "Your ghost"}, {"friends_ghost", "Their ghosts"}})
         if (const Setting *one = Setting::find(name)) setting_row(*one, label, "");
       const Setting *itself = Setting::find("ride_by_itself");
-      choices.push_back({Choice::NextTripRow, "next_trip", "After your train", "", itself && *itself > 0 ? "Go straight on" : "Wait for me"});
+      choices.push_back({Choice::NextTripRow, "next_trip", "Next trip starts", "", itself && *itself > 0 ? "Right away" : "When I'm ready"});
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == GraphicsPage) {
       setting_row(fullscreen_setting, "Full screen", "");
