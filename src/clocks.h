@@ -72,8 +72,8 @@ public:
       std::vector<Next> next;
       for (size_t t = 0; t < f.trains.size(); t++)
         if (shows(Trip::platform(f.trains[t])))
-          for (const Train::Visit &v : trip.trains[t].visits)
-            if (v.leaves > trip.clock + 2) next.push_back({v.due - trip.clock, &f.trains[t].services[static_cast<size_t>(v.service)]});
+          for (int shown = 0; const Train::Visit &v : trip.trains[t].visits)
+            if (v.leaves > trip.clock + 2 && shown++ < displays[p].lines) next.push_back({v.due - trip.clock, &f.trains[t].services[static_cast<size_t>(v.service)]});  // a case cannot show more of one train than it has lines
       std::sort(next.begin(), next.end(), [](const Next &a, const Next &b) { return a.due < b.due; });
       const float pitch = static_cast<float>(TALL) / displays[p].lines, size0 = pitch * .72f;
       for (size_t i = 0; i < static_cast<size_t>(displays[p].lines) && i < next.size(); i++) {

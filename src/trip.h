@@ -108,7 +108,8 @@ struct Trip {
         yours = static_cast<int>((due + 30) / gap), first = due - gap * static_cast<float>(yours), held = leaves - DWELL - due;
         letter = ((mine - yours) % n + n) % n;
       }
-      for (int k = 0; k < 9; k++) {
+      // A full day of them. Nine trains meant a trip quietly stopped being winnable about ten minutes in, and the first trains are exactly the ones there always were.
+      for (int k = 0; first + gap * static_cast<float>(k) < 24 * 3600.f; k++) {
         const float due = first + gap * static_cast<float>(k) + (yours >= 0 && k > yours ? held : 0.f);
         const Turn &turn = all[static_cast<size_t>((letter + k) % n)];
         trains[static_cast<size_t>(turn.train)].visits.push_back({due, due + DWELL + (k == yours ? held : 0.f), turn.service});
