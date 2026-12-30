@@ -1,4 +1,4 @@
-# The same as zig build, zig build run, zig build test and zig build bench.
+# The same as the zig build steps with these names.
 ZIG ?= zig
 ARGS ?=
 DEMO_DIR := output/demo
@@ -11,7 +11,7 @@ all:
 run:
 	$(ZIG) build run $(ZIG_FLAGS) -- $(ARGS)
 
-test test-visual update-baselines bench:
+test e2e test-visual update-baselines bench:
 	$(ZIG) build $@ $(ZIG_FLAGS)
 
 demo-mac-bin:
@@ -40,4 +40,4 @@ demo-windows: demo-win-bin
 clean:
 	rm -rf output .zig-cache zig-out zig-pkg
 
-.PHONY: all run test test-visual update-baselines bench demo demo-mac demo-windows demo-mac-bin demo-win-bin run-demo run-demo-win clean
+.PHONY: all run test e2e test-visual update-baselines bench demo demo-mac demo-windows demo-mac-bin demo-win-bin run-demo run-demo-win clean

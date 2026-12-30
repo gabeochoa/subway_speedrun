@@ -6,3 +6,5 @@ window.png
 .zig-cache/
 zig-out/
 tests/screenshots/
+dl/
+zig-pkg/

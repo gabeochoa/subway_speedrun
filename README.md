@@ -8,7 +8,7 @@ This is early. You can play two stations, 14 St-Union Sq and Times Sq-42 St, lai
 
 ## Play it
 
-On a Mac with Homebrew:
+On a Mac with Homebrew, using Zig 0.16 or 0.17 and raylib 5.5:
 
     brew install raylib zig
     git clone --recursive https://github.com/gabeochoa/subway_speedrun
@@ -44,7 +44,7 @@ Everybody else can be there too, once you have finished the trip once. A run som
 | C | Camera effects on or off |
 | Esc | The main menu. Your trip waits there |
 
-Every key can be changed in the settings, under Controls.
+The keys for the actions in the settings can be changed under Controls. The second movement keys, `/`, H, `[`, `]`, P and feedback stay where they are.
 
 `make demo` packs the game for somebody else: a zip with a Mac app, and a zip for Windows, both built on a Mac.
 
