@@ -46,6 +46,7 @@ public:
     glBindVertexArray(0);
   }
 
+  void warm() { if (!more.contains("phone")) more["phone"] = gpu::Program("screen.vs", "phone.fs"); }
   void develop(const View &v, const raylib::Matrix &before, const CrowdView &crowd, float time) {
     const bool was_phone = std::exchange(as_phone, std::exchange(phone, false) && on);
     if (as_phone) bend1 = .02f, bend2 = 0, zoom = .83f;  // a phone straightens its lines, and stretches whoever stands at the edge

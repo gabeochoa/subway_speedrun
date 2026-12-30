@@ -32,6 +32,7 @@ struct Game::Loading {
     bool own = false, changed = false, alone = true;
     Run partial, final_run;
     std::atomic<int> stage{0};  // 1: the trip is named. 2: routes and crowd are done
+    std::atomic<bool> scene_ready{false}, dropped{false};
     bool discovered = false, crowd_hidden = false, final_discovery = false;
     std::set<std::string> required;
   };
@@ -206,6 +207,9 @@ inline void loading_start_thread(Game::Loading &l, const std::shared_ptr<Game::L
     r.doors();
     p->stage = 1;
     loading_times::mark("trip named");
+    // The car gets the machine first. Remaining routes would otherwise take every core
+    // while two workers are trying to prepare the only pieces anybody can see.
+    while (!p->scene_ready && !p->dropped) std::this_thread::sleep_for(std::chrono::milliseconds(2));
     f.find_routes();
     Run &done = p->final_run;
     done.you.alone = p->alone, done.you.can_hurry = p->mode->can_hurry, done.crowd.pace_rule = p->mode->pace;
@@ -264,7 +268,7 @@ inline bool Game::loading_people(int n) {
   options.people = std::clamp(n, 0, 100000);
   const bool own = mode_state.pending || (mode_state.own && options.seed == mode_state.base);
   mode_state.begin(chosen, options.seed), mode_state.own = own;
-  if (loading->pending) loading->abandoned.push_back(loading->pending);
+  if (loading->pending) loading->pending->dropped = true, loading->abandoned.push_back(loading->pending);
   auto p = std::make_shared<Loading::Pending>();
   p->seed = options.seed, p->people = options.people, p->cores = options.cores, p->mode = &chosen, p->own = own, p->alone = you.alone && !watching;
   p->station = loading_detail::shell(*loading, room());
@@ -348,7 +352,8 @@ inline void install_scene(Game &g, const std::shared_ptr<Game::Loading::Pending>
   g.opening = static_cast<Run &>(g);
   g.fresh = true, g.in_tunnel = true, g.portal = false;
   g.view.hidden.clear();
-  loading_times::mark("car scene ready");
+  p->scene_ready = true;
+  loading_times::mark(l.street ? "street scene ready" : "car scene ready");
 }
 
 }  // namespace loading_detail
@@ -361,6 +366,14 @@ inline void Game::loading_first() {
   loading->kinds_wake.notify_all();
   auto p = loading->pending;
   mode_state.begin(*p->mode, p->seed);
+  film.warm();
+  if (!options.seed_asked || !options.menu.empty())
+    for (bool bold : {true, false})
+      for (int size : {64, 128, 256, 448}) {
+        auto &font = menu.fonts[{bold, size}];
+        font = raylib::LoadFontEx(bold ? "resources/fonts/LiberationSans-Bold.ttf" : "resources/fonts/LiberationSans-Regular.ttf", size, nullptr, 0);
+        raylib::GenTextureMipmaps(&font.texture), raylib::SetTextureFilter(font.texture, raylib::TEXTURE_FILTER_TRILINEAR);
+      }
   // Nothing has been drawn yet, so this wait is the first picture's whole cost. People and
   // shaders already overlapped the plan; the car pieces are the only uploads it waits for.
   while (p->stage < 1) std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -415,8 +428,8 @@ inline void Game::loading_tick(float dt) {
   if (p->discovered) l.drain_waiting(p->station);
   // Six milliseconds of uploads a picture, at sixty pictures a second. The car draw itself
   // is a few more, which leaves the picture comfortably inside its sixteen.
-  l.pump_pieces(4);
-  if (live_sounds) live_sounds->pump(2);
+  l.pump_pieces(2.5);
+  if (live_sounds) live_sounds->pump(1.5);
   const bool mine = l.scene && l.scene_station == p->station->name && l.scene_seed == p->seed && station == p->station && floor == p->plan.get();
   if (p->discovered && !mine && std::ranges::all_of(p->required, [&](const std::string &name) { return l.piece_done(p->station.get(), name); })) {
     p->station->rooms.first_pictures();
@@ -473,7 +486,7 @@ inline void Game::loading_tick(float dt) {
 }
 
 inline void Game::loading_cancel() {
-  if (loading && loading->pending) loading->abandoned.push_back(loading->pending), loading->pending.reset();
+  if (loading && loading->pending) loading->pending->dropped = true, loading->abandoned.push_back(loading->pending), loading->pending.reset();
   in_tunnel = portal = false;
   if (station) station->rooms.deferred = false, station->rooms.only = nullptr;
 }
@@ -615,11 +628,11 @@ inline void Game::loading_draw() {
   for (auto &s : view.sitters) if (s.rest >= CrowdView::SITTING && s.rest < CrowdView::PLAYING) s.idle = std::fmod(s.idle + l.time * .5f, 8.f);
   view.ghosts.clear();
   view.prepare(crowd, v, 0, 1080.f / static_cast<float>(std::max(720, film.out.h)), cores, gone, seen);
-  place_trains(seen);
-  if (clocks) clocks->update(*floor, trip);
+  { loading_times::Span timed("draw trains"); place_trains(seen); }
+  { loading_times::Span timed("draw clocks"); if (clocks) clocks->update(*floor, trip); }
   hand_out_bags(view, station->rooms);
   sprites.face(v);
-  Idea::each(&More::things, *this, v, seen);
+  { loading_times::Span timed("draw things"); Idea::each(&More::things, *this, v, seen); }
   if (l.train >= 0) loading_tunnel(v);
   // A piece an idea only just asked for joins the queue, and one in the car joins the picture
   // only if it was there from the start.
@@ -628,13 +641,13 @@ inline void Game::loading_draw() {
   film.scene.begin();
   glEnable(GL_DEPTH_TEST), glDepthMask(GL_TRUE), glEnable(GL_CULL_FACE), glDisable(GL_BLEND);
   glClearColor(0, 0, 0, 1), glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-  station->rooms.draw(v, station->light, seen);
-  view.draw(v, station->light);
+  { loading_times::Span timed("draw rooms"); station->rooms.draw(v, station->light, seen); }
+  { loading_times::Span timed("draw people"); view.draw(v, station->light); }
   station->rooms.draw_glass(v, station->light), sprites.draw(v);
   station->rooms.only = nullptr;
   film.rolling.clear();
   gone_before = gone;
-  film.develop(v, before, view, l.walk.time);
+  { loading_times::Span timed("draw film"); film.develop(v, before, view, l.walk.time); }
   before = v.vp;
   if (menu.open) menu.draw(*this);
   write_over();

@@ -170,15 +170,16 @@ public:
     while (loading_times::now() - began < budget_ms) {
       Job job;
       raylib::Wave wave{};
+      afterhours::MusicType music{};
       bool have_wave = false;
       {
         std::lock_guard held(lock);
-        if (!streams.empty()) job = streams.front(), streams.pop_front();
+        if (!opened.empty()) job = opened.front().first, music = opened.front().second, opened.pop_front();
         else if (!decoded.empty()) job = decoded.front().first, wave = decoded.front().second, decoded.pop_front(), have_wave = true;
         else return;
       }
       if (have_wave) install(job, wave);
-      else open_stream(job);
+      else install_stream(job, music);
       remaining--;
     }
   }
@@ -328,6 +329,7 @@ private:
   std::mutex lock;
   std::deque<Job> streams, to_decode;
   std::deque<std::pair<Job, raylib::Wave>> decoded;
+  std::deque<std::pair<Job, afterhours::MusicType>> opened;
   std::atomic<int> remaining{0};
   std::jthread decoder;
 
@@ -369,23 +371,34 @@ private:
       else if (file.extension() == ".ogg" && !std::ranges::contains(names, names + 5, file.stem().string())) stream(file.stem().string());
     stream("train");
     decoder = std::jthread([this] {
+      // Streams first in the order they were asked for, with wavs between them. Opening an
+      // ogg can take a hundred milliseconds on a busy machine, which is exactly the hitch
+      // this is here to avoid, so it doesn't happen between pictures either.
       for (;;) {
         Job job;
+        bool stream = false;
         {
           std::lock_guard held(lock);
-          if (to_decode.empty()) return;
-          job = to_decode.front(), to_decode.pop_front();
+          if (!streams.empty()) job = streams.front(), streams.pop_front(), stream = true;
+          else if (!to_decode.empty()) job = to_decode.front(), to_decode.pop_front();
+          else return;
         }
-        raylib::Wave wave = raylib::LoadWave(job.path.c_str());
-        std::lock_guard held(lock);
-        decoded.push_back({job, wave});
+        if (stream) {
+          loading_times::Span timed("sound stream " + job.name);
+          auto music = afterhours::LoadMusicStream(job.path.c_str());
+          std::lock_guard held(lock);
+          opened.push_back({job, music});
+        } else {
+          raylib::Wave wave = raylib::LoadWave(job.path.c_str());
+          std::lock_guard held(lock);
+          decoded.push_back({job, wave});
+        }
       }
     });
   }
-  void open_stream(const Job &job) {
-    loading_times::Span timed("sound stream " + job.name);
+  void install_stream(const Job &job, afterhours::MusicType music) {
     Loop &e = job.loop >= 0 ? loops[job.loop] : others[job.name];
-    if (e.music = afterhours::LoadMusicStream(job.path.c_str()), e.ok = raylib::IsMusicValid(e.music); !e.ok) return;
+    if (e.music = music, e.ok = raylib::IsMusicValid(e.music); !e.ok) return;
     e.music.looping = true, afterhours::SetMusicVolume(e.music, 0);
     if (job.loop < 0) return;
     // The muffled crowd stays in step with the plain one, so that pair starts together.
