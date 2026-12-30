@@ -15,7 +15,7 @@ inline Idea idea{{
     .settle = [](Game &) { if (soon.valid()) soon.wait(); },
     .start =
         [](Game &g) {
-          const std::string trip = std::format("{}:{}:{}", g.options.seed.name, g.trip.from, g.trip.to);
+          const std::string trip = std::format("{}:{}:{}:{}:{}", g.options.seed.name, g.mode().id, g.options.people, g.trip.from, g.trip.to);
           if (trip != whose) whose = trip, perfect = {}, soon = {}, asked = false;
         },
     .step =

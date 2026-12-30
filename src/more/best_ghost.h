@@ -9,7 +9,7 @@ namespace best_ghost {
 ghosts::Trail ghost;
 std::future<ghosts::Trail> soon;
 bool spoiled = false, put_away = false, gone = false;
-std::string seed;
+std::string seed, whose;  // whose also carries the mode and crowd, because each keeps its own best
 
 inline Idea idea{{
     .name = "best_ghost",
@@ -17,7 +17,8 @@ inline Idea idea{{
     .settle = [](Game &) { if (soon.valid()) soon.wait(); },
     .start =
         [](Game &g) {
-          if (g.options.seed.name != seed) ghost = {}, soon = {}, gone = false;
+          const std::string trip = std::format("{}:{}:{}", g.options.seed.name, g.mode().id, g.options.people);
+          if (trip != whose) whose = trip, ghost = {}, soon = {}, gone = false;
           seed = g.options.seed.name, spoiled = put_away = false;
           if (!g.riding() || g.mode().chains || g.station->name != g.options.seed.station()) return;
           // The way it went is in the run, so the ghost is simply there. Only a run from before

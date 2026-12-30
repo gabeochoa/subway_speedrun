@@ -37,7 +37,7 @@ inline Idea idea{{
     .start =
         [](Game &g) {
           mine.clear(), next = 0;
-          const std::string trip = std::format("{}:{}:{}:{}", g.options.seed.name, g.options.people, g.trip.from, g.trip.to);
+          const std::string trip = std::format("{}:{}:{}:{}:{}", g.options.seed.name, g.mode().id, g.options.people, g.trip.from, g.trip.to);
           if (trip != whose) whose = trip, perfect.clear(), soon = {}, asked = false;
         },
     .step =
