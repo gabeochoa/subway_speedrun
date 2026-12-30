@@ -4,7 +4,9 @@
 #include "hud.h"
 #include "sound.h"
 #include "daily.h"
+#include <cmath>
 #include <map>
+#include <sstream>
 
 struct Game;
 
@@ -21,7 +23,7 @@ public:
   Setting(std::string called, std::string what, float value, float least = 0, float most = 1, std::string covered = "") : now(value), name(std::move(called)), about(std::move(what)), usual(value), low(least), high(most), covers(std::move(covered)) { all().push_back(this); }
   Setting(const Setting &) = delete;
   operator float() const { return now; }
-  void set(float v) { now = std::clamp(v, low, high); }
+  void set(float v) { if (std::isfinite(v)) now = std::clamp(v, low, high); }
 
   static std::vector<Setting *> &all() {
     static std::vector<Setting *> every;
@@ -37,14 +39,19 @@ public:
   static void load(const std::filesystem::path &path) {
     std::ifstream f(path);
     std::vector<std::pair<std::string, float>> saved;
-    for (std::string called; f >> called;) { float v = 0; f >> v, saved.push_back({called, v}); }
+    for (std::string line; std::getline(f, line);) {
+      std::istringstream in(line);
+      std::string called, extra;
+      float v = 0;
+      if (in >> called >> v && std::isfinite(v) && !(in >> extra)) saved.push_back({called, v});
+    }
     for (const auto &[called, v] : saved) if (Setting *s = find(called); s && !s->part && !s->terminal) s->set(v);
     for (const auto &[called, v] : saved) if (v <= 0) for (Setting *one : all()) if ((" " + one->covers + " ").contains(" " + called + " ")) one->set(0);
   }
   static bool save(const std::filesystem::path &path) {
     return paths::replace_file(path, [](std::ofstream &f) {
       for (const Setting *s : all())
-        if (!s->part && !s->terminal && s->now != s->usual) f << s->name << ' ' << s->now << '\n';
+        if (!s->part && !s->terminal && s->now != s->usual) f << s->name << ' ' << std::format("{}", s->now) << '\n';
     });
   }
 };

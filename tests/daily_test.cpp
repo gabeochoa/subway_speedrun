@@ -11,6 +11,7 @@
 #include "src/plugins/e2e_testing/app.h"
 
 #include "daily.h"
+#include "more.h"
 #include "trips.h"
 #include <cstdio>
 #include <filesystem>
@@ -129,6 +130,23 @@ int main() {
     const bool saved = paths::replace_file(short_part, [](std::ofstream &f) { f.setstate(std::ios::failbit); });
     std::ifstream in(short_part);
     check(!saved && std::string{std::istreambuf_iterator<char>(in), {}} == "old\n", "a save that fails partway is never renamed over the old one");
+  }
+
+  {
+    static Setting first{"records_test_first", "a test setting", 0, 0, 10}, second{"records_test_second", "another", 0, 0, 10};
+    first.set(1.2345677f);
+    const std::filesystem::path file = scratch("settings.txt");
+    Setting::save(file);
+    first.set(0);
+    Setting::load(file);
+    check(static_cast<float>(first) == 1.2345677f, "a setting comes back with every bit it left with");
+    first.set(4), second.set(0);
+    write_file(file, "records_test_first nan\nthis line is not a setting\nrecords_test_second 3\nrecords_test_first inf\n");
+    Setting::load(file);
+    check(static_cast<float>(first) == 4 && static_cast<float>(second) == 3, "bad settings lines lose only themselves");
+    first.set(std::numeric_limits<float>::quiet_NaN()), first.set(std::numeric_limits<float>::infinity());
+    check(static_cast<float>(first) == 4, "a setting refuses values that are not numbers");
+    first.set(0), second.set(0);
   }
 
   daily::Result made;
