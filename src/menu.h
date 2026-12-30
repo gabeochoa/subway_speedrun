@@ -66,6 +66,9 @@ inline Setting volume_setting{"volume", "How loud everything is together", .5f, 
 inline Setting look_speed_setting{"look_speed", "How fast the mouse and controller turn your head", 1, .2f, 2.2f};
 // How much of the walking is in the camera. It is an amount, so the terminal can say any of it, but the
 // row offers the four a player means, and it starts at 1, which is the picture as it was.
+inline Setting fullscreen_setting{"fullscreen", "Full screen", 0};
+inline Setting vsync_setting{"vsync", "V-sync", 1};
+inline Setting frame_limit_setting{"frame_limit", "Frame rate limit", 240, 60, 240};
 inline Setting steps_in_camera_setting{"steps_in_camera", "How much the camera moves with your steps", 1, 0, 2};
 inline constexpr std::array<std::pair<float, const char *>, 4> STEP_AMOUNTS{{{0.f, "None"}, {.5f, "A little"}, {1.f, "Normal"}, {2.f, "More"}}};
 inline std::string station_short(const std::string &id) { return id == "times_sq" ? "Times Sq" : id == "union_sq" ? "Union Sq" : id; }
@@ -119,7 +122,7 @@ struct Look;
 inline std::vector<const Look *> &looks();
 
 struct Choice {
-  enum Kind { None, Continue, Play, Today, GoSeed, GoTrips, GoSettings, Quit, Back, StartSeed, ModeRow, StationRow, LookRow, CameraRow, SettingRow, TripRow, DailyRow, GoAccessibility, GoSound, GoCamera, GoGhosts, GoPlay, NextTripRow, PracticeRow, GoControls, ControlRow };
+  enum Kind { None, Continue, Play, Today, GoSeed, GoTrips, GoSettings, Quit, Back, StartSeed, ModeRow, StationRow, LookRow, CameraRow, SettingRow, TripRow, DailyRow, GoAccessibility, GoSound, GoCamera, GoGhosts, GoPlan, GoGraphics, GoPlay, NextTripRow, PracticeRow, GoControls, ControlRow };
   Kind kind = None;
   std::string id, label, detail, value;
   int index = -1;              // which setting, for a setting
@@ -148,7 +151,7 @@ struct Look {
 };
 
 struct Menu {
-  enum Page { Main, Daily, SeedPage, YourTrips, Settings, Accessibility, SoundPage, CameraPage, GhostsPage, PlayPage, Controls };
+  enum Page { Main, Daily, SeedPage, YourTrips, Settings, Accessibility, SoundPage, CameraPage, GhostsPage, PlanPage, GraphicsPage, PlayPage, Controls };
   bool open = false;
   Page page = Main, was_page = Main;
   std::vector<Choice> choices;
@@ -159,7 +162,7 @@ struct Menu {
   float pos = 0, vel = 0, ring = 0, ring_vel = 0, ring_to = 0;
   float time = 0, moved = -9, turned = 0, picked = -9, opened = 0;
   int modifier_at = 0;
-  bool modifiers_open = false;  // which circle the picking is on               // which group of the station's settings is open, on the group page
+  bool modifiers_open = true;  // which circle the picking is on               // which group of the station's settings is open, on the group page
   std::string typed, wanted, shown_day;  // the seed so far, the look --menu asked for, and the day on the page, so midnight rebuilds it under you
   struct Ride { std::string seed, from, to; float since = 0; };
   std::optional<Ride> riding;  // on the train to the other station, while it is found
@@ -198,7 +201,7 @@ struct Menu {
   bool paused() const { return held.has_value(); }
   // The first row of a list this many rows tall, moving smoothly rather than a page at a time.
   float scroll(int showing) const { return std::clamp(pos - static_cast<float>(showing - 1) / 2, 0.f, std::max(0.f, static_cast<float>(choices.size()) - static_cast<float>(showing))); }
-  static const char *page_name(Page p) { return p == Main ? "Main menu" : p == Daily ? "Today's trip" : p == SeedPage ? "Seed" : p == YourTrips ? "Your trips" : p == Settings ? "Settings" : p == Accessibility ? "Accessibility" : p == PlayPage ? "Play" : p == Controls ? "Controls" : p == CameraPage ? "Camera" : p == GhostsPage ? "Ghosts" : "Sound"; }
+  static const char *page_name(Page p) { return p == Main ? "Main menu" : p == Daily ? "Today's trip" : p == SeedPage ? "Seed" : p == YourTrips ? "Your trips" : p == Settings ? "Settings" : p == Accessibility ? "Accessibility" : p == PlayPage ? "Play" : p == PlanPage ? "Plan a trip" : p == GraphicsPage ? "Graphics" : p == Controls ? "Controls" : p == CameraPage ? "Camera" : p == GhostsPage ? "Game" : "Sound"; }
   // What this page is called, which on a group page is the group's own name. A look that only knows the
   // pages still gets a sensible name from page_name.
   std::string title() const { return page_name(page); }
@@ -238,22 +241,24 @@ struct Menu {
       choices.push_back({Choice::GoSettings, "settings", "Settings", "", ""});
       choices.push_back({Choice::Quit, "quit", "Quit", "", ""});
     } else if (page == PlayPage) {
-      // What starts a trip stands together on top, and what changes one sits below it.
-      choices.push_back({Choice::Play, "play", "Start a new trip", "", ""});
       const daily::Date date = daily::today();
       Choice day{Choice::Today, "today", std::format("Today's trip #{}", date.number()), "", ""};
       day.station = Seed(date.seed()).station();
       choices.push_back(day);
-      choices.push_back({Choice::GoSeed, "seed", "Type a seed", "", ""});
-      Choice station{Choice::StationRow, "station", "Station", "", station_setting == 0 ? "Either" : station_short(Seed::STATIONS[static_cast<size_t>(station_setting) - 1])};
-      station.changed = station_setting > 0;
-      choices.push_back(station);
-      choices.push_back({Choice::ModeRow, "modes", "Modifiers", "", ""});  // the circles themselves, one row
+      choices.push_back({Choice::GoPlan, "plan", "Plan a trip", "", ""});
       if (modes::practice()) {
         Choice practice{Choice::PracticeRow, "practice", "Practice", "", *modes::practice() > 0 ? "On" : "Off"};
         practice.changed = *modes::practice() > 0;
         choices.push_back(practice);
       }
+      choices.push_back({Choice::Back, "back", "Back", "", ""});
+    } else if (page == PlanPage) {
+      Choice station{Choice::StationRow, "station", "Station", "", station_setting == 0 ? "Either" : station_short(Seed::STATIONS[static_cast<size_t>(station_setting) - 1])};
+      station.changed = station_setting > 0;
+      choices.push_back(station);
+      choices.push_back({Choice::GoSeed, "seed", "Seed", "", ""});
+      choices.push_back({Choice::ModeRow, "modes", "Modifiers", "", ""});
+      choices.push_back({Choice::Play, "play", "Start", "", ""});
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == Daily) {
       for (daily::Date date = daily::today(); date >= daily::Date::first(); date = date - 1) {
@@ -298,18 +303,22 @@ struct Menu {
     } else if (page == GhostsPage) {
       for (auto [name, label] : {std::pair{"best_ghost", "Your ghost"}, {"friends_ghost", "Their ghosts"}})
         if (const Setting *one = Setting::find(name)) setting_row(*one, label, "");
+      const Setting *itself = Setting::find("ride_by_itself");
+      choices.push_back({Choice::NextTripRow, "next_trip", "After you catch your train", "", itself && *itself > 0 ? "Go straight on" : "Wait for me"});
+      choices.push_back({Choice::Back, "back", "Back", "", ""});
+    } else if (page == GraphicsPage) {
+      setting_row(fullscreen_setting, "Full screen", "");
+      setting_row(vsync_setting, "V-sync", "");
+      setting_row(frame_limit_setting, "Frame rate limit", "");
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == Settings) {
       // A short list of big rows. Each opens a small page, apart from Next trip, which is one value.
       choices.push_back({Choice::GoSound, "sound", "Sound", "", ""});  // a folder shows no value
       choices.push_back({Choice::GoCamera, "camera_page", "Camera", "", ""});
-      choices.push_back({Choice::GoGhosts, "ghosts", "Ghosts", "", ""});
+      choices.push_back({Choice::GoGhosts, "ghosts", "Game", "", ""});
       choices.push_back({Choice::GoControls, "controls", "Controls", "", ""});
       choices.push_back({Choice::GoAccessibility, "accessibility", "Accessibility", "", ""});
-      const Setting *itself = Setting::find("ride_by_itself");
-      Choice next{Choice::NextTripRow, "next_trip", "Next trip", "", itself && *itself > 0 ? "By itself" : "When I press Enter"};  // staying on is part of the game; whether it asks first is the player's
-      next.changed = itself && static_cast<float>(*itself) != itself->usual;
-      choices.push_back(next);
+      choices.push_back({Choice::GoGraphics, "graphics", "Graphics", "", ""});
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == Controls) {
       for (size_t i = 0; i < controls::all().size(); i++) {
@@ -689,7 +698,7 @@ template <class G> void Menu::keys(G &g, float dt) {
   auto pad = [](int b) { const bool yes = afterhours::input::is_gamepad_available(0) && afterhours::input::is_gamepad_button_pressed(0, static_cast<GamepadButton>(b)); if (yes) controls::last = afterhours::input::Device::Gamepad; return yes; };
   const bool typing = page == SeedPage;
 
-  auto go = [&](Page to) { if (to == PlayPage) modifiers_open = false;
+  auto go = [&](Page to) { if (to == PlayPage) modifiers_open = true;
     was_page = page, page = to, turned = time, moved = time, hits.clear();
     // Coming back lands on the row you went in by, however many levels down you were.
     const std::string keep = to == Main ? (was_page == PlayPage ? "play" : was_page == YourTrips ? "trips" : was_page == Settings ? "settings" : "")
@@ -727,7 +736,7 @@ template <class G> void Menu::keys(G &g, float dt) {
     noises.push_back({Noise::Move, at});
   };
   // One level up, which is what Back and Esc both do. A page added to the settings only has to say its own parent here.
-  auto up = [&] { return page == Daily || page == SeedPage ? PlayPage : page == SoundPage || page == CameraPage || page == GhostsPage || page == Accessibility || page == Controls ? Settings : page == YourTrips ? trips_return : Main; };
+  auto up = [&] { return page == Daily ? PlayPage : page == SeedPage || page == PlanPage ? (page == SeedPage ? PlanPage : PlayPage) : page == SoundPage || page == CameraPage || page == GhostsPage || page == GraphicsPage || page == Accessibility || page == Controls ? Settings : page == YourTrips ? trips_return : Main; };
   // Left and right say which way: off or on, less or more. Picking a row flips a switch, and walks an
   // amount up and round again, so the mouse on its own can set everything on the page.
   auto turn = [&](int by, bool picking = false) {
@@ -808,14 +817,9 @@ template <class G> void Menu::keys(G &g, float dt) {
     noises.push_back({c.kind == Choice::Back ? Noise::Back : Noise::Pick, at});
     if (c.kind == Choice::GoTrips) trips_return = page;
     // A Go row opens its page, and Back goes one level up. New pages in the settings join this line.
-    go(c.kind == Choice::Today ? Daily : c.kind == Choice::GoSeed ? SeedPage : c.kind == Choice::GoTrips ? YourTrips : c.kind == Choice::GoSettings ? Settings : c.kind == Choice::GoAccessibility ? Accessibility : c.kind == Choice::GoControls ? Controls : c.kind == Choice::GoPlay ? PlayPage : c.kind == Choice::GoSound ? SoundPage : c.kind == Choice::GoCamera ? CameraPage : c.kind == Choice::GoGhosts ? GhostsPage : up());
+    go(c.kind == Choice::Today ? Daily : c.kind == Choice::GoSeed ? SeedPage : c.kind == Choice::GoTrips ? YourTrips : c.kind == Choice::GoSettings ? Settings : c.kind == Choice::GoAccessibility ? Accessibility : c.kind == Choice::GoControls ? Controls : c.kind == Choice::GoPlay ? PlayPage : c.kind == Choice::GoSound ? SoundPage : c.kind == Choice::GoCamera ? CameraPage : c.kind == Choice::GoGhosts ? GhostsPage : c.kind == Choice::GoPlan ? PlanPage : c.kind == Choice::GoGraphics ? GraphicsPage : up());
   };
 
-  if (page == PlayPage && (once({KEY_LEFT_SHIFT, KEY_RIGHT_SHIFT}) || pad(GAMEPAD_BUTTON_RIGHT_TRIGGER_1))) {
-    modifiers_open = !modifiers_open;
-    for (size_t i = 0; i < choices.size(); i++) if (choices[i].kind == Choice::ModeRow) at = static_cast<int>(i);
-    modifier_at = 0, pos = ring = ring_to = static_cast<float>(at), noises.push_back({Noise::Pick, at});
-  }
   if (typing) {
     const bool command = input::is_key_down(KEY_LEFT_SUPER) || input::is_key_down(KEY_RIGHT_SUPER) || input::is_key_down(KEY_LEFT_CONTROL) || input::is_key_down(KEY_RIGHT_CONTROL);
     for (int ch; (ch = afterhours::testing::platform_input::get_char_pressed()) > 0;)
@@ -835,7 +839,7 @@ template <class G> void Menu::keys(G &g, float dt) {
   auto sideways = [&](int by) {
     if (page == YourTrips && here().kind == Choice::TripRow) return race(by);
     if (here().turns() || (here().kind == Choice::ModeRow && modifiers_open)) return turn(by);
-    static constexpr Choice::Kind PAGES[] = {Choice::Today, Choice::GoSeed, Choice::GoTrips, Choice::GoSettings, Choice::GoAccessibility, Choice::GoSound, Choice::GoCamera, Choice::GoGhosts, Choice::GoPlay, Choice::GoControls};
+    static constexpr Choice::Kind PAGES[] = {Choice::Today, Choice::GoSeed, Choice::GoTrips, Choice::GoSettings, Choice::GoAccessibility, Choice::GoSound, Choice::GoCamera, Choice::GoGhosts, Choice::GoPlan, Choice::GoGraphics, Choice::GoPlay, Choice::GoControls};
     if (by > 0 && std::ranges::contains(PAGES, here().kind)) return pick();
     if (by < 0 && page != Main) noises.push_back({Noise::Back, at}), go(up());
   };

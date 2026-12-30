@@ -31,12 +31,6 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
       c.text(g.floor->trains.empty() ? "" : g.floor->trains[0].stop, x + 36, 205, 30, soft, false);
       float bx = x + 806 - 40 - static_cast<float>(letters.size()) * 46 + 18;
       for (const std::string &letter : letters) c.bullet(letter, {bx, 224}, 19), bx += 46;
-      if (c.w >= 1400 && g.clocks) {
-        // The station's own arrival clock, the same lit face that hangs behind the menu, in its black case.
-        const float tx = c.w - 88 - 650, th = 650.f * 240 / 1024;
-        sign_box(c, tx, 66, 650, th + 36, true);
-        g.clocks->draw(g.clocks->row(g.station && g.station->name == "times_sq" ? "irt_up" : "bway_up"), (tx + 18) * c.u, c.Y(84), 614 * c.u, (th - 8) * c.u);
-      }
     } else {
       // Inside, the page itself is the biggest thing. The game doesn't introduce itself again.
       sign_box(c, x, 50, w, 124, true);
@@ -94,8 +88,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
           c.text("Modifiers", label_x, y + 10, 42, m.modifiers_open ? white : row_ink, true, -.5f);
           float lit_x = label_x + c.wide("Modifiers", 42, true, -.5f) + 36;
           for (const Modifier &mode : every) if (modifier_on(mode)) Hud::modifier_icon(mode.id, lit_x * c.u, c.Y(y + 32), 17 * c.u, mode.color, true), lit_x += 42;
-          c.text(controls::last == afterhours::input::Device::Gamepad ? "RB" : "Shift", x + w - 36, y + 14, 42, m.modifiers_open ? white : row_ink, true, 0, 2);
-          if (!m.modifiers_open) {
+                    if (!m.modifiers_open) {
             if (y >= top && y + row <= top + tall) c.hit(static_cast<int>(i), x, y, w, row);
             continue;
           }
@@ -154,7 +147,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
       if (tooltip_y >= 0) {
         const auto every = all_modifiers();
         const Modifier &mode = every[static_cast<size_t>(std::clamp(m.modifier_at, 0, static_cast<int>(every.size()) - 1))];
-        const float pw = 480, icon_x = x + 76 + static_cast<float>(m.modifier_at % 6) * 92, px = std::clamp(icon_x - 32, 20.f, c.w - pw - 20), py = tooltip_y + 108 + static_cast<float>(m.modifier_at / 6) * 84 + 48;
+        const float pw = 480, px = x + w + 30, py = tooltip_y + 40 + static_cast<float>(m.modifier_at / 6) * 84;
         std::vector<std::string> lines; std::string line;
         for (size_t a = 0; a <= mode.about.size();) {
           const size_t sp = mode.about.find(' ', a); const std::string word = mode.about.substr(a, sp == std::string::npos ? sp : sp - a);

@@ -854,7 +854,9 @@ static void play(Game &g) {
     // because drawing a station faster than the screen can show it just holds the graphics card at full load until a
     // fanless laptop gets hot. A window in the background or minimized gets a few pictures a second.
     const int refresh = raylib::GetMonitorRefreshRate(raylib::GetCurrentMonitor());
-    const int want = !raylib::IsWindowFocused() || raylib::IsWindowMinimized() || raylib::IsWindowHidden() ? 5 : g.menu.open ? std::min(refresh > 0 ? refresh : 60, 60) : 240;
+    if (raylib::IsWindowFullscreen() != (menu::fullscreen_setting > 0)) raylib::ToggleFullscreen();
+    const int limit = static_cast<int>(menu::frame_limit_setting);
+    const int want = !raylib::IsWindowFocused() || raylib::IsWindowMinimized() || raylib::IsWindowHidden() ? 5 : g.menu.open ? std::min({refresh > 0 ? refresh : 60, 60, limit}) : menu::vsync_setting > 0 ? std::min(limit, refresh > 0 ? refresh : limit) : limit;
     if (want != rate) raylib::SetTargetFPS(rate = want);
     // The highlight must not wait behind finished pictures.
     while (flying.size() >= static_cast<size_t>(g.menu.open ? 1 : 2)) glClientWaitSync(flying.front(), GL_SYNC_FLUSH_COMMANDS_BIT, 1000000000), glDeleteSync(flying.front()), flying.erase(flying.begin());
