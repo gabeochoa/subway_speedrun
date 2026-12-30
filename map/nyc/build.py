@@ -133,6 +133,9 @@ def main():
 
     # --- the weekday schedule ---
     weekday = {r["trip_id"]: r for r in trips if r["service_id"] == "Weekday"}
+    if len(weekday) < 100:
+        sys.exit("the feed has %d Weekday trips, and its service ids are %s. The old subway.json is untouched."
+                 % (len(weekday), ", ".join(sorted({r["service_id"] for r in trips}))))
     stop_times = defaultdict(list)
     for r in gtfs("stop_times.txt"):
         if r["trip_id"] in weekday:
@@ -370,11 +373,18 @@ def main():
                     "points": [[round(x), round(y)] for x, y in pts]}
                    for (a, b), (pts, s, _) in sorted(tracks.items())],
     }
+    if (len(out_stations) < 400 or len(services) < 25 or len(tracks) < 400
+            or not transfers or any(len(s["directions"]) != 2 or
+            any(not d["stops"] for d in s["directions"]) for s in services)):
+        sys.exit("the feed built only %d stations, %d services, %d tracks and %d transfers. "
+                 "That is not the subway, so the old subway.json is untouched."
+                 % (len(out_stations), len(services), len(tracks), len(transfers)))
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                        "subway.json")
-    with open(out, "w", encoding="utf-8") as f:
+    with open(out + ".part", "w", encoding="utf-8") as f:
         json.dump(doc, f, separators=(",", ":"), ensure_ascii=False)
         f.write("\n")
+    os.rename(out + ".part", out)
     print("%s: %d stations, %d services, %d transfers (%d outside), "
           "%d track stretches, %.2f MB"
           % (out, len(out_stations), len(services), len(transfers),
