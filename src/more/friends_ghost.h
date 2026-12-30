@@ -13,7 +13,7 @@ std::future<std::vector<ghosts::Trail>> soon;
 std::string whose, said;
 float said_until = 0;
 int watching_other = -1;  // whose run the camera is with, once yours is done
-bool showing_standings = false;
+bool showing_standings = false, looked = false;
 
 std::filesystem::path folder() { return Tape::shelf("any").parent_path().parent_path() / "friends"; }
 
@@ -42,6 +42,12 @@ std::vector<ghosts::Trail> gather(Run opening, const std::string &seed, const st
 }
 
 void look(Game &g) {
+  looked = true;
+  std::error_code failed;
+  const bool any = std::ranges::any_of({folder(), folder() / g.options.seed.name}, [&](const std::filesystem::path &where) {
+    return std::ranges::any_of(std::filesystem::directory_iterator(where, failed), [](const auto &file) { return file.path().extension() == ".run"; });
+  });
+  if (!any) return friends.clear();  // an empty folder does not need a copy of the station
   soon = std::async(std::launch::async, [run = g.opening, seed = g.options.seed.name, mode = g.mode().id, plan = *g.floor]() mutable {
     run.floor = &plan, run.crowd.plan = &plan;
     return gather(run, seed, mode);
@@ -102,8 +108,8 @@ inline Idea idea{{
           const std::string trip = std::format("{}:{}:{}:{}:{}", g.options.seed.name, g.options.people, g.mode().id, g.trip.from, g.trip.to);
           watching_other = -1;
           if (!g.riding() || g.station->name != g.options.seed.station() || trip == whose) return;
-          whose = trip, friends.clear(), said.clear();
-          look(g);
+          whose = trip, friends.clear(), said.clear(), looked = false;
+          if (const Setting *on = Setting::find("friends_ghost"); on && *on > 0) look(g);
         },
     .keys =
         [](Game &g) {
@@ -154,6 +160,8 @@ inline Idea idea{{
             friends = soon.get();
             if (!said.empty()) said = !modes::finished(g.mode(), g.options.seed.name) ? "Finish it once, then they can walk with you" : friends.empty() ? "None of those runs is this trip" : std::format("{} walking with you", friends.size() == 1 ? "One run is" : std::format("{} runs are", friends.size())), said_until = g.crowd.time() + 6;
           }
+          if (!looked && g.riding() && g.station->name == g.options.seed.station())
+            if (const Setting *on = Setting::find("friends_ghost"); on && *on > 0) look(g);  // turned on mid-trip
           if (!ghosts::on(g, "friends_ghost")) return;
           for (size_t i = 0; i < friends.size(); i++) ghosts::show(g, friends[i], friends[i].name, ghosts::palette(i), v, seen);
         },
