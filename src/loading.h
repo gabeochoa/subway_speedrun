@@ -273,7 +273,7 @@ inline bool Game::loading_people(int n) {
   p->seed = options.seed, p->people = options.people, p->cores = options.cores, p->mode = &chosen, p->own = own, p->alone = you.alone && !watching;
   p->station = loading_detail::shell(*loading, room());
   loading->pending = p;
-  in_tunnel = true, portal = false;
+  in_tunnel = true, portal = false, ui_no_fade = false, ui_kind = 0, ui_pending = 0;
   watching = nullptr;
   loading_start_thread(*loading, p);
   return true;
@@ -366,7 +366,7 @@ inline void Game::loading_first() {
   loading->kinds_wake.notify_all();
   auto p = loading->pending;
   mode_state.begin(*p->mode, p->seed);
-  film.warm();
+  film.warm(), film.warm_picture(view);
   if (!options.seed_asked || !options.menu.empty())
     for (bool bold : {true, false})
       for (int size : {64, 128, 256, 448}) {
@@ -482,6 +482,8 @@ inline void Game::loading_tick(float dt) {
     const Berth &b = floor->trains[static_cast<size_t>(l.train)];
     portal = true, l.portal_s = b.how_far({you.x, you.z}) + gone[static_cast<size_t>(l.train)] + b.drives * 18, l.last_gone = gone[static_cast<size_t>(l.train)];
   }
+  if (!menu.open) ui_pending = 2;
+  ui_state = trip.state;
   loading_times::mark("station ready");
 }
 
@@ -649,7 +651,7 @@ inline void Game::loading_draw() {
   gone_before = gone;
   { loading_times::Span timed("draw film"); film.develop(v, before, view, l.walk.time); }
   before = v.vp;
-  if (menu.open) menu.draw(*this);
+  if (menu.open) draw_menu();
   write_over();
 }
 
@@ -712,10 +714,11 @@ inline int loading_times_run(Game &g) {
       const double took = loading_times::now() - frame;
       if (took > 25) loading_times::keep(std::format("slow frame tick {:.1f} draw {:.1f} sound {:.1f} tunnel {}", t1 - t0, t2 - t1, loading_times::now() - t2, was_tunnel), frame, took);
       if (first) {
+        const double shown_at = loading_times::now();
         g.loading_audio(), sounds.emplace(false, true), g.live_sounds = &*sounds, raylib::SetMasterVolume(0);
         first = false, loading_times::mark("first picture shown"), keep_still(g.menu.open ? "menu_over_car" : "first_picture"), menu_still = g.menu.open;
         if (reel) {
-          const int black = static_cast<int>(loading_times::now() / 1000 * 60);
+          const int black = static_cast<int>(shown_at / 1000 * 60);
           const std::vector<uint8_t> dark(static_cast<size_t>(g.film.out.w) * g.film.out.h * 4, 0);
           for (int i = 0; i < black; i++) reel.add(dark, std::vector<float>(Sounds::RATE / 60 * 2, 0)), filmed++;
         }

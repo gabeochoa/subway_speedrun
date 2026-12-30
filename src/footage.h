@@ -47,6 +47,19 @@ public:
   }
 
   void warm() { if (!more.contains("phone")) more["phone"] = gpu::Program("screen.vs", "phone.fs"); }
+  // The driver compiles the blur and film pipelines the first time they draw, which can take
+  // most of a second on a busy machine. A throwaway picture while the plan is being read
+  // keeps that out of the first picture anybody sees.
+  void warm_picture(const CrowdView &crowd) {
+    View v;
+    v.aspect = static_cast<float>(out.w) / static_cast<float>(out.h);
+    v.cam.position = {0, 1.6f, 0}, v.cam.target = {0, 1.6f, -1}, v.cam.up = {0, 1, 0}, v.cam.fovy = 72, v.aim();
+    scene.begin();
+    glClearColor(0, 0, 0, 1), glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    develop(v, v.vp, crowd, 0);
+    glFinish();
+    looks.clear(), cut = true;
+  }
   void develop(const View &v, const raylib::Matrix &before, const CrowdView &crowd, float time) {
     const bool was_phone = std::exchange(as_phone, std::exchange(phone, false) && on);
     if (as_phone) bend1 = .02f, bend2 = 0, zoom = .83f;  // a phone straightens its lines, and stretches whoever stands at the edge

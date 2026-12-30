@@ -560,7 +560,7 @@ struct Canvas {
   void begin() {
     raylib::RenderTexture2D paper{out->draw, {out->color, out->w, out->h, 1, raylib::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8}, {0, out->w, out->h, 1, 19}};
     raylib::BeginTextureMode(paper);
-    glDisable(GL_DEPTH_TEST), glDisable(GL_CULL_FACE), glEnable(GL_BLEND), glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glDisable(GL_DEPTH_TEST), glDisable(GL_CULL_FACE), glEnable(GL_BLEND), glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
     raylib::EndScissorMode();
     if (oy > 0) raylib::DrawRectangle(0, 0, out->w, static_cast<int>(oy + 1), {8, 8, 10, 255}), raylib::DrawRectangle(0, static_cast<int>(oy + h * u), out->w, out->h, {8, 8, 10, 255});
     clips = {{{0, 0, w, h}}}, apply_clip();
@@ -626,7 +626,7 @@ template <class G> void stand(G &g, View &v, Zones &seen, std::string_view zone,
 }
 
 template <class G> void Menu::draw(G &g) {
-  Canvas c(*this, &g.film.out);
+  Canvas c(*this, g.ui_out());
   c.lens = g.film.on;
   hits.clear(), sliders.clear();
   c.begin();

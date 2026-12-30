@@ -369,7 +369,7 @@ struct Hud {
     u = static_cast<float>(std::min(t.w, t.h)) / 1080.f, screen_w = static_cast<float>(t.w) / u, screen_h = static_cast<float>(t.h) / u;
     raylib::RenderTexture2D paper{t.draw, {t.color, t.w, t.h, 1, raylib::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8}, {0, t.w, t.h, 1, 19}};
     raylib::BeginTextureMode(paper);
-    glDisable(GL_DEPTH_TEST), glDisable(GL_CULL_FACE), glEnable(GL_BLEND), glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glDisable(GL_DEPTH_TEST), glDisable(GL_CULL_FACE), glEnable(GL_BLEND), glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
     on_screen = true, draw(static_cast<float>(t.w) / u, static_cast<float>(t.h) / u), on_screen = false;
     raylib::EndTextureMode();
     glDisable(GL_BLEND);
@@ -381,7 +381,7 @@ struct Hud {
     const float w = static_cast<float>(t.w) / u, h = static_cast<float>(t.h) / u, x = w / 2 - 330, y = h * .36f;
     raylib::RenderTexture2D paper{t.draw, {t.color, t.w, t.h, 1, raylib::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8}, {0, t.w, t.h, 1, 19}};
     raylib::BeginTextureMode(paper);
-    glDisable(GL_DEPTH_TEST), glDisable(GL_CULL_FACE), glEnable(GL_BLEND), glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glDisable(GL_DEPTH_TEST), glDisable(GL_CULL_FACE), glEnable(GL_BLEND), glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
     box(0, 0, w, h, {0, 0, 0, 150}), box(x, y, 660, 268, BOARD), box(x, y + 10, 660, 4, CHALK);
     write(plain, "Type a seed", x + 30, y + 32, 44, SOFT);
     write(bold, typed, x + 30, y + 88, 100, CHALK), box(x + 34 + (typed.empty() ? 0.f : wide(bold, typed, 100)), y + 98, 5, 80, CHALK);
@@ -399,6 +399,7 @@ struct Hud {
     return {w < 1460 ? w / 2 : std::min(w / 2, w - (wording.stops.empty() ? 545 : 626) - Card::W / 2), y};
   }
   std::function<void(float, float)> under;    // on the station, under every board: ghost names
+  int part = 0;  // 0 everything, 1 the ride card alone, 2 everything else, so the card can arrive first
   std::function<void(float, float)> instead;  // something that needs the whole screen to write on, for as long as it does
   void draw(const gpu::Target &t, const Trip &trip, const FloorPlan &plan, const std::string &seed, float before, float best, bool at_gate, const char *watching, const Splits &mine, const Splits &to_beat, const std::function<void(float, float)> &more = {}) {
     if (instead) return over(t, instead);
@@ -411,20 +412,20 @@ struct Hud {
     if (trip.state >= Trip::MADE_IT && wording.card) card = ticket(trip, plan, seed, before, watching, from, to);
     raylib::RenderTexture2D paper{t.draw, {t.color, t.w, t.h, 1, raylib::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8}, {0, t.w, t.h, 1, 19}};
     raylib::BeginTextureMode(paper);
-    glDisable(GL_DEPTH_TEST), glDisable(GL_CULL_FACE), glEnable(GL_BLEND), glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glDisable(GL_DEPTH_TEST), glDisable(GL_CULL_FACE), glEnable(GL_BLEND), glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
     on_screen = true;
     if (trip.state >= Trip::MADE_IT && wording.card) { const auto [x, y] = card_at(w, h); taken.push_back({x - Card::W / 2, y - Card::H / 2, Card::W, Card::H + 120}); }
-    if (under) under(w, h);
-    if ((trip.state != Trip::RIDING || wording.clock >= 0) && (trip.state == Trip::WALKING || trip.state == Trip::RIDING || w >= 1460 || !wording.stops.empty())) race(trip, plan, seed, mine, to_beat, w);
-    if (trip.state == Trip::RIDING && wording.clock < 0) {
+    if (under && part != 1) under(w, h);
+    if (part != 1 && (trip.state != Trip::RIDING || wording.clock >= 0) && (trip.state == Trip::WALKING || trip.state == Trip::RIDING || w >= 1460 || !wording.stops.empty())) race(trip, plan, seed, mine, to_beat, w);
+    if (part != 1 && trip.state == Trip::RIDING && wording.clock < 0) {
       const std::string which = std::format("Seed {}", seed);
       const float sw = wide(plain, which, 28);
       box(w - 72 - sw, 36, sw + 36, 48, BOARD), write(plain, which, w - 54 - sw, 46, 28, SOFT);
       for (size_t i = 0; i < wording.circles.size(); i++) modifier_icon(wording.circles[i].first, (w - 92 - sw - static_cast<float>(wording.circles.size() - 1 - i) * 30) * u, 60 * u, 13 * u, wording.circles[i].second);
     }
-    if (const int n = trip.countdown()) count(std::to_string(n), "#EE352E", w, h, static_cast<float>(n) - (Trip::GO - trip.clock));
+    if (part != 2) if (const int n = trip.countdown()) count(std::to_string(n), "#EE352E", w, h, static_cast<float>(n) - (Trip::GO - trip.clock));
     if (trip.state == Trip::WALKING && trip.came < 0 && trip.lasted() < .8f) count("Go", "#00933C", w, h, trip.lasted());
-    if (trip.state == Trip::RIDING) {
+    if (trip.state == Trip::RIDING && part != 2) {
       float size = 92, room = w - 120;
       while (wide(bold, to.toward, size) + 190 > room) size -= 2;
       float from_size = 44;
@@ -488,7 +489,7 @@ struct Hud {
         float pw = wide(bold, tap, 40);
         box((w - pw) / 2 - 24, h - 150, pw + 48, 68, BOARD), write(bold, tap, (w - pw) / 2, h - 136, 40, CHALK);
       }
-    } else if (wording.card) {
+    } else if (wording.card && trip.state != Trip::RIDING) {
       // It comes in from the right, like a swipe, and lies a little crooked.
       const float since = std::clamp((trip.lasted() - trip.time) / .4f, 0.f, 1.f), away = std::pow(1 - since, 3.f), below = (trip.perfect > 0 ? 52.f : 0.f) + (best > 0 ? 52.f : 0.f);
       const auto [x, y] = card_at(w, h, below);
@@ -503,7 +504,7 @@ struct Hud {
       if (trip.perfect > 0) offer(controls::prompt("watch") + "  watch the tool-assisted perfect run, " + timer(trip.perfect));
       if (best > 0) offer(controls::prompt("best") + "  watch the best human run, " + timer(best));
     }
-    if (more) {
+    if (more && part != 1) {
       const bool narrow = w < 1460;
       pages = {pages.now, 0, 36, 222, h - 96, 222, false};
       if (trip.state == Trip::RIDING) pages.top = narrow ? h * .33f + 282 : 36;

@@ -203,6 +203,55 @@ struct Game : Run {
   void loading_admit();
   void loading_audio();
 
+  // The words over the picture fade in when they first appear, and only then. This runs on
+  // drawn time, capped a picture at a time, so a slow frame can't swallow it and the trip's
+  // clock never knows it happened. Scripts, films and restarts don't fade at all.
+  gpu::Target ui_layer;
+  bool ui_layer_on = false, ui_no_fade = false, ui_restarting = false, ui_menu_first = true;
+  int ui_kind = 0, ui_pending = 0;  // 1 the main menu, 2 the ride card, 3 the clock when the doors open
+  float ui_at = 0;
+  Trip::State ui_state = Trip::RIDING;
+  Clock::time_point ui_last{};
+  const gpu::Target *ui_out() const { return ui_layer_on ? &ui_layer : &film.out; }
+  bool ui_wanted() const { return options.ride && !options.scripted && !ui_no_fade; }
+  void ui_begin(int kind) { if (ui_wanted()) ui_kind = kind, ui_at = 0, ui_last = Clock::now(); }
+  void ui_step() {
+    if (!ui_kind) return;
+    const auto now = Clock::now();
+    ui_at += std::min(static_cast<float>(since(ui_last)) / 1000.f, 1 / 30.f), ui_last = now;
+  }
+  float ui_alpha(float delay = 0) const {
+    const float k = std::clamp((ui_at - delay) / .25f, 0.f, 1.f);
+    return 1 - std::pow(1 - k, 3.f);  // ease out, fade only: nothing slides or grows
+  }
+  bool ui_done(float delay = 0) const { return ui_at >= .25f + delay; }
+  template <class Draw> void faded(float alpha, Draw &&draw) {
+    if (alpha >= .999f) return draw(film.out);
+    if (ui_layer.w != film.out.w || ui_layer.h != film.out.h) ui_layer = gpu::Target(film.out.w, film.out.h, 1, false, GL_RGBA8);
+    ui_layer.begin();
+    glDisable(GL_DEPTH_TEST), glDisable(GL_CULL_FACE), glDisable(GL_BLEND), glDisable(GL_SCISSOR_TEST);
+    glClearColor(0, 0, 0, 0), glClear(GL_COLOR_BUFFER_BIT);
+    ui_layer_on = true;
+    draw(ui_layer);
+    ui_layer_on = false;
+    if (alpha <= .001f) return;  // it was drawn, so its keys and hit boxes are real, but nobody sees it yet
+    raylib::RenderTexture2D paper{film.out.draw, {film.out.color, film.out.w, film.out.h, 1, raylib::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8}, {0, film.out.w, film.out.h, 1, 19}};
+    raylib::BeginTextureMode(paper);
+    glDisable(GL_DEPTH_TEST), glDisable(GL_CULL_FACE), glEnable(GL_BLEND), glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+    const auto a = static_cast<unsigned char>(std::lround(alpha * 255));
+    raylib::DrawTexturePro({ui_layer.color, ui_layer.w, ui_layer.h, 1, raylib::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8}, {0, 0, static_cast<float>(ui_layer.w), -static_cast<float>(ui_layer.h)}, {0, 0, static_cast<float>(film.out.w), static_cast<float>(film.out.h)}, {0, 0}, 0, {a, a, a, a});
+    raylib::EndTextureMode();
+    glDisable(GL_BLEND);
+  }
+  void draw_menu() {
+    if (ui_menu_first) ui_menu_first = false, ui_begin(1);
+    if (ui_kind == 1) {
+      ui_step();
+      faded(ui_alpha(), [&](const gpu::Target &) { menu.draw(*this); });
+      if (ui_done()) ui_kind = 0;
+    } else menu.draw(*this);
+  }
+
   explicit Game(const Options &o);
   ~Game();
 
@@ -321,15 +370,19 @@ struct Game : Run {
       if (to_beat.over) to_beat.teach(legs);
     } else work_it_out();
     { loading_times::Span timed("ideas start"); Idea::each(&More::start, *this); }
+    if (!ui_restarting) ui_no_fade = false;
+    if (!menu.open && riding()) ui_pending = 2;
+    ui_state = trip.state;
   }
 
   // Same trip, same people in the same places, with nothing to load.
   void again() {
+    ui_no_fade = true, ui_kind = 0, ui_pending = 0;  // a restart is instant, or it feels slow
     const bool alone = you.alone && !watching;
     // A chain starts again from its first trip, and a mode picked since this run began takes over.
     if (mode().chains || (!mode_state.own && modes::picked().id != mode().id)) {
       if (mode().chains) options.seed = mode_state.base;
-      people(options.people);
+      ui_restarting = true, people(options.people), ui_restarting = false, ui_pending = 0;
       you.alone = alone;
       return;
     }
@@ -561,12 +614,12 @@ struct Game : Run {
     if (menu.open && (window || std::getenv("SUBWAY_SLOW_STATION_PASSES")) && station_behind.w == film.out.w && station_behind.h == film.out.h && station_ms > 8 && !menu.riding && menu.time - std::max(menu.mouse_last, menu.moved) < .15f && since(station_at) < 250) {
       glBindFramebuffer(GL_READ_FRAMEBUFFER, station_behind.read), glBindFramebuffer(GL_DRAW_FRAMEBUFFER, film.out.draw);
       glBlitFramebuffer(0, 0, film.out.w, film.out.h, 0, 0, film.out.w, film.out.h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
-      menu.draw(*this), write_over();
+      draw_menu(), write_over();
       return;
     }
     const auto station_started = Clock::now();
     if (menu.open && (menu.riding || !menu.look().station)) {
-      menu.draw(*this);
+      draw_menu();
       write_over();
       return;
     }
@@ -635,13 +688,30 @@ struct Game : Run {
       glFinish(), station_ms = since(station_started);
     }
     AFTERHOURS_PROFILE_ZONE("the words");
-    if (menu.open) menu.draw(*this);
+    if (menu.open) draw_menu();
     else if (typing) hud.ask(film.out, *typing);
     else if (riding() && options.words) {
       hud.wording = mode().words ? mode().words(*this) : Hud::Wording{.note = mode().note};
       for (const modes::Mode *m : modes::modifiers())
         if (mode().set & m->set) hud.wording.circles.push_back({m->id, m->color});
-      hud.draw(film.out, trip, *floor, shown_seed(), before_best, best.proven ? best.time : 0.f, you.gate >= 0 && !you.paid && !you.alone, watching, splits, to_beat, [&](float w, float h) { Idea::each(&More::hud, *this, hud, w, h); });
+      if (trip.state == Trip::WALKING && ui_state == Trip::RIDING && ui_kind != 3) ui_begin(3);
+      ui_state = trip.state;
+      if (ui_pending == 2 && trip.state == Trip::RIDING) ui_pending = 0, ui_begin(2);
+      auto words = [&](const gpu::Target &t, int part) {
+        hud.part = part;
+        hud.draw(t, trip, *floor, shown_seed(), before_best, best.proven ? best.time : 0.f, you.gate >= 0 && !you.paid && !you.alone, watching, splits, to_beat, [&](float w, float h) { Idea::each(&More::hud, *this, hud, w, h); });
+        hud.part = 0;
+      };
+      if (ui_kind == 2 && trip.state == Trip::RIDING) {
+        ui_step();
+        faded(ui_alpha(), [&](const gpu::Target &t) { words(t, 1); });          // the card first
+        faded(ui_alpha(.07f), [&](const gpu::Target &t) { words(t, 2); });      // then the hint and the seed, together
+        if (ui_done(.07f)) ui_kind = 0;
+      } else if (ui_kind == 3 && trip.state == Trip::WALKING) {
+        ui_step();
+        faded(ui_alpha(), [&](const gpu::Target &t) { words(t, 0); });
+        if (ui_done()) ui_kind = 0;
+      } else ui_kind = 0, words(film.out, 0);
     }
     write_over();
   }
