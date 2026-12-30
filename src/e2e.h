@@ -347,7 +347,8 @@ static int play_scripts(Game &g, int argc, char **argv) {
     register_command<std::string>(sm, "modifier", [&](PendingE2ECommand &cmd, std::string id) { const modes::Mode *m = modes::by_id(id); if (!m) return cmd.fail(id); modes::toggle(*m), cmd.consume(); });
     register_command<int>(sm, "expect_stop", [&](PendingE2ECommand &cmd, int n) { cmd.expect(g.mode_state.leg + 1 == n, std::format("stop {}, not {}", g.mode_state.leg + 1, n)); });
     register_command<float>(sm, "expect_pace_under", [&](PendingE2ECommand &cmd, float top) {
-      const float fastest = g.crowd.pace.empty() ? 0.f : *std::ranges::max_element(g.crowd.pace);
+      if (g.crowd.pace.empty()) return cmd.fail("there is nobody in the station whose pace this could check");
+      const float fastest = *std::ranges::max_element(g.crowd.pace);
       cmd.expect(fastest <= top, std::format("somebody walks at {:.2f} metres a second", fastest));
     });
     for (bool there : {true, false})
@@ -417,13 +418,13 @@ static int play_scripts(Game &g, int argc, char **argv) {
     register_command<std::string, float>(sm, "expect_people", [&, note](PendingE2ECommand &cmd, std::string name, float least) {
       if (const Snapshot *then = note(cmd, name)) {
         const auto s = Snapshot(g).with(*then, 0);
-        cmd.expect(static_cast<float>(s.both) >= least / 100 * static_cast<float>(s.of), std::format("only {} of {} people are the same ones", s.both, s.of));
+        cmd.expect(s.of > 0 && static_cast<float>(s.both) >= least / 100 * static_cast<float>(s.of), s.of ? std::format("only {} of {} people are the same ones", s.both, s.of) : "there is nobody in the station to compare");
       }
     });
     register_command<std::string, float>(sm, "expect_in_place", [&, note](PendingE2ECommand &cmd, std::string name, float least) {
       if (const Snapshot *then = note(cmd, name)) {
         const auto s = Snapshot(g).with(*then, 1);
-        cmd.expect(static_cast<float>(s.close_by) >= least / 100 * static_cast<float>(s.of), std::format("only {} of {} people are where they were", s.close_by, s.of));
+        cmd.expect(s.of > 0 && static_cast<float>(s.close_by) >= least / 100 * static_cast<float>(s.of), s.of ? std::format("only {} of {} people are where they were", s.close_by, s.of) : "there is nobody in the station to compare");
       }
     });
   }, "output/e2e");
