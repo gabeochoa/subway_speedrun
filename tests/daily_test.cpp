@@ -175,6 +175,21 @@ int main() {
     check(!paths::write_new_file(nowhere, [](const std::filesystem::path &chosen) { std::ofstream(chosen) << "half"; return false; }) && !std::filesystem::exists(nowhere), "a failed card export is reported and its stub removed");
   }
 
+  {
+    // A sentinel record in a profile of our own: borrowing a test home must point every path
+    // elsewhere and leave that profile exactly as it was. The borrowed home also keeps the
+    // rest of this test away from the player's book.
+    const std::filesystem::path profile = scratch("player-profile");
+    std::filesystem::create_directories(profile);
+    write_file(profile / "daily.txt", "a player's real day\n");
+    for (const char *name : {"HOME", "APPDATA", "USERPROFILE"}) setenv(name, profile.c_str(), 1);
+    const std::filesystem::path borrowed = paths::a_home_for_tests();
+    std::ifstream in(profile / "daily.txt");
+    check(borrowed != profile && paths::support().string().starts_with(borrowed.string()) && paths::pictures().string().starts_with(borrowed.string()) && paths::cache().string().starts_with(borrowed.string()) &&
+              std::string{std::istreambuf_iterator<char>(in), {}} == "a player's real day\n",
+          "a test script writes in its own home, not the player's");
+  }
+
   daily::Result made;
   made.ended = daily::Result::MADE, made.time = 102.18f, made.medal = 3, made.bumps = 2, made.squares = "GGYGR";
   daily::book()[day(2027, 2, 10)] = made, daily::book()[day(2027, 2, 11)] = made;

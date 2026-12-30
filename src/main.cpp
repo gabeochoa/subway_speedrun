@@ -731,14 +731,18 @@ static void record(Game &g) {
 }
 
 // One picture from each place in --stand.
-static void stills(Game &g) {
+static bool stills(Game &g) {
   int k = 0;
-  for (const Standing &s : Standing::all(g)) {
+  const std::vector<Standing> places = Standing::all(g);
+  if (places.empty()) return std::fprintf(stderr, "--stand named nowhere in this station\n"), false;
+  for (const Standing &s : places) {
     s.take(g.you);
     for (int i = 0; i < 2; i++) g.fresh = true, g.draw();
     auto px = g.read();
-    raylib::ExportImage({px.data(), g.film.out.w, g.film.out.h, 1, raylib::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8}, std::format("{}_{:02}.png", g.options.shot, k++).c_str());
+    const std::string to = std::format("{}_{:02}.png", g.options.shot, k++);
+    if (!raylib::ExportImage({px.data(), g.film.out.w, g.film.out.h, 1, raylib::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8}, to.c_str())) return std::fprintf(stderr, "could not write %s\n", to.c_str()), false;
   }
+  return true;
 }
 
 // Everywhere a person can stand, on a grid, in the words --stand reads.
@@ -885,26 +889,14 @@ static void play(Game &g) {
 // A script finishes trips, types names and turns settings, and none of that is ever done to the player's own. It always gets a
 // fresh folder of its own, the way Cartographer's do. A folder somebody gave it kept the last run's learned keys and finished
 // ways, so the same picture test showed different hints the second time it ran.
-static std::filesystem::path a_home_for_tests() {
-#ifdef _WIN32
-  return "";
-#else
-  const std::filesystem::path own = std::filesystem::temp_directory_path() / std::format("subway_speedrun_test_{}", getpid());
-  std::error_code stale;
-  std::filesystem::remove_all(own, stale);
-  std::filesystem::create_directories(own);
-  setenv("HOME", own.c_str(), 1);
-  return own;
-#endif
-}
-
 int main(int argc, char **argv) {
+  // Before demo setup asks where support lives, or a script's log and records land with the player's.
+  const std::filesystem::path borrowed = testing::should_run_e2e(argc, argv) ? paths::a_home_for_tests() : "";
 #ifdef SUBWAY_DEMO
   demo::setup(argv[0]);
 #endif
   Options o = read_options(argc, argv);
   bool quiet = o.scripted || o.bench || o.survey > 0 || !o.shot.empty() || !o.record.empty();
-  const std::filesystem::path borrowed = o.scripted ? a_home_for_tests() : "";
   controls::file = settings_file().parent_path() / "controls.txt";  // a script has a home of its own, so what it changes stays there
   if (!quiet) controls::load(controls::file);
   if (!quiet) Setting::load(settings_file());  // a test or a picture is the same for everybody
@@ -938,11 +930,13 @@ int main(int argc, char **argv) {
         if (g.you.hits > before) std::printf("hit at %.1f s\n", t);
         if (g.riding() && g.trip.state >= Trip::MADE_IT && !over) over = true, std::printf("finished in %.1f s, shortest way %.1f s, %d hits, %s\n", g.trip.time, g.trip.best, g.you.hits, g.trip.state == Trip::MADE_IT ? g.trip.missed ? "missed the first one" : "made it" : "wrong train");
       }
-      if (!o.stand.empty()) return stills(g), 0;
-      g.draw(), g.tick(1 / 60.f), g.draw();
-      auto px = g.read();
-      raylib::ExportImage({px.data(), g.film.out.w, g.film.out.h, 1, raylib::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8}, o.shot.c_str());
-      std::printf("%s: %d people, %d on screen, %ld triangles, hit %d times\n", o.shot.c_str(), g.crowd.count(), g.view.drawn, g.view.triangles, g.you.hits);
+      if (!o.stand.empty()) failed |= !stills(g);
+      else {
+        g.draw(), g.tick(1 / 60.f), g.draw();
+        auto px = g.read();
+        if (!raylib::ExportImage({px.data(), g.film.out.w, g.film.out.h, 1, raylib::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8}, o.shot.c_str())) std::fprintf(stderr, "could not write %s\n", o.shot.c_str()), failed = 1;
+        else std::printf("%s: %d people, %d on screen, %ld triangles, hit %d times\n", o.shot.c_str(), g.crowd.count(), g.view.drawn, g.view.triangles, g.you.hits);
+      }
     }
     if (!o.record.empty()) record(g);
     if (!quiet) play(g);
