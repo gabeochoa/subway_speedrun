@@ -14,6 +14,7 @@
 #include <chrono>
 #include <deque>
 #include <map>
+#include <set>
 
 static int failures = 0;
 static void check(bool ok, const std::string &what) {
@@ -200,9 +201,9 @@ static void check_people(const FloorPlan &plan, Run r, Workers &cores) {
   }
   std::printf("      %d trains stopped. At the quietest one %d people got on and %d got off, and somebody got off %d of %d cars\n", visits, fewest_on, fewest_off, cars_off, cars);
   std::printf("      on quiet stairs %.0f%% are on the right half, on busy ones %.0f%%\n", 100 * quiet_right / quiet, 100 * busy_right / busy);
-  check(busy_right > .92 * busy && busy_right / busy > quiet_right / quiet + .03, "the busier the stairs, the more everybody keeps right");
-  check(fewest_on >= 5 && fewest_off >= 5 && cars_off >= .98 * cars, "people get on and off every train, and off nearly every car");
-  check(all.made_it > .95 * all.people, "people get where they are going");
+  check(busy > 0 && quiet > 0 && busy_right > .92 * busy && busy_right / busy > quiet_right / quiet + .03, "the busier the stairs, the more everybody keeps right");
+  check(visits > 0 && cars > 0 && fewest_on >= 5 && fewest_off >= 5 && cars_off >= .98 * cars, "people get on and off every train, and off nearly every car");
+  check(all.people > 0 && all.made_it > .95 * all.people, "people get where they are going");
   const Tally &local = by[LOCAL], &tourist = by[TOURIST];
   check(tourist.wrong_turns / tourist.people > 5 * local.wrong_turns / local.people && tourist.still / tourist.seconds > 3 * local.still / local.seconds && tourist.metres / tourist.walking < .85 * local.metres / local.walking, "tourists get lost, stop and dawdle. Locals do not");
 }
@@ -382,13 +383,22 @@ static void check_worst(FloorPlan plan, const std::string &name) {
 }
 static void check_seeds(const FloorPlan &plan, const std::string &name) {
   bool clear = true;
+  std::set<std::string> known, seen;
+  int grouped = 0, picked = 0;
+  for (const FloorPlan::InTheWay &b : plan.blocks)
+    if (!b.some.group.empty()) grouped++, known.insert(b.some.group);
   for (unsigned seed = 1000; seed < 1400; seed++) {
     const std::vector<std::string> groups = plan.chosen(std::to_string(seed), seed);
+    picked += static_cast<int>(groups.size()), seen.insert(groups.begin(), groups.end());
     for (const FloorPlan::InTheWay &a : plan.blocks)
       if (std::ranges::contains(groups, a.some.group))
         for (const FloorPlan::InTheWay &b : plan.blocks)
           if (b.some.group != a.some.group && (b.some.group.empty() || std::ranges::contains(groups, b.some.group))) clear &= !FloorPlan::same_floor(a, b);
   }
+  // A station with no groups would pass the overlap check by having nothing to overlap, so say
+  // so explicitly rather than letting broken block parsing look like coverage.
+  check(grouped > 0 && !known.empty() && picked > 100 && seen.size() * 2 >= known.size(),
+        std::format("{}: the seeded blocks are really there, {} blocks in {} groups and {} of them picked over 400 seeds", name, grouped, known.size(), seen.size()));
   check(clear, std::format("{}: nothing a seed picks stands inside anything else, over 400 seeds", name));
 }
 // Who is playing: usually one musician in a station, sometimes two, now and then none, never
@@ -420,12 +430,39 @@ static void check_musicians() {
   }
 }
 
+// Trains run a full day. Nine of them meant waiting long enough made a trip unwinnable, and
+// extending the day must not move the early ones: your train still goes when it promised, the
+// one you came in on is still standing there, and the gaps are the gaps there always were.
+static void check_timetable(const FloorPlan &plan, const std::string &name) {
+  int checked = 0;
+  bool early = true, late = true;
+  for (unsigned seed = 1; seed < 60; seed++) {
+    Trip trip;
+    trip.plan(plan, seed);
+    if (trip.boards < 0) continue;
+    checked++;
+    const auto &visits = trip.trains[static_cast<size_t>(trip.boards)].visits;
+    early &= std::ranges::any_of(visits, [&](const Train::Visit &v) { return v.service == trip.want && std::fabs(v.leaves - trip.leaves) < .001f; });
+    if (trip.came >= 0) early &= !trip.trains[static_cast<size_t>(trip.came)].visits.empty() && trip.trains[static_cast<size_t>(trip.came)].visits[0].due < 0;
+    for (const Train &t : trip.trains)
+      for (size_t i = 1; i < t.visits.size(); i++) early &= t.visits[i].due > t.visits[i - 1].due && t.visits[i].leaves > t.visits[i].due;
+    // Well past the old tenth train, and still a next one to catch.
+    trip.clock = 6 * 3600;
+    late &= trip.next_leaves() > trip.clock && trip.next_leaves() < trip.clock + 600;
+    trip.clock = 23 * 3600;
+    late &= trip.next_leaves() > trip.clock;
+  }
+  check(checked > 20 && early, std::format("{}: the early trains are the ones there always were, over {} trips", name, checked));
+  check(late, std::format("{}: there is still a next train six and twenty-three hours in", name));
+}
+
 static void check_station(const std::string &name) {
   const std::string file = "resources/rooms/" + name + ".plan";
   const FloorPlan plan = FloorPlan::read(file);
   check_way_out(plan, name);
   check_worst(plan, name);
   check_seeds(plan, name);
+  check_timetable(plan, name);
   Workers seven(7);
   const std::vector<PersonKind> kinds(8, {1.1f, 20.f, 1.4f});
   float longest = 0;
@@ -465,6 +502,7 @@ int main() {
   FloorPlan plan = FloorPlan::read(file);
   check_worst(plan, "union_sq");
   check_seeds(plan, "union_sq");
+  check_timetable(plan, "union_sq");
   check_way_out(plan, "union_sq");
   std::printf("      %d x %d cells, %zu zones, read in %.1f s\n", plan.w, plan.h, plan.zones.size(), std::chrono::duration<double>(std::chrono::steady_clock::now() - t).count());
   {
