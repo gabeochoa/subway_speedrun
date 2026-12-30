@@ -93,6 +93,33 @@ inline History read_file(const std::filesystem::path &file) {
   h.last = *last, h.best = *best;
   return h;
 }
+// The colorblind splits keep their own older plain format: where it started, gates to a 999
+// line, then marks. Anything short, outside the station or not a real time is refused whole.
+inline Splits read_splits_file(const std::filesystem::path &file) {
+  std::ifstream f(file);
+  Splits own;
+  std::string word;
+  if (!(f >> own.from >> word) || word != "gates") return {};
+  const int places = places_for(file);
+  if (own.from < -1 || own.from >= places) return {};
+  for (int place = 0;;) {
+    if (!(f >> place)) return {};
+    if (place == 999) break;
+    Splits::Gate gate{place};
+    if (own.gates.size() >= 65 || place < -1 || place >= places || !(f >> gate.time >> gate.left) || !sane_seconds(gate.time) || !sane_left(gate.left)) return {};
+    own.gates.push_back(gate);
+    if (place >= 0) own.been.set(static_cast<size_t>(place));
+  }
+  for (float left = 0, t = 0; f >> left;) {
+    if (own.marks.size() >= 250000 || !(f >> t) || !sane_left(left) || !sane_seconds(t)) return {};
+    own.marks.push_back({left, t});
+  }
+  if (!f.eof()) return {};
+  if (own.from >= 0) own.been.set(static_cast<size_t>(own.from));
+  own.over = own.gates.size() > 1 && own.marks.size() > 20;
+  own.left = own.marks.empty() ? 0 : own.marks.back().left;
+  return own;
+}
 inline History read(const std::string &seed) { return read_file(shelf(seed)); }
 inline bool save_file(const std::filesystem::path &file, const History &h) {
   return paths::replace_file(file, [&](std::ofstream &f) {

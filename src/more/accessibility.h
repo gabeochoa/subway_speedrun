@@ -1,4 +1,5 @@
 #pragma once
+#include "trips.h"
 // The accessibility settings, together: words for the sounds, splits that do not depend on red
 // and green, the keys on the screen, and the lights that flicker. They live on one page in Settings.
 
@@ -70,30 +71,26 @@ inline Idea idea{{
 namespace clearer_splits {
 
 Splits own;
-bool put_away = false;
+bool put_away = false, begun = false;
 std::string seed;
+unsigned last_beat = 0;
+void begin(Game &g, bool race) {
+  seed = g.options.seed.name, own = trips::read_splits_file(Tape::shelf(seed).replace_extension(".splits")), put_away = false, begun = true, last_beat = g.beat;
+  if (race && own.over && !g.to_beat.over) g.to_beat = own;
+}
 std::filesystem::path shelf() { return Tape::shelf(seed).replace_extension(".splits"); }
 
 inline Idea idea{{
     .name = "colorblind",
     .about = "Blue and orange splits, with a shape as well as a color",
     .start =
-        [](Game &g) {
-          seed = g.options.seed.name, own = {}, put_away = false;
-          std::ifstream f(shelf());
-          f >> own.from;
-          std::string word;
-          f >> word;
-          for (int place; f >> place && place != 999;) {
-            Splits::Gate gate{place};
-            f >> gate.time >> gate.left, own.gates.push_back(gate), own.been.set(static_cast<size_t>(std::max(0, place)));
-          }
-          for (float left, t; f >> left >> t;) own.marks.push_back({left, t});
-          own.over = own.gates.size() > 1 && own.marks.size() > 20;
-          if (own.over && !g.to_beat.over) g.to_beat = own;
-        },
+        [](Game &g) { begin(g, true); },
     .step =
         [](Game &g) {
+          // Turned on partway through a trip, the start handler never ran, so the seed would be
+          // empty or the last trip's. Pick the trip up here without changing whom it is racing.
+          if (!begun || seed != g.options.seed.name || g.beat < last_beat) begin(g, false);
+          last_beat = g.beat;
           if (Setting *p = Setting::find("practice_mode"); p && *p > 0) return;  // practice runs never count
           if (put_away || g.trip.state != Trip::MADE_IT || g.watching || !g.counts() || (!g.by_hand && !g.options.scripted)) return;
           put_away = true;

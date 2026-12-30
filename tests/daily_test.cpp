@@ -149,6 +149,19 @@ int main() {
     first.set(0), second.set(0);
   }
 
+  {
+    const std::filesystem::path file = scratch("48.splits");
+    std::string marks;
+    for (int i = 0; i < 21; i++) marks += std::format("{} {}\n", 100 - i, i);
+    write_file(file, "0\ngates\n1 10 100\n-1 60 0\n999\n" + marks);
+    const Splits read = trips::read_splits_file(file);
+    check(read.over && read.gates.size() == 2 && read.been.test(0) && read.been.test(1) && read.been.count() == 2, "valid colorblind splits keep their gates");
+    write_file(file, "2\ngates\n1 10 100\n-1 60 0\n999\n" + marks);
+    check(!trips::read_splits_file(file).been.test(0), "the end gate does not pretend the run visited place 0");
+    for (const std::string &bad : {"0\ngates\n64 10 5\n999\n" + marks, "0\ngates\n1 10\n999\n" + marks, "0\ngates\n1 1e30 5\n999\n" + marks})
+      write_file(file, bad), check(!trips::read_splits_file(file).over && trips::read_splits_file(file).gates.empty(), "damaged colorblind splits are refused whole");
+  }
+
   daily::Result made;
   made.ended = daily::Result::MADE, made.time = 102.18f, made.medal = 3, made.bumps = 2, made.squares = "GGYGR";
   daily::book()[day(2027, 2, 10)] = made, daily::book()[day(2027, 2, 11)] = made;
