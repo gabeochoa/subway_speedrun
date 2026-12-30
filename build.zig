@@ -168,7 +168,7 @@ fn program(b: *std.Build, cxx: []const []const u8, raylib: ?[]const u8, name: []
     const link = b.addSystemCommand(cxx);
     link.setName(b.fmt("link {s}", .{name}));
     link.addFileArg(object);
-    link.addArg(if (raylib) |p| b.fmt("{s}/lib/libraylib.a", .{p}) else "-lraylib");
+    if (raylib) |p| link.addFileArg(.{ .cwd_relative = b.fmt("{s}/lib/libraylib.a", .{p}) }) else link.addArg("-lraylib");
     if (builtin.os.tag == .macos) {
         for (frameworks) |f| link.addArgs(&.{ "-framework", f });
         link.addArg("-lobjc");
