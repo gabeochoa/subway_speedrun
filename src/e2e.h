@@ -138,20 +138,24 @@ static int play_scripts(Game &g, int argc, char **argv) {
       if (now != progress_at) progress_at = now, still_frames = 0;
       return ++still_frames > 1200;  // generous for a fast frame rate, finite for a terminal left open
     };
-    auto run_until = [&](PendingE2ECommand &cmd, std::function<bool()> there) {
+    auto run_until = [&](PendingE2ECommand &cmd, std::function<bool()> there, const char *too_long = nullptr, std::function<bool()> really = {}) {
       if (cmd.start_running(0)) g.stop = there, running = true, progress_at = g.mode().chains ? g.mode_state.at : g.beat, still_frames = 0;
       else if (!there() && stuck()) return halt(), running = false, cmd.fail(std::format("{} waited while the game was not moving at all", cmd.name));
-      if (there()) halt(), running = false, cmd.consume();
+      if (there()) {
+        halt(), running = false;
+        if (too_long && !really()) cmd.fail(too_long);
+        else cmd.consume();
+      }
     };
     register_command<float>(sm, "until", [&, run_until](PendingE2ECommand &cmd, float t) { if (!std::isfinite(t) || t < -60 || t > 3600) return cmd.fail("until needs a clock time in the trip"); run_until(cmd, [&g, t] { return g.trip.clock >= t; }); });
-    register_command(sm, "until_done", [&, run_until](PendingE2ECommand &cmd) { run_until(cmd, [&g] { return g.trip.state >= Trip::MADE_IT || g.trip.clock > 400; }); });
+    register_command(sm, "until_done", [&, run_until](PendingE2ECommand &cmd) { run_until(cmd, [&g] { return g.trip.state >= Trip::MADE_IT || g.trip.clock > 400; }, "the trip did not finish before the clock ran out", [&g] { return g.trip.state >= Trip::MADE_IT; }); });
     register_command<float>(sm, "run_for", [&](PendingE2ECommand &cmd, float t) {
       if (!std::isfinite(t) || t < 0 || t > 3600) return cmd.fail("run_for needs seconds from 0 to 3600");
       if (cmd.start_running(0)) run_to = (g.mode().chains ? g.mode_state.at : g.beat) + static_cast<unsigned>(t * 120), g.stop = [&] { return (g.mode().chains ? g.mode_state.at : g.beat) >= run_to; }, running = true, progress_at = g.mode().chains ? g.mode_state.at : g.beat, still_frames = 0;
       else if ((g.mode().chains ? g.mode_state.at : g.beat) < run_to && stuck()) return halt(), running = false, cmd.fail("run_for waited while the game was not moving at all");
       if ((g.mode().chains ? g.mode_state.at : g.beat) >= run_to) halt(), running = false, cmd.consume();
     });
-    register_command(sm, "until_over", [&, run_until](PendingE2ECommand &cmd) { run_until(cmd, [&g] { return g.over || g.mode_state.at > 120 * 1800; }); });
+    register_command(sm, "until_over", [&, run_until](PendingE2ECommand &cmd) { run_until(cmd, [&g] { return g.over || g.mode_state.at > 120 * 1800; }, "the run did not finish before the clock ran out", [&g] { return g.over; }); });
     register_command<float>(sm, "fps", [&](PendingE2ECommand &cmd, float n) { if (!std::isfinite(n) || n < 1 || n > 1000) return cmd.fail("fps needs a rate from 1 to 1000"); dt = 1 / n, cmd.consume(); });
     register_command<std::string>(sm, "film", [&](PendingE2ECommand &cmd, std::string name) { filming = name, cmd.consume(); });
     register_command(sm, "cut", [&](PendingE2ECommand &cmd) { reel.finish(), cmd.consume(); });
