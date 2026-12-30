@@ -97,7 +97,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
             std::vector<std::string> lit;
             for (const Modifier &mode : every) if (modifier_on(mode)) lit.push_back(mode.label);
             std::string said;
-            for (const std::string &n : lit) said += (said.empty() ? "" : "  ·  ") + n;
+            for (const std::string &n : lit) said += (said.empty() ? "" : ", ") + n;
             if (lit.size() > 2) said = std::format("{} on", lit.size());
             if (!said.empty()) c.text(said, label_x + c.wide("Modifiers", 42, true, -.5f) + 24, y + 18, 34, white, true);
           }
