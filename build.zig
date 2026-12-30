@@ -31,9 +31,18 @@ const frameworks = [_][]const u8{ "OpenGL", "CoreFoundation", "Cocoa", "IOKit", 
 
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
+    if (target.result.os.tag == .windows) {
+        if (target.result.cpu.arch != .x86_64) say(b.fmt("Windows builds need x86_64, because the raylib in vendor/raylib is x86_64. You asked for {s}-windows.", .{@tagName(target.result.cpu.arch)}));
+    } else if (target.result.os.tag != builtin.os.tag or target.result.cpu.arch != builtin.cpu.arch) {
+        say(b.fmt("This build cannot make {s}-{s} here. It can build for this computer, or for x86_64-windows.", .{ @tagName(target.result.cpu.arch), @tagName(target.result.os.tag) }));
+    }
     const cxx = compiler(b);
     if (!exists(b, "vendor/afterhours/ah.h")) say("The engine is not here yet. Get it with: git submodule update --init");
     const raylib = findRaylib(b);
+    if (target.result.os.tag != .windows) if (raylib) |p| {
+        if (!exists(b, b.fmt("{s}/include/raylib.h", .{p})) or !exists(b, b.fmt("{s}/lib/libraylib.a", .{p})))
+            say(b.fmt("{s} is not a raylib install. The folder needs include/raylib.h and lib/libraylib.a.", .{p}));
+    };
     if (raylib == null and builtin.os.tag == .macos and target.result.os.tag != .windows) say("raylib is not installed. Get it with: brew install raylib   (or say where it is: zig build -Draylib=FOLDER)");
 
     // Every idea in src/more and every look for the menu in src/menus goes into the game, so adding one is only adding a file.
