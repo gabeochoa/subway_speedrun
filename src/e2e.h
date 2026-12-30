@@ -136,14 +136,15 @@ static int play_scripts(Game &g, int argc, char **argv) {
       if (cmd.start_running(0)) g.stop = there, running = true;
       if (there()) halt(), running = false, cmd.consume();
     };
-    register_command<float>(sm, "until", [&, run_until](PendingE2ECommand &cmd, float t) { run_until(cmd, [&g, t] { return g.trip.clock >= t; }); });
+    register_command<float>(sm, "until", [&, run_until](PendingE2ECommand &cmd, float t) { if (!std::isfinite(t) || t < -60 || t > 3600) return cmd.fail("until needs a clock time in the trip"); run_until(cmd, [&g, t] { return g.trip.clock >= t; }); });
     register_command(sm, "until_done", [&, run_until](PendingE2ECommand &cmd) { run_until(cmd, [&g] { return g.trip.state >= Trip::MADE_IT || g.trip.clock > 400; }); });
     register_command<float>(sm, "run_for", [&](PendingE2ECommand &cmd, float t) {
+      if (!std::isfinite(t) || t < 0 || t > 3600) return cmd.fail("run_for needs seconds from 0 to 3600");
       if (cmd.start_running(0)) run_to = (g.mode().chains ? g.mode_state.at : g.beat) + static_cast<unsigned>(t * 120), g.stop = [&] { return (g.mode().chains ? g.mode_state.at : g.beat) >= run_to; }, running = true;
       if ((g.mode().chains ? g.mode_state.at : g.beat) >= run_to) halt(), running = false, cmd.consume();
     });
     register_command(sm, "until_over", [&, run_until](PendingE2ECommand &cmd) { run_until(cmd, [&g] { return g.over || g.mode_state.at > 120 * 1800; }); });
-    register_command<float>(sm, "fps", [&](PendingE2ECommand &cmd, float n) { dt = 1 / n, cmd.consume(); });
+    register_command<float>(sm, "fps", [&](PendingE2ECommand &cmd, float n) { if (!std::isfinite(n) || n < 1 || n > 1000) return cmd.fail("fps needs a rate from 1 to 1000"); dt = 1 / n, cmd.consume(); });
     register_command<std::string>(sm, "film", [&](PendingE2ECommand &cmd, std::string name) { filming = name, cmd.consume(); });
     register_command(sm, "cut", [&](PendingE2ECommand &cmd) { reel.finish(), cmd.consume(); });
     register_command<std::string, float, float, float, float>(sm, "stand", [&](PendingE2ECommand &cmd, std::string zone, float x, float d, float yaw, float pitch) {
@@ -302,13 +303,15 @@ static int play_scripts(Game &g, int argc, char **argv) {
       cmd.expect(wrong.empty() && first <= 10 && volume_setting.usual == 1 && look_speed_setting.usual == 1 && steps_in_camera_setting.usual == 1,
                  std::format("the player's settings are not exactly once:{}, and the first page has {} rows", wrong, first));
     });
-    register_command<std::string, float>(sm, "best_time", [&](PendingE2ECommand &cmd, std::string seed, float seconds) { Tape t; t.time = seconds, t.steps.assign(static_cast<size_t>(seconds * 120), {}), t.save(modes::shelf(modes::picked(), Seed(seed).name)), cmd.consume(); });
-    register_command<int, float>(sm, "daily_result", [&](PendingE2ECommand &cmd, int ago, float seconds) { daily::Result r; r.ended = daily::Result::MADE, r.time = seconds, r.medal = 3, r.bumps = 2, r.squares = "GGYGR", r.tries = 1, daily::book().erase(daily::today()), daily::book()[daily::today() - ago] = r, daily::save(), cmd.consume(); });
+    register_command<std::string, float>(sm, "best_time", [&](PendingE2ECommand &cmd, std::string seed, float seconds) { if (!std::isfinite(seconds) || seconds <= 0 || seconds > 3600) return cmd.fail("best_time needs a real time"); Tape t; t.time = seconds, t.steps.assign(static_cast<size_t>(seconds * 120), {}), t.save(modes::shelf(modes::picked(), Seed(seed).name)), cmd.consume(); });
+    register_command<int, float>(sm, "daily_result", [&](PendingE2ECommand &cmd, int ago, float seconds) { if (ago < 0 || ago > 3660 || !std::isfinite(seconds) || seconds <= 0 || seconds > 3600) return cmd.fail("daily_result needs a real day and time"); daily::Result r; r.ended = daily::Result::MADE, r.time = seconds, r.medal = 3, r.bumps = 2, r.squares = "GGYGR", r.tries = 1, daily::book().erase(daily::today()), daily::book()[daily::today() - ago] = r, daily::save(), cmd.consume(); });
     register_command<int>(sm, "daily_clock", [&](PendingE2ECommand &cmd, int seconds) { daily::forced_clock() = daily::midnight(daily::today() + 1) - seconds, cmd.consume(); });
     register_command<std::string>(sm, "show_words", [&](PendingE2ECommand &cmd, std::string how) { g.options.words = how != "off", cmd.consume(); });
     register_command<int, int, int>(sm, "on_day", [&](PendingE2ECommand &cmd, int year, int month, int day) {
       using namespace std::chrono;
-      daily::forced_clock() = daily::midnight(daily::Date{sys_days{std::chrono::year{year} / month / day}}) + 19 * 3600 + 15 * 60, cmd.consume();
+      const year_month_day at{std::chrono::year{year} / month / day};
+      if (!at.ok()) return cmd.fail("on_day needs a real date");
+      daily::forced_clock() = daily::midnight(daily::Date{sys_days{at}}) + 19 * 3600 + 15 * 60, cmd.consume();
     });
     sm.register_update_system(std::make_unique<HandleExpectScreenshotCommand>([&](const std::string &path) {
       Idea::each(&More::settle, g);  // no board lands halfway through a picture: the route map and the medal board race each other otherwise
@@ -337,6 +340,7 @@ static int play_scripts(Game &g, int argc, char **argv) {
         cmd.expect(std::filesystem::exists(modes::shelf(*m, Seed(seed).name)) == there, std::format("{} record for {} in {}", there ? "no" : "a", seed, id));
       });
     register_command<std::string>(sm, "steam_name", [&](PendingE2ECommand &cmd, std::string name) {
+      if (steam_configs().empty()) return cmd.fail("there is no Steam config folder on this system");
       const std::filesystem::path config = steam_configs().front();
       std::filesystem::create_directories(config);
       std::ofstream(config / "loginusers.vdf") << "\"users\" { \"76561198000000000\" { \"PersonaName\" \"" << name << "\" \"MostRecent\" \"1\" } }";
@@ -349,7 +353,7 @@ static int play_scripts(Game &g, int argc, char **argv) {
       std::filesystem::remove_all(friends_ghost::folder() / Seed(seed).name, failed);
       cmd.consume();
     });
-    register_command<float>(sm, "ghost_strength", [&](PendingE2ECommand &cmd, float n) { ghosts::strength = n, cmd.consume(); });
+    register_command<float>(sm, "ghost_strength", [&](PendingE2ECommand &cmd, float n) { if (!std::isfinite(n) || n < 0 || n > 4) return cmd.fail("ghost_strength needs a number from 0 to 4"); ghosts::strength = n, cmd.consume(); });
     register_command<int>(sm, "runs_here", [&](PendingE2ECommand &cmd, int want) {
       // The computer's run in other styles, with hesitations and a late start, as real files in
       // this test's folder. Nobody invented is in the game itself.
