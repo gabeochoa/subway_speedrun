@@ -317,7 +317,7 @@ static int play_scripts(Game &g, int argc, char **argv) {
       if (seen.size() != 16) wrong += std::format(" ({} setting rows in all)", seen.size());
       m.page = was_page, m.rebuild(g), m.at = std::min(was_at, static_cast<int>(m.choices.size()) - 1);
       m.pos = m.ring = m.ring_to = static_cast<float>(m.at);
-      cmd.expect(wrong.empty() && first <= 10 && volume_setting.usual == 1 && look_speed_setting.usual == 1 && steps_in_camera_setting.usual == 1,
+      cmd.expect(wrong.empty() && first <= 10 && volume_setting.usual == .5f && look_speed_setting.usual == 1 && steps_in_camera_setting.usual == 1,
                  std::format("the player's settings are not exactly once:{}, and the first page has {} rows", wrong, first));
     });
     register_command<std::string, float>(sm, "best_time", [&](PendingE2ECommand &cmd, std::string seed, float seconds) { if (!std::isfinite(seconds) || seconds <= 0 || seconds > 3600) return cmd.fail("best_time needs a real time"); Tape t; t.time = seconds, t.steps.assign(static_cast<size_t>(seconds * 120), {}), t.save(modes::shelf(modes::picked(), Seed(seed).name)), cmd.consume(); });

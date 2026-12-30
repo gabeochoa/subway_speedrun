@@ -62,7 +62,7 @@ inline Setting look_setting{"menu", "How the main menu looks", 0, 0, 99};
 inline Setting station_setting{"station", "Which station new trips are in", 0, 0, 2};
 // The two things every player looks for, which had no setting at all. Both start at 1, which is exactly the
 // game as it was: a film, a test and a same-seed run come out no different until somebody turns one.
-inline Setting volume_setting{"volume", "How loud everything is together", 1, 0, 1};
+inline Setting volume_setting{"volume", "How loud everything is together", .5f, 0, 1};
 inline Setting look_speed_setting{"look_speed", "How fast the mouse and controller turn your head", 1, .2f, 2.2f};
 // How much of the walking is in the camera. It is an amount, so the terminal can say any of it, but the
 // row offers the four a player means, and it starts at 1, which is the picture as it was.
@@ -315,7 +315,7 @@ struct Menu {
       for (size_t i = 0; i < controls::all().size(); i++) {
         auto &a = controls::all()[i];
         const std::string pad = controls::button_of(a);
-        Choice c{Choice::ControlRow, "control:" + std::string(a.id), a.label, "", (waiting_key == static_cast<int>(i) ? std::string("...") : refused_at == static_cast<int>(i) && time - refused_time < 1 ? refused : controls::short_key_name(controls::key_of(a))) + (pad.empty() ? "" : "   " + pad), static_cast<int>(i)};
+        Choice c{Choice::ControlRow, "control:" + std::string(a.id), a.label, "", (waiting_key == static_cast<int>(i) ? std::string("Press a key") : refused_at == static_cast<int>(i) && !refused.empty() && time - refused_time < 2 ? refused : controls::short_key_name(controls::key_of(a))) + (pad.empty() ? "" : "   " + pad), static_cast<int>(i)};
         static const std::map<std::string, const char *> SECTIONS{{"forward", "Walking"}, {"again", "The trip"}, {"practice", "Practice"}, {"replay_back", "Watching a run"}, {"camera", "The screen"}};
         if (auto it = SECTIONS.find(a.id); it != SECTIONS.end()) c.section = it->second;
         choices.push_back(c);
@@ -676,7 +676,7 @@ template <class G> void Menu::keys(G &g, float dt) {
     if (afterhours::input::is_gamepad_button_pressed(0, raylib::GAMEPAD_BUTTON_RIGHT_FACE_RIGHT)) { waiting_key = -1; const int keep = at; rebuild(g); at = keep; return; }
     if (const int k = afterhours::graphics::get_key_pressed()) {
       (void)afterhours::input::is_key_pressed(k);
-      if (k != raylib::KEY_ESCAPE) refused_at = waiting_key, refused_time = time, refused = controls::rebind(controls::all()[static_cast<size_t>(waiting_key)], k);
+      if (k != raylib::KEY_ESCAPE && k != raylib::KEY_ENTER && k != raylib::KEY_KP_ENTER) refused_at = waiting_key, refused_time = time, refused = controls::rebind(controls::all()[static_cast<size_t>(waiting_key)], k);
       waiting_key = -1;
       const int keep = at; rebuild(g); at = std::min(keep, static_cast<int>(choices.size()) - 1); pos = ring = ring_to = static_cast<float>(at);
     }

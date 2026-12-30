@@ -63,7 +63,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
       // One usual thing, big and first. The rest stand in groups, and Back is quiet at the end.
       auto primary = [&](size_t i) { return i == 0 && (main || m.page == Menu::PlayPage); };
       auto row_h = [&](size_t i) { return m.choices[i].kind == Choice::ModeRow ? (m.modifiers_open ? 216.f : 64.f) : m.choices[i].kind == Choice::Today ? 112.f : primary(i) ? 100.f : main ? 86.f : m.page == Menu::Daily ? 72.f : m.page == Menu::Controls || m.page == Menu::PlayPage ? 60.f : 82.f; };
-      auto lead = [&](size_t i) { return !m.choices[i].section.empty() ? 44.f : m.choices[i].kind == Choice::Back && i ? 8.f : 0.f; };
+      auto lead = [&](size_t i) { return !m.choices[i].section.empty() ? (m.page == Menu::Controls ? 76.f : 44.f) : m.choices[i].kind == Choice::Back && i ? 8.f : 0.f; };
       auto height_of = [&](size_t i) { return lead(i) + row_h(i); };
       auto offset_of = [&](float at) {
         float out = 0;
@@ -84,7 +84,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
         if (y0 + height_of(i) < top || y0 > top + tall) continue;
         if (!ch.section.empty()) {
           if (i) c.rect(x + 34, y0 + 8, w - 68, 2, {128, 128, 128, 70});
-          c.text(ch.section, x + 36, y0 + 16, 30, soft, false, 1.2f);
+          c.text(ch.section, x + 36, y0 + (m.page == Menu::Controls ? 24 : 16), m.page == Menu::Controls ? 42 : 30, soft, m.page == Menu::Controls, 1.2f);
         } else if (i && !primary(i)) c.rect(x + 34, y, w - 68, 1, {128, 128, 128, 42});
         const bool quiet = ch.kind == Choice::Back || ch.kind == Choice::Quit;
         const Ink row_ink = ink::on_row(white, close_by);
@@ -118,7 +118,8 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
           if (y >= top && y + row <= top + tall) c.hit(static_cast<int>(i), x, y, w, row);
           continue;
         }
-        const float size = c.fits(ch.label, 42, (ch.value.empty() && ch.kind != Choice::Today ? w - 90 : value_x - label_x - 18) - (ch.station.empty() ? 0.f : 150.f));
+        if (m.page == Menu::Controls && ch.kind == Choice::ControlRow) label_x += 36;
+        const float size = c.fits(ch.label, ch.kind == Choice::Back || (m.page == Menu::Controls && ch.kind == Choice::ControlRow) ? 30 : 42, (ch.value.empty() && ch.kind != Choice::Today ? w - 90 : value_x - label_x - 18) - (ch.station.empty() ? 0.f : 150.f));
         c.text(ch.label, label_x, y + row / 2 - size * .58f, size, row_ink, true, -.5f);
         if (!ch.station.empty()) c.text(ch.station, label_x + c.wide(ch.label, size, true, -.5f) + 18, y + row / 2 - 16, 30, ink::on_row(soft, close_by), false);
         const Ink readable = ink::on_row(soft, close_by);

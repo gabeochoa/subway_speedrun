@@ -135,7 +135,10 @@ inline bool assign_binding(size_t index, int k) {
 }
 inline std::string rebind(Action &a, int k) {
   const size_t index = static_cast<size_t>(&a - all().data());
-  if (!assign_binding(index, k)) return "Key already in use";
+  for (Action &other : all())
+    if (&other != &a && (listens(a) & listens(other)))
+      for (auto &i : other.inputs) if (auto *c = std::get_if<Input::KeyChord>(&i); c && c->key == k) return std::string("That key is ") + other.label;
+  if (!assign_binding(index, k)) return "That key is the game's";
   const bool saved = paths::replace_file(file, [](std::ofstream &f) {
     for (Action &x : all()) {
       f << x.id;

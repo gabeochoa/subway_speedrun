@@ -503,7 +503,7 @@ struct Game : Run {
   void sound(Sounds &s, float dt) {
     Sounds::Moment m = halted() ? Sounds::Moment{.dt = dt} : listen(dt);
     if (menu.open && !terminal.open) m.crowds = m.trains = menu.look().station_sound, m.mine = 0, m.count = m.go = m.made_it = m.hit = m.beep = m.refused = m.clunk = false, m.steps = 0, m.speed = 0;
-    s.all = menu::volume_setting;  // the player's sound, before an idea has its say. 1 is the game as it was, film and all
+    s.all = window ? static_cast<float>(menu::volume_setting) : 1;  // a film keeps its loudness
     // The three sliders too, before any idea can ask for a sound. Sounds applies them where a
     // sound is played, not where its level is worked out, so moving one is heard at once and a
     // slider at 1 leaves every sample as it was.
@@ -856,7 +856,8 @@ static void play(Game &g) {
     const int refresh = raylib::GetMonitorRefreshRate(raylib::GetCurrentMonitor());
     const int want = !raylib::IsWindowFocused() || raylib::IsWindowMinimized() || raylib::IsWindowHidden() ? 5 : g.menu.open ? std::min(refresh > 0 ? refresh : 60, 60) : 240;
     if (want != rate) raylib::SetTargetFPS(rate = want);
-    while (flying.size() >= 2) glClientWaitSync(flying.front(), GL_SYNC_FLUSH_COMMANDS_BIT, 1000000000), glDeleteSync(flying.front()), flying.erase(flying.begin());
+    // The highlight must not wait behind finished pictures.
+    while (flying.size() >= static_cast<size_t>(g.menu.open ? 1 : 2)) glClientWaitSync(flying.front(), GL_SYNC_FLUSH_COMMANDS_BIT, 1000000000), glDeleteSync(flying.front()), flying.erase(flying.begin());
     float dt = std::min(graphics::get_frame_time(), .05f);
     smooth += (graphics::get_frame_time() - smooth) * .05f;
     use_keys(g, dt), g.tick(dt), g.draw();

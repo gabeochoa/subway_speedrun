@@ -1,0 +1,18 @@
+main_menu
+key DOWN
+key DOWN
+key ENTER
+key DOWN
+key DOWN
+key DOWN
+key ENTER
+key ENTER
+expect_text "Press a key"
+key H
+expect_text "H"
+key ENTER
+key S
+expect_text "That key is Back"
+key ENTER
+key W
+expect_text "W"
