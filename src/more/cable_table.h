@@ -1,7 +1,7 @@
 #pragma once
 // A folding table of cables in the long mezzanine, with the man who runs it standing behind it. One trip in three; otherwise his corner is free.
 namespace cable_table_detail {
-inline bool here(Game &g) { return g.riding() && Crowd::share(Crowd::scramble(g.options.seed.number() * 7919 + 207), 3) <= .333f; }
+inline bool here(Game &g) { return g.riding() && g.station->name == "union_sq" && Crowd::share(Crowd::scramble(g.options.seed.number() * 7919 + 207), 3) <= .333f; }
 }  // namespace cable_table_detail
 static Idea cable_table({.name = "cable_table",
                          .about = "A folding table of cables in the mezzanine", .part = true,
