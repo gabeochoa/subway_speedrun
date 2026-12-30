@@ -4,7 +4,8 @@ import sys, math, numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 O = sys.argv[1] + '/'; ONLY = set(sys.argv[2:]); R = np.random.default_rng(41); EN = '/System/Library/Fonts/HelveticaNeue.ttc'
 F = lambda s, i=1: ImageFont.truetype(EN, int(s), index=i)
-want = lambda *n: not ONLY or ONLY & set(n)
+OFFERED = set()
+def want(*n): OFFERED.update(n); return not ONLY or ONLY & set(n)
 def noise(h, w, scales, seed):
     r = np.random.default_rng(seed); o = np.zeros((h, w), 'f4')
     for s, a in scales:
@@ -168,3 +169,4 @@ def front(kind):
     d.rectangle((0, Y(-.06), W, H), fill=(20, 20, 20)); d.rectangle((0, Y(-.02), W, Y(-.10)), fill=(96, 92, 86)); save('front_' + kind, np.asarray(im).astype('f4') / 255 * (.9 + .12 * n[..., None]))
 for k in ('r160', 'r68', 'r142', 'r62', 'r46'):
     if want('front_' + k): front(k)
+if ONLY - OFFERED: sys.exit('nothing here is called ' + ' '.join(sorted(ONLY - OFFERED)))

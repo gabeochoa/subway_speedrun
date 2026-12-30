@@ -18,7 +18,9 @@ def blur(a, k):
     for ax in (0, 1):
         for _ in range(3): a = sum(np.roll(a, i, ax) for i in range(-k, k + 1)) / (2 * k + 1)
     return a
+OFFERED = set()
 def save(n, c):
+    OFFERED.add(n)
     if ONLY and n not in ONLY: return
     c = np.asarray(c, 'f4')
     if c.ndim == 2: c = np.stack([c] * 3, -1)
@@ -860,3 +862,5 @@ if not ONLY or 'steel_turnstile' in ONLY:
         c[:3]=.92; c[-3:]=.18; c[:,:3]=.85; c[:,-3:]=.2
         a[(i//2)*256:(i//2+1)*256,(i%2)*256:(i%2+1)*256]=c
     save('steel_turnstile',np.clip(a,0,1))
+
+if set(ONLY) - OFFERED: sys.exit('nothing here is called ' + ' '.join(sorted(set(ONLY) - OFFERED)))

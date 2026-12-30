@@ -6,7 +6,8 @@ from PIL import Image, ImageDraw, ImageFont
 O = os.path.abspath(sys.argv[1]) + '/'; WHERE = sys.argv[2]; ONLY = set(sys.argv[3:]); HERE = os.path.dirname(os.path.abspath(__file__)); R = np.random.default_rng(7)
 HV = '/System/Library/Fonts/HelveticaNeue.ttc'; TIMES = '/System/Library/Fonts/Supplemental/Times New Roman Bold.ttf'
 font = lambda s, i=1: ImageFont.truetype(HV, int(s), index=i)
-want = lambda *n: not ONLY or ONLY & set(n)
+OFFERED = set()
+def want(*n): OFFERED.update(n); return not ONLY or ONLY & set(n)
 def blur(a, r):
     a = a.astype('f4'); k = max(1, int(round(r)))
     for ax in (0, 1):
@@ -441,3 +442,4 @@ if want('step_edge'):
     for x in range(-20,540,10): d.line((x,128,x+24,0),fill=(52,54,56),width=3); d.line((x+4,128,x+28,0),fill=(34,34,36),width=3)
     for _ in range(260): x=r.choice([r.normal(170,45),r.normal(342,45)]); y=r.random()*128; d.line((x,y,x+8,y-42),fill=(92,95,98),width=2)
     save('step_edge',np.asarray(i).astype('f4')/255)
+if ONLY - OFFERED: sys.exit('nothing here is called ' + ' '.join(sorted(ONLY - OFFERED)))

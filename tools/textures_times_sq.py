@@ -10,7 +10,8 @@ O = os.path.abspath(sys.argv[1]) + '/'; WHERE = sys.argv[2]; ONLY = set(sys.argv
 os.makedirs(O, exist_ok=True)
 HV = '/System/Library/Fonts/HelveticaNeue.ttc'; TIMES = '/System/Library/Fonts/Supplemental/Times New Roman Bold.ttf'
 font = lambda s, i=1: ImageFont.truetype(HV, int(s), index=i)
-want = lambda *n: not ONLY or ONLY & set(n)
+OFFERED = set()
+def want(*n): OFFERED.update(n); return not ONLY or ONLY & set(n)
 rgb = lambda *c: np.array(c, 'f4')
 I8 = lambda c: tuple(int(v * 255) for v in c)
 def blur(a, r):
@@ -752,3 +753,4 @@ if want('ts_sign_faces'):
     S = Image.new('RGB', (W2, H2), (15, 15, 16))
     for b, (x, y, w, h) in zip(B, rects): S.paste(sign_faces.draw(b[1], (w, h), FACE, HV), (x, y))
     a = np.asarray(S).astype('f4') / 255; q = noise(H2, W2, [(300, 1), (60, .6)], 5); flat_normal('ts_sign_faces'); save('ts_sign_faces', a * (.92 + .08 * q[..., None]) + .006 * q[..., None])
+if ONLY - OFFERED: sys.exit('nothing here is called ' + ' '.join(sorted(ONLY - OFFERED)))

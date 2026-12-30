@@ -6,6 +6,7 @@ import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rooms import *
 from cars import *
 A = sys.argv[sys.argv.index('--') + 1:]; TEX, OUT = os.path.abspath(A[0]), A[1]; SPP = int(A[2]) if len(A) > 2 else 200; ONLY = A[3:] or list(CARS)
+if set(ONLY) - set(CARS): sys.exit('no car is called ' + ' '.join(sorted(set(ONLY) - set(CARS))))
 GLOW = {'lamp': ((1, .96, .88), 20), 'car_led': (None, .35), 'car_ads': (None, .25)}
 FLOOR_TO_ROOF, WALL = 2.08, .09
 
