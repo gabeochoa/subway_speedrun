@@ -835,7 +835,7 @@ static void use_keys(Game &g, float dt) {
   if (graphics::is_key_pressed(raylib::KEY_RIGHT_BRACKET)) g.people(std::max(1, g.crowd.count() * 3 / 2));
 #endif
 #ifndef SUBWAY_DEMO
-  if (graphics::is_key_pressed(raylib::KEY_LEFT_BRACKET)) g.people(std::max(1, g.crowd.count() * 2 / 3))  // zero means the seed's crowd, not nobody;
+  if (graphics::is_key_pressed(raylib::KEY_LEFT_BRACKET)) g.people(std::max(1, g.crowd.count() * 2 / 3));  // zero means the seed's crowd, not nobody
 #endif
 }
 

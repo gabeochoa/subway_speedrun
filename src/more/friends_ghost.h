@@ -44,9 +44,9 @@ std::vector<ghosts::Trail> gather(Run opening, const std::string &seed, const st
 void look(Game &g) {
   looked = true;
   std::error_code failed;
-  const bool any = std::ranges::any_of({folder(), folder() / g.options.seed.name}, [&](const std::filesystem::path &where) {
-    return std::ranges::any_of(std::filesystem::directory_iterator(where, failed), [](const auto &file) { return file.path().extension() == ".run"; });
-  });
+  bool any = false;
+  for (const std::filesystem::path &where : {folder(), folder() / g.options.seed.name})
+    for (const auto &file : std::filesystem::directory_iterator(where, failed)) any |= file.path().extension() == ".run";
   if (!any) return friends.clear();  // an empty folder does not need a copy of the station
   soon = std::async(std::launch::async, [run = g.opening, seed = g.options.seed.name, mode = g.mode().id, plan = *g.floor]() mutable {
     run.floor = &plan, run.crowd.plan = &plan;

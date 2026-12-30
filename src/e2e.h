@@ -74,9 +74,9 @@ struct Snapshot {
     f.seekg(0);
     for (auto *v : {&run, &people}) {
       uint32_t n = 0;
-      if (!f.read(reinterpret_cast<char *>(&n), 4) || static_cast<std::streamoff>(n) * 4 > whole - f.tellg()) return void(run.clear(), people.clear());
+      if (!f.read(reinterpret_cast<char *>(&n), 4) || static_cast<std::streamoff>(n) * 4 > whole - f.tellg()) { run.clear(), people.clear(); return; }
       v->resize(n);
-      if (!f.read(reinterpret_cast<char *>(v->data()), static_cast<std::streamsize>(n) * 4)) return void(run.clear(), people.clear());
+      if (!f.read(reinterpret_cast<char *>(v->data()), static_cast<std::streamsize>(n) * 4)) { run.clear(), people.clear(); return; }
     }
     if (f.tellg() != whole || people.size() % EACH) run.clear(), people.clear();  // a partial person is not a snapshot to compare against
   }
