@@ -3,7 +3,7 @@
 struct StepsStreet { const char *zone; float x, d, ux, ud, vx, vd, y; };
 static constexpr StepsStreet STEPSSTREETS[] = {{"up_42_north", 56.93f, 96.99f, 0.962f, -0.272f, 0.272f, 0.962f, 18.30f}};
 static Idea red_steps({.name = "red_steps",
-                       .about = "People sit on the glowing red steps",
+                       .about = "People sit on the glowing red steps", .part = true,
                        .people = [](Game &g, std::vector<CrowdView::Seat> &out) {
                          if (g.station->name != "times_sq") return;
                          for (const StepsStreet &s : STEPSSTREETS) {

@@ -4,7 +4,7 @@
 // follows the nearest moving train down there, so it is loudest beside you and only a thin edge
 // of it reaches the mezzanine.
 namespace curve_squeal {
-inline Idea idea{{.name = "curve_squeal", .about = "the curve under the 4 5 6", .sound = [](Game &g, Sounds &s, float) {
+inline Idea idea{{.name = "curve_squeal", .about = "the curve under the 4 5 6", .part = true, .sound = [](Game &g, Sounds &s, float) {
   const size_t here = g.floor->zone[g.here()];
   for (size_t i = 0; i < g.trip.trains.size(); i++) {
     const Berth &b = g.floor->trains[i];

@@ -26,7 +26,7 @@ void put(Game &g, const std::string &name, const CarAt &c, float right, float ah
 }  // namespace rainglass
 
 static Idea rain_on_glass({.name = "rain_on_glass",
-                           .about = "Rain still on the windows",
+                           .about = "Rain still on the windows", .part = true,
                            .things = [](Game &g, const View &v, const Zones &seen) {
                              for (const char *kind : {"r160", "r68", "r142"}) g.station->rooms.piece(std::format("rain_on_glass_{}", kind)).placed.clear();
                              if (Crowd::share(Crowd::scramble(g.options.seed.number() * 7919 + 5), 3) > .50f) return;

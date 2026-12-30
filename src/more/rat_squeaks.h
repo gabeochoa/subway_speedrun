@@ -4,7 +4,7 @@
 namespace rat_squeaks {
 inline float when = 1e9f, squeak_at = 1e9f;
 inline int spells = 0;
-inline Idea idea{{.name = "rat_squeaks", .about = "rats on the tracks", .start = [](Game &g) {
+inline Idea idea{{.name = "rat_squeaks", .about = "rats on the tracks", .part = true, .start = [](Game &g) {
   spells = 0, when = 14 + 20 * Crowd::share(Crowd::scramble(g.crowd.seed ^ 0x7a75u), 0);
   squeak_at = 40 + 70 * Crowd::share(Crowd::scramble(g.crowd.seed ^ 0x7a75u), 90);
 }, .sound = [](Game &g, Sounds &s, float) {

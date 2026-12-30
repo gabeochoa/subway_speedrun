@@ -11,7 +11,7 @@ std::function<bool()> was;
 
 inline Idea idea{{
     .name = "ready_set",
-    .about = "hold the restart key until you are ready",
+    .about = "hold the restart key until you are ready", .part = true,
     .keys =
         [](Game &g) {
           if (controls::pressed("again") && !armed && !daily::of_seed(g.options.seed.name)) armed = true, was = g.stop;

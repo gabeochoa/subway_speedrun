@@ -1,7 +1,7 @@
 #pragma once
 // Light from an arriving train's headlights slides along the tunnel wall before the train itself is in.
 static Idea headlight_wash({.name = "headlight_wash",
-                            .about = "Headlight light arrives along the wall before the train does",
+                            .about = "Headlight light arrives along the wall before the train does", .part = true,
                             .things =
                                 [](Game &g, const View &, const Zones &seen) {
                                   if (!g.riding()) return;

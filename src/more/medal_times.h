@@ -11,7 +11,7 @@ bool finished = false;
 
 inline Idea idea{{
     .name = "medal_times",
-    .about = "the medal times, on the sign before the doors open",
+    .about = "the medal times, on the sign before the doors open", .part = true,
     .start =
         [](Game &g) {
           // A best tape, or a try in the trip's history. Either means it was finished once.

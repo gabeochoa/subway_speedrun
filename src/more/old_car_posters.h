@@ -7,7 +7,7 @@ using cars::put;
 }  // namespace oldposters
 
 static Idea old_car_posters({.name = "old_car_posters",
-                             .about = "A map and different posters in the old cars",
+                             .about = "A map and different posters in the old cars", .part = true,
                              .things = [](Game &g, const View &v, const Zones &seen) {
                                for (int i = 0; i < 4; i++) g.station->rooms.piece(std::format("old_car_posters_{}", i)).placed.clear();
                                cars::each_car(g, v, seen, 29512, [&](const oldposters::CarAt &c) {

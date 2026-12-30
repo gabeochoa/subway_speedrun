@@ -6,7 +6,7 @@ namespace date_on_the_card {
 
 inline Idea idea{{
     .name = "date_on_the_card",
-    .about = "the card is stamped with the date",
+    .about = "the card is stamped with the date", .part = true,
     .hud =
         [](Game &g, Hud &h, float w, float high) {
           if (g.trip.state != Trip::MADE_IT || g.trip.lasted() - g.trip.time < .45f) return;

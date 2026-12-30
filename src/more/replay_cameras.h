@@ -14,7 +14,7 @@ bool showing(Game &g) { return on && g.watching && g.trip.state != Trip::RIDING;
 
 inline Idea idea{{
     .name = "replay_cameras",
-    .about = "F7 watches a replay from the station cameras",
+    .about = "F7 watches a replay from the station cameras", .part = true,
     .start = [](Game &) { cameras.cut(); },
     .keys =
         [](Game &g) {

@@ -3,7 +3,7 @@
 // low ceiling, brakes screeching, settles against the end of the line, and leaves the same way. In real footage it stands several decibels
 // farther over its platform than a 1, 2 or 3 does over theirs, and phones squash that.
 namespace shuttle_louder {
-inline Idea idea{{.name = "shuttle_louder", .about = "the shuttle, way louder", .heard = [](Game &g, Sounds &, Sounds::Moment &m) {
+inline Idea idea{{.name = "shuttle_louder", .about = "the shuttle, way louder", .part = true, .heard = [](Game &g, Sounds &, Sounds::Moment &m) {
   // The train already in the game, at the strength this platform really gets. Between trains
   // nothing here runs at all, because the difference is what makes it loud.
   if (!g.riding() || g.trip.trains.size() != g.floor->trains.size()) return;

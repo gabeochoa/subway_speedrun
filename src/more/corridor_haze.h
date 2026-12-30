@@ -4,7 +4,7 @@
 
 static Idea corridor_haze_idea{{
     .name = "corridor_haze",
-    .about = "Haze in the long corridors",
+    .about = "Haze in the long corridors", .part = true,
     .things =
         [](Game &g, const View &v, const Zones &) {
           const std::string &zone = g.floor->zones[g.floor->zone[g.here()]];

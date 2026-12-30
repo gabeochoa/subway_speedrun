@@ -7,7 +7,7 @@ namespace nearby_steps {
 inline std::vector<float> phase;
 inline int played = 0;
 inline float allowance = 0;
-inline Idea idea{{.name = "nearby_steps", .about = "other people's steps", .start = [](Game &) { phase.clear(); allowance = 0; }, .sound = [](Game &g, Sounds &s, float dt) {
+inline Idea idea{{.name = "nearby_steps", .about = "other people's steps", .part = true, .start = [](Game &) { phase.clear(); allowance = 0; }, .sound = [](Game &g, Sounds &s, float dt) {
   if (phase.size() < g.crowd.x.size()) phase.resize(g.crowd.x.size(), -1);
   allowance = std::min(2.f, allowance + dt * 15);
   struct Landed { float volume, pitch, pan; const char *kind; };

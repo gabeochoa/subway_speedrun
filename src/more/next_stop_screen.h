@@ -29,7 +29,7 @@ void clear(Pieces &p) {
 }  // namespace nextstop
 
 static Idea next_stop_screen({.name = "next_stop_screen",
-                              .about = "The hanging sign changes as the train comes in",
+                              .about = "The hanging sign changes as the train comes in", .part = true,
                               .things = [](Game &g, const View &v, const Zones &seen) {
                                 nextstop::Pieces &p = nextstop::pieces(g);
                                 nextstop::clear(p);

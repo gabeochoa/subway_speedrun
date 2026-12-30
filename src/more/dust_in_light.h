@@ -8,7 +8,7 @@ static float settled = 0, last = -1;
 
 static Idea dust_in_light_idea{{
     .name = "dust_in_light",
-    .about = "Dust floating in the light",
+    .about = "Dust floating in the light", .part = true,
     .things =
         [](Game &g, const View &v, const Zones &seen) {
           if (g.floor->zones[g.floor->zone[g.here()]].starts_with("up_")) return;

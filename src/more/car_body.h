@@ -2,7 +2,7 @@
 // A car is low and close: trucks and motors through the floor while it moves, and the shell and
 // air conditioning while it stands. The joints stay as subtle as they are.
 namespace car_body {
-inline Idea idea{{.name = "car_body", .about = "low body inside a car", .sound = [](Game &g, Sounds &s, float) {
+inline Idea idea{{.name = "car_body", .about = "low body inside a car", .part = true, .sound = [](Game &g, Sounds &s, float) {
   const int in = g.inside();
   if (in < 0 || !g.riding()) return;
   const float now = g.trip.trains[static_cast<size_t>(in)].along(g.trip.clock), was = g.trip.trains[static_cast<size_t>(in)].along(g.trip.clock - .1f);

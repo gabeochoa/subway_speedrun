@@ -26,7 +26,7 @@ void put(Game &g, const std::string &name, const CarAt &c, float right, float ah
 }  // namespace stencils
 
 static Idea car_stencils({.name = "car_stencils",
-                          .about = "Warning plates and shop stencils",
+                          .about = "Warning plates and shop stencils", .part = true,
                           .things = [](Game &g, const View &v, const Zones &seen) {
                             for (const char *kind : {"r160", "r68", "r142"}) g.station->rooms.piece(std::format("car_stencils_{}", kind)).placed.clear();
                             cars::each_car(g, v, seen, 57093, [&](const stencils::CarAt &c) { stencils::put(g, std::format("car_stencils_{}", c.kind->name), c, 0, 0); });

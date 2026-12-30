@@ -2,7 +2,7 @@
 // The platform feels a train before it sees one. Air comes out of the tunnel for a few seconds,
 // harder and harder, and then the train itself takes over.
 namespace tunnel_wind {
-inline Idea idea{{.name = "tunnel_wind", .about = "air ahead of a train", .sound = [](Game &g, Sounds &s, float) {
+inline Idea idea{{.name = "tunnel_wind", .about = "air ahead of a train", .part = true, .sound = [](Game &g, Sounds &s, float) {
   const size_t here = g.floor->zone[g.here()];
   if (g.inside() >= 0) return;
   for (size_t i = 0; i < g.trip.trains.size(); i++) {

@@ -26,7 +26,7 @@ void clear(Pieces &p) {
 }  // namespace carcards
 
 static Idea car_cards({.name = "car_cards",
-                       .about = "Different ads over the windows in every car",
+                       .about = "Different ads over the windows in every car", .part = true,
                        .things = [](Game &g, const View &v, const Zones &seen) {
                          carcards::Pieces &p = carcards::pieces(g);
                          carcards::clear(p);

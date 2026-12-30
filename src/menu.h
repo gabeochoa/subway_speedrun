@@ -281,9 +281,9 @@ struct Menu {
       choices.push_back({Choice::GoGhosts, "ghosts", "Ghosts", "", ""});
       choices.push_back({Choice::GoControls, "controls", "Controls", "", ""});
       choices.push_back({Choice::GoAccessibility, "accessibility", "Accessibility", "", ""});
-      const Setting *ride = Setting::find("ride_between"), *itself = Setting::find("ride_by_itself");
-      Choice next{Choice::NextTripRow, "next_trip", "Next trip", "", !ride || *ride <= 0 ? "Off" : itself && *itself > 0 ? "By itself" : "When I press Enter"};
-      next.changed = ride && itself && (static_cast<float>(*ride) != ride->usual || static_cast<float>(*itself) != itself->usual);
+      const Setting *itself = Setting::find("ride_by_itself");
+      Choice next{Choice::NextTripRow, "next_trip", "Next trip", "", itself && *itself > 0 ? "By itself" : "When I press Enter"};  // staying on is part of the game; whether it asks first is the player's
+      next.changed = itself && static_cast<float>(*itself) != itself->usual;
       choices.push_back(next);
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == Controls) {
@@ -337,6 +337,7 @@ struct Menu {
   template <class G> void sound(G &g, Sounds &s, float dt);
 
   void setting_row(const Setting &s, std::string label, std::string detail) {
+    if (s.part) return;
     const int i = static_cast<int>(std::ranges::find(Setting::all(), &s) - Setting::all().begin());
     const bool ghost = s.name == "best_ghost" || s.name == "friends_ghost";
     const bool locked = ghost && mode_here && (mode_here->chains || !modes::finished(*mode_here, seed_here));
@@ -710,10 +711,9 @@ template <class G> void Menu::keys(G &g, float dt) {
       if (Setting *on = modes::practice()) on->set(picking ? (*on > 0 ? 0.f : 1.f) : by > 0 ? 1.f : 0.f);
     }
     else if (c.kind == Choice::NextTripRow) {
-      Setting *ride = Setting::find("ride_between"), *itself = Setting::find("ride_by_itself");
-      if (!ride || !itself) return;
-      const int now = *ride <= 0 ? 0 : *itself > 0 ? 2 : 1, next = picking ? (now + 1) % 3 : std::clamp(now + by, 0, 2);
-      ride->set(next > 0 ? 1.f : 0.f), itself->set(next == 2 ? 1.f : 0.f);
+      Setting *itself = Setting::find("ride_by_itself");
+      if (!itself) return;
+      itself->set(picking ? (*itself > 0 ? 0.f : 1.f) : by > 0 ? 1.f : 0.f);
     } else if (c.kind == Choice::StationRow) station_setting.set(static_cast<float>((static_cast<int>(station_setting) + by + 3) % 3));
     else if (c.kind == Choice::LookRow) {
       std::vector<const Look *> all = looks();

@@ -48,7 +48,7 @@ void spend(Game &g, daily::Result &r) {  // the try that counted, ended some oth
 
 inline Idea idea{{
     .name = "todays_trip",
-    .about = "the trip everybody gets today",
+    .about = "the trip everybody gets today", .part = true,
     .start =
         [](Game &g) {
           day = g.mode().id == "one_trip" ? daily::of_seed(g.options.seed.name) : std::nullopt,  // a chain or a walk on the date is not the daily try

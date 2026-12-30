@@ -23,7 +23,7 @@ inline void drop(Game &g, raylib::Vector3 at, float half, float tall) { g.sprite
 }  // namespace leak_water
 
 static Idea leak({.name = "leak",
-                  .about = "Water drips from the ceiling into a bucket",
+                  .about = "Water drips from the ceiling into a bucket", .part = true,
                   .things =
                       [](Game &g, const View &, const Zones &seen) {
                         using namespace leak_water;

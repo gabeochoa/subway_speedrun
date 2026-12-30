@@ -17,7 +17,7 @@ inline void lamp(Game &g, const Placed &q, float h, Sprites::Color c) {
 }  // namespace signal_detail
 
 static Idea platform_signals({.name = "platform_signals",
-                              .about = "Signals at the ends of the platforms change behind each train",
+                              .about = "Signals at the ends of the platforms change behind each train", .part = true,
                               .things =
                                   [](Game &g, const View &, const Zones &seen) {
                                     if (!g.riding()) return;

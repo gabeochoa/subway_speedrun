@@ -4,7 +4,7 @@
 namespace crowd_cough {
 inline float when = 1e9f;
 inline int coughs = 0;
-inline Idea idea{{.name = "crowd_cough", .about = "a cough in the crowd", .start = [](Game &g) {
+inline Idea idea{{.name = "crowd_cough", .about = "a cough in the crowd", .part = true, .start = [](Game &g) {
   coughs = 0, when = 12 + 20 * Crowd::share(Crowd::scramble(g.crowd.seed ^ 0xc0f7u), 0);
 }, .sound = [](Game &g, Sounds &s, float) {
   bool now = false;

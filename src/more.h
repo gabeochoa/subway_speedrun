@@ -14,6 +14,7 @@ class Setting {
 public:
   const std::string name, about;
   const float usual, low, high;
+  bool part = false;  // always part of the game: no menu shows it and nothing saves it, so --set and the terminal last one session
 
   Setting(std::string called, std::string what, float value, float least = 0, float most = 1) : now(value), name(std::move(called)), about(std::move(what)), usual(value), low(least), high(most) { all().push_back(this); }
   Setting(const Setting &) = delete;
@@ -35,19 +36,20 @@ public:
     std::ifstream f(path);
     float v = 0;
     for (std::string called; f >> called >> v;)
-      if (Setting *s = find(called)) s->set(v);
+      if (Setting *s = find(called); s && !s->part) s->set(v);  // a 0 saved before it was part of the game does not take it out again
   }
   static void save(const std::filesystem::path &path) {
     std::error_code failed;
     std::filesystem::create_directories(path.parent_path(), failed);
     std::ofstream f(path);
     for (const Setting *s : all())
-      if (s->now != s->usual) f << s->name << ' ' << s->now << '\n';
+      if (!s->part && s->now != s->usual) f << s->name << ' ' << s->now << '\n';
   }
 };
 
 struct More {
   std::string name, about;
+  bool part = false;  // it is simply the station, so nobody chooses it. On, in no menu, and only the terminal or --set can move it, for one session
   std::function<void(Game &)> settle{}; // background work that can change a picture, waited for before a test takes one
   std::function<void(Game &)> start{};  // a trip has just been set out, or set out again
   std::function<void(Game &)> step{};   // and has moved on a little
@@ -67,7 +69,7 @@ class Idea {
   Setting on;
 
 public:
-  explicit Idea(More m) : what(std::move(m)), on(what.name, what.about, what.usual) { all().push_back(this); }
+  explicit Idea(More m) : what(std::move(m)), on(what.name, what.about, what.part ? 1.f : what.usual) { on.part = what.part, all().push_back(this); }
   static std::vector<Idea *> &all() {
     static std::vector<Idea *> every;
     return every;

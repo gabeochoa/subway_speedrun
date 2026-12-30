@@ -3,7 +3,7 @@
 // a joint, so the pair comes closer together as the train gets faster, and a little flange
 // squeal only where the track really bends.
 static Idea joints_in_car({.name = "joints_in_car",
-                         .about = "Rail joints and flange squeal while you ride",
+                         .about = "Rail joints and flange squeal while you ride", .part = true,
                          .sound = [](Game &g, Sounds &s, float dt) {
                            const int t = g.inside();
                            if (t < 0 || !g.riding()) return;

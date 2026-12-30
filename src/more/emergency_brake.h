@@ -7,7 +7,7 @@ using cars::put;
 }  // namespace emergency
 
 static Idea emergency_brake({.name = "emergency_brake",
-                             .about = "The emergency brake by the end door",
+                             .about = "The emergency brake by the end door", .part = true,
                              .things = [](Game &g, const View &v, const Zones &seen) {
                                g.station->rooms.piece("emergency_brake").placed.clear();
                                cars::each_car(g, v, seen, 58416, [&](const emergency::CarAt &c) {

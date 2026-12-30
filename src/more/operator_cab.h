@@ -21,7 +21,7 @@ inline std::vector<Lead> leads(Game &g) {
 }  // namespace cab
 
 static Idea operator_cab({.name = "operator_cab",
-                          .about = "The operator in the cab",
+                          .about = "The operator in the cab", .part = true,
                           .people = [](Game &g, std::vector<CrowdView::Seat> &out) {
                             const auto leads = cab::leads(g);
                             for (const cab::Lead &c : leads) {

@@ -11,7 +11,7 @@ static std::function<bool()> was_stop;
 
 static Idea photo_mode_fly_idea{{
     .name = "photo_mode_fly",
-    .about = "Photo mode, on F2",
+    .about = "Photo mode, on F2", .part = true,
     .start =
         [](Game &g) {
           if (photo_mode::on) g.options.words = photo_mode::was_words;

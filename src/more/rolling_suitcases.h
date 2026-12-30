@@ -10,7 +10,7 @@ inline float last = -1;
 }  // namespace rolling_suitcases_state
 static Idea rolling_suitcases(
     {.name = "rolling_suitcases",
-     .about = "Suitcases roll behind people who are here for the day",
+     .about = "Suitcases roll behind people who are here for the day", .part = true,
      .start = [](Game &) { rolling_suitcases_state::cases.clear(), rolling_suitcases_state::last = -1; },
      .things =
          [](Game &g, const View &, const Zones &) {

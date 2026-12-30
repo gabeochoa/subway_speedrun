@@ -4,7 +4,7 @@
 
 static Idea contact_shadows_idea{{
     .name = "contact_shadows",
-    .about = "Shadows under people",
+    .about = "Shadows under people", .part = true,
     .things =
         [](Game &g, const View &v, const Zones &) {
           for (const auto &s : g.view.close_up()) {

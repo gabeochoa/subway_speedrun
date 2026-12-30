@@ -1,7 +1,7 @@
 #pragma once
 // This is New York at the end of the day, so a lot of free hands have a coffee in them. Anybody already carrying a bag in that hand keeps it instead.
 static Idea coffee_cups({.name = "coffee_cups",
-                    .about = "People are carrying coffee",
+                    .about = "People are carrying coffee", .part = true,
                     .things = [](Game &g, const View &, const Zones &) {
                       static constexpr const char *WHAT[] = {"coffee_cups", "coffee_cup_navy", "coffee_cup_kraft"};
                       for (const char *c : WHAT) g.station->rooms.piece(c).placed.clear();

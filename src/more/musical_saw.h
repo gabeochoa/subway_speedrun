@@ -66,7 +66,7 @@ inline void nudge(Placed &p, float x, float y, float z) {
   p.x += -std::cos(f) * x + std::sin(f) * z, p.z -= std::sin(f) * x + std::cos(f) * z, p.y += y;
 }
 
-inline Idea idea{{.name = "musical_saw", .about = "a woman playing a musical saw at the north end of the gallery",
+inline Idea idea{{.name = "musical_saw", .about = "a woman playing a musical saw at the north end of the gallery", .part = true,
   .people = [](Game &g, std::vector<CrowdView::Seat> &out) {
     if (!here(g)) return;
     const Playing p = playing(g.crowd.time());

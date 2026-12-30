@@ -43,7 +43,7 @@ inline Placed hers(const Game &g, float turn, float x, float z, float up, float 
   return p;
 }
 inline float was = -1;
-inline Idea idea{{.name = "churro_cart", .about = "a churro cart in the hall, and the woman behind it",
+inline Idea idea{{.name = "churro_cart", .about = "a churro cart in the hall, and the woman behind it", .part = true,
   .people = [](Game &g, std::vector<CrowdView::Seat> &out) {
     if (!g.riding() || g.station->name != "union_sq") return;
     const Now n = now(g);

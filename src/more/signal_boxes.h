@@ -12,7 +12,7 @@ inline Placed on_track(Game &g, const Berth &b, float s, float right, float turn
 }  // namespace relay_detail
 
 static Idea signal_boxes({.name = "signal_boxes",
-                          .about = "Relay cases and cables on the tunnel walls",
+                          .about = "Relay cases and cables on the tunnel walls", .part = true,
                           .things =
                               [](Game &g, const View &, const Zones &seen) {
                                 if (!g.riding()) return;

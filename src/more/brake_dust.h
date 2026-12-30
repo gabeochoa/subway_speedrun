@@ -28,7 +28,7 @@ void clear(Pieces &p) {
 }  // namespace brakedust
 
 static Idea brake_dust({.name = "brake_dust",
-                        .about = "Dirt low on the sides of the cars",
+                        .about = "Dirt low on the sides of the cars", .part = true,
                         .things = [](Game &g, const View &v, const Zones &seen) {
                           brakedust::Pieces &p = brakedust::pieces(g);
                           brakedust::clear(p);

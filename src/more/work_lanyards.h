@@ -1,7 +1,7 @@
 #pragma once
 // Half the evening crowd came straight from an office and never took the badge off. People in work clothes may have a lanyard now, badge down at the waist.
 static Idea work_lanyards({.name = "work_lanyards",
-                    .about = "People still have their work badges on",
+                    .about = "People still have their work badges on", .part = true,
                     .things = [](Game &g, const View &, const Zones &) {
                       static constexpr const char *WHAT[] = {"work_lanyards"};
                       static constexpr raylib::Vector3 HEAD[] = {{0.025f, 0.279f, 0.112f}, {0.034f, 0.268f, 0.085f}, {0.037f, 0.238f, 0.079f}, {0.004f, 0.320f, 0.131f}, {0.007f, 0.320f, 0.132f}, {-0.002f, 0.331f, 0.176f}, {0.003f, 0.411f, 0.145f}, {0.009f, 0.430f, 0.157f}, {0.037f, 0.249f, 0.089f}, {0.038f, 0.225f, 0.099f}, {0.033f, 0.230f, 0.116f}, {0.013f, 0.295f, 0.162f}, {-0.021f, 0.257f, 0.115f}, {-0.020f, 0.250f, 0.096f}, {-0.004f, 0.318f, 0.077f}, {-0.021f, 0.265f, 0.113f}, {0.036f, 0.258f, 0.075f}, {0.030f, 0.381f, 0.106f}, {-0.007f, 0.233f, 0.152f}, {0.038f, 0.236f, 0.071f}, {0.016f, 0.310f, 0.127f}, {0.004f, 0.325f, 0.126f}, {0.002f, 0.357f, 0.170f}, {0.004f, 0.311f, 0.176f}, {0.017f, 0.319f, 0.145f}, {0.009f, 0.350f, 0.130f}, {0.009f, 0.322f, 0.135f}, {-0.000f, 0.304f, 0.177f}, {0.004f, 0.320f, 0.160f}, {0.004f, 0.318f, 0.116f}, {0.007f, 0.373f, 0.171f}, {0.006f, 0.322f, 0.142f}, {0.007f, 0.315f, 0.161f}, {-0.003f, 0.423f, 0.100f}, {0.004f, 0.315f, 0.155f}};

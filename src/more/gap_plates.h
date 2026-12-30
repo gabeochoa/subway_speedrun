@@ -13,7 +13,7 @@ inline float heard = -100;
 }  // namespace gap_detail
 
 static Idea gap_plates({.name = "gap_plates",
-                        .about = "The 4 5 6 gap plates slide out to trains",
+                        .about = "The 4 5 6 gap plates slide out to trains", .part = true,
                         .start = [](Game &) { gap_detail::heard = -100; },
                         .things =
                             [](Game &g, const View &, const Zones &seen) {

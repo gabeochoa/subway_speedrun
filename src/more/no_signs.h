@@ -28,7 +28,7 @@ inline GLuint dark() {
 
 inline Idea idea{{
     .name = "no_signs",
-    .about = "blank signs while the circle is lit",
+    .about = "blank signs while the circle is lit", .part = true,
     .things = [](Game &g, const View &, const Zones &) {
       static constexpr const char *SIGNS[] = {"signs", "sign_board", "car_sign", "car_led", "screens", "tablets", "plates"};
       const bool blank = g.mode().set & mode.what.set;

@@ -21,7 +21,7 @@ inline std::pair<int, float> chain(float beats, float a_pose, bool smooth = true
   const float at = std::fmod(std::fmod(beats / a_pose, 4.f) + 4, 4.f), t = at - std::floor(at);
   return {static_cast<int>(std::floor(at)), smooth ? t * t * (3 - 2 * t) : t};
 }
-inline Idea idea{{.name = "hare_krishna", .about = "the Hare Krishna group over the 4 5 6",
+inline Idea idea{{.name = "hare_krishna", .about = "the Hare Krishna group over the 4 5 6", .part = true,
   .people = [](Game &g, std::vector<CrowdView::Seat> &out) {
     if (!here(g)) return;
     const float b = beats_at(g.crowd.time() - 1.5f);

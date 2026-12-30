@@ -3,7 +3,7 @@
 // around you: a few nearby voices in a thin crowd, and a dense layer with feet and bags in it
 // when the hall is packed. The count comes from the crowd itself, not from the zone.
 namespace crowd_murmur_size {
-inline Idea idea{{.name = "crowd_murmur_size", .about = "voices that grow with the crowd", .sound = [](Game &g, Sounds &s, float) {
+inline Idea idea{{.name = "crowd_murmur_size", .about = "voices that grow with the crowd", .part = true, .sound = [](Game &g, Sounds &s, float) {
   if (g.station->name != "times_sq" || g.inside() >= 0) return;
   int close = 0, around = 0;
   for (int i = 0; i < g.crowd.count(); i++) {

@@ -21,7 +21,7 @@ inline float rolled(Game &g, const CarAt &c) {
 }  // namespace rollingcup
 
 static Idea rolling_cup({.name = "rolling_cup",
-                         .about = "A coffee cup rolls when the train brakes",
+                         .about = "A coffee cup rolls when the train brakes", .part = true,
                          .things = [](Game &g, const View &v, const Zones &seen) {
                            for (int i = 0; i < 12; i++) g.station->rooms.piece(std::format("rolling_cup_{}", i)).placed.clear();
                            cars::each_car(g, v, seen, 80996, [&](const rollingcup::CarAt &c) {

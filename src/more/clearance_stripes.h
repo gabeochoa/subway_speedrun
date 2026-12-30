@@ -12,7 +12,7 @@ inline Placed on_track(Game &g, const Berth &b, float s, float right, float turn
 }  // namespace clearance_detail
 
 static Idea clearance_stripes({.name = "clearance_stripes",
-                               .about = "Clearance stripes where the tunnel leaves no room",
+                               .about = "Clearance stripes where the tunnel leaves no room", .part = true,
                                .things =
                                    [](Game &g, const View &, const Zones &seen) {
                                      if (!g.riding()) return;

@@ -11,6 +11,7 @@
 //   type_its_seed         types the seed of the trip you are on
 //   main_menu             opens the main menu, pausing the trip if there is one. The look is whatever --menu says
 //   every_setting_once    the settings a player wants are each on one menu page, and the station's switches are on none of them
+//   expect_saved_settings a saved 0 for part of the game is ignored, and a real choice is still kept
 //   setting NAME N        one setting, by name, without the terminal flashing up in the middle of a film
 //   daily_result DAYS_AGO SECONDS  a daily trip counted that many days ago, with today left unplayed, so a script can be played twice
 //   daily_clock SECONDS  the daily clock, that many seconds before midnight in New York, or after it below zero
@@ -160,6 +161,25 @@ static int play_scripts(Game &g, int argc, char **argv) {
     });
     register_command(sm, "type_its_seed", [&](PendingE2ECommand &cmd) { test_input::push_text(g.options.seed.name), cmd.consume(); });
     register_command(sm, "main_menu", [&](PendingE2ECommand &cmd) { if (!g.menu.open) g.menu.show(g, g.trip.clock > -Trip::RIDE + .01f); cmd.consume(); });
+    register_command(sm, "expect_saved_settings", [&](PendingE2ECommand &cmd) {
+      // A 0 somebody saved before an idea became part of the game is ignored, and moving that idea in the
+      // terminal is never written down. A real choice beside it is kept both ways.
+      Setting *part = Setting::find("bags_at_feet"), *choice = Setting::find("colorblind");
+      if (!part || !part->part || !choice) return cmd.fail("bags_at_feet is not part of the game, or colorblind is not here");
+      const float part_was = *part, choice_was = *choice;
+      const std::filesystem::path file = std::filesystem::temp_directory_path() / "subway_settings_test.txt";
+      { std::ofstream f(file); f << "bags_at_feet 0\ncolorblind 1\n"; }
+      part->set(1), choice->set(0), Setting::load(file);
+      const bool loaded = *part == 1 && *choice == 1;
+      part->set(0), Setting::save(file);  // the way the terminal does it: set, then save everything
+      std::ifstream f(file);
+      const std::string kept{std::istreambuf_iterator<char>(f), {}};
+      const bool session_only = *part == 0 && !kept.contains("bags_at_feet") && kept.contains("colorblind");
+      part->set(part_was), choice->set(choice_was);
+      std::error_code failed;
+      std::filesystem::remove(file, failed);
+      cmd.expect(loaded && session_only, std::format("a saved 0 for part of the game counted, or a choice was lost: {}", kept));
+    });
     register_command<std::string, float>(sm, "setting", [&](PendingE2ECommand &cmd, std::string name, float v) {
       Setting *s = Setting::find(name);
       if (!s) return cmd.fail(std::format("nothing is called {}", name));

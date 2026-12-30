@@ -17,7 +17,7 @@ inline void paper(Game &g, const Stand &a, const Spot &shift, float right, float
 }  // namespace gust_detail
 
 static Idea train_gust({.name = "train_gust",
-                        .about = "The gust ahead of a train lifts papers on the track",
+                        .about = "The gust ahead of a train lifts papers on the track", .part = true,
                         .things =
                             [](Game &g, const View &, const Zones &seen) {
                               if (!g.riding()) return;

@@ -30,7 +30,7 @@ bool same(const Splits &a, const Splits &b) { return a.over && !a.gates.empty() 
 
 inline Idea idea{{
     .name = "your_trips",
-    .about = "your tries and ways, kept for the menu",
+    .about = "your tries and ways, kept for the menu", .part = true,
     .settle = [](Game &) { if (soon.valid()) soon.wait(); },
     .start =
         [](Game &g) {

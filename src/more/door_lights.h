@@ -6,7 +6,7 @@ using cars::CarAt;
 }  // namespace doorlamps
 
 static Idea door_lights({.name = "door_lights",
-                         .about = "Red lamps over the open doors",
+                         .about = "Red lamps over the open doors", .part = true,
                          .things = [](Game &g, const View &v, const Zones &seen) {
                            cars::each_car(g, v, seen, 12454, [&](const doorlamps::CarAt &c) {
                              const float now = g.trip.clock;

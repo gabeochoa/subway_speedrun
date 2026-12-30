@@ -26,7 +26,7 @@ static void car_wheels(Game &g, const Placed &q, float gone) {
     }
 }
 static Idea moving_cars({.name = "moving_cars",
-                         .about = "Cars and taxis drive past on the street",
+                         .about = "Cars and taxis drive past on the street", .part = true,
                          .things =
                              [](Game &g, const View &, const Zones &seen) {
                                if (!g.riding()) return;

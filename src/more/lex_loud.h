@@ -2,7 +2,7 @@
 // The 4 5 6 curve is the loudest place in Union Square. The squeal was already at the right
 // pitch; what was missing in the walks was the dense roar of wheels under it, for the whole curve.
 namespace lex_loud {
-inline Idea idea{{.name = "lex_loud", .about = "the 4 5 6 in the curve, loud", .sound = [](Game &g, Sounds &s, float) {
+inline Idea idea{{.name = "lex_loud", .about = "the 4 5 6 in the curve, loud", .part = true, .sound = [](Game &g, Sounds &s, float) {
   if (!g.riding() || g.trip.trains.size() != g.floor->trains.size()) return;
   const size_t here = g.floor->zone[g.here()];
   for (size_t i = 0; i < g.trip.trains.size(); i++) {

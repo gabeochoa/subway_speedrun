@@ -22,7 +22,7 @@ Pieces &pieces(Game &g) {
 }  // namespace leftpapers
 
 static Idea left_behind_papers({.name = "left_behind_papers",
-                                .about = "Newspapers left on empty seats",
+                                .about = "Newspapers left on empty seats", .part = true,
                                 .things = [](Game &g, const View &v, const Zones &seen) {
                                   leftpapers::Pieces &p = leftpapers::pieces(g);
                                   for (Piece *q : p.paper) q->placed.clear();

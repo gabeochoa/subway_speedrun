@@ -1,7 +1,7 @@
 #pragma once
 // The red lights at the back of a train, and the wash they leave on the tunnel as it goes.
 static Idea tail_light_glow({.name = "tail_light_glow",
-                             .about = "Red tail lights glowing as a train leaves",
+                             .about = "Red tail lights glowing as a train leaves", .part = true,
                              .things = [](Game &g, const View &v, const Zones &seen) {
                                if (!g.riding()) return;
                                for (size_t t = 0; t < g.floor->trains.size(); t++) {

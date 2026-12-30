@@ -78,7 +78,7 @@ inline Placed worn(Game &g, const Pace &d, float x, float z, float y, float turn
   const Point at = turned({x, 0, z}, d.faces);
   return Game::stands(local(g, d.x + at.x, d.z + at.z), FACES + d.faces + turn, y + d.lift);
 }
-inline Idea idea{{.name = "preacher_box", .about = "a preacher with a bullhorn in the hall at Times Sq",
+inline Idea idea{{.name = "preacher_box", .about = "a preacher with a bullhorn in the hall at Times Sq", .part = true,
   .people = [](Game &g, std::vector<CrowdView::Seat> &out) {
     if (g.station->name != "times_sq") return;
     const Pace d = pace(g.crowd.time());

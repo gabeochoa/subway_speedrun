@@ -7,7 +7,7 @@ inline float worked = 0, next = 0, since = 9, lasts = 1;  // since: how long ago
 inline int breaths = 0;
 inline bool resting = false, deep = false;
 inline float still = 0, deep_at = -100;
-inline Idea idea{{.name = "out_of_breath", .about = "your breathing", .start = [](Game &) { worked = 0, next = 0, since = 9, breaths = 0, resting = deep = false, still = 0, deep_at = -100; }, .sound = [](Game &g, Sounds &s, float dt) {
+inline Idea idea{{.name = "out_of_breath", .about = "your breathing", .part = true, .start = [](Game &) { worked = 0, next = 0, since = 9, breaths = 0, resting = deep = false, still = 0, deep_at = -100; }, .sound = [](Game &g, Sounds &s, float dt) {
   const float fast = std::hypot(g.you.vx, g.you.vz);
   const float climbing = g.floor->steep[g.here()] && fast > .5f ? .35f : 0.f;
   const float want = std::clamp((fast - 2.0f) / 1.4f + climbing + (1 - g.you.breath) * .35f + (g.you.winded ? .3f : 0.f), 0.f, 1.f);

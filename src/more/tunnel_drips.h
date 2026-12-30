@@ -20,7 +20,7 @@ inline constexpr Drip DRIPS[] = {{"l/west", 35, .3f, 2.3f, 0, 0}, {"l/west", 92,
 }  // namespace drip_detail
 
 static Idea tunnel_drips({.name = "tunnel_drips",
-                          .about = "Water dripping onto the track beds",
+                          .about = "Water dripping onto the track beds", .part = true,
                           .things =
                               [](Game &g, const View &, const Zones &seen) {
                                 if (!g.riding()) return;

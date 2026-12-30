@@ -1,5 +1,6 @@
 # The settings are a page a player can read. The station's switches stay in the terminal, which still sets each one by name.
 every_setting_once
+expect_saved_settings
 
 # By name, including one that has no menu row.
 key /
@@ -90,15 +91,19 @@ key DOWN
 key DOWN
 key DOWN
 key DOWN
-key LEFT
+key RIGHT
 key /
+type "set ride_by_itself"
+key ENTER
+expect_terminal_output_contains "ride_by_itself is 1"
 type "set ride_between"
 key ENTER
-expect_terminal_output_contains "ride_between is 0"
+expect_terminal_output_contains "ride_between is 1"
 type "set volume 1"
 key ENTER
 key ESC
-key RIGHT
+key LEFT
+expect_text "When I press Enter"
 expect_text "Ghosts"
 expect_text "Accessibility"
 expect_text "Controls"

@@ -5,7 +5,7 @@
 
 static Idea real_exposure_idea{{
     .name = "real_exposure",
-    .about = "Exposure like a phone indoors",
+    .about = "Exposure like a phone indoors", .part = true,
     .things =
         [](Game &g, const View &, const Zones &) {
           if (const Setting *phone = Setting::find("phone_softness"); phone && *phone > 0) return;  // that one measures the light itself

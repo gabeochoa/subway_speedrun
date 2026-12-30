@@ -4,6 +4,6 @@
 
 static Idea ts_dark_floors_idea{{
     .name = "ts_dark_floors",
-    .about = "Dark floors in the corridors",
+    .about = "Dark floors in the corridors", .part = true,
     .things = [](Game &g, const View &, const Zones &) { if (g.room() == "times_sq") g.film.looks.push_back("ts_dark_floors"); },
 }};

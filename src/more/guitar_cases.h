@@ -1,7 +1,7 @@
 #pragma once
 // Somebody in every crowd here is taking a guitar somewhere, neck up over one shoulder. Only people with nothing on their back already get one.
 static Idea guitar_cases({.name = "guitar_cases",
-                    .about = "People are carrying guitars on their backs",
+                    .about = "People are carrying guitars on their backs", .part = true,
                     .things = [](Game &g, const View &, const Zones &) {
                       static constexpr const char *WHAT[] = {"guitar_cases"};
                       for (const char *c : WHAT) g.station->rooms.piece(c).placed.clear();

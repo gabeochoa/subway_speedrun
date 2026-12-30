@@ -3,7 +3,7 @@
 // only counts trains you cannot see, and it goes by how fast they are really going and how close
 // the closest car is, floors and all.
 namespace trains_below {
-inline Idea idea{{.name = "trains_below", .about = "trains on the other levels", .sound = [](Game &g, Sounds &s, float) {
+inline Idea idea{{.name = "trains_below", .about = "trains on the other levels", .part = true, .sound = [](Game &g, Sounds &s, float) {
   const size_t here = g.floor->zone[g.here()];
   const std::string &zone = g.floor->zones[here];
   const float street = zone.starts_with("up_") ? .3f : zone.starts_with("st_") || zone.starts_with("ex_") ? .6f : 1.f;

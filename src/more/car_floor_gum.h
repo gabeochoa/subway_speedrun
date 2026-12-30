@@ -7,7 +7,7 @@ using cars::put;
 }  // namespace cargum
 
 static Idea car_floor_gum({.name = "car_floor_gum",
-                           .about = "Gum and coffee rings on the car floor",
+                           .about = "Gum and coffee rings on the car floor", .part = true,
                            .things = [](Game &g, const View &v, const Zones &seen) {
                              for (const char *kind : {"r160", "r68", "r142"})
                                for (int i = 0; i < 3; i++) g.station->rooms.piece(std::format("car_floor_gum_{}_{}", kind, i)).placed.clear();

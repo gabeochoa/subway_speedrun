@@ -3,7 +3,7 @@
 struct TourStreet { const char *zone; float x, d, ux, ud, vx, vd, y; };
 static constexpr TourStreet TOURSTREETS[] = {{"up_40_bway_w", -10.84f, -98.80f, 0.707f, 0.707f, -0.707f, 0.707f, 18.30f}};
 static Idea tour_bus({.name = "tour_bus",
-                      .about = "An open-top tour bus sits in the traffic",
+                      .about = "An open-top tour bus sits in the traffic", .part = true,
                       .people = [](Game &g, std::vector<CrowdView::Seat> &out) {
                         if (g.station->name != "times_sq") return;
                         for (const TourStreet &s : TOURSTREETS) {

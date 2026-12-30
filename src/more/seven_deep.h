@@ -2,7 +2,7 @@
 // The 7 is eleven metres under the hall. You feel it through the escalator wells before you could
 // call it a train, while the long escalators themselves clank and hum the whole way down.
 namespace seven_deep {
-inline Idea idea{{.name = "seven_deep", .about = "the 7 far below, and its escalators", .sound = [](Game &g, Sounds &s, float) {
+inline Idea idea{{.name = "seven_deep", .about = "the 7 far below, and its escalators", .part = true, .sound = [](Game &g, Sounds &s, float) {
   if (g.station->name != "times_sq") return;
   const std::string &zone = g.floor->zones[g.floor->zone[g.here()]];
   float fast = 0;
