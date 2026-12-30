@@ -1,11 +1,26 @@
 #!/bin/bash
-# Rebuilds everything in resources/ from scratch, about fifteen minutes. You only need this to change the art.
-# Needs Blender 3.3 or newer and python3 with numpy and Pillow, on a Mac (the signs use its fonts).
+# Rebuilds the people, Union Sq, trains, hall, props and loose things, about fifteen minutes.
+# You only need this to change the art. It does not rebuild Times Sq (tools/build_times_sq.sh),
+# the shared sounds (tools/sounds.py and tools/menu_sounds.py), the child and police adjustments,
+# the dark border picture, shaders, fonts or either map.
+# Needs Blender 3.3 or newer, python3 with numpy and Pillow, ffmpeg, git, curl and Xcode's
+# clang++, on a Mac (the signs use its fonts). A fresh run downloads people and build tools.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GAME=$PWD; WORK=$GAME/output/assets; TEX=$WORK/data/tex; BLENDER=${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}
 CXX="xcrun --sdk macosx clang++ -O2"
 mkdir -p "$WORK/data/people" "$TEX" resources/{people,rooms,tex}
+
+missing=""
+[ "$(uname)" = Darwin ] || missing="$missing a-Mac"
+[ -x "$BLENDER" ] || missing="$missing Blender"
+for tool in python3 ffmpeg git curl xcrun; do command -v "$tool" >/dev/null || missing="$missing $tool"; done
+python3 -c 'import numpy, PIL' 2>/dev/null || missing="$missing numpy-or-Pillow"
+[ -f vendor/afterhours/vendor/stb/stb_image.h ] || missing="$missing the-Afterhours-submodule"
+for font in "/System/Library/Fonts/HelveticaNeue.ttc" "/System/Library/Fonts/Supplemental/Arial Bold.ttf" "/System/Library/Fonts/Supplemental/Times New Roman Bold.ttf"; do
+  [ -f "$font" ] || missing="$missing $font"
+done
+if [ -n "$missing" ]; then echo "This rebuild still needs:$missing" >&2; exit 1; fi
 
 if [ ! -d "$WORK/meshoptimizer" ]; then rm -rf "$WORK/meshoptimizer.part"; git clone -q --depth 1 https://github.com/zeux/meshoptimizer "$WORK/meshoptimizer.part"; mv "$WORK/meshoptimizer.part" "$WORK/meshoptimizer"; fi
 if [ ! -f "$WORK/stb_dxt.h" ]; then curl -sL --fail -o "$WORK/stb_dxt.h.part" https://raw.githubusercontent.com/nothings/stb/master/stb_dxt.h; mv "$WORK/stb_dxt.h.part" "$WORK/stb_dxt.h"; fi
