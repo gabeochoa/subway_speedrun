@@ -11,8 +11,14 @@
 #include <unistd.h>
 #endif
 namespace paths {
+// An empty variable is a missing one: getenv hands back a pointer either way, and an empty
+// home would quietly put every record in the working folder.
+inline const char *set_in_environment(const char *name) {
+  const char *there = std::getenv(name);
+  return there && *there ? there : nullptr;
+}
 inline std::filesystem::path home() {
-  const char *there = std::getenv(
+  const char *there = set_in_environment(
 #ifdef _WIN32
       "APPDATA"
 #else
@@ -41,7 +47,7 @@ inline std::filesystem::path cache() {
 }
 inline std::filesystem::path pictures() {
 #ifdef _WIN32
-  const char *user = std::getenv("USERPROFILE");
+  const char *user = set_in_environment("USERPROFILE");
   return std::filesystem::path(user ? user : ".") / "Pictures/Subway Speedrun";
 #else
   return home() / "Pictures/Subway Speedrun";

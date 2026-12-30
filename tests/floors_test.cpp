@@ -8,6 +8,7 @@
 #include "src/plugins/math3d.h"
 
 #include "crowd_view.h"
+#include "name.h"
 #include "player.h"
 #include <filesystem>
 
@@ -68,6 +69,20 @@ int main() {
     f.close();
     std::ifstream in("output/bad.bin", std::ios::binary);
     check(gpu::take<uint32_t>(in, 100000000).empty() && !in, "a packed count has to fit in the file that carries it");
+  }
+  {
+    const char *was = std::getenv("HOME");
+    const std::string kept = was ? was : "";
+    setenv("HOME", "", 1);
+    check(paths::home() == "." && !paths::support().string().starts_with("/"), "an empty home variable counts as a missing one");
+    setenv("HOME", "/tmp/somebody", 1);
+    check(paths::home() == "/tmp/somebody", "and a set one is still the home");
+    if (kept.empty()) unsetenv("HOME"); else setenv("HOME", kept.c_str(), 1);
+    std::filesystem::create_directories("output/steam");
+    std::ofstream("output/steam/loginusers.vdf") << "\"users\" { \"1\" { \"PersonaName\" \"Mara\" \"MostRecent\" \"1\" } }";
+    check(steam_name("output/steam") == "Mara", "a real sign-in file still says who you are");
+    std::filesystem::resize_file("output/steam/loginusers.vdf", 2 * 1024 * 1024);
+    check(steam_name("output/steam").empty(), "a corrupt huge sign-in file cannot stall startup");
   }
   // Downstairs is 20 by 30 at 0 0. Upstairs is really right above it, but its sheet sits 40 m to the side, the stairs
   // are on a sheet at 80 and the escalator at 100.

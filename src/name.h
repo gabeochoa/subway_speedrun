@@ -102,19 +102,21 @@ inline std::string steam_persona(std::string_view vdf) {
 
 inline std::vector<std::filesystem::path> steam_configs() {
   std::vector<std::filesystem::path> out;
-  const char *home = std::getenv("HOME");
+  const char *home = paths::set_in_environment("HOME");
   const std::filesystem::path there = home ? home : ".";
 #ifdef __APPLE__
   out.push_back(there / "Library/Application Support/Steam/config");
 #elif defined(_WIN32)
   for (const char *what : {"ProgramFiles(x86)", "ProgramFiles"})
-    if (const char *at = std::getenv(what)) out.push_back(std::filesystem::path(at) / "Steam/config");
+    if (const char *at = paths::set_in_environment(what)) out.push_back(std::filesystem::path(at) / "Steam/config");
 #else
   out.push_back(there / ".steam/steam/config"), out.push_back(there / ".local/share/Steam/config");
 #endif
   return out;
 }
 inline std::string steam_name(const std::filesystem::path &config) {
+  std::error_code failed;
+  if (std::filesystem::file_size(config / "loginusers.vdf", failed) > 1024 * 1024 || failed) return "";  // a few sign-ins, not a megabyte of them
   std::ifstream f(config / "loginusers.vdf");
   std::stringstream all;
   all << f.rdbuf();
