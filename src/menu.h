@@ -158,7 +158,8 @@ struct Menu {
   // main page, for a look that goes round instead of coming back.
   float pos = 0, vel = 0, ring = 0, ring_vel = 0, ring_to = 0;
   float time = 0, moved = -9, turned = 0, picked = -9, opened = 0;
-  int modifier_at = 0;  // which circle the picking is on               // which group of the station's settings is open, on the group page
+  int modifier_at = 0;
+  bool modifiers_open = false;  // which circle the picking is on               // which group of the station's settings is open, on the group page
   std::string typed, wanted, shown_day;  // the seed so far, the look --menu asked for, and the day on the page, so midnight rebuilds it under you
   struct Ride { std::string seed, from, to; float since = 0; };
   std::optional<Ride> riding;  // on the train to the other station, while it is found
@@ -241,11 +242,11 @@ struct Menu {
       choices.push_back({Choice::Play, "play", "Start a new trip", "", ""});
       const daily::Date date = daily::today();
       Choice day{Choice::Today, "today", std::format("Today's trip #{}", date.number()), "", ""};
-      day.station = station_short(Seed(date.seed()).station());
+      day.station = Seed(date.seed()).station();
       choices.push_back(day);
       choices.push_back({Choice::GoSeed, "seed", "Type a seed", "", ""});
       Choice station{Choice::StationRow, "station", "Station", "", station_setting == 0 ? "Either" : station_short(Seed::STATIONS[static_cast<size_t>(station_setting) - 1])};
-      station.section = "This trip", station.changed = station_setting > 0;
+      station.changed = station_setting > 0;
       choices.push_back(station);
       choices.push_back({Choice::ModeRow, "modes", "Modifiers", "", ""});  // the circles themselves, one row
       if (modes::practice()) {
@@ -688,7 +689,7 @@ template <class G> void Menu::keys(G &g, float dt) {
   auto pad = [](int b) { const bool yes = afterhours::input::is_gamepad_available(0) && afterhours::input::is_gamepad_button_pressed(0, static_cast<GamepadButton>(b)); if (yes) controls::last = afterhours::input::Device::Gamepad; return yes; };
   const bool typing = page == SeedPage;
 
-  auto go = [&](Page to) {
+  auto go = [&](Page to) { if (to == PlayPage) modifiers_open = false;
     was_page = page, page = to, turned = time, moved = time, hits.clear();
     // Coming back lands on the row you went in by, however many levels down you were.
     const std::string keep = to == Main ? (was_page == PlayPage ? "play" : was_page == YourTrips ? "trips" : was_page == Settings ? "settings" : "")
@@ -712,7 +713,7 @@ template <class G> void Menu::keys(G &g, float dt) {
     g.people(g.options.people);
   };
   auto move = [&](int by) {
-    if (!choices.empty() && here().kind == Choice::ModeRow) {  // up and down cross the grid first, then leave it
+    if (!choices.empty() && here().kind == Choice::ModeRow && modifiers_open) {  // up and down cross the grid first, then leave it
       const int total = static_cast<int>(all_modifiers().size());
       if (by > 0 && modifier_at < 6) { modifier_at = std::min(total - 1, modifier_at + 6), noises.push_back({Noise::Move, at}); return; }
       if (by < 0 && modifier_at >= 6) { modifier_at -= 6, noises.push_back({Noise::Move, at}); return; }
@@ -787,6 +788,7 @@ template <class G> void Menu::keys(G &g, float dt) {
     const Choice c = here();
     picked = time, picked_at = at;
     if (c.kind == Choice::ControlRow) { waiting_key = c.index, refused.clear(); while (afterhours::graphics::get_key_pressed()) {} const int keep = at; rebuild(g); at = keep; pos = ring = ring_to = static_cast<float>(at); return; }
+    if (c.kind == Choice::ModeRow && !modifiers_open) { modifiers_open = true, modifier_at = 0, noises.push_back({Noise::Pick, at}); return; }
     if (c.turns() || c.kind == Choice::ModeRow) return turn(1, true);
     if (c.kind == Choice::None) return noises.push_back({Noise::Denied, at});
     if (c.kind == Choice::Continue) {
@@ -809,6 +811,11 @@ template <class G> void Menu::keys(G &g, float dt) {
     go(c.kind == Choice::Today ? Daily : c.kind == Choice::GoSeed ? SeedPage : c.kind == Choice::GoTrips ? YourTrips : c.kind == Choice::GoSettings ? Settings : c.kind == Choice::GoAccessibility ? Accessibility : c.kind == Choice::GoControls ? Controls : c.kind == Choice::GoPlay ? PlayPage : c.kind == Choice::GoSound ? SoundPage : c.kind == Choice::GoCamera ? CameraPage : c.kind == Choice::GoGhosts ? GhostsPage : up());
   };
 
+  if (page == PlayPage && (once({KEY_LEFT_SHIFT, KEY_RIGHT_SHIFT}) || pad(GAMEPAD_BUTTON_RIGHT_TRIGGER_1))) {
+    modifiers_open = !modifiers_open;
+    for (size_t i = 0; i < choices.size(); i++) if (choices[i].kind == Choice::ModeRow) at = static_cast<int>(i);
+    modifier_at = 0, pos = ring = ring_to = static_cast<float>(at), noises.push_back({Noise::Pick, at});
+  }
   if (typing) {
     const bool command = input::is_key_down(KEY_LEFT_SUPER) || input::is_key_down(KEY_RIGHT_SUPER) || input::is_key_down(KEY_LEFT_CONTROL) || input::is_key_down(KEY_RIGHT_CONTROL);
     for (int ch; (ch = afterhours::testing::platform_input::get_char_pressed()) > 0;)
@@ -827,7 +834,7 @@ template <class G> void Menu::keys(G &g, float dt) {
   // picked row isn't using left itself.
   auto sideways = [&](int by) {
     if (page == YourTrips && here().kind == Choice::TripRow) return race(by);
-    if (here().turns() || here().kind == Choice::ModeRow) return turn(by);
+    if (here().turns() || (here().kind == Choice::ModeRow && modifiers_open)) return turn(by);
     static constexpr Choice::Kind PAGES[] = {Choice::Today, Choice::GoSeed, Choice::GoTrips, Choice::GoSettings, Choice::GoAccessibility, Choice::GoSound, Choice::GoCamera, Choice::GoGhosts, Choice::GoPlay, Choice::GoControls};
     if (by > 0 && std::ranges::contains(PAGES, here().kind)) return pick();
     if (by < 0 && page != Main) noises.push_back({Noise::Back, at}), go(up());

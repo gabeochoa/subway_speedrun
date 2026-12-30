@@ -11,10 +11,7 @@ expect_screenshot menu
 key ENTER
 wait 2
 expect_screenshot menu_play
-key DOWN
-key DOWN
-key DOWN
-key DOWN
+key LEFT_SHIFT
 key ENTER
 key RIGHT
 key ENTER

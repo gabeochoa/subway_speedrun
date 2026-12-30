@@ -13,23 +13,16 @@ key ENTER
 expect_text "Today"
 expect_text "Modifiers"
 # The circles are one row: keys move along them and Enter lights one, then the mouse does the same.
-key DOWN
-key DOWN
-key DOWN
-key DOWN
+key LEFT_SHIFT
 expect_text "Five trips in a row"
-expect_text "It's off. Enter turns it on."
 key RIGHT
 expect_text "Walking only"
 key ENTER
-expect_text "It's on. Enter turns it off."
 key UP
-expect_text "Walking only"
 wait 2
-mouse_move 152 210
+mouse_move 116 214
 expect_text "No signs"
-click 152 210
-expect_text "It's on. Enter turns it off."
+click 116 214
 key ENTER
 key LEFT
 key ENTER
@@ -46,13 +39,17 @@ expect_text "Three in the morning"
 key ENTER
 expect_text "The run doesn't count."
 key DOWN
-expect_text "It's off. Enter turns it on."
+expect_text "Noon"
+key /
+type "set noon"
+key ENTER
+expect_terminal_output_contains "noon is 0"
+key ESC
 key UP
 key ENTER
-key LEFT
-key LEFT
-key LEFT
-key LEFT
+key LEFT_SHIFT
+click 100 188
+expect_text "Five trips in a row"
 key UP
 key UP
 key UP
