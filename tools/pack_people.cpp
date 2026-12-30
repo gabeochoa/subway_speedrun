@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <cmath>
 #include <numeric>
 
 struct Vec3 { float x, y, z; };
@@ -16,10 +17,17 @@ struct Lod { uint32_t first, solid, hair; };
 static constexpr int LODS = 5;
 static constexpr int TRIANGLES[LODS] = {9000, 2400, 760, 240, 84};  // nobody needs more close up, and the widest body sets the width of everybody's moving
 
+static const char *reading = "";
 template <typename T> static std::vector<T> take(std::ifstream &f, size_t n) {
   std::vector<T> v(n);
-  f.read(reinterpret_cast<char *>(v.data()), static_cast<std::streamsize>(n * sizeof(T)));
+  if (!f.read(reinterpret_cast<char *>(v.data()), static_cast<std::streamsize>(n * sizeof(T))))
+    std::fprintf(stderr, "%s ends early\n", reading), std::exit(1);
   return v;
+}
+static void expect_size(const char *path, uint64_t bytes) {
+  std::error_code failed;
+  const uint64_t there = std::filesystem::file_size(path, failed);
+  if (failed || there != bytes) std::fprintf(stderr, "%s is %llu bytes, and its header says %llu\n", path, (unsigned long long)there, (unsigned long long)bytes), std::exit(1);
 }
 template <typename T> static void put(std::ofstream &f, const std::vector<T> &v) {
   f.write(reinterpret_cast<const char *>(v.data()), static_cast<std::streamsize>(v.size() * sizeof(T)));
@@ -38,15 +46,59 @@ static uint16_t octahedral(Vec3 n) {
 int main(int argc, char **argv) {
   if (argc < 4) return 1;
   std::string name = std::filesystem::path(argv[1]).stem().string();
+  reading = argv[1];
   std::ifstream f(argv[1], std::ios::binary);
   auto h = take<uint32_t>(f, 6);
   auto g = take<float>(f, 4);
-  size_t nv = h[1], ni = h[2], frames = h[3] + h[4];
+  size_t nv = h[1], ni = h[2], frames = size_t(h[3]) + h[4];
+  if (h[0] != 0x50454f50 || !nv || nv > 65535 || !ni || ni % 3 || ni > 3000000 || frames <= 6 || frames > 1000)
+    return std::fprintf(stderr, "%s does not look like a baked person\n", argv[1]), 1;
+  expect_size(argv[1], 40 + uint64_t(nv) * 8 + uint64_t(ni) * 4 + uint64_t(frames) * 12 + uint64_t(nv) * frames * 24 + uint64_t(nv) * 4);
   auto uv = take<float>(f, nv * 2);
   auto idx = take<uint32_t>(f, ni);
   auto heads = take<Vec3>(f, frames);
   auto pos = take<Vec3>(f, nv * frames), nrm = take<Vec3>(f, nv * frames);
   auto ao = take<float>(f, nv);
+  for (uint32_t i : idx) if (i >= nv) return std::fprintf(stderr, "%s names point %u of %zu\n", argv[1], i, nv), 1;
+  auto finite = [](const auto &v) { return std::ranges::all_of(v, [](auto x) { return std::isfinite(x); }); };
+  auto finite3 = [](const std::vector<Vec3> &v) { return std::ranges::all_of(v, [](Vec3 x) { return std::isfinite(x.x) && std::isfinite(x.y) && std::isfinite(x.z); }); };
+  if (!finite(g) || !finite(uv) || !finite(ao) || !finite3(heads) || !finite3(pos) || !finite3(nrm)) return std::fprintf(stderr, "%s has numbers that are not numbers\n", argv[1]), 1;
+  std::vector<uint32_t> sh;
+  std::vector<Vec3> top, sat, sat_n;
+  if (argc > 4) {  // read and check the sitting body now, before any output exists
+    reading = argv[4];
+    std::ifstream in(argv[4], std::ios::binary);
+    sh = take<uint32_t>(in, 3);
+    if (sh[0] != 0x54495331 || sh[1] != nv || !sh[2] || sh[2] > 1000) return std::fprintf(stderr, "%s has other points than %s\n", argv[4], argv[1]), 1;
+    expect_size(argv[4], 12 + uint64_t(sh[2]) * 12 + uint64_t(nv) * sh[2] * 24);
+    top = take<Vec3>(in, sh[2]), sat = take<Vec3>(in, nv * sh[2]), sat_n = take<Vec3>(in, nv * sh[2]);
+    if (!finite3(top) || !finite3(sat) || !finite3(sat_n)) return std::fprintf(stderr, "%s has numbers that are not numbers\n", argv[4]), 1;
+  }
+
+  // The photos the body itself names. Some folders hold somebody else's as well, and what is neither body,
+  // head nor hair is worn: a helmet, a cap and a belt, a headscarf, or the one photo there is of somebody.
+  if (!std::filesystem::is_directory(argv[2])) return std::fprintf(stderr, "%s is not a photo folder\n", argv[2]), 1;
+  std::string body_file;
+  std::vector<std::filesystem::path> files;
+  for (auto &e : std::filesystem::directory_iterator(argv[2])) {
+    files.push_back(e.path());
+    if (e.path().extension() == ".fbx") { std::ifstream in(e.path(), std::ios::binary); body_file.assign(std::istreambuf_iterator<char>(in), {}); }
+  }
+  std::sort(files.begin(), files.end());
+  std::map<std::string, Picture> photo;
+  for (auto &path : files) {
+    const std::string file = path.filename().string();
+    if (!file.ends_with("_color.tga") || file.find("glasses") != std::string::npos || (!body_file.empty() && body_file.find(file) == std::string::npos)) continue;
+    std::string kind = "worn";
+    for (const char *k : {"body_color", "head_color", "opacity_color"})
+      if (path.stem().string().ends_with(k)) kind = k;
+    if (kind == "worn" && file.find("pistol") != std::string::npos) continue;  // in its holster, in the equipment photo's colours
+    if (!photo.contains(kind)) {
+      photo[kind] = load_picture(path.string());
+      if (!photo[kind].w || !photo[kind].h) return 1;
+    }
+  }
+  if (!photo.contains("body_color") && !photo.contains("worn")) return std::fprintf(stderr, "%s has no photo of the body\n", argv[2]), 1;
 
   // which photo each point uses: 0 clothes, 1 head, 2 hair
   std::vector<int> part(nv);
@@ -118,7 +170,9 @@ int main(int argc, char **argv) {
     skin[to * 4] = q(u, 0, 1), skin[to * 4 + 1] = q(v, 0, 1), skin[to * 4 + 2] = q(std::clamp(ao[i], 0.f, 1.f), 0, 1), skin[to * 4 + 3] = static_cast<uint16_t>(part[i] * 21845);
   }
   std::vector<uint16_t> idx16(all.begin(), all.end());
-  std::ofstream o(std::filesystem::path(argv[3]) / (name + ".person"), std::ios::binary);
+  const std::filesystem::path out_dir(argv[3]);
+  std::ofstream o(out_dir / (name + ".person.part"), std::ios::binary);
+  if (!o) return std::fprintf(stderr, "cannot write in %s\n", argv[3]), 1;
   uint32_t head[6] = {0x32525350, used, static_cast<uint32_t>(all.size()), h[3], h[4], LODS};
   o.write(reinterpret_cast<char *>(head), sizeof head);
   o.write(reinterpret_cast<char *>(g.data()), 12);
@@ -137,32 +191,22 @@ int main(int argc, char **argv) {
     put(w, top), put(w, sit.motion);
   }
 
-  // The photos the body itself names. Some folders hold somebody else's as well, and what is neither body,
-  // head nor hair is worn: a helmet, a cap and a belt, a headscarf, or the one photo there is of somebody.
-  std::string body_file;
-  std::vector<std::filesystem::path> files;
-  for (auto &e : std::filesystem::directory_iterator(argv[2])) {
-    files.push_back(e.path());
-    if (e.path().extension() == ".fbx") { std::ifstream in(e.path(), std::ios::binary); body_file.assign(std::istreambuf_iterator<char>(in), {}); }
-  }
-  std::sort(files.begin(), files.end());
-  std::map<std::string, Picture> photo;
-  for (auto &path : files) {
-    const std::string file = path.filename().string();
-    if (!file.ends_with("_color.tga") || file.find("glasses") != std::string::npos || (!body_file.empty() && body_file.find(file) == std::string::npos)) continue;
-    std::string kind = "worn";
-    for (const char *k : {"body_color", "head_color", "opacity_color"})
-      if (path.stem().string().ends_with(k)) kind = k;
-    if (kind == "worn" && file.find("pistol") != std::string::npos) continue;  // in its holster, in the equipment photo's colours
-    if (!photo.contains(kind)) photo[kind] = load_picture(path.string());
-  }
   Picture sheet(1536, 1024);
   sheet.paste(photo[photo.contains("body_color") ? "body_color" : "worn"].resized(1024, 1024), 0, 0, true);
   if (photo.contains("head_color")) sheet.paste(photo["head_color"].resized(512, 512), 1024, 0, true);
   if (photo.contains("opacity_color")) sheet.paste(photo["opacity_color"].resized(512, 512), 1024, 512, false);
   else if (photo.contains("body_color") && photo.contains("worn")) sheet.paste(photo["worn"].resized(512, 512), 1024, 512, true);
-  size_t bytes = write_tex(sheet, (std::filesystem::path(argv[3]) / (name + ".tex")).string(), TexKind::Cutout);
+  size_t bytes = write_tex(sheet, (out_dir / (name + ".tex.part")).string(), TexKind::Cutout);
+  const size_t person_bytes = static_cast<size_t>(o.tellp());
+  o.close();
+  if (!o) return std::fprintf(stderr, "cannot finish the person\n"), 1;
+  for (const char *kind : {".person", ".sitting", ".tex"}) {  // everything is finished before anything replaces the old files
+    if (std::string(kind) == ".sitting" && argc <= 4) continue;
+    std::error_code failed;
+    std::filesystem::rename(out_dir / (name + kind + ".part"), out_dir / (name + kind), failed);
+    if (failed) return std::fprintf(stderr, "cannot put %s%s in place\n", name.c_str(), kind), 1;
+  }
   std::printf("%-20s points %5u  triangles", name.c_str(), used);
   for (auto &l : lods) std::printf(" %u+%u", l.solid / 3, l.hair / 3);
-  std::printf("  %.1f MB + %.1f MB\n", static_cast<double>(o.tellp()) / 1e6, static_cast<double>(bytes) / 1e6);
+  std::printf("  %.1f MB + %.1f MB\n", static_cast<double>(person_bytes) / 1e6, static_cast<double>(bytes) / 1e6);
 }
