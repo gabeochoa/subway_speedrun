@@ -175,6 +175,7 @@ ENG = lambda p: np.stack([p[..., 0], p[..., 2], -p[..., 1]], -1)
 def write(path, room, light, grid=None):
     """light picture, optional light grid for people, then the rectangles of each material."""
     uv0, lm = corners(room); mats = sorted({q[3] for q in room.q}); AW, AH = room.size; light = np.clip(np.nan_to_num(light[..., :3]), 0, None); L = light.mean(-1); top = max(1e-3, min(24., float(np.percentile(L, 99.99))))
+    if any(len(m.encode()) > 32 for m in mats): raise SystemExit(f"a material name does not fit in 32 bytes: {[m for m in mats if len(m.encode()) > 32]}")
     c = light.reshape(AH // 4, 4, AW // 4, 4, 3).mean((1, 3)); c = c[..., (0, 2)] / np.maximum(c.sum(-1, keepdims=True), 1e-6)
     with open(path, 'wb') as f:
         n = grid[1:] if grid else ((0, 1, 1),) * 3

@@ -201,7 +201,9 @@ def bake_ao(name, mesh, floors):
 def write_prop(name, mesh, floors=None, floor_h=0.):
     pts = np.array([q for p, *_ in mesh.p for q in p])
     if floors is None: floors = [(pts[:, 0].min() - 2.5, pts[:, 0].max() + 2.5, pts[:, 1].min() - 2.5, pts[:, 1].max() + 2.5, floor_h)]
-    ao = bake_ao(name, mesh, floors); mats = sorted({p[1] for p in mesh.p}); tris = 0
+    mats = sorted({p[1] for p in mesh.p})
+    if any(len(m.encode()) > 32 for m in mats): raise SystemExit(f"a material name does not fit in 32 bytes: {[m for m in mats if len(m.encode()) > 32]}")
+    ao = bake_ao(name, mesh, floors); tris = 0
     with open(f'{OUT}/{name}.room', 'wb') as f:
         f.write(struct.pack('<4I6f3I', 0x324D4F52, len(mats), 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0))   # no light picture, no grid
         for m in mats:
