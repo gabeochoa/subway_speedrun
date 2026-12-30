@@ -10,6 +10,8 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <string>
 #include <vector>
@@ -58,7 +60,7 @@ struct Picture {
 inline Picture load_picture(const std::string &path) {
   int w, h, n;
   uint8_t *d = stbi_load(path.c_str(), &w, &h, &n, 4);
-  if (!d) return std::printf("cannot read %s\n", path.c_str()), Picture(4, 4);
+  if (!d) return std::fprintf(stderr, "cannot read %s\n", path.c_str()), Picture();
   Picture p(w, h);
   std::memcpy(p.px.data(), d, p.px.size());
   stbi_image_free(d);
@@ -99,7 +101,9 @@ inline void cutout_block(uint8_t *out, const uint8_t *px) {
 inline size_t write_tex(const Picture &src, const std::string &path, TexKind kind) {
   int levels = 1;
   while (std::max(src.w, src.h) >> levels > 3) levels++;
-  std::ofstream f(path, std::ios::binary);
+  const std::string part = path + ".part";
+  std::ofstream f(part, std::ios::binary);
+  if (!f) std::fprintf(stderr, "cannot write %s\n", part.c_str()), std::exit(1);
   uint32_t head[5] = {0x31584554, static_cast<uint32_t>(kind), static_cast<uint32_t>(src.w), static_cast<uint32_t>(src.h), static_cast<uint32_t>(levels)};
   f.write(reinterpret_cast<char *>(head), sizeof head);
   Picture mip = src;
@@ -130,5 +134,11 @@ inline size_t write_tex(const Picture &src, const std::string &path, TexKind kin
       }
     f.write(reinterpret_cast<char *>(out.data()), static_cast<std::streamsize>(out.size()));
   }
-  return static_cast<size_t>(f.tellp());
+  const size_t bytes = static_cast<size_t>(f.tellp());
+  f.close();
+  if (!f) std::fprintf(stderr, "cannot finish %s\n", part.c_str()), std::exit(1);
+  std::error_code failed;
+  std::filesystem::rename(part, path, failed);
+  if (failed) std::fprintf(stderr, "cannot put %s in place\n", path.c_str()), std::exit(1);
+  return bytes;
 }
