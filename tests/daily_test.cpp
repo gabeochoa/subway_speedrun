@@ -12,6 +12,8 @@
 
 #include "daily.h"
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
 
 using namespace std::chrono;
 static int failures = 0;
@@ -20,6 +22,13 @@ static void check(bool ok, const std::string &what) {
   failures += !ok;
 }
 static std::time_t utc(sys_days day, int hour) { return static_cast<std::time_t>(duration_cast<seconds>((day + hours(hour)).time_since_epoch()).count()); }
+
+static std::filesystem::path scratch(const char *name) {
+  const std::filesystem::path folder = std::filesystem::temp_directory_path() / "subway_records_test";
+  std::filesystem::create_directories(folder);
+  return folder / name;
+}
+static void write_file(const std::filesystem::path &file, const std::string &text) { std::ofstream(file) << text; }
 
 int main() {
   const auto day = [](int y, unsigned m, unsigned d) { return daily::Date{sys_days{year(y) / month(m) / std::chrono::day(d)}}; };
@@ -33,6 +42,27 @@ int main() {
   check(daily::in_new_york(utc(sys_days{2027y / March / 15}, 4)) == day(2027, 3, 15), "the short day still ends at midnight");
   check(daily::in_new_york(utc(sys_days{2027y / November / 8}, 4)) == day(2027, 11, 7) && daily::in_new_york(utc(sys_days{2027y / November / 8}, 5)) == day(2027, 11, 8), "and so does the long one");
   check(!daily::of_seed("20260230") && !daily::of_seed("20261224") && !daily::of_seed("UNIONSQ") && daily::of_seed("20261227"), "only real days are daily seeds");
+
+  {
+    const std::filesystem::path file = scratch("daily.txt");
+    write_file(file,
+               "daily 1\n"
+               "20261227 2 60.500 3 2 0 0 GGYGR 0.000 1\n"
+               "abcdefgh 2 60 3 0 0 0 GGGGG 0 1\n"
+               "20261340 2 60 3 0 0 0 GGGGG 0 1\n"
+               "20261228 2 1e30 3 0 0 0 GGGGG 0 1\n"
+               "20261229 2 61 3 0 0\n"
+               "20261230 99 62 3 0 0 0 GGGGG 0 1\n"
+               "20261231 5 0.000 0 4 0 0 ----- 55.250 2\n");
+    const auto read = daily::read_file(file);
+    check(read && read->size() == 2 && read->contains(day(2026, 12, 27)) && read->contains(day(2026, 12, 31)) && read->at(day(2026, 12, 27)).time == 60.5f && read->at(day(2026, 12, 31)).practice == 55.25f,
+          "one damaged daily line loses only itself");
+    write_file(file, "daily 2\n20261227 2 60 3 0 0 0 GGGGG 0 1\n");
+    check(!daily::read_file(file), "a daily book from a newer game is not understood or replaced");
+    write_file(file, "daily 1\n20261227 2 60.500 3 2 0 0 GGYGR 0.000 1\n");
+    const auto valid = daily::read_file(file);
+    check(valid && valid->size() == 1 && valid->begin()->second.squares == "GGYGR" && valid->begin()->second.bumps == 2, "a valid daily book reads exactly as it did");
+  }
 
   daily::Result made;
   made.ended = daily::Result::MADE, made.time = 102.18f, made.medal = 3, made.bumps = 2, made.squares = "GGYGR";

@@ -7,7 +7,9 @@
 #include "tape.h"
 
 #include <chrono>
+#include <cmath>
 #include <map>
+#include <sstream>
 
 namespace daily {
 
@@ -99,21 +101,45 @@ struct Result {
   bool over() const { return ended > STARTED; }
 };
 
+// Nothing means the file was there but this game does not understand it, so saving must not
+// replace it. A missing or empty file is simply a new book.
+inline std::optional<std::map<Date, Result>> read_file(const std::filesystem::path &file) {
+  std::ifstream f(file);
+  std::string line;
+  if (!std::getline(f, line)) return std::map<Date, Result>{};
+  std::istringstream header(line);
+  std::string word, extra;
+  int rules = 0;
+  if (!(header >> word >> rules) || word != "daily" || rules != RULES || header >> extra) return {};
+  std::map<Date, Result> read;
+  auto seconds = [](float v) { return std::isfinite(v) && v >= 0 && v <= 7 * 24 * 3600; };
+  while (std::getline(f, line)) {
+    if (line.empty()) continue;
+    std::istringstream in(line);
+    std::string seed, extra;
+    Result r;
+    int missed = 0, out = 0;
+    if (!(in >> seed >> r.ended >> r.time >> r.medal >> r.bumps >> missed >> out >> r.squares >> r.practice >> r.tries) || in >> extra) continue;
+    if (seed.size() != 8 || seed.find_first_not_of("0123456789") != std::string::npos) continue;
+    const year_month_day at{year(std::stoi(seed.substr(0, 4))) / month(static_cast<unsigned>(std::stoi(seed.substr(4, 2)))) / day(static_cast<unsigned>(std::stoi(seed.substr(6, 2))))};
+    if (!at.ok() || Date{sys_days{at}} < Date::first()) continue;
+    if (r.ended < Result::NONE || r.ended > Result::UNFINISHED || !seconds(r.time) || !seconds(r.practice) || r.medal < -1 || r.medal > 4 || r.bumps < 0 || r.bumps > 1000000 || r.tries < 0 || r.tries > 1000000) continue;
+    if ((missed != 0 && missed != 1) || (out != 0 && out != 1) || r.squares.size() != 5 || r.squares.find_first_not_of("GYR-") != std::string::npos) continue;
+    r.missed = missed, r.out = out;
+    read[Date{sys_days{at}}] = r;
+  }
+  return read;
+}
+inline std::filesystem::path book_file() { return Tape::shelf("any").parent_path().parent_path() / "daily.txt"; }
+inline bool &book_understood() {
+  static bool understood = true;
+  return understood;
+}
 inline std::map<Date, Result> &book() {
   static std::map<Date, Result> days = [] {
-    std::map<Date, Result> read;
-    std::ifstream f(Tape::shelf("any").parent_path().parent_path() / "daily.txt");
-    std::string word;
-    int rules = 0;
-    if (!(f >> word >> rules) || word != "daily") return read;
-    for (std::string seed; f >> seed;) {
-      Result r;
-      int missed = 0, out = 0;
-      if (!(f >> r.ended >> r.time >> r.medal >> r.bumps >> missed >> out >> r.squares >> r.practice >> r.tries)) break;
-      r.missed = missed, r.out = out;
-      if (seed.size() == 8 && r.squares.size() == 5) read[Date{sys_days{year(std::stoi(seed.substr(0, 4))) / month(static_cast<unsigned>(std::stoi(seed.substr(4, 2)))) / day(static_cast<unsigned>(std::stoi(seed.substr(6, 2))))}}] = r;
-    }
-    return read;
+    auto read = read_file(book_file());
+    book_understood() = read.has_value();
+    return read ? *read : std::map<Date, Result>{};
   }();
   return days;
 }
@@ -122,7 +148,9 @@ inline const Result *kept(Date date) {
   return it == book().end() ? nullptr : &it->second;
 }
 inline void save() {
-  const std::filesystem::path file = Tape::shelf("any").parent_path().parent_path() / "daily.txt", part = file.string() + ".part";
+  (void)book();
+  if (!book_understood()) return;
+  const std::filesystem::path file = book_file(), part = file.string() + ".part";
   std::error_code failed;
   std::filesystem::create_directories(file.parent_path(), failed);
   std::ofstream f(part);
