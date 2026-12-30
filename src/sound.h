@@ -140,7 +140,7 @@ public:
     };
     // the station itself, and what the game says: vents, the station roar, escalators, drips, rats, street traffic, rain, the menu and the end card
     static constexpr const char *EVERYTHING_ONLY[] = {
-        "air", "beep", "card_swoosh", "city_bus", "clunk", "escalator_sound", "lamp_buzz", "leak_drop", "made_it", "menu_back", "menu_denied",
+        "air", "beep", "card_swoosh", "city_bus", "clunk", "escalator_sound", "lamp_buzz", "leak_drop", "made_it", "menu_back_card", "menu_denied",
         "menu_move", "night_rain", "rat_scrabble0", "rat_scrabble1", "rat_squeak", "refused", "seven_escalator",
         "station_roar_a", "station_roar_b", "traffic_pass", "tunnel_drip_c0", "tunnel_drip_c0_far", "tunnel_drip_c1", "tunnel_drip_c1_far",
         "tunnel_drip_c2", "tunnel_drip_c2_far", "tunnel_drip_t0", "tunnel_drip_t0_far", "tunnel_drip_t1", "tunnel_drip_t1_far", "tunnel_drip_t2",

@@ -46,7 +46,6 @@ thunk = mix((0, tone(.42, 76, 54, decay=.085, attack=.002)),
             (0, tone(.25, 183, decay=.045, attack=.001) * .42),
             (0, band(noise(.07), 250, 6500) * np.exp(-t_of(secs(.07)) / .014)[:, None] * .8),
             (.025, band(noise(.18), 2200, 9000) * np.exp(-t_of(secs(.18)) / .06)[:, None] * .22))
-save("menu_back.wav", peak(room(mix((0, slide * .55), *ticks, (.79, thunk * 1.15)), wet=.24, seconds=.8), .78))
 
 # An arm that will not move, hit once. There is no scolding beep to invent.
 save("menu_denied.wav", peak(room(mix((0, click(hard=1.2)), (0, tone(.18, 112, 88, decay=.05, attack=.001) * .7)), wet=.15, seconds=.5), .66))
