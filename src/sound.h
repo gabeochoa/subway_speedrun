@@ -222,7 +222,7 @@ public:
 
 private:
   struct Loop { afterhours::MusicType music{}; float volume = 0; bool ok = false; std::vector<float> wave{}; double at = 0; float was = 0, pitch = 1; };
-  struct Clip { raylib::Sound live{}; std::vector<float> wave{}; };
+  struct Clip { raylib::Sound live{}; std::vector<float> wave{}; std::vector<raylib::Sound> copies{}; size_t next = 0; };
   struct Voice { const std::vector<float> *wave; double at; float volume, pitch, pan; };
   struct Other : Loop { float want = 0, pan = .5f; bool started = false; };
   Loop loops[5];
@@ -262,11 +262,13 @@ private:
     if (raylib::IsSoundValid(s)) made.push_back(s);
     return {s, {}};
   }
-  void fire(const Clip &c, float volume, float at_pitch = 1, float pan = .5f) {
+  void fire(Clip &c, float volume, float at_pitch = 1, float pan = .5f) {
     if (volume <= 0) return;
     if (film && !c.wave.empty()) voices.push_back({&c.wave, 0, volume, at_pitch, pan});
     if (film || !raylib::IsSoundValid(c.live)) return;
-    afterhours::SetSoundVolume(c.live, volume), afterhours::SetSoundPitch(c.live, at_pitch), afterhours::SetSoundPan(c.live, pan);
-    afterhours::PlaySound(c.live);
+    if (c.copies.empty()) { c.copies.push_back(c.live); for (int i = 0; i < 7; i++) c.copies.push_back(raylib::LoadSoundAlias(c.live)); }
+    raylib::Sound &voice = c.copies[c.next++ % c.copies.size()];  // a fast run of rows ticks for each one instead of restarting one clip
+    afterhours::SetSoundVolume(voice, volume), afterhours::SetSoundPitch(voice, at_pitch), afterhours::SetSoundPan(voice, pan);
+    afterhours::PlaySound(voice);
   }
 };

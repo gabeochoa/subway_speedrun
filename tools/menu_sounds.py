@@ -33,10 +33,8 @@ beep = tone(.17, 2820, attack=.003) + tone(.17, 5640, attack=.003) * .035
 beep *= (np.minimum(1, t / .006) * np.minimum(1, np.maximum(0, (.17 - t) / .035)))[:, None]
 tap = mix((0, band(noise(.04), 500, 7000) * np.exp(-t_of(secs(.04)) / .008)[:, None] * .8),
           (0, tone(.07, 310, 260, decay=.018, attack=.001) * .35), (.018, beep * .38), (.03, click(hard=.45)))
-save("menu_pick.wav", peak(room(tap, wet=.14, seconds=.6), .66))
 
 # Play gets the door chime everybody waits for, at the pitches and spacing the newer cars use.
-save("menu_start.wav", peak(room(mix((0, chime_note(555, .48)), (.38, chime_note(440, .85) * 1.08)), wet=.24, seconds=1.0), .72))
 
 # Back is the doors themselves: rollers and air for most of a second, then the leaves meet.
 seconds = .82; t = t_of(secs(seconds))

@@ -200,9 +200,9 @@ static int play_scripts(Game &g, int argc, char **argv) {
           if (c.kind == Choice::SettingRow) seen[Setting::all()[static_cast<size_t>(c.index)]->name]++;
       }
       std::string wrong;
-      for (const char *name : {"volume", "crowd_volume", "train_volume", "your_volume", "look_speed", "steps_in_camera", "best_ghost", "friends_ghost", "sound_captions", "colorblind", "keys_on_screen", "first_run_keys"})
+      for (const char *name : {"volume", "crowd_volume", "train_volume", "your_volume", "look_speed", "steps_in_camera", "best_ghost", "friends_ghost", "sound_captions", "colorblind", "keys_on_screen", "first_run_keys", "flickering_lights", "car_sway", "breath_line", "moving_smear"})
         if (seen[name] != 1) wrong += std::format(" {} x{}", name, seen[name]);
-      if (seen.size() != 12) wrong += std::format(" ({} setting rows in all)", seen.size());
+      if (seen.size() != 16) wrong += std::format(" ({} setting rows in all)", seen.size());
       m.page = was_page, m.rebuild(g), m.at = std::min(was_at, static_cast<int>(m.choices.size()) - 1);
       m.pos = m.ring = m.ring_to = static_cast<float>(m.at);
       cmd.expect(wrong.empty() && first <= 10 && volume_setting.usual == 1 && look_speed_setting.usual == 1 && steps_in_camera_setting.usual == 1,
