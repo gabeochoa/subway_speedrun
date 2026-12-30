@@ -116,7 +116,8 @@ static int play_scripts(Game &g, int argc, char **argv) {
   const std::filesystem::path folder = g.options.notes;
   auto halt = [&] { g.stop = [] { return true; }; };
   bool running = false;
-  unsigned run_to = 0;  // on the way to somewhere, so only some of the pictures are worth drawing
+  unsigned run_to = 0, progress_at = 0;  // on the way to somewhere, so only some of the pictures are worth drawing
+  int still_frames = 0;  // frames a running command has waited without the game moving at all
   float dt = 0;
   Sounds sounds(true);
   Reel reel;
@@ -132,15 +133,22 @@ static int play_scripts(Game &g, int argc, char **argv) {
       if (it == notes.end()) cmd.fail(std::format("nothing was kept under {}", name));
       return it == notes.end() ? nullptr : &it->second;
     };
+    auto stuck = [&] {
+      const unsigned now = g.mode().chains ? g.mode_state.at : g.beat;
+      if (now != progress_at) progress_at = now, still_frames = 0;
+      return ++still_frames > 1200;  // generous for a fast frame rate, finite for a terminal left open
+    };
     auto run_until = [&](PendingE2ECommand &cmd, std::function<bool()> there) {
-      if (cmd.start_running(0)) g.stop = there, running = true;
+      if (cmd.start_running(0)) g.stop = there, running = true, progress_at = g.mode().chains ? g.mode_state.at : g.beat, still_frames = 0;
+      else if (!there() && stuck()) return halt(), running = false, cmd.fail(std::format("{} waited while the game was not moving at all", cmd.name));
       if (there()) halt(), running = false, cmd.consume();
     };
     register_command<float>(sm, "until", [&, run_until](PendingE2ECommand &cmd, float t) { if (!std::isfinite(t) || t < -60 || t > 3600) return cmd.fail("until needs a clock time in the trip"); run_until(cmd, [&g, t] { return g.trip.clock >= t; }); });
     register_command(sm, "until_done", [&, run_until](PendingE2ECommand &cmd) { run_until(cmd, [&g] { return g.trip.state >= Trip::MADE_IT || g.trip.clock > 400; }); });
     register_command<float>(sm, "run_for", [&](PendingE2ECommand &cmd, float t) {
       if (!std::isfinite(t) || t < 0 || t > 3600) return cmd.fail("run_for needs seconds from 0 to 3600");
-      if (cmd.start_running(0)) run_to = (g.mode().chains ? g.mode_state.at : g.beat) + static_cast<unsigned>(t * 120), g.stop = [&] { return (g.mode().chains ? g.mode_state.at : g.beat) >= run_to; }, running = true;
+      if (cmd.start_running(0)) run_to = (g.mode().chains ? g.mode_state.at : g.beat) + static_cast<unsigned>(t * 120), g.stop = [&] { return (g.mode().chains ? g.mode_state.at : g.beat) >= run_to; }, running = true, progress_at = g.mode().chains ? g.mode_state.at : g.beat, still_frames = 0;
+      else if ((g.mode().chains ? g.mode_state.at : g.beat) < run_to && stuck()) return halt(), running = false, cmd.fail("run_for waited while the game was not moving at all");
       if ((g.mode().chains ? g.mode_state.at : g.beat) >= run_to) halt(), running = false, cmd.consume();
     });
     register_command(sm, "until_over", [&, run_until](PendingE2ECommand &cmd) { run_until(cmd, [&g] { return g.over || g.mode_state.at > 120 * 1800; }); });
