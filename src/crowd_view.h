@@ -119,7 +119,7 @@ private:
   gpu::Program solid, hair, blob, ghost_program;
   std::vector<uint16_t> bucket;
   std::vector<int> counts, starts;
-  std::vector<Seat> near_seats;
+  std::vector<Seat> near_seats, unmapped;  // where seats go when the driver will not map the buffer
   mutable std::vector<unsigned> dressed;  // programs that already know every body
 
 public:
@@ -303,6 +303,12 @@ public:
     glBindBuffer(GL_ARRAY_BUFFER, seats);
     glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(drawn + 1) * static_cast<GLsizeiptr>(sizeof(Seat)), nullptr, GL_STREAM_DRAW);
     Seat *out = static_cast<Seat *>(glMapBufferRange(GL_ARRAY_BUFFER, 0, static_cast<GLsizeiptr>(drawn + 1) * static_cast<GLsizeiptr>(sizeof(Seat)), GL_MAP_WRITE_BIT | GL_MAP_INVALIDATE_BUFFER_BIT | GL_MAP_UNSYNCHRONIZED_BIT));
+    const bool mapped = out != nullptr;
+    if (!mapped) {  // a driver failure is a slower upload, not a null pointer while drawing people
+      static bool said = false;
+      if (!said) log_error("the graphics driver would not map the crowd buffer, so seats go up the ordinary way"), said = true;
+      unmapped.resize(static_cast<size_t>(drawn) + 1), out = unmapped.data();
+    }
     int near_end = starts[4 * models.size()];
     near_seats.resize(static_cast<size_t>(near_end));
     cores.each(static_cast<int>(n), chunk, [&](int a, int b) {
@@ -331,7 +337,8 @@ public:
       if (to < near_end) near_seats[static_cast<size_t>(to)] = sitters[i];
     }
     out[drawn] = you;
-    glUnmapBuffer(GL_ARRAY_BUFFER);
+    if (mapped) glUnmapBuffer(GL_ARRAY_BUFFER);
+    else glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(drawn + 1) * static_cast<GLsizeiptr>(sizeof(Seat)), out, GL_STREAM_DRAW);
   }
 
   void draw(const View &v, const LightGrid &grid) {
