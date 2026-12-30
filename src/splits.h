@@ -15,8 +15,9 @@ struct Splits {
     float time = 0, left = 0;           // when, and how far it still was
     float off = 0;                      // seconds behind the best run, or ahead of it below zero
     bool raced = false, gold = false;   // whether there was one, and whether nobody got here from the last gate faster
+    bool operator==(const Gate &) const = default;
   };
-  struct Mark { float left, time; };
+  struct Mark { float left, time; bool operator==(const Mark &) const = default; };
 
   std::vector<Gate> gates;
   std::vector<Mark> marks;              // how far it still was, twenty times a second
@@ -26,6 +27,7 @@ struct Splits {
   float start = 0, at = 0;              // the clock this trip started on, and where that clock is now
   float looked = -1;
   bool over = false;
+  bool operator==(const Splits &) const = default;
 
   // Call it after every step of the run.
   void follow(const Run &r, const Splits *best = nullptr, Legs *legs = nullptr) {

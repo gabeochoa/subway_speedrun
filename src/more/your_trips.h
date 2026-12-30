@@ -52,7 +52,7 @@ inline Idea idea{{
               return splits;
             });
           }
-          if (!history.race && g.to_beat.over) house = g.to_beat;
+          if (!history.race && g.to_beat.over && house != g.to_beat) house = g.to_beat;  // comparing is cheap, copying every step is not
           // The best run is proved in the background and can land after the choice was made.
           // A choice of last try or perfect run still wins; best is left to that proof.
           // Never once the trip is over: the run just put away is the best and the last, so
