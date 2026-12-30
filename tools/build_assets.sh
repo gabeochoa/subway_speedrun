@@ -7,8 +7,8 @@ GAME=$PWD; WORK=$GAME/output/assets; TEX=$WORK/data/tex; BLENDER=${BLENDER:-/App
 CXX="xcrun --sdk macosx clang++ -O2"
 mkdir -p "$WORK/data/people" "$TEX" resources/{people,rooms,tex}
 
-[ -d "$WORK/meshoptimizer" ] || git clone -q --depth 1 https://github.com/zeux/meshoptimizer "$WORK/meshoptimizer"
-[ -f "$WORK/stb_dxt.h" ] || curl -sL -o "$WORK/stb_dxt.h" https://raw.githubusercontent.com/nothings/stb/master/stb_dxt.h
+if [ ! -d "$WORK/meshoptimizer" ]; then rm -rf "$WORK/meshoptimizer.part"; git clone -q --depth 1 https://github.com/zeux/meshoptimizer "$WORK/meshoptimizer.part"; mv "$WORK/meshoptimizer.part" "$WORK/meshoptimizer"; fi
+if [ ! -f "$WORK/stb_dxt.h" ]; then curl -sL --fail -o "$WORK/stb_dxt.h.part" https://raw.githubusercontent.com/nothings/stb/master/stb_dxt.h; mv "$WORK/stb_dxt.h.part" "$WORK/stb_dxt.h"; fi
 INC="-std=c++23 -I$WORK -I$WORK/meshoptimizer/src -Ivendor/afterhours/vendor/stb"
 $CXX $INC tools/pack_people.cpp "$WORK"/meshoptimizer/src/*.cpp -o "$WORK/pack_people"
 $CXX $INC tools/pack_tex.cpp -o "$WORK/pack_tex"

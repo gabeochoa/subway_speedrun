@@ -1,6 +1,7 @@
 # Surfaces for the New York platform: tile, mosaic, concrete, the train, signs and posters. Writes data/tex/.
 # Photo surfaces come from Poly Haven (CC0).
 import numpy as np, json, subprocess, os, math
+from fetch import fetch
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 R=np.random.default_rng(7); O='data/tex/'
 A='/System/Library/Fonts/Supplemental/Arial Bold.ttf'; HV='/System/Library/Fonts/HelveticaNeue.ttc'
@@ -20,9 +21,9 @@ def normal(n,h,k):
     gx=(np.roll(h,-1,1)-np.roll(h,1,1))*k; gy=(np.roll(h,-1,0)-np.roll(h,1,0))*k; v=np.stack([-gx,gy,np.ones_like(h)],-1); v/=np.linalg.norm(v,axis=-1,keepdims=True); Image.fromarray(((v*.5+.5)*255).astype('u1')).save(O+n+'_n.png',compress_level=1)
 def ph(n,res='2k',kind='Diffuse'):
     os.makedirs('tex',exist_ok=True); j=f'tex/{n}.json'
-    if not os.path.exists(j): subprocess.run(['curl','-s','-o',j,f'https://api.polyhaven.com/files/{n}'],check=True)
+    fetch(f'https://api.polyhaven.com/files/{n}',j)
     f=json.load(open(j))[kind][res]['jpg']['url']; o=f'tex/{n}_{kind}_{res}.jpg'
-    if not os.path.exists(o): subprocess.run(['curl','-s','-o',o,f],check=True)
+    fetch(f,o)
     return Image.open(o).convert('RGB')
 def arr(im): return np.asarray(im).astype('f4')/255
 # ---- wall: one 4.5 x 3.05 m bay of 3x6 inch white tile with a mosaic band.   two versions, B has the station name

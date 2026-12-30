@@ -39,9 +39,13 @@ elif __name__ == '__main__':
             n = r.random((max(2, h // s), max(2, w // s))).astype('f4'); n = np.pad(n, ((0, 1), (0, 1)), 'wrap'); o += a * np.asarray(Image.fromarray(n).resize((w, h), Image.BICUBIC))
         o -= o.min(); return o / max(float(o.max()), 1e-6)
     os.makedirs(WORK, exist_ok=True); packer = os.path.join(WORK, 'pack_tex')
-    if not os.path.exists(packer):
-        dxt = os.path.join(WORK, 'stb_dxt.h'); os.path.exists(dxt) or sp.run(['curl', '-sL', '-o', dxt, 'https://raw.githubusercontent.com/nothings/stb/master/stb_dxt.h'], check=True)
-        sp.run(['xcrun', '--sdk', 'macosx', 'clang++', '-O2', '-std=c++23', '-I' + WORK, '-I' + os.path.join(GAME, 'vendor/afterhours/vendor/stb'), os.path.join(HERE, 'pack_tex.cpp'), '-o', packer], check=True)
+    dxt = os.path.join(WORK, 'stb_dxt.h')
+    sys.path.insert(0, HERE); from fetch import fetch
+    fetch('https://raw.githubusercontent.com/nothings/stb/master/stb_dxt.h', dxt)
+    sources = [os.path.join(HERE, n) for n in ('pack_tex.cpp', 'tex_pack.h')] + [dxt, os.path.join(GAME, 'vendor/afterhours/vendor/stb/stb_image.h')]
+    if not os.path.exists(packer) or os.path.getmtime(packer) < max(os.path.getmtime(n) for n in sources):
+        sp.run(['xcrun', '--sdk', 'macosx', 'clang++', '-O2', '-std=c++23', '-I' + WORK, '-I' + os.path.join(GAME, 'vendor/afterhours/vendor/stb'), os.path.join(HERE, 'pack_tex.cpp'), '-o', packer + '.part'], check=True)
+        os.rename(packer + '.part', packer)
     names = sys.argv[1:] or sorted(os.path.basename(f)[:-3] for f in glob.glob(os.path.join(HERE, 'things', '*.py')))
     for name in names:
         try: got = load(name, dict(np=np, Image=Image, ImageDraw=ImageDraw, ImageFilter=ImageFilter, ImageFont=ImageFont, font=font, noise=noise, __name__='thing'))
