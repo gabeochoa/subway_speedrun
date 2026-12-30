@@ -124,9 +124,14 @@ static int play_scripts(Game &g, int argc, char **argv) {
   std::string filming;
   bool every_frame = false;
   std::vector<GLsync> flying;
-  auto afresh = [&] { every_frame = false, dt = 1 / static_cast<float>(g.options.fps), g.typing.reset(), g.terminal.open = false, g.speed = 1, g.options.seed = Seed(), g.options.room.clear(), g.options.people = 0, g.you.alone = false, g.options.words = true, g.menu.open = false, g.menu.held.reset(), g.menu.riding.reset(), menu::station_setting.set(0), menu::look_setting.set(0), modes::setting.set(0), modes::practice() ? modes::practice()->set(0) : void(), g.enter(), halt(); if (!g.options.menu.empty()) g.menu.show(g, false); };
+  std::vector<float> settings_at_first;
+  for (const Setting *s : Setting::all()) settings_at_first.push_back(*s);
+  auto afresh = [&] {
+    for (size_t i = 0; i < settings_at_first.size() && i < Setting::all().size(); i++) Setting::all()[i]->set(settings_at_first[i]);
+    notes.clear(), daily::forced_clock() = 0, ghosts::strength = .40f, g.feedback.open = false, g.feedback.kept.clear(), g.feedback.picture.clear();
+    every_frame = false, dt = 1 / static_cast<float>(g.options.fps), g.typing.reset(), g.terminal.open = false, g.speed = 1, g.options.seed = Seed(), g.options.room.clear(), g.options.people = 0, g.you.alone = false, g.options.words = true, g.menu.open = false, g.menu.held.reset(), g.menu.riding.reset(), menu::station_setting.set(0), menu::look_setting.set(0), modes::setting.set(0), modes::practice() ? modes::practice()->set(0) : void(), g.enter(), halt(); if (!g.options.menu.empty()) g.menu.show(g, false); };
 
-  Feedback::folder = "output/feedback";
+  Feedback::folder = paths::support() / "feedback";  // this test's own home, not a folder every checkout shares
   auto app = E2EApp::create(argc, argv, [&](SystemManager &sm) {
     auto note = [&](PendingE2ECommand &cmd, const std::string &name) -> const Snapshot * {
       const auto it = notes.find(name);
@@ -186,7 +191,7 @@ static int play_scripts(Game &g, int argc, char **argv) {
       Setting *part = Setting::find("bags_at_feet"), *choice = Setting::find("colorblind");
       if (!part || !part->part || !choice) return cmd.fail("bags_at_feet is not part of the game, or colorblind is not here");
       const float part_was = *part, choice_was = *choice;
-      const std::filesystem::path file = std::filesystem::temp_directory_path() / "subway_settings_test.txt";
+      const std::filesystem::path file = paths::support() / "settings_test.txt";
       { std::ofstream f(file); f << "bags_at_feet 0\ncolorblind 1\n"; }
       part->set(1), choice->set(0), Setting::load(file);
       const bool loaded = *part == 1 && *choice == 1;
