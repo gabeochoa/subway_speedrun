@@ -34,7 +34,6 @@ mode one_trip
 main_menu
 key DOWN
 key ENTER
-key DOWN
 key ENTER
 key ENTER
 wait 2

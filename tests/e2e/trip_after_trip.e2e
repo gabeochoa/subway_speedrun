@@ -25,6 +25,7 @@ key RIGHT
 expect_text "Walking only"
 key LEFT
 key ESC
+key ESC
 key DOWN
 key ENTER
 expect_text "Five stops"
@@ -33,6 +34,8 @@ expect_text "Five trips in a row"
 expect_text "SEPARATE"
 key ESC
 key UP
+key ENTER
+key DOWN
 key ENTER
 key DOWN
 key DOWN
