@@ -10,6 +10,7 @@
 #include "src/plugins/math3d.h"
 #include "src/plugins/e2e_testing/app.h"
 
+#include "test_home.h"
 #include "daily.h"
 #include "more.h"
 #include "trips.h"
@@ -181,13 +182,19 @@ int main() {
     // rest of this test away from the player's book.
     const std::filesystem::path profile = scratch("player-profile");
     std::filesystem::create_directories(profile);
-    write_file(profile / "daily.txt", "a player's real day\n");
     for (const char *name : {"HOME", "APPDATA", "USERPROFILE"}) setenv(name, profile.c_str(), 1);
+    std::filesystem::create_directories(paths::support()), std::filesystem::create_directories(paths::cache());
+    write_file(paths::support() / "daily.txt", "daily 1\n20261227 2 60.500 3 2 0 0 GGYGR 0.000 1\n");
+    const std::filesystem::path players_cache = paths::cache(), players_book = paths::support() / "daily.txt";
+    for (int i = 0; i < 6; i++) write_file(players_cache / std::format("{}.ways", i), "kept routes");
     const std::filesystem::path borrowed = paths::a_home_for_tests();
-    std::ifstream in(profile / "daily.txt");
+    std::ifstream in(players_book);
     check(borrowed != profile && paths::support().string().starts_with(borrowed.string()) && paths::pictures().string().starts_with(borrowed.string()) && paths::cache().string().starts_with(borrowed.string()) &&
-              std::string{std::istreambuf_iterator<char>(in), {}} == "a player's real day\n",
+              std::string{std::istreambuf_iterator<char>(in), {}}.contains("20261227 2"),
           "a test script writes in its own home, not the player's");
+    int cache_entries = 0;
+    for (const auto &e : std::filesystem::directory_iterator(players_cache)) cache_entries += e.path().extension() == ".ways";
+    check(cache_entries == 6 && daily::book().empty() && !std::filesystem::exists(paths::cache()), "the unit tests cannot see a counted day or evict kept routes");
   }
 
   daily::Result made;

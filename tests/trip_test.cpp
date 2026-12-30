@@ -7,6 +7,7 @@
 #include "src/graphics.h"
 #include "src/plugins/math3d.h"
 
+#include "test_home.h"
 #include "perfect.h"
 #include "seed.h"
 #include "tape.h"
