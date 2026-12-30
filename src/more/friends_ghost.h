@@ -52,7 +52,7 @@ void look(Game &g) {
 std::vector<size_t> still_out(const Game &g) {
   std::vector<size_t> out;
   for (size_t i = 0; i < friends.size(); i++)
-    if (friends[i].time > g.trip.lasted() + .05f && ghosts::now(friends[i], g.trip.lasted())) out.push_back(i);
+    if (const auto f = ghosts::now(friends[i], g.trip.lasted()); friends[i].time > g.trip.lasted() + .05f && f && f->zone >= 0 && static_cast<size_t>(f->zone) < g.floor->zones.size()) out.push_back(i);  // a run from a bigger station, or a damaged one, is not a camera
   return out;
 }
 float to_go(const Game &g, const ghosts::Trail &trail) {
@@ -136,6 +136,7 @@ inline Idea idea{{
           if (static_cast<size_t>(watching_other) >= friends.size() || !ghosts::now(friends[static_cast<size_t>(watching_other)], g.trip.lasted()) || friends[static_cast<size_t>(watching_other)].time <= g.trip.lasted() + .05f) watch(g, 0);
           if (watching_other < 0) return;  // the last one is in, and the card is yours again
           const ghosts::Frame f = *ghosts::now(friends[static_cast<size_t>(watching_other)], g.trip.lasted());
+          if (f.zone < 0 || static_cast<size_t>(f.zone) >= g.floor->zones.size()) return void(watching_other = -1);
           // Through their own eyes, exactly as a replay does it. A camera behind them ends up
           // inside a board or a beam sooner or later, and this one never can.
           Player them;
