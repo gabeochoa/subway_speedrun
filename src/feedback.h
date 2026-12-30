@@ -22,7 +22,7 @@ struct Feedback {
   }
   bool showing() const { return open || (!kept.empty() && std::chrono::steady_clock::now() - when < std::chrono::seconds(3)); }
   void show(std::vector<uint8_t> seen) {
-    open = true, text.clear(), at = 0, picture = std::move(seen);
+    open = true, text.clear(), kept.clear(), at = 0, picture = std::move(seen);
     while (afterhours::testing::platform_input::get_char_pressed() > 0) {}  // the + itself
   }
 
@@ -46,9 +46,10 @@ struct Feedback {
     }
     if (pressed(raylib::KEY_LEFT) && at > 0) at = command ? 0 : word ? back_a_word() : at - 1;
     if (pressed(raylib::KEY_RIGHT) && at < text.size()) at = command ? text.size() : at + 1;
-    if (graphics::is_key_pressed(raylib::KEY_ESCAPE)) return open = false;
+    if (graphics::is_key_pressed(raylib::KEY_ESCAPE)) return open = false, picture.clear(), false;
     if (!graphics::is_key_pressed(raylib::KEY_ENTER) && !graphics::is_key_pressed(raylib::KEY_KP_ENTER)) return false;
     open = false;
+    if (text.find_first_not_of(' ') == std::string::npos) picture.clear();
     return text.find_first_not_of(' ') != std::string::npos;
   }
 
