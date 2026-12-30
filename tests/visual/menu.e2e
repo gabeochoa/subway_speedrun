@@ -11,26 +11,31 @@ expect_screenshot menu
 key ENTER
 wait 2
 expect_screenshot menu_play
-key LEFT_SHIFT
+key DOWN
+key ENTER
+key DOWN
+key DOWN
+key DOWN
 key ENTER
 key RIGHT
 key ENTER
-key UP
-key UP
-key UP
-key UP
 wait 2
 expect_screenshot menu_circles
-key DOWN
+key ESC
+key UP
 key ENTER
 wait 2
 expect_screenshot menu_today
 key ESC
 key DOWN
 key ENTER
+key DOWN
+key DOWN
+key ENTER
 type UNION
 wait 2
 expect_screenshot menu_seed
+key ESC
 key ESC
 key ESC
 
@@ -72,6 +77,8 @@ key ESC
 # And with a trip waiting behind it.
 key UP
 key UP
+key ENTER
+key DOWN
 key ENTER
 key DOWN
 key DOWN

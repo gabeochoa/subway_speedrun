@@ -88,7 +88,7 @@ expect_text "Normal"
 # Riding on is one row in Settings. The terminal over the menu says it really changed.
 key ESC
 key DOWN
-key DOWN
+key ENTER
 key DOWN
 key DOWN
 key RIGHT
@@ -103,15 +103,16 @@ type "set volume 1"
 key ENTER
 key ESC
 key LEFT
-expect_text "When I press Enter"
-expect_text "Ghosts"
+expect_text "Wait for me"
+key ESC
 expect_text "Accessibility"
 expect_text "Controls"
 expect_no_text "Bags at feet"
 expect_no_text "The station itself"
 
 # Esc comes back one level at a time, and lands on the row you went in by.
-key UP
+key DOWN
+key DOWN
 key ENTER
 expect_text "Captions for sounds"
 key ESC

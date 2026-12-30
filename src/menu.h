@@ -68,7 +68,7 @@ inline Setting look_speed_setting{"look_speed", "How fast the mouse and controll
 // row offers the four a player means, and it starts at 1, which is the picture as it was.
 inline Setting fullscreen_setting{"fullscreen", "Full screen", 0};
 inline Setting vsync_setting{"vsync", "V-sync", 1};
-inline Setting frame_limit_setting{"frame_limit", "Frame rate limit", 240, 60, 240};
+inline Setting frame_limit_setting{"frame_limit", "Frame rate limit", 240, 60, 1000};
 inline Setting steps_in_camera_setting{"steps_in_camera", "How much the camera moves with your steps", 1, 0, 2};
 inline constexpr std::array<std::pair<float, const char *>, 4> STEP_AMOUNTS{{{0.f, "None"}, {.5f, "A little"}, {1.f, "Normal"}, {2.f, "More"}}};
 inline std::string station_short(const std::string &id) { return id == "times_sq" ? "Times Sq" : id == "union_sq" ? "Union Sq" : id; }
@@ -246,19 +246,15 @@ struct Menu {
       day.station = Seed(date.seed()).station();
       choices.push_back(day);
       choices.push_back({Choice::GoPlan, "plan", "Plan a trip", "", ""});
-      if (modes::practice()) {
-        Choice practice{Choice::PracticeRow, "practice", "Practice", "", *modes::practice() > 0 ? "On" : "Off"};
-        practice.changed = *modes::practice() > 0;
-        choices.push_back(practice);
-      }
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == PlanPage) {
+      choices.push_back({Choice::Play, "play", "Start", "", ""});
       Choice station{Choice::StationRow, "station", "Station", "", station_setting == 0 ? "Either" : station_short(Seed::STATIONS[static_cast<size_t>(station_setting) - 1])};
       station.changed = station_setting > 0;
       choices.push_back(station);
       choices.push_back({Choice::GoSeed, "seed", "Seed", "", ""});
       choices.push_back({Choice::ModeRow, "modes", "Modifiers", "", ""});
-      choices.push_back({Choice::Play, "play", "Start", "", ""});
+      if (modes::practice()) choices.push_back({Choice::PracticeRow, "practice", "Practice", "", *modes::practice() > 0 ? "On" : "Off"});
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == Daily) {
       for (daily::Date date = daily::today(); date >= daily::Date::first(); date = date - 1) {
@@ -304,7 +300,7 @@ struct Menu {
       for (auto [name, label] : {std::pair{"best_ghost", "Your ghost"}, {"friends_ghost", "Their ghosts"}})
         if (const Setting *one = Setting::find(name)) setting_row(*one, label, "");
       const Setting *itself = Setting::find("ride_by_itself");
-      choices.push_back({Choice::NextTripRow, "next_trip", "After you catch your train", "", itself && *itself > 0 ? "Go straight on" : "Wait for me"});
+      choices.push_back({Choice::NextTripRow, "next_trip", "After your train", "", itself && *itself > 0 ? "Go straight on" : "Wait for me"});
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == GraphicsPage) {
       setting_row(fullscreen_setting, "Full screen", "");
@@ -391,6 +387,7 @@ struct Menu {
     return best;
   }
   static std::string amount(const Setting &s) {
+    if (&s == &frame_limit_setting) return s > 240 ? "No limit" : std::format("{}", static_cast<int>(s));
     if (&s == &steps_in_camera_setting) return STEP_AMOUNTS[static_cast<size_t>(step_amount(static_cast<float>(s)))].second;
     if (&s == &volume_setting || &s == &look_speed_setting || s.name.ends_with("_volume")) return std::format("{}%", std::lround(static_cast<float>(s) * 100));
     return switch_only(s) ? (s > 0 ? "On" : "Off") : std::format("{:.2g}", static_cast<float>(s));
@@ -770,7 +767,8 @@ template <class G> void Menu::keys(G &g, float dt) {
     else if (c.kind == Choice::SettingRow) {
       Setting &s = *Setting::all()[static_cast<size_t>(c.index)];
       if ((s.name == "best_ghost" || s.name == "friends_ghost") && (g.mode().chains || !modes::finished(g.mode(), g.options.seed.name))) return noises.push_back({Noise::Denied, at});
-      if (&s == &steps_in_camera_setting) {
+      if (&s == &frame_limit_setting) { static constexpr float LIMITS[] = {60, 120, 144, 240, 1000}; int now = 3; for (int i = 0; i < 5; i++) if (LIMITS[i] == s) now = i; s.set(LIMITS[picking ? (now + 1) % 5 : std::clamp(now + by, 0, 4)]); }
+      else if (&s == &steps_in_camera_setting) {
         const int now = step_amount(static_cast<float>(s)), next = picking ? (now + 1) % 4 : std::clamp(now + by, 0, 3);
         s.set(STEP_AMOUNTS[static_cast<size_t>(next)].first);
       } else if (switch_only(s)) s.set(picking ? (s > 0 ? 0.f : 1.f) : by > 0 ? 1.f : 0.f);

@@ -14,7 +14,11 @@ mode one_trip
 
 main_menu
 key ENTER
-key LEFT_SHIFT
+key DOWN
+key ENTER
+key DOWN
+key DOWN
+key DOWN
 expect_text "Five trips in a row"
 key ENTER
 key RIGHT

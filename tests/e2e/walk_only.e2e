@@ -18,7 +18,11 @@ mode one_trip
 # Walking alone: shift is exactly not holding it, and nobody hurries.
 main_menu
 key ENTER
-key LEFT_SHIFT
+key DOWN
+key ENTER
+key DOWN
+key DOWN
+key DOWN
 key RIGHT
 expect_text "Walking only"
 key ENTER

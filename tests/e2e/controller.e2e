@@ -4,11 +4,16 @@ until 8
 main_menu
 gamepad_button 0 LEFT_FACE_DOWN
 gamepad_button 0 RIGHT_FACE_DOWN
-gamepad_button 0 RIGHT_TRIGGER_1
+gamepad_button 0 LEFT_FACE_DOWN
+gamepad_button 0 RIGHT_FACE_DOWN
+gamepad_button 0 LEFT_FACE_DOWN
+gamepad_button 0 LEFT_FACE_DOWN
+gamepad_button 0 LEFT_FACE_DOWN
 gamepad_button 0 LEFT_FACE_RIGHT
 expect_text "Walking only"
 gamepad_button 0 RIGHT_FACE_DOWN
 gamepad_button 0 RIGHT_FACE_DOWN
+gamepad_button 0 RIGHT_FACE_RIGHT
 gamepad_button 0 RIGHT_FACE_RIGHT
 gamepad_button 0 LEFT_FACE_DOWN
 gamepad_button 0 LEFT_FACE_DOWN

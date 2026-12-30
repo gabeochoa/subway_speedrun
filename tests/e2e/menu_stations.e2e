@@ -1,8 +1,7 @@
 # The menu knows both stations. The terminal opens over it, and Esc closes the terminal first.
 main_menu
 key ENTER
-expect_text "Station"
-expect_text "Start a new trip"
+expect_text "Plan a trip"
 key /
 type help
 key ENTER
@@ -11,13 +10,11 @@ expect_text "Play"
 
 # Pick Times Sq for new trips, play one, and come back to the menu there.
 key DOWN
-key DOWN
+key ENTER
 key DOWN
 key RIGHT
 key RIGHT
 expect_text "Times Sq"
-key UP
-key UP
 key UP
 key ENTER
 wait 2

@@ -11,18 +11,21 @@ expect_text "Quit"
 # New trips at Union Sq for this script, whatever the last one chose.
 key ENTER
 expect_text "Today"
+expect_text "Plan a trip"
+key DOWN
+key ENTER
 expect_text "Modifiers"
-# The circles are one row: keys move along them and Enter lights one, then the mouse does the same.
-key LEFT_SHIFT
+key DOWN
+key DOWN
+key DOWN
 expect_text "Five trips in a row"
 key RIGHT
 expect_text "Walking only"
 key ENTER
-key UP
 wait 2
-mouse_move 116 214
+mouse_move 116 177
 expect_text "No signs"
-click 116 214
+click 116 177
 key ENTER
 key LEFT
 key ENTER
@@ -47,25 +50,16 @@ expect_terminal_output_contains "noon is 0"
 key ESC
 key UP
 key ENTER
-key LEFT_SHIFT
-click 100 188
-expect_text "Five trips in a row"
-key UP
-key UP
-key UP
-key UP
 expect_text "Practice"
-key DOWN
-key DOWN
-key DOWN
-key RIGHT
-
-# A seed, typed and then left.
 key UP
+key UP
+key RIGHT
+key DOWN
 key ENTER
 expect_text "Letters and numbers"
 type union-sq!
 expect_text "UNIONSQ"
+key ESC
 key ESC
 key ESC
 expect_text "Your trips"
@@ -119,9 +113,11 @@ key ESC
 expect_text "Camera"
 key ESC
 
-# Play, then Start, starts a trip at once.
+# Play, then Plan, then Start.
 key UP
 key UP
+key ENTER
+key DOWN
 key ENTER
 key ENTER
 until 3
@@ -136,6 +132,8 @@ expect_same the_trip
 
 # And a seed from the menu is the same trip the seed always is.
 key ESC
+key DOWN
+key ENTER
 key DOWN
 key ENTER
 key DOWN

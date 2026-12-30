@@ -56,7 +56,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
       const float top = main ? 310.f : 202.f;
       // One usual thing, big and first. The rest stand in groups, and Back is quiet at the end.
       auto primary = [&](size_t i) { return i == 0 && (main || m.page == Menu::PlayPage); };
-      auto row_h = [&](size_t i) { return m.choices[i].kind == Choice::ModeRow ? (m.modifiers_open ? 216.f : 64.f) : m.choices[i].kind == Choice::Today ? 112.f : primary(i) ? 100.f : main ? 86.f : m.page == Menu::Daily ? 72.f : m.page == Menu::Controls || m.page == Menu::PlayPage ? 60.f : 82.f; };
+      auto row_h = [&](size_t i) { return m.choices[i].kind == Choice::ModeRow ? 240.f : m.choices[i].kind == Choice::Today ? 112.f : primary(i) ? 100.f : main ? 86.f : m.page == Menu::Daily ? 72.f : m.page == Menu::Controls || m.page == Menu::PlayPage ? 60.f : 82.f; };
       auto lead = [&](size_t i) { return !m.choices[i].section.empty() ? (m.page == Menu::Controls ? 76.f : 44.f) : m.choices[i].kind == Choice::Back && i ? 8.f : 0.f; };
       auto height_of = [&](size_t i) { return lead(i) + row_h(i); };
       auto offset_of = [&](float at) {
@@ -139,7 +139,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
           }
           c.text(ch.value, value_x, y + row / 2 - vs * .58f, vs, row_ink, true);
         }
-        if (!ch.turns() && !quiet && !primary(i) && ch.kind != Choice::None && ch.kind != Choice::DailyRow && ch.kind != Choice::ControlRow)
+        if (!ch.turns() && !quiet && !primary(i) && ch.kind != Choice::None && ch.kind != Choice::DailyRow && ch.kind != Choice::ControlRow && ch.kind != Choice::Play)
           c.shape({{x + w - 38, y + row / 2}, {x + w - 54, y + row / 2 - 13}, {x + w - 54, y + row / 2 + 13}}, row_ink);
         if (y >= top && y + row <= top + tall) c.hit(static_cast<int>(i), x, y, w, row);
       }
