@@ -516,12 +516,18 @@ private:
     return paths::cache() / std::format("{:016x}.ways", h64);
   }
   static std::vector<std::string> recall(const std::filesystem::path &from) {
-    std::ifstream f(from, std::ios::binary);
+    std::ifstream f(from, std::ios::binary | std::ios::ate);
+    const std::streampos whole = f.tellg();
     uint32_t n = 0, size = 0;
-    f.read(reinterpret_cast<char *>(&n), 4);
-    std::vector<std::string> steps(f && n < 100000 ? n : 0);
-    for (std::string &s : steps) f.read(reinterpret_cast<char *>(&size), 4), s.resize(f && size < 1u << 26 ? size : 0), f.read(s.data(), static_cast<std::streamsize>(s.size()));
-    if (!f) return {};
+    f.seekg(0), f.read(reinterpret_cast<char *>(&n), 4);
+    if (!f || whole < 4 || n >= 100000 || static_cast<uint64_t>(whole) < 4ull + 4ull * n) return {};
+    std::vector<std::string> steps(n);
+    for (std::string &s : steps) {
+      if (!f.read(reinterpret_cast<char *>(&size), 4) || size >= 1u << 26 || static_cast<std::streamoff>(size) > whole - f.tellg()) return {};  // a bad length is not a shorter table, it is a file to find again
+      s.resize(size);
+      if (!f.read(s.data(), static_cast<std::streamsize>(s.size()))) return {};
+    }
+    if (f.tellg() != whole) return {};
     std::error_code no;
     std::filesystem::last_write_time(from, std::filesystem::file_time_type::clock::now(), no);
     return steps;
@@ -572,7 +578,8 @@ private:
   bool unpack(const std::string &from, std::vector<uint8_t> &next) const {
     Unpacker p(from);
     each_step(next, [&](Odds &o, bool) { return p.bit(o); }, [&](Odds *o, uint8_t) { return static_cast<uint8_t>(p.number(o, 4)); });
-    return p.whole();
+    // Four bits can say more than the finder ever does. A step past NOWHERE means the cache is damaged, not that people have a new way to go.
+    return p.whole() && std::ranges::all_of(floors, [&](const Floor &f) { return next[static_cast<size_t>(f.cell)] <= NOWHERE; });
   }
 
   std::vector<int> slot;                      // open cells, numbered
