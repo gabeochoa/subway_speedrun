@@ -13,6 +13,7 @@ class Footage {
   GLuint nothing = 0, face_vao = 0, face_buffer = 0;
   std::vector<Face> faces;
   std::map<std::string, gpu::Program> more;
+  std::map<std::string, std::string> sources;  // what each look says, read once
   gpu::Target spare, meter[2]{gpu::Target(1, 1, 1, false, GL_RGBA16F), gpu::Target(1, 1, 1, false, GL_RGBA16F)};
   gpu::Program measure{"screen.vs", "meter.fs"};
   float measured = 0;
@@ -72,7 +73,13 @@ public:
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     you_before = crowd.you;
     if (on) blur_faces(v, crowd, time);
-    for (const Look &one : std::exchange(looks, {})) look(one, v, time);
+    const std::vector<Look> chain = std::exchange(looks, {});
+    for (size_t i = 0; i < chain.size();) {  // neighbours that each read only the dot they write share one go over the picture
+      size_t j = i;
+      while (j < chain.size() && one_dot(chain[j].name)) j++;
+      if (j - i > 1) together(chain, i, j, v, time), i = j;
+      else look(chain[i++], v, time);
+    }
     if (as_phone) look("phone", v, time);
     cut = false;
     glBindVertexArray(0);
@@ -91,6 +98,49 @@ private:
     measure.set("picture", 0), measure.set("last", 1), measure.set("took", took), measure.set("lens", bend1, bend2, zoom);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     std::swap(meter[0], meter[1]);
+  }
+
+  const std::string &source(const std::string &name) {
+    auto [it, fresh] = sources.try_emplace(name);
+    if (fresh) it->second = gpu::text("resources/shaders/" + name + ".fs");
+    return it->second;
+  }
+  bool one_dot(const std::string &name) { return source(name).contains("// one dot:"); }
+
+  // Several looks in one pass. Each still says exactly what its own file says: the pass hands one look's dot to the next,
+  // rounded the way the picture between them used to round it, so the finished picture does not change. A look that looks
+  // at its neighbours never joins in, because it needs the whole picture before it to be finished first.
+  void together(const std::vector<Look> &chain, size_t from, size_t to, const View &v, float time) {
+    std::string key;
+    for (size_t i = from; i < to; i++) key += chain[i].name + "+";
+    auto [it, fresh] = more.try_emplace(key);
+    if (fresh) {
+      std::string body = "in vec2 uv; uniform sampler2D picture, depth; uniform vec3 lens, eye; uniform mat4 back; uniform float aspect, time; uniform vec2 size; uniform vec2 amounts[16]; out vec4 result; vec4 stage_result; vec2 amount;\n";
+      for (size_t i = from; i < to; i++) {
+        std::string one = source(chain[i].name);
+        one = one.substr(one.find('\n') + 1);  // its own declarations, which the shared pass already made
+        const std::string n = std::to_string(i - from);
+        auto swap = [&](const std::string &a, const std::string &b) { for (size_t at = 0; (at = one.find(a, at)) != std::string::npos; at += b.size()) one.replace(at, a.size(), b); };
+        swap("texture(picture, uv).rgb", "dot_in"), swap("at(uv)", "dot_in"), swap("void main()", "void stage_" + n + "(vec3 dot_in)");
+        for (const char *helper : {"dice", "smooth_noise", "cloud", "world", "at", "bend"}) body += "#define " + std::string(helper) + " " + helper + "_" + n + "\n";
+        body += "#define result stage_result\n" + one + "#undef result\n";
+        for (const char *helper : {"dice", "smooth_noise", "cloud", "world", "at", "bend"}) body += "#undef " + std::string(helper) + "\n";
+      }
+      body += "void main() { vec3 c = texture(picture, uv).rgb;\n";
+      for (size_t i = from; i < to; i++) body += "amount = amounts[" + std::to_string(i - from) + "]; stage_" + std::to_string(i - from) + "(c); c = floor(clamp(stage_result.rgb, 0.0, 1.0) * 255.0 + .5) / 255.0;\n";
+      it->second = gpu::Program::over_the_picture(key, body + "result = vec4(c, 1); }\n");
+    }
+    if (!spare.w) spare = gpu::Target(out.w, out.h, 1, false, GL_RGBA8);
+    spare.begin();
+    glBindVertexArray(nothing);
+    const gpu::Program &p = it->second;
+    p.use(), gpu::bind(0, GL_TEXTURE_2D, out.color), gpu::bind(2, GL_TEXTURE_2D, scene.depth);
+    p.set("picture", 0), p.set("depth", 2), on ? p.set("lens", bend1, bend2, zoom) : p.set("lens", 0.f, 0.f, 1.f), p.set("back", afterhours::matrix_invert(v.vp)), p.set("eye", v.cam.position), p.set("aspect", v.aspect), p.set("time", time), p.set("size", static_cast<float>(out.w), static_cast<float>(out.h));
+    std::vector<float> amounts;
+    for (size_t i = from; i < to; i++) amounts.push_back(chain[i].amount), amounts.push_back(chain[i].more);
+    glUniform2fv(p.at("amounts"), static_cast<GLsizei>(to - from), amounts.data());
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    std::swap(out, spare), out.begin();
   }
 
   // One more go over the picture. The shader is resources/shaders/NAME.fs. It gets uv, picture, aspect, time and size, and says what each dot is.

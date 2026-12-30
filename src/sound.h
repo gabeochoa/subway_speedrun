@@ -14,6 +14,8 @@
 #include <map>
 #include <random>
 #include <string>
+#include <atomic>
+#include <thread>
 #include <vector>
 
 class Sounds {
@@ -61,6 +63,29 @@ public:
     brake = one("brake"), chime = one("chime"), open_doors = one("doors_open"), shut_doors = one("doors_shut");
     breath = one("breath"), ring = one("ring"), beep = one("beep"), refused = one("refused");
     clunk = one("clunk"), made_it = one("made_it");
+    // Everything else in the folder too, before the first picture. A busker or a breath used to be decoded on the
+    // frame somebody first heard it, which cost ten to a hundred milliseconds in the middle of a trip.
+    std::vector<std::filesystem::path> files;
+    for (const auto &f : std::filesystem::directory_iterator("resources/sounds")) files.push_back(f.path());
+    std::ranges::sort(files);
+    std::vector<std::pair<std::string, std::vector<float>>> waves(files.size());
+    if (film) {  // decoding is the slow part, and it does not depend on order
+      std::atomic<size_t> next{0};
+      std::vector<std::jthread> helpers;
+      for (unsigned i = 0; i < std::max(1u, std::thread::hardware_concurrency() / 2); i++)
+        helpers.emplace_back([&] { for (size_t k = next++; k < files.size(); k = next++) waves[k] = {files[k].stem().string(), samples(files[k].string())}; });
+      helpers.clear();
+    }
+    for (size_t k = 0; k < files.size(); k++) {
+      const std::string name = files[k].stem().string();
+      if (std::ranges::contains(names, name)) continue;
+      if (files[k].extension() == ".wav") clips[name] = film ? Clip{{}, std::move(waves[k].second)} : one(name);
+      else if (files[k].extension() == ".ogg") {
+        Other &e = others[name];
+        if (film) e.wave = std::move(waves[k].second), e.ok = !e.wave.empty();
+        else if (e.music = afterhours::LoadMusicStream(files[k].c_str()), e.ok = raylib::IsMusicValid(e.music); e.ok) e.music.looping = true, afterhours::SetMusicVolume(e.music, 0);
+      }
+    }
   }
 
   ~Sounds() {
@@ -135,7 +160,7 @@ public:
     if (m.made_it) fire(made_it, .72f);
     for (auto &[name, e] : others) {
       e.volume += (e.want - e.volume) * (1 - std::exp(-dt / .25f)), e.want = 0;
-      if (film || !e.ok) continue;
+      if (film || !e.ok || !e.started) continue;
       afterhours::SetMusicVolume(e.music, e.volume), raylib::SetMusicPan(e.music, e.pan), afterhours::SetMusicPitch(e.music, e.pitch);
       afterhours::UpdateMusicStream(e.music);
     }
@@ -150,8 +175,9 @@ public:
       const std::string path = std::format("resources/sounds/{}.ogg", name);
       if (!std::filesystem::exists(path)) return log_warn("no sound called {}", path);
       if (film) e.wave = samples(path), e.ok = !e.wave.empty();
-      else if (e.music = afterhours::LoadMusicStream(path.c_str()), e.ok = raylib::IsMusicValid(e.music); e.ok) e.music.looping = true, afterhours::SetMusicVolume(e.music, 0), afterhours::PlayMusicStream(e.music);
+      else if (e.music = afterhours::LoadMusicStream(path.c_str()), e.ok = raylib::IsMusicValid(e.music); e.ok) e.music.looping = true, afterhours::SetMusicVolume(e.music, 0);
     }
+    if (!e.started && e.ok) { e.started = true; if (!film) afterhours::PlayMusicStream(e.music); }
     if (volume > e.want) e.want = volume, e.pan = pan, e.pitch = at_pitch;
   }
   void once(const std::string &name, float volume, float at_pitch = 1, float pan = .5f) {
@@ -186,7 +212,7 @@ public:
     for (Loop &l : loops)
       if (l.ok) add(l.wave, l.at, std::exchange(l.was, l.volume), l.volume, l.pitch, .5f, true);
     for (auto &[name, e] : others)
-      if (e.ok) add(e.wave, e.at, std::exchange(e.was, e.volume), e.volume, e.pitch, e.pan, true);
+      if (e.ok && e.started) add(e.wave, e.at, std::exchange(e.was, e.volume), e.volume, e.pitch, e.pan, true);
     for (Voice &v : voices) add(*v.wave, v.at, v.volume, v.volume, v.pitch, v.pan, false);
     std::erase_if(voices, [](const Voice &v) { return v.at >= static_cast<double>(v.wave->size() / 2 - 1); });
     squash(out.data(), static_cast<unsigned>(n));
@@ -198,7 +224,7 @@ private:
   struct Loop { afterhours::MusicType music{}; float volume = 0; bool ok = false; std::vector<float> wave{}; double at = 0; float was = 0, pitch = 1; };
   struct Clip { raylib::Sound live{}; std::vector<float> wave{}; };
   struct Voice { const std::vector<float> *wave; double at; float volume, pitch, pan; };
-  struct Other : Loop { float want = 0, pan = .5f; };
+  struct Other : Loop { float want = 0, pan = .5f; bool started = false; };
   Loop loops[5];
   std::map<std::string, Other> others;
   std::map<std::string, Clip> clips;

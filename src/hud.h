@@ -3,6 +3,7 @@
 #include "card.h"
 #include "controls.h"
 #include "name.h"
+#include <map>
 #include <optional>
 
 struct Hud {
@@ -59,7 +60,13 @@ struct Hud {
     }
   }
 
-  float wide(const raylib::Font &f, const std::string &s, float size) const { return raylib::MeasureTextEx(f, s.c_str(), size * u, 0).x / u; }
+  mutable std::map<std::tuple<unsigned, float, float, std::string>, float> widths;
+  float wide(const raylib::Font &f, const std::string &s, float size) const {
+    // The same words at the same size, picture after picture. Measuring them walks every letter each time.
+    auto [it, fresh] = widths.try_emplace(std::tuple{f.texture.id, size, u, s}, 0.f);
+    if (fresh) it->second = raylib::MeasureTextEx(f, s.c_str(), size * u, 0).x / u;
+    return it->second;
+  }
   void write(const raylib::Font &f, const std::string &was, float x, float y, float size, raylib::Color c) const {
     const std::string &s = was;
     raylib::DrawTextEx(f, s.c_str(), {x * u, y * u}, size * u, 0, c);

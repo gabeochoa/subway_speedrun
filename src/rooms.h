@@ -236,7 +236,7 @@ class Rooms {
   }
 
 public:
-  std::map<std::string, Piece> pieces;
+  std::map<std::string, Piece, std::less<>> pieces;
   std::vector<Shine> shines{1};
   std::string own;  // how this station's own pictures start. They come before the ones every station has
 
@@ -318,9 +318,9 @@ public:
     return pieces[name] = std::move(p);
   }
 
-  Piece &piece(const std::string &name) {
+  Piece &piece(std::string_view name) {  // asked for by name hundreds of times a picture, so the name is never copied
     auto it = pieces.find(name);
-    return it == pieces.end() ? load(name) : it->second;
+    return it == pieces.end() ? load(std::string(name)) : it->second;
   }
 
   // Both faces of an arrival clock, showing one row of a picture that changes.
@@ -408,21 +408,25 @@ public:
   }
 
   void draw(const View &v, const LightGrid &grid, const Zones &seen) {
+    bound = {};  // whatever drew last left its own pictures bound. The brushes here share theirs, so a picture already in place is not bound again
     begin(plain, v, grid);
     const Sight &sight = in_sight.emplace(v);
+    shown_pieces.clear();
     for (auto &[name, p] : pieces) {
       p.shown.clear();
       if ((p.zones & seen).none()) continue;
       for (const Placed &q : p.placed)
         if ((q.own <= 0 || seen[static_cast<size_t>(q.own) - 1]) && sight.has(p, q)) p.shown.push_back(q);
-      if (!p.shown.empty() && shines[static_cast<size_t>(p.shine)].inner == 0) draw_piece(p, Piece::SOLID, (p.zones & door_zones).any() ? -1 : 0);
+      if (p.shown.empty()) continue;
+      shown_pieces.push_back({&p, (p.zones & door_zones).any()});  // the brushes after this one walk only what is in the picture, and ask the door question once
+      if (shines[static_cast<size_t>(p.shine)].inner == 0) draw_piece(p, Piece::SOLID, shown_pieces.back().second ? -1 : 0);
     }
     begin(cars, v, grid);
-    for (auto &[name, p] : pieces)
-      if (!p.shown.empty() && shines[static_cast<size_t>(p.shine)].inner != 0) draw_piece(p, Piece::SOLID, (p.zones & door_zones).any() ? -1 : 0);
+    for (auto &[p, doored] : shown_pieces)
+      if (shines[static_cast<size_t>(p->shine)].inner != 0) draw_piece(*p, Piece::SOLID, doored ? -1 : 0);
     begin(cut, v, grid);  // walls that really have a door near them, and nothing else, in the discard brush
-    for (auto &[name, p] : pieces)
-      if (!p.shown.empty() && (p.zones & door_zones).any()) draw_piece(p, Piece::SOLID, 1);
+    for (auto &[p, doored] : shown_pieces)
+      if (doored) draw_piece(*p, Piece::SOLID, 1);
     begin(holes, v, grid), glEnable(GL_SAMPLE_ALPHA_TO_COVERAGE), draw_layer(Piece::HOLES), glDisable(GL_SAMPLE_ALPHA_TO_COVERAGE);
     begin(cars, v, grid);
     glEnable(GL_BLEND), glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA), glDepthMask(GL_FALSE), glEnable(GL_POLYGON_OFFSET_FILL), glPolygonOffset(-1, -4);
@@ -433,6 +437,7 @@ public:
 
   // Windows go on last, over whatever is behind them.  Only pieces the last draw() showed have any.
   void draw_glass(const View &v, const LightGrid &grid) {
+    bound = {};
     begin(cars, v, grid);
     cars.program.set("is_glass", 1);
     glEnable(GL_BLEND), glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA), glDepthMask(GL_FALSE);
@@ -444,7 +449,7 @@ public:
 
 private:
   void begin(Brush &b, const View &v, const LightGrid &grid) {
-    brush = &b, b.shine = -1, bound = {}, b.program.use();
+    brush = &b, b.shine = -1, b.program.use();
     b.program.set("vp", v.vp), b.program.set("cam", v.cam.position);
     b.program.set("color", 0), b.program.set("bumps", 1), b.program.set("baked", 2), b.program.set("hue", 6), b.program.set("border", 7), b.program.set("cubemap", 8); show(7, picture("dark_border"));
     gpu::bind(8, GL_TEXTURE_CUBE_MAP, mirror());
@@ -461,9 +466,10 @@ private:
   static void turn(Dial &d, float a, float b) { if (d.turned({a, b})) glUniform2f(d.at, a, b); }
 
   void draw_layer(Piece::Layer which) {
-    for (auto &[name, p] : pieces)
-      if (!p.shown.empty() && std::ranges::any_of(p.parts, [&](const Piece::Part &q) { return q.layer == which; })) draw_piece(p, which);
+    for (auto &[p, doored] : shown_pieces)
+      if (std::ranges::any_of(p->parts, [&](const Piece::Part &q) { return q.layer == which; })) draw_piece(*p, which);
   }
+  std::vector<std::pair<Piece *, bool>> shown_pieces;
   std::optional<Sight> in_sight;
   std::vector<GLsizei> counts;
   std::vector<const void *> starts;

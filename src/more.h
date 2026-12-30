@@ -3,6 +3,7 @@
 #include "crowd_view.h"
 #include "hud.h"
 #include "sound.h"
+#include <map>
 
 struct Game;
 
@@ -24,8 +25,11 @@ public:
     return every;
   }
   static Setting *find(std::string_view called) {
-    const auto it = std::ranges::find_if(all(), [&](const Setting *s) { return s->name == called; });
-    return it == all().end() ? nullptr : *it;
+    static std::map<std::string, Setting *, std::less<>> by_name;
+    static size_t known = 0;
+    if (known != all().size()) { known = all().size(); for (Setting *s : all()) by_name.try_emplace(s->name, s); }  // ideas ask for each other by name every picture, and there are hundreds of them
+    const auto it = by_name.find(called);
+    return it == by_name.end() ? nullptr : it->second;
   }
   static void load(const std::filesystem::path &path) {
     std::ifstream f(path);
