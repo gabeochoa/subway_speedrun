@@ -7,6 +7,7 @@
 #include "src/graphics.h"
 #include "src/plugins/math3d.h"
 
+#include "crowd_view.h"
 #include "player.h"
 #include <filesystem>
 
@@ -39,6 +40,16 @@ int main() {
     for (int i = 0; i < 17; i++) many += std::format("train t{} 1 4 1 room Stop c\n", i);
     check(plan(many).contains("17 trains"), "a seventeenth train cannot overrun the doors");
     check(!plan("zone room 0 0\nfloor 0 0 nan 10 0 0 d room\n").empty(), "a floor cannot be NaN metres wide");
+  }
+  {
+    auto people = [](const std::string &text) { std::ofstream("output/people.txt") << text; return people_error("output/people.txt"); };
+    check(people_error("resources/people/people.txt").empty(), "the real people list passes");
+    check(people("A\nB A .5\nC nobody\n").empty(), "a kind, a stand-in and somebody asked for by name are fine");
+    check(people("A\nB Nobody .5\n").contains("Nobody"), "a stand-in for a kind that is not there is named");
+    check(!people("A\nA\n").empty() && !people("A\nB A 2\n").empty() && !people("").empty(), "duplicates, impossible shares and empty lists are errors");
+    std::string many;
+    for (int i = 0; i < 57; i++) many += std::format("Body{}\n", i);
+    check(people(many).contains("57 bodies"), "more bodies than the shader holds is an error rather than a log line");
   }
   // Downstairs is 20 by 30 at 0 0. Upstairs is really right above it, but its sheet sits 40 m to the side, the stairs
   // are on a sheet at 80 and the escalator at 100.

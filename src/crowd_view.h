@@ -4,9 +4,45 @@
 #include "gpu.h"
 #include "rooms.h"
 #include <filesystem>
+#include <cmath>
+#include <map>
 #include <optional>
+#include <set>
 
 struct Face { float x, y, half, z; };
+
+
+// What is wrong with the people list, or nothing. An unknown kind used to index past the kinds,
+// and more bodies than the shader holds was only a log line on the way to drawing them anyway.
+inline std::string people_error(const std::string &path) {
+  std::ifstream in(path);
+  if (!in) return std::format("{}: there is no people list here", path);
+  struct Listed { std::string name, stands_for; float share = 0; };
+  std::vector<Listed> listed;
+  std::set<std::string> names, kinds;
+  for (std::string line; std::getline(in, line);) {
+    std::istringstream words(line.substr(0, line.find('#')));
+    Listed one;
+    if (!(words >> one.name)) continue;
+    std::string extra;
+    const bool more = bool(words >> one.stands_for);
+    if (more && one.stands_for != "nobody" && !(words >> one.share)) return std::format("{}: {} stands for {} but says no share", path, one.name, one.stands_for);
+    if (words >> extra) return std::format("{}: {} has more on its line than a name, a kind and a share", path, one.name);
+    if (!names.insert(one.name).second) return std::format("{}: {} is listed twice", path, one.name);
+    if (one.stands_for.empty()) kinds.insert(one.name);
+    if (!std::isfinite(one.share) || one.share < 0 || one.share > 1) return std::format("{}: {} has a share of {}, and a share is from 0 to 1", path, one.name, one.share);
+    listed.push_back(one);
+  }
+  if (listed.empty() || kinds.empty()) return std::format("{}: the list has no kinds for a seed to draw", path);
+  if (listed.size() > 56) return std::format("{}: {} bodies, and person.vs only has room for 56", path, listed.size());
+  std::map<std::string, float> shares;
+  for (const Listed &one : listed) {
+    if (one.stands_for.empty() || one.stands_for == "nobody") continue;
+    if (!kinds.contains(one.stands_for)) return std::format("{}: {} stands for {}, which is not a kind in the list", path, one.name, one.stands_for);
+    if ((shares[one.stands_for] += one.share) > 1) return std::format("{}: the other bodies for {} add up to more than everybody", path, one.stands_for);
+  }
+  return {};
+}
 
 class CrowdView {
 public:
@@ -89,6 +125,7 @@ private:
 public:
   CrowdView() : solid("person.vs", "person.fs", "light.glsl"), hair("person.vs", "hair.fs", "light.glsl"), blob("blob.vs", "blob.fs"), ghost_program("person.vs", "ghost.fs", "light.glsl") {
     while (glGetError() != GL_NO_ERROR) {}
+    if (const std::string wrong = people_error("resources/people/people.txt"); !wrong.empty()) std::fprintf(stderr, "%s\n", wrong.c_str()), std::exit(2);
     struct Listed { std::string name, stands_for; float share = 0; };
     std::vector<Listed> listed;
     for (std::ifstream in("resources/people/people.txt"); in;) {
@@ -153,12 +190,17 @@ public:
     stand_ins.assign(kinds.size(), {});
     for (size_t at = 0; at < listed.size(); at++) {
       if (listed[at].stands_for.empty() || listed[at].stands_for == "nobody") continue;
-      const size_t kind = static_cast<size_t>(std::ranges::find(names, listed[at].stands_for) - names.begin());
+      // A kind's place among the kinds, not among all the bodies: the two only agree while
+      // every kind happens to be listed before every stand-in.
+      size_t kind = 0;
+      for (const Listed &one : listed) {
+        if (one.name == listed[at].stands_for) break;
+        kind += one.stands_for.empty();
+      }
       const PersonKind &mine = measures[at], &theirs = kinds[kind];
       if (mine.walk_time != theirs.walk_time || mine.idle_time != theirs.idle_time || mine.stride != theirs.stride || mine.clothes != theirs.clothes) log_error("{} does not move like {}", listed[at].name, listed[at].stands_for);
       stand_ins[kind].push_back({at, listed[at].share});
     }
-    if (models.size() > 56) log_error("{} bodies, and person.vs only has room for 56", models.size());
     int layers = static_cast<int>(models.size()), frames = walk_frames + idle_frames + sit_frames + play_frames;
     glGenTextures(1, &motion);
     glBindTexture(GL_TEXTURE_2D_ARRAY, motion);
