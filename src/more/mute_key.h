@@ -15,5 +15,5 @@ inline Idea idea{{.name = "mute_key", .about = "M mutes everything", .part = tru
     h.box((w - wide) / 2 - 24, tall - 150, wide + 48, 64, {13, 13, 14, static_cast<unsigned char>(236 * fade)});
     h.write(h.bold, words, (w - wide) / 2, tall - 136, 34, {255, 255, 255, static_cast<unsigned char>(255 * fade)});
   },
-  .heard = [](Game &, Sounds &s, Sounds::Moment &) { s.all = muted ? 0.f : 1.f; }}};
+  .heard = [](Game &, Sounds &s, Sounds::Moment &) { if (muted) s.all = 0; }}};  // never back to 1: the Everything slider had already said what full is
 }

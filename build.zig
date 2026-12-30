@@ -68,6 +68,8 @@ pub fn build(b: *std.Build) void {
     twice.step.dependOn(&once.step);
     b.step("e2e", "Play the real game from the scripts in tests/e2e, twice").dependOn(&twice.step);
     checks.dependOn(&twice.step);
+    // The sound sliders on a whole trip, once: the scripts above already run twice.
+    checks.dependOn(&launch(b, game, &.{ "--headless", "--test-script", "tests/volumes.e2e", "--timeout", "0", "--size", "640", "360" }).step);
 
     // What it looks like, against the pictures in tests/baselines.
     const looks = [_][]const u8{ "--headless", "--test-script-dir", "tests/visual", "--timeout", "0", "--size", "1280", "720" };

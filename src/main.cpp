@@ -475,6 +475,12 @@ struct Game : Run {
     Sounds::Moment m = halted() ? Sounds::Moment{.dt = dt} : listen(dt);
     if (menu.open && !terminal.open) m.crowds = m.trains = menu.look().station_sound, m.mine = 0, m.count = m.go = m.made_it = m.hit = m.beep = m.refused = m.clunk = false, m.steps = 0, m.speed = 0;
     s.all = menu::volume_setting;  // the player's sound, before an idea has its say. 1 is the game as it was, film and all
+    // The three sliders too, before any idea can ask for a sound. Sounds applies them where a
+    // sound is played, not where its level is worked out, so moving one is heard at once and a
+    // slider at 1 leaves every sample as it was.
+    if (const Setting *one = Setting::find("crowd_volume")) s.crowds = *one;
+    if (const Setting *one = Setting::find("train_volume")) s.trains = *one;
+    if (const Setting *one = Setting::find("your_volume")) s.mine = *one;
     Idea::each(&More::heard, *this, s, m);
     if (options.mute || options.frames) s.all = 0;  // --mute wins over the setting and over every idea
     s.play(m);

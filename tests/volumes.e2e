@@ -1,0 +1,3 @@
+# The four sound sliders, on the same trip each time. This runs once from zig build test,
+# not with the scripts in tests/e2e, because those run twice and the trip is the same either way.
+expect_volumes

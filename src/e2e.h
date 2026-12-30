@@ -11,6 +11,7 @@
 //   type_its_seed         types the seed of the trip you are on
 //   main_menu             opens the main menu, pausing the trip if there is one. The look is whatever --menu says
 //   every_setting_once    the settings a player wants are each on one menu page, and the station's switches are on none of them
+//   expect_volumes        the same trip mixed at each sound slider, and what the sliders leave behind
 //   expect_saved_settings a saved 0 for part of the game is ignored, and a real choice is still kept
 //   setting NAME N        one setting, by name, without the terminal flashing up in the middle of a film
 //   daily_result DAYS_AGO SECONDS  a daily trip counted that many days ago, with today left unplayed, so a script can be played twice
@@ -184,6 +185,94 @@ static int play_scripts(Game &g, int argc, char **argv) {
       Setting *s = Setting::find(name);
       if (!s) return cmd.fail(std::format("nothing is called {}", name));
       s->set(v), cmd.consume();
+    });
+    register_command(sm, "expect_volumes", [&](PendingE2ECommand &cmd) {
+      // The same trip, mixed again at each setting of the four sliders. Nothing is drawn: the
+      // station walks exactly as it does on film, and Sounds mixes the same samples a film gets.
+      Setting *sliders[4] = {Setting::find("volume"), Setting::find("crowd_volume"), Setting::find("train_volume"), Setting::find("your_volume")};
+      if (std::ranges::contains(sliders, nullptr)) return cmd.fail("a sound slider is missing");
+      const bool solve = g.options.solve;
+      g.options.solve = false;  // nobody needs the perfect run to listen to this one
+      auto render = [&](std::array<float, 4> at, float seconds, bool in_menu = false, float your_after = -1) {
+        for (int i = 0; i < 4; i++) sliders[i]->set(at[static_cast<size_t>(i)]);
+        g.options.seed = Seed("48"), g.options.room.clear(), g.options.people = 300, g.menu.open = false, g.menu.held.reset(), g.menu.riding.reset();
+        g.people(300), g.you.alone = true, g.stop = nullptr;
+        if (in_menu) g.menu.show(g, false), g.menu.page = menu::Menu::SoundPage, g.menu.rebuild(g);
+        Sounds heard(true);
+        std::vector<float> out;
+        const float step = 1 / 30.f;
+        for (int i = 0; i < static_cast<int>(seconds / step); i++) {
+          if (in_menu && i == 15) g.menu.noises.push_back({menu::Noise::Turn, 0});
+          if (your_after >= 0 && i == 30) sliders[3]->set(your_after);
+          g.tick(step), g.sound(heard, step);
+          const std::vector<float> mixed = heard.mixed(step);
+          out.insert(out.end(), mixed.begin(), mixed.end());
+        }
+        return out;
+      };
+      auto rms = [](const std::vector<float> &x) {
+        double sum = 0;
+        for (float v : x) sum += static_cast<double>(v) * v;
+        return std::sqrt(sum / static_cast<double>(std::max<size_t>(1, x.size())));
+      };
+      auto apart = [&](const std::vector<float> &a, const std::vector<float> &b) {
+        std::vector<float> out(a.size());
+        for (size_t i = 0; i < a.size(); i++) out[i] = a[i] - b[i];
+        return out;
+      };
+      auto loud = [](double x) { return x > 0 ? 20 * std::log10(x) : -999.0; };
+      struct Take { const char *name; std::array<float, 4> at; std::vector<float> heard; };
+      std::vector<Take> takes{{"everything", {1, 1, 1, 1}, {}}, {"volume 0", {0, 1, 1, 1}, {}}, {"volume half", {.5f, 1, 1, 1}, {}},
+                              {"crowd 0", {1, 0, 1, 1}, {}}, {"trains 0", {1, 1, 0, 1}, {}}, {"you 0", {1, 1, 1, 0}, {}},
+                              {"crowd alone", {1, 1, 0, 0}, {}}, {"trains alone", {1, 0, 1, 0}, {}}, {"you alone", {1, 0, 0, 1}, {}},
+                              {"station alone", {1, 0, 0, 0}, {}}, {"crowd half", {1, .5f, 0, 0}, {}}, {"trains half", {1, 0, .5f, 0}, {}},
+                              {"you half", {1, 0, 0, .5f}, {}}};
+      for (Take &t : takes) {
+        t.heard = render(t.at, 32);
+        std::printf("volume: %-14s %7.1f dB  peak %.3f\n", t.name, loud(rms(t.heard)), static_cast<double>(*std::ranges::max_element(t.heard, {}, [](float v) { return std::fabs(v); })));
+      }
+      const auto &full = takes[0].heard;
+      const auto &station = takes[9].heard;
+      std::string wrong;
+      auto check = [&](bool ok, const std::string &what) { if (!ok) wrong += (wrong.empty() ? "" : "; ") + what; };
+      // The limits come from this same trip. A sound that leaks past its slider lifts the take
+      // it should have left almost empty well over them, the way the old sliders did: the
+      // station alone used to be only a decibel under everything.
+      check(loud(rms(full)) > -23 && loud(rms(full)) < -19, std::format("the whole trip is {:.1f} dB", loud(rms(full))));
+      check(rms(takes[1].heard) == 0, "Everything at 0 is not digital silence");
+      check(std::fabs(rms(takes[2].heard) / rms(full) - .5) < .01, "Everything halfway is not half");
+      const double alone[4][2] = {{-27, -23}, {-25, -21.5}, {-27.5, -23.5}, {-29, -24.5}};  // crowd, trains, you, then the station itself
+      for (int i = 0; i < 4; i++) {
+        const double db = loud(rms(takes[6 + static_cast<size_t>(i)].heard));
+        check(db > alone[i][0] && db < alone[i][1], std::format("{} is {:.1f} dB, outside {} to {}", takes[6 + static_cast<size_t>(i)].name, db, alone[i][0], alone[i][1]));
+      }
+      for (int i = 0; i < 3; i++) {
+        const auto own = apart(takes[6 + static_cast<size_t>(i)].heard, station);
+        const auto removed = apart(full, takes[3 + static_cast<size_t>(i)].heard);
+        const auto half = apart(takes[10 + static_cast<size_t>(i)].heard, station);
+        std::printf("volume: part %d own %7.1f dB removed %7.1f dB error %7.1f dB half/own %.3f\n", i, loud(rms(own)), loud(rms(removed)), loud(rms(apart(own, removed))), rms(half) / std::max(1e-12, rms(own)));
+        check(loud(rms(takes[3 + static_cast<size_t>(i)].heard)) < loud(rms(full)) - .25, std::format("{} barely moves the trip", takes[3 + static_cast<size_t>(i)].name));
+        check(rms(own) > .015, std::format("part {} is not really there to take away", i));
+        // What one slider takes away from the whole trip is what that part sounds like on its
+        // own. A few sounds pick a different recording on a later trip, so this is not exact.
+        check(rms(apart(own, removed)) < .35 * rms(own), std::format("part {} does not come out of the whole trip", i));
+        check(std::fabs(rms(half) / rms(own) - .5) < .08, std::format("part {} halfway is not about half", i));
+      }
+      const std::vector<float> menu_silent = render({0, 1, 1, 1}, 4, true);
+      const std::vector<float> menu_full = render({1, 1, 1, 1}, 4, true);
+      const std::vector<float> menu_crowd0 = render({1, 0, 1, 1}, 4, true);
+      const std::vector<float> menu_trains0 = render({1, 1, 0, 1}, 4, true);
+      const std::vector<float> menu_still = render({1, 0, 0, 0}, 4, true);
+      const std::vector<float> menu_step = render({1, 0, 0, 0}, 4, true, 1);
+      std::printf("volume: menu silent %7.1f full %7.1f crowd0 %7.1f trains0 %7.1f still %7.1f step apart %7.1f dB\n", loud(rms(menu_silent)), loud(rms(menu_full)), loud(rms(menu_crowd0)), loud(rms(menu_trains0)), loud(rms(menu_still)), loud(rms(apart(menu_step, menu_still))));
+      check(rms(menu_silent) == 0, "Everything at 0 is not silence in the menu");
+      check(loud(rms(menu_full)) > -30 && loud(rms(menu_crowd0)) < loud(rms(menu_full)) && loud(rms(menu_trains0)) < loud(rms(menu_full)) - 6,
+            "the station behind the menu does not answer to Crowd and Trains");
+      check(loud(rms(apart(menu_step, menu_still))) > -55, "moving You on the Sound page plays no step");
+      for (Setting *one : sliders) one->set(1);
+      g.options.solve = solve, g.options.people = 0, g.menu.open = false, halt();
+      if (!wrong.empty()) return cmd.fail(wrong);  // mixing it all again next frame would not change a sample
+      cmd.consume();
     });
     register_command(sm, "every_setting_once", [&](PendingE2ECommand &cmd) {
       // The settings a player wants are each on one menu page, and the station's switches are on none of them.

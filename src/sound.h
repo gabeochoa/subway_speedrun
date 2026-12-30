@@ -46,6 +46,7 @@ public:
     const char *names[] = {"crowd", "crowd_inside", "air", "car", "train"};
     for (int i = 0; i < 5; i++) {
       std::string path = std::format("resources/sounds/{}.ogg", names[i]);
+      loops[i].kind = kind_of(names[i]);
       if (!std::filesystem::exists(path)) continue;
       if (film) {
         loops[i].wave = samples(path), loops[i].ok = !loops[i].wave.empty();
@@ -79,9 +80,11 @@ public:
     for (size_t k = 0; k < files.size(); k++) {
       const std::string name = files[k].stem().string();
       if (std::ranges::contains(names, name)) continue;
-      if (files[k].extension() == ".wav") clips[name] = film ? Clip{{}, std::move(waves[k].second)} : one(name);
+      const Kind kind = kind_of(name);  // a file nobody put in the table stops the game here, before the first picture
+      if (files[k].extension() == ".wav") clips[name] = film ? Clip{{}, std::move(waves[k].second), kind} : one(name);
       else if (files[k].extension() == ".ogg") {
         Other &e = others[name];
+        e.kind = kind;
         if (film) e.wave = std::move(waves[k].second), e.ok = !e.wave.empty();
         else if (e.music = afterhours::LoadMusicStream(files[k].c_str()), e.ok = raylib::IsMusicValid(e.music); e.ok) e.music.looping = true, afterhours::SetMusicVolume(e.music, 0);
       }
@@ -99,6 +102,55 @@ public:
   Sounds &operator=(const Sounds &) = delete;
 
   float all = 1;  // how loud everything is together
+
+  // Which slider a sound answers to. Everything is not a kind here: it is the master level, and
+  // it reaches every sound in the game.
+  enum class Kind { Crowd, Trains, You, EverythingOnly };
+  float crowds = 1, trains = 1, mine = 1;  // the three sliders, as the player left them
+  float gain(Kind k) const { return k == Kind::Crowd ? crowds : k == Kind::Trains ? trains : k == Kind::You ? mine : 1.f; }
+  // Every sound by name, in one place. Sounds asks this about every file in the folder and every
+  // name anybody asks to hear, and it stops the game rather than play one that is not here, so a
+  // new sound cannot be forgotten by the sliders. The suitcase wheels are somebody else's case;
+  // there is no sound for your own. The reader, its refusal and the bar follow Everything alone,
+  // the way the countdown that shares the beep does.
+  static Kind kind_of(const std::string &name) {
+    // other people: their voices and steps, coughs, brushing past, the musicians, the preacher, the sellers, and other people at the gates
+    static constexpr const char *CROWD[] = {
+        "bucket_drums", "cello_player_close", "cello_player_far", "churro_cart_tongs", "clothes_brush0", "clothes_brush1", "clothes_brush2", "crowd",
+        "crowd_cough0", "crowd_cough0_far", "crowd_cough1", "crowd_cough1_far", "crowd_cough2", "crowd_cough2_far", "crowd_cough3",
+        "crowd_cough3_far", "crowd_cough4", "crowd_cough4_far", "crowd_cough5", "crowd_cough5_far", "crowd_inside", "crowd_near_voices",
+        "crowd_packed", "guitar_and_harmonica_close", "guitar_and_harmonica_far", "hare_krishna_close", "hare_krishna_far", "harmony_close",
+        "harmony_far", "lip_sync_singer_close", "lip_sync_singer_far", "musical_saw_close", "musical_saw_far", "nearby_boots0", "nearby_boots1",
+        "nearby_heels0", "nearby_heels1", "nearby_sneakers0", "nearby_sneakers1", "pan_flute_close", "pan_flute_far", "people_pass0", "people_pass1",
+        "people_pass2", "people_pass3", "people_pass4", "people_pass5", "preacher_close", "preacher_far", "sax_tune", "steel_pan_close",
+        "steel_pan_far", "suitcase_wheels", "turnstile_others0", "turnstile_others1", "turnstile_others2",
+    };
+    // all rolling and braking, chimes, doors, squeal, the wind ahead of a train, trains on other levels, the shuttle and the 7
+    static constexpr const char *TRAINS[] = {
+        "brake", "brake_air", "brake_release", "car", "car_body", "car_lights_blink", "chime", "curve_squeal", "doors_open", "doors_shut",
+        "gap_plates", "joints_in_car", "joints_squeal", "lex_roll", "night_train_joint", "night_train_rolling", "older_chime", "r62_chime",
+        "rolling_cup", "seven_rumble", "shuttle_brake", "shuttle_bump", "shuttle_chime", "shuttle_roll", "traction_whine", "train", "trains_below",
+        "tunnel_wind",
+    };
+    // your steps, breath and bumps, and the corridor echo of your steps
+    static constexpr const char *YOU[] = {
+        "breath", "breath_cycle0", "breath_cycle1", "breath_cycle2", "breath_cycle3", "breath_cycle4", "breath_cycle5", "breath_cycle6",
+        "breath_cycle7", "breath_deep", "bump0", "bump1", "bump2", "corridor_echo0", "corridor_echo1", "corridor_echo2", "ring", "step0", "step1",
+        "step10", "step11", "step2", "step3", "step4", "step5", "step6", "step7", "step8", "step9",
+    };
+    // the station itself, and what the game says: vents, the station roar, escalators, drips, rats, street traffic, rain, the menu and the end card
+    static constexpr const char *EVERYTHING_ONLY[] = {
+        "air", "beep", "card_swoosh", "city_bus", "clunk", "escalator_sound", "lamp_buzz", "leak_drop", "made_it", "menu_back", "menu_denied",
+        "menu_move", "night_rain", "rat_scrabble0", "rat_scrabble1", "rat_squeak", "refused", "seven_escalator",
+        "station_roar_a", "station_roar_b", "traffic_pass", "tunnel_drip_c0", "tunnel_drip_c0_far", "tunnel_drip_c1", "tunnel_drip_c1_far",
+        "tunnel_drip_c2", "tunnel_drip_c2_far", "tunnel_drip_t0", "tunnel_drip_t0_far", "tunnel_drip_t1", "tunnel_drip_t1_far", "tunnel_drip_t2",
+        "tunnel_drip_t2_far", "tunnel_drip_w0", "tunnel_drip_w0_far", "tunnel_drip_w1", "tunnel_drip_w1_far", "tunnel_drip_w2", "tunnel_drip_w2_far",
+    };
+    for (auto [names, many, k] : {std::tuple{CROWD, std::size(CROWD), Kind::Crowd}, {TRAINS, std::size(TRAINS), Kind::Trains},
+                                  {YOU, std::size(YOU), Kind::You}, {EVERYTHING_ONLY, std::size(EVERYTHING_ONLY), Kind::EverythingOnly}})
+      if (std::ranges::contains(names, names + many, name)) return k;
+    std::fprintf(stderr, "resources/sounds/%s is not in the table in src/sound.h, so no slider knows about it\n", name.c_str()), std::abort();
+  }
 
   void play(const Moment &m) {
     if (!ready) return;
@@ -119,7 +171,7 @@ public:
       if (!loops[i].ok) continue;
       loops[i].volume += (want[i] - loops[i].volume) * (1 - std::exp(-dt / pace[i]));
       if (film) continue;
-      afterhours::SetMusicVolume(loops[i].music, loops[i].volume);
+      afterhours::SetMusicVolume(loops[i].music, loops[i].volume * gain(loops[i].kind));
       afterhours::UpdateMusicStream(loops[i].music);
     }
     // A train that's closer is usually going faster, so the rolling rises with it.
@@ -161,7 +213,7 @@ public:
     for (auto &[name, e] : others) {
       e.volume += (e.want - e.volume) * (1 - std::exp(-dt / .25f)), e.want = 0;
       if (film || !e.ok || !e.started) continue;
-      afterhours::SetMusicVolume(e.music, e.volume), raylib::SetMusicPan(e.music, e.pan), afterhours::SetMusicPitch(e.music, e.pitch);
+      afterhours::SetMusicVolume(e.music, e.volume * gain(e.kind)), raylib::SetMusicPan(e.music, e.pan), afterhours::SetMusicPitch(e.music, e.pitch);
       afterhours::UpdateMusicStream(e.music);
     }
   }
@@ -172,6 +224,7 @@ public:
     auto [it, fresh] = others.try_emplace(name);
     Other &e = it->second;
     if (fresh) {
+      e.kind = kind_of(name);
       const std::string path = std::format("resources/sounds/{}.ogg", name);
       if (!std::filesystem::exists(path)) return log_warn("no sound called {}", path);
       if (film) e.wave = samples(path), e.ok = !e.wave.empty();
@@ -210,9 +263,9 @@ public:
       }
     };
     for (Loop &l : loops)
-      if (l.ok) add(l.wave, l.at, std::exchange(l.was, l.volume), l.volume, l.pitch, .5f, true);
+      if (l.ok) add(l.wave, l.at, std::exchange(l.was, l.volume) * gain(l.kind), l.volume * gain(l.kind), l.pitch, .5f, true);
     for (auto &[name, e] : others)
-      if (e.ok && e.started) add(e.wave, e.at, std::exchange(e.was, e.volume), e.volume, e.pitch, e.pan, true);
+      if (e.ok && e.started) add(e.wave, e.at, std::exchange(e.was, e.volume) * gain(e.kind), e.volume * gain(e.kind), e.pitch, e.pan, true);
     for (Voice &v : voices) add(*v.wave, v.at, v.volume, v.volume, v.pitch, v.pan, false);
     std::erase_if(voices, [](const Voice &v) { return v.at >= static_cast<double>(v.wave->size() / 2 - 1); });
     squash(out.data(), static_cast<unsigned>(n));
@@ -221,8 +274,8 @@ public:
   }
 
 private:
-  struct Loop { afterhours::MusicType music{}; float volume = 0; bool ok = false; std::vector<float> wave{}; double at = 0; float was = 0, pitch = 1; };
-  struct Clip { raylib::Sound live{}; std::vector<float> wave{}; std::vector<raylib::Sound> copies{}; size_t next = 0; };
+  struct Loop { afterhours::MusicType music{}; float volume = 0; bool ok = false; std::vector<float> wave{}; double at = 0; float was = 0, pitch = 1; Kind kind = Kind::EverythingOnly; };
+  struct Clip { raylib::Sound live{}; std::vector<float> wave{}; Kind kind = Kind::EverythingOnly; std::vector<raylib::Sound> copies{}; size_t next = 0; };
   struct Voice { const std::vector<float> *wave; double at; float volume, pitch, pan; };
   struct Other : Loop { float want = 0, pan = .5f; bool started = false; };
   Loop loops[5];
@@ -255,14 +308,16 @@ private:
     return all;
   }
   Clip one(const std::string &name) {
+    const Kind kind = kind_of(name);
     const std::string path = std::format("resources/sounds/{}.wav", name);
-    if (!std::filesystem::exists(path)) return {};
-    if (film) return {{}, samples(path)};
+    if (!std::filesystem::exists(path)) return {{}, {}, kind};
+    if (film) return {{}, samples(path), kind};
     const raylib::Sound s = afterhours::LoadSound(path.c_str());
     if (raylib::IsSoundValid(s)) made.push_back(s);
-    return {s, {}};
+    return {s, {}, kind};
   }
   void fire(Clip &c, float volume, float at_pitch = 1, float pan = .5f) {
+    volume *= gain(c.kind);
     if (volume <= 0) return;
     if (film && !c.wave.empty()) voices.push_back({&c.wave, 0, volume, at_pitch, pan});
     if (film || !raylib::IsSoundValid(c.live)) return;
