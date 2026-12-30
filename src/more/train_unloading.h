@@ -20,6 +20,7 @@ inline Idea idea{{
     .about = "a full train empties in front of you",
     .start =
         [](Game &g) {
+          g.by_hand = false;  // a different crowd, so the time is not comparable
           if (g.trip.came < 0) return;
           const Berth &t = g.floor->trains[size_t(g.trip.came)];
           size_t street = 0;

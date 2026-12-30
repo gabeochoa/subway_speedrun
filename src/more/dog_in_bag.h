@@ -19,10 +19,10 @@ static Idea dog_in_bag({.name = "dog_in_bag",
                       }
                     }});
 
-static Idea dog_row({.name="dog_row",.about="A dog close",.people=[](Game &g,std::vector<CrowdView::Seat> &out){if(g.riding()) out.push_back(g.somebody(g.place("main",64.6f,8.5f),255,static_cast<float>(g.view.named("Male_Adult_02")) + 0.469367f));},.usual=0});
+static Idea dog_row({.name="dog_row",.about="A dog close", .terminal = true,.people=[](Game &g,std::vector<CrowdView::Seat> &out){if(g.riding()) out.push_back(g.somebody(g.place("main",64.6f,8.5f),255,static_cast<float>(g.view.named("Male_Adult_02")) + 0.469367f));},.usual=0});
 
 // For the first picture: level with the dog's face, ninety centimetres from the bag. Off unless asked.
-static Idea dog_camera({.name = "dog_camera", .about = "Level with the terrier", .camera = [](Game &g, View &v, Zones &seen) {
+static Idea dog_camera({.name = "dog_camera", .about = "Level with the terrier", .terminal = true, .camera = [](Game &g, View &v, Zones &seen) {
   const auto bag = g.place("main", 64.55f, 8.12f), at = g.place("main", 63.70f, 7.85f);
   seen = g.floor->sees[bag.zone];
   v.cam.position = {at.at.x, at.at.y + .75f, at.at.z};

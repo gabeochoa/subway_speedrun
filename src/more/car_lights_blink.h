@@ -17,11 +17,11 @@ inline bool dark(float x) { return x >= 0 && (x < .34f || (x > .48f && x < .92f)
 }  // namespace carblink
 
 static Idea car_lights_blink({.name = "car_lights_blink",
-                              .about = "The car lights blink over a gap in the third rail",
+                              .about = "The car lights blink over a gap in the third rail", .part = true,
                               .things = [](Game &g, const View &, const Zones &) {
-                                if (carblink::dark(carblink::at(g))) g.film.looks.push_back("car_lights_blink");
+                                if (flickering_lights > 0 && carblink::dark(carblink::at(g))) g.film.looks.push_back("car_lights_blink");
                               },
                               .sound = [](Game &g, Sounds &s, float dt) {
                                 const float x = carblink::at(g);
-                                if (x >= 0 && x - dt < 0) s.once("car_lights_blink", .45f);
+                                if (flickering_lights > 0 && x >= 0 && x - dt < 0) s.once("car_lights_blink", .45f);
                               }});

@@ -29,9 +29,10 @@ static float level(const Tube &t, float time) {
 
 static Idea flickering_lamp_idea{{
     .name = "flickering_lamp",
-    .about = "One lamp here and there that flickers",
+    .about = "One lamp here and there that flickers", .part = true,
     .things =
         [](Game &g, const View &v, const Zones &seen) {
+          if (flickering_lights <= 0) return;
           for (const flickering_lamp::Tube &t : flickering_lamp::TUBES) {
             const Game::Place p = g.place(t.zone, t.x, t.d);
             if (!seen[p.zone] || std::hypot(p.at.x - v.cam.position.x, p.at.z - v.cam.position.z) > 45) continue;

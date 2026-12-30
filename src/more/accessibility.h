@@ -1,6 +1,11 @@
 #pragma once
 // The accessibility settings, together: words for the sounds, splits that do not depend on red
-// and green, and the keys on the screen. Each is off at first and lives on one page in Settings.
+// and green, the keys on the screen, and the lights that flicker. They live on one page in Settings.
+
+// One lamp that cannot stay on, and the car lights over a gap in the third rail. They were two
+// switches in a list of decoration, which is the wrong place for the one thing in the game some
+// people must not see. Together here, they are one thing a player can find and turn off.
+inline Setting flickering_lights{"flickering_lights", "Lamps and car lights that flicker", 1, 0, 1, "flickering_lamp car_lights_blink"};
 
 // Words for the sounds the trip depends on: doors, trains coming in, the reader, and somebody
 // close behind you. A chime you cannot hear should not be the reason you missed a train.

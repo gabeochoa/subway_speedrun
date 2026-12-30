@@ -34,9 +34,8 @@ struct Hud {
   // A modifier, the way a line is: a white icon in a full colour circle, no letters. Drawn from
   // lines and circles at whatever size it is asked for, so it is sharp at 44 dots and at 24.
   static void modifier_icon(const std::string &id, float x, float y, float r, raylib::Color color, bool lit = true) {
-    const raylib::Color back = lit ? color : raylib::Color{18, 18, 20, 255}, ink = CHALK;  // unlit is still usable, so the icon stays white
+    const raylib::Color back = lit ? color : raylib::Color{58, 58, 62, 255}, ink = CHALK;  // unlit is still usable, so the icon stays white
     raylib::DrawCircleV({x, y}, r, back);
-    if (!lit) raylib::DrawRing({x, y}, r - std::max(1.5f, r * .06f), r, 0, 360, 64, {220, 222, 220, 255});
     auto line = [&](float ax, float ay, float bx, float by, float thick = .13f) { raylib::DrawLineEx({x + ax * r, y + ay * r}, {x + bx * r, y + by * r}, std::max(1.2f, thick * r), ink); };
     auto dot = [&](float ax, float ay, float rr, raylib::Color c) { raylib::DrawCircleV({x + ax * r, y + ay * r}, rr * r, c); };
     if (id == "trip_after_trip") {
@@ -55,6 +54,26 @@ struct Hud {
     } else if (id == "no_signs") {
       raylib::DrawRectangleRounded({x - .62f * r, y - .42f * r, 1.24f * r, .62f * r}, .12f, 8, ink);
       line(0, .20f, 0, .74f, .13f), line(-.68f, .68f, .68f, -.68f, .18f);
+    } else if (id == "rush_hour") {
+      for (float x : {-.55f, 0.f, .55f}) { dot(x, -.35f, .17f, ink); line(x, -.12f, x, .35f, .18f); line(x, .35f, x - .2f, .72f, .15f); line(x, .35f, x + .2f, .72f, .15f); }
+    } else if (id == "three_in_the_morning") {
+      dot(0, 0, .62f, ink), dot(.28f, -.12f, .55f, back);
+    } else if (id == "train_unloading") {
+      raylib::DrawRectangleRounded({x - .68f * r, y - .7f * r, 1.36f * r, 1.25f * r}, .14f, 8, ink);
+      raylib::DrawRectangleV({x - .5f * r, y - .52f * r}, {1.0f * r, .38f * r}, back);  // the window
+      raylib::DrawLineEx({x, y - .14f * r}, {x, y + .55f * r}, std::max(1.5f, .12f * r), back);  // the doors
+      dot(-.46f, .32f, .13f, back), dot(.46f, .32f, .13f, back);  // headlights
+    } else if (id == "sudden_stop") {
+      dot(-.25f, -.55f, .18f, ink); line(-.25f, -.32f, -.25f, .25f, .2f); line(-.25f, .25f, -.5f, .72f, .16f); line(-.25f, .25f, -.02f, .72f, .16f);
+      line(.45f, -.65f, .45f, .25f, .18f), dot(.45f, .55f, .11f, ink);
+    } else if (id == "wall_of_three") {
+      for (float x : {-.52f, 0.f, .52f}) { dot(x, -.3f, .2f, ink); line(x - .2f, .65f, x - .2f, .05f, .16f); line(x + .2f, .65f, x + .2f, .05f, .16f); line(x - .2f, .05f, x + .2f, .05f, .16f); }
+    } else if (id == "rain_at_night") {
+      for (float x : {-.5f, 0.f, .5f}) for (float y : {-.55f, 0.f, .55f}) line(x, y, x - .12f, y + .3f, .14f);
+    } else if (id == "snow_storm") {
+      for (int k = 0; k < 3; k++) { const float a = k * 1.047f, cx = std::cos(a) * .68f, cy = std::sin(a) * .68f; line(-cx, -cy, cx, cy, .14f); }
+    } else if (id == "noon") {
+      dot(0, 0, .34f, ink); for (int k = 0; k < 8; k++) { const float a = k * .785f; line(std::cos(a) * .48f, std::sin(a) * .48f, std::cos(a) * .75f, std::sin(a) * .75f, .14f); }
     } else if (id == "lamps_out") {
       raylib::DrawTriangle({x + .05f * r, y - .12f * r}, {x + .78f * r, y - .58f * r}, {x + .78f * r, y + .42f * r}, ink);
       raylib::DrawRectangleV({x - .62f * r, y - .18f * r}, {.62f * r, .30f * r}, ink);

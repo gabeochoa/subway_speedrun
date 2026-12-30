@@ -8,7 +8,7 @@ inline bool flat_at(Game &g, float x, float z) { if (!g.floor->walkable(x, z)) r
 static Idea sudden_stop(
     {.name = "sudden_stop",
      .about = "Somebody ahead stops and looks round",
-     .start = [](Game &g) { sudden_stop_state::next = 3 + Crowd::share(g.crowd.seed, 107) * 5, sudden_stop_state::until = -1; },
+     .start = [](Game &g) { g.by_hand = false; sudden_stop_state::next = 3 + Crowd::share(g.crowd.seed, 107) * 5, sudden_stop_state::until = -1; },
      .step =
          [](Game &g) {
            using namespace sudden_stop_state;

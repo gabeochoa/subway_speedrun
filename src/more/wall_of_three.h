@@ -17,7 +17,7 @@ inline bool flat_at(Game &g, float x, float z) {
 static Idea wall_of_three(
     {.name = "wall_of_three",
      .about = "Three friends walk abreast in front of you",
-     .start = [](Game &) { wall_of_three_state::until = -1; },
+     .start = [](Game &g) { g.by_hand = false; wall_of_three_state::until = -1; },
      .step =
          [](Game &g) {
            using namespace wall_of_three_state;

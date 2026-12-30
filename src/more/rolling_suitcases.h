@@ -71,7 +71,7 @@ inline float camera_yaw = 0, camera_x = 0, camera_z = 0;
 }  // namespace rolling_suitcases_state
 static Idea suitcase_camera(
     {.name = "suitcase_camera",
-     .about = "A low camera beside one suitcase",
+     .about = "A low camera beside one suitcase", .terminal = true,
      .start = [](Game &) { rolling_suitcases_state::watched = 0; },
      .camera =
          [](Game &g, View &v, Zones &seen) {
@@ -113,6 +113,6 @@ static Idea suitcase_camera(
      .usual = 0});
 
 // For the picture: one person walking across the hall pulling one case, holding nothing else. Off unless asked.
-static Idea suitcase_close({.name = "suitcase_close", .about = "One pulled case from the side", .people = [](Game &g, std::vector<CrowdView::Seat> &out) {
+static Idea suitcase_close({.name = "suitcase_close", .about = "One pulled case from the side", .terminal = true, .people = [](Game &g, std::vector<CrowdView::Seat> &out) {
   if (g.riding()) out.push_back(g.somebody(g.place("main", 64.6f, 8.5f), 180, static_cast<float>(g.view.named("Male_Adult_11")) + 0.236703f, 0, 1.4f));
 }, .usual = 0});

@@ -42,7 +42,7 @@ static Idea candy_seller({
 
 // For looking at the kid: a seat's eye view down the aisle. Off unless somebody asks.
 static Idea candy_camera({.name = "candy_camera",
-                          .about = "A camera down the aisle from the candy kid",
+                          .about = "A camera down the aisle from the candy kid", .terminal = true,
                           .camera = [](Game &g, View &v, Zones &seen) {
                             if (!candy_kid::have) return;
                             seen = g.floor->sees[candy_kid::zone];

@@ -73,16 +73,45 @@ inline std::string station_short(const std::string &id) { return id == "times_sq
 // What belongs to the player. The station's hundred switches stay in the terminal, where `set NAME` still reaches every one.
 struct PersonalSetting { const char *name, *label, *detail; };
 // Four more of the player's own, on a page behind one row.
-inline const std::array<PersonalSetting, 4> &accessibility_settings() {
-  static constexpr std::array<PersonalSetting, 4> all{{
+inline const std::array<PersonalSetting, 5> &accessibility_settings() {
+  static constexpr std::array<PersonalSetting, 5> all{{
       {"sound_captions", "Captions for sounds", ""},
       {"colorblind", "Colorblind colors", "Blue and orange splits, with a shape as well as a color"},
       {"keys_on_screen", "Keys on screen", ""},
       {"first_run_keys", "First-trip hints", ""},
+      {"flickering_lights", "Flickering lights", ""},
   }};
   return all;
 }
 
+
+// Every circle on Play, modes first. A mode keeps its own records; one that changes the crowd
+// doesn't count at all, and weather and noon count as before.
+struct Modifier { std::string id, label, about; Ink color; const modes::Mode *mode = nullptr; const char *group = ""; bool counts = true; };
+inline std::vector<Modifier> all_modifiers() {
+  std::vector<Modifier> out;
+  for (const modes::Mode *m : modes::modifiers()) out.push_back({m->id, m->label, m->id == "trip_after_trip" ? "Five trips in the same station, on one clock, for one total time." : m->id == "walk_only" ? "Shift does nothing, and nobody else hurries either." : "Every board, plate and arrival clock is blank. You find your train from the tile, the columns and what you remember.", m->color, m, ""});
+  out.insert(out.end(), {
+      {"rush_hour", "Rush hour", "About three times as many people, all in a hurry.", {0, 57, 166, 255}, nullptr, "time", false},
+      {"three_in_the_morning", "Three in the morning", "Nearly nobody around, and other trains a long time coming.", {185, 51, 173, 255}, nullptr, "time", false},
+      {"train_unloading", "A train empties", "A full train empties in front of you as your doors open.", {108, 190, 69, 255}, nullptr, "", false},
+      {"sudden_stop", "Somebody stops", "Somebody ahead of you stops dead and looks round.", {153, 102, 51, 255}, nullptr, "", false},
+      {"wall_of_three", "Three friends", "Three friends walk in front of you abreast, taking up the whole way.", {0, 173, 208, 255}, nullptr, "", false},
+      {"rain_at_night", "Rain at night", "Rain outside, signs shining back from the wet pavement.", {0, 57, 166, 255}, nullptr, "weather"},
+      {"snow_storm", "Snow storm", "The air outside is white, and the steps hold snow.", {128, 129, 131, 255}, nullptr, "weather"},
+      {"noon", "Noon", "The street is flat and bright, and your eyes need a moment either way at the top of the stairs.", {252, 180, 10, 255}, nullptr, "time"},
+  });
+  return out;
+}
+inline bool modifier_on(const Modifier &m) { if (m.mode) return modes::on(*m.mode); const Setting *s = Setting::find(m.id); return s && *s > 0; }
+inline void modifier_toggle(const std::vector<Modifier> &every, size_t at) {
+  if (every[at].mode) return modes::toggle(*every[at].mode);
+  Setting *s = Setting::find(every[at].id);
+  if (!s) return;
+  const bool lighting = *s <= 0;
+  if (lighting && *every[at].group) for (const Modifier &m : every) if (std::string(m.group) == every[at].group) if (Setting *o = Setting::find(m.id)) o->set(0);
+  s->set(lighting ? 1.f : 0.f);
+}
 
 struct Canvas;
 struct Menu;
@@ -218,7 +247,7 @@ struct Menu {
       Choice station{Choice::StationRow, "station", "Station", "", station_setting == 0 ? "Either" : station_short(Seed::STATIONS[static_cast<size_t>(station_setting) - 1])};
       station.section = "This trip", station.changed = station_setting > 0;
       choices.push_back(station);
-      choices.push_back({Choice::ModeRow, "modes", "Harder", "", ""});  // the circles themselves, one row
+      choices.push_back({Choice::ModeRow, "modes", "Modifiers", "", ""});  // the circles themselves, one row
       if (modes::practice()) {
         Choice practice{Choice::PracticeRow, "practice", "Practice", "", *modes::practice() > 0 ? "On" : "Off"};
         practice.changed = *modes::practice() > 0;
@@ -262,6 +291,8 @@ struct Menu {
       camera.changed = !g.film.on;
       choices.push_back(camera);
       setting_row(steps_in_camera_setting, "Camera bob", "");
+      for (auto [name, label] : {std::pair{"car_sway", "Car sway"}, {"breath_line", "Out of breath"}, {"moving_smear", "People smear"}})
+        if (const Setting *one = Setting::find(name)) setting_row(*one, label, "");
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == GhostsPage) {
       for (auto [name, label] : {std::pair{"best_ghost", "Your ghost"}, {"friends_ghost", "Their ghosts"}})
@@ -681,6 +712,11 @@ template <class G> void Menu::keys(G &g, float dt) {
     g.people(g.options.people);
   };
   auto move = [&](int by) {
+    if (!choices.empty() && here().kind == Choice::ModeRow) {  // up and down cross the grid first, then leave it
+      const int total = static_cast<int>(all_modifiers().size());
+      if (by > 0 && modifier_at < 6) { modifier_at = std::min(total - 1, modifier_at + 6), noises.push_back({Noise::Move, at}); return; }
+      if (by < 0 && modifier_at >= 6) { modifier_at -= 6, noises.push_back({Noise::Move, at}); return; }
+    }
     const int n = static_cast<int>(choices.size());
     if (!n) return;
     const int to = page == Main ? ((at + by) % n + n) % n : std::clamp(at + by, 0, n - 1);
@@ -696,8 +732,8 @@ template <class G> void Menu::keys(G &g, float dt) {
   auto turn = [&](int by, bool picking = false) {
     const Choice c = here();
     if (c.kind == Choice::ModeRow) {
-      const auto every = modes::modifiers();
-      if (picking) modes::toggle(*every[static_cast<size_t>(std::clamp(modifier_at, 0, static_cast<int>(every.size()) - 1))]);
+      const auto every = all_modifiers();
+      if (picking) modifier_toggle(every, static_cast<size_t>(std::clamp(modifier_at, 0, static_cast<int>(every.size()) - 1)));
       else {
         const int to = std::clamp(modifier_at + by, 0, static_cast<int>(every.size()) - 1);
         if (to == modifier_at) return noises.push_back({Noise::Denied, at});

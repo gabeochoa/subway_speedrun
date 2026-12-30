@@ -31,16 +31,9 @@ namespace snow_storm { static std::vector<std::pair<size_t, Spot>> hidden; }
 static Idea snow_storm_idea{{
     .name = "snow_storm",
     .about = "A snow storm",
-    .camera =
-        [](Game &g, View &, Zones &) {
-          snow_storm::hidden.clear();
-          for (size_t i = 0; i < g.crowd.x.size(); i++)
-            if (Crowd::share(g.crowd.dice[i], 31) > .16f) snow_storm::hidden.push_back({i, {g.crowd.x[i], g.crowd.z[i]}}), g.crowd.x[i] += 10000, g.crowd.last_x[i] += 10000;
-        },
     .things =
         [](Game &g, const View &v, const Zones &seen) {
-          for (auto &[i, at] : snow_storm::hidden) g.crowd.x[i] = at.x, g.crowd.last_x[i] -= 10000;
-          snow_storm::hidden.clear();
+          // Nobody is hidden: a person you can bump into has to be a person you can see.
           snow_storm::find_steps(g);
           const bool street = g.floor->zones[g.floor->zone[g.here()]].starts_with("up_");
           if (street) {
