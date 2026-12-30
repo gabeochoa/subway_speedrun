@@ -142,7 +142,7 @@ def route_between(a, b, service):
                 seen[nxt] = node
                 queue.append(nxt)
     if b not in seen:
-        return [a, b]
+        raise SystemExit(f"the {service} has no track from {a} to {b}")
     path = [b]
     while path[-1] != a:
         path.append(seen[path[-1]])
@@ -499,6 +499,8 @@ def draw_names(canvas, transform, stations, size=18, must=(), limit=0.10,
         found = place(canvas, anchor, (w, h),
                       reach=(13, 20, 30, 44, 62, 86) if s["id"] in must
                       else (12, 19, 28, 40))
+        if not found and s["id"] in must:
+            raise SystemExit(f"nowhere to put the required name {s['name']}")
         if not found or (found[2] > limit and s["id"] not in must):
             continue
         _, spot, _ = found

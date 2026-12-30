@@ -8,6 +8,7 @@ its list of transfer stations, and its New York City Subway article.
 They are written out here in full on purpose. A check that reads the
 same numbers it is checking would pass no matter what went wrong.
 """
+from collections import defaultdict, deque
 import json
 import os
 import sys
@@ -111,10 +112,41 @@ check(all(
     for stop in d["stops"] + d["skipped"] + list(d["trains"])
     + [x for v in d["variants"] for x in v["stops"] + v["skipped"]]),
     "every stop on every service exists")
-check(all(PARTS[stop][0]["id"] == sid
+check(all(len(d["stops"]) == len(d["stations"]) and
+          all(PARTS[stop][0]["id"] == sid for stop, sid in zip(d["stops"], d["stations"]))
+          for s in D["services"] for d in s["directions"]),
+      "every stop points at the right station, with none left over")
+check(all(len(s["directions"]) == 2 and
+          {d["bound"] for d in s["directions"]} == {"northbound", "southbound"}
+          for s in D["services"]),
+      "every service runs in exactly two directions")
+check(all(len(v["stops"]) == len(v["stations"]) and
+          all(PARTS[stop][0]["id"] == sid for stop, sid in zip(v["stops"], v["stations"]))
+          for s in D["services"] for d in s["directions"] for v in d["variants"]),
+      "every variant stop points at the right station")
+check(all(t["from_stop"] in PARTS and t["to_stop"] in PARTS and
+          t["services"] and set(t["services"]) <= set(SERVICES) and len(t["points"]) >= 2
+          for t in D["tracks"]),
+      "every track joins real platforms for real services")
+neighbours = defaultdict(list)
+for t in D["tracks"]:
+    neighbours[t["from_stop"]].append((t["to_stop"], t["services"]))
+    neighbours[t["to_stop"]].append((t["from_stop"], t["services"]))
+def connected(a, b, service):
+    seen, queue = {a}, deque([a])
+    while queue:
+        here = queue.popleft()
+        if here == b:
+            return True
+        for nxt, services in neighbours[here]:
+            if service in services and nxt not in seen:
+                seen.add(nxt); queue.append(nxt)
+    return False
+check(all(connected(a, b, s["id"])
           for s in D["services"] for d in s["directions"]
-          for stop, sid in zip(d["stops"], d["stations"])),
-      "every stop points at the right station")
+          for run in [d] + d["variants"]
+          for a, b in zip(run["stops"], run["stops"][1:])),
+      "track connects every pair of stops every train runs between")
 check(all(len(d["stops"]) == len(set(d["stops"]))
           for s in D["services"] for d in s["directions"]),
       "no train stops at the same platforms twice")
@@ -196,6 +228,10 @@ check(all(s["entrances"] for s in D["stations"]),
       "every station has at least one street entrance")
 check(sum(len(s["entrances"]) for s in D["stations"]) > 2000,
       "more than 2000 entrances in all")
+check(all(stop.strip() in PARTS
+          for s in D["stations"] for e in s["entrances"]
+          for stop in e.get("stop_ids", e["stop_id"].split(";"))),
+      "every entrance names real platforms, including the ones with several")
 check(any(not e["enter"] for s in D["stations"] for e in s["entrances"]),
       "exit-only stairs are marked as exit-only")
 check(PARTS["R01"][1]["north_label"] == "Last Stop" and

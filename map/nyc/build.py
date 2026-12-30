@@ -99,6 +99,7 @@ def main():
     entries = defaultdict(list)
     for r in entrances:
         e = {"kind": r["entrance_type"], "stop_id": r["gtfs_stop_id"],
+             "stop_ids": [x.strip() for x in r["gtfs_stop_id"].split(";")],
              "enter": r["entry_allowed"] == "YES",
              "exit": r["exit_allowed"] == "YES"}
         e.update(place(float(r["entrance_latitude"]),
