@@ -2,8 +2,7 @@
 """Check underground.json and print what random trips feel like.
 
 Standard library only. Exits non-zero on any failure.
-Choices are every signed exit the player could take along the route.
-Decisions (the first exit, each fork, the final platform) print too.
+It also times walking and door-to-door trips across the whole map.
 """
 import heapq, json, math, random, statistics, sys
 from collections import Counter, defaultdict
@@ -62,7 +61,7 @@ check(not bad, f"{len(tunnels)} tunnels: ids, kinds, floors and lengths all fit 
 degrees = {s["id"]: len(adj[s["id"]]) for s in stations}
 # no dead ends at all in this draft, on purpose or otherwise
 check(min(degrees.values()) >= 2, f"no dead ends (fewest exits: {min(degrees.values())})")
-check(max(degrees.values()) <= 6, f"every station has 2 to 6 ways out (most: {max(degrees.values())})")
+check(max(degrees.values()) <= 6, f"no station has more than 6 ways out (most: {max(degrees.values())})")
 
 # lines like real ones: gentle turns, no backtracking, small floor changes
 tunnel_pairs={tuple(sorted((t["from"],t["to"]))) for t in tunnels}
@@ -84,7 +83,7 @@ for l in lines:
         dot=(x1*x2+y1*y2)/(math.hypot(x1,y1)*math.hypot(x2,y2))
         ang=math.degrees(math.acos(max(-1,min(1,dot)))); worst_turn=max(worst_turn,ang)
         if ang>60 or dot<=0: line_bad.append((l["id"],f"turn {ang:.0f}"))
-check(not line_bad, f"lines run clean: worst turn {worst_turn:.0f} degrees, no backtracking, neighboring stops joined, at most 1 floor between stops ({line_bad[:4]})")
+check(not line_bad, f"lines run clean: worst turn {worst_turn:.0f} degrees, no backtracking, local neighboring stops joined, at most 1 floor between stops ({line_bad[:4]})")
 check(worst_changes<=6, f"lines stay on one floor for long stretches (most changes on a line: {worst_changes})")
 # areas are one connected blob each, over a few neighboring floors
 area_bad=[]
@@ -102,21 +101,26 @@ for a in areas:
     if seen!=ids or not ids: area_bad.append((a["id"],"split",len(seen),len(ids)))
     if floors and max(floors)-min(floors)>5: area_bad.append((a["id"],"floors",min(floors),max(floors)))
 check(not area_bad, f"every area is one connected blob over a few neighboring floors ({area_bad})")
-check(all(len(s["line_ids"])>=2 for s in stations if s["size"]=="big hall"), "big halls sit where lines cross")
-check(len(areas)==12 and all(a["escalator_side"] in ("left","right") and len(a["languages"])==2 for a in areas),
-      "twelve real cities, each with an escalator side and two sign languages")
+check(all(len({line_by[i]["symbol"]["text"] for i in s["line_ids"]})>=2 for s in stations if s["size"]=="big hall"), "big halls sit where lines with different letters cross")
+check(len(areas)==12 and len({a["inspired_by"] for a in areas})==12 and all(a["escalator_side"] in ("left","right") and len(a["languages"])==2 and all(a["languages"]) for a in areas),
+      "twelve areas inspired by different cities, each with an escalator side and two sign-language slots, which London fills with English twice")
 pairs=[l for l in lines if l.get("service")]
-check(len(pairs)==4 and all(any(o["color"]==l["color"] and o["symbol"]["text"]==l["symbol"]["text"] and o is not l for o in lines) for l in pairs),
+def counterpart(l):
+    return next((o for o in lines if o is not l and o["color"]==l["color"] and o["symbol"]["text"]==l["symbol"]["text"]), None)
+check(len(pairs)==4 and sum(bool(l.get("express")) for l in pairs)==2 and all(counterpart(l) for l in pairs) and
+      all(set(l["direction_names"]) != set(counterpart(l)["direction_names"]) for l in pairs if not l.get("express")),
       "four trains share a color and a letter with another, two express and two to different last stops")
 check(all(l.get("skipped_stations") for l in lines if l.get("express")), "express lines mark the stops they skip")
 check(all(l["symbol"].get("text") and l["symbol"].get("ring_shape") and l["symbol"].get("stripe") for l in lines),
       "every line has a letter, a ring shape and a stripe pattern")
 _counts={}
 for s in stations: _counts[s["area"]]=_counts.get(s["area"],0)+1
-check(35<=_counts["new_york"]<=45 and all(12<=n<=24 for a,n in _counts.items() if a!="new_york"),
+check(35<=_counts["new_york"]<=45 and _counts["new_york"]>max(n for a,n in _counts.items() if a!="new_york") and all(12<=n<=24 for a,n in _counts.items() if a!="new_york"),
       f"New York is the biggest city and the others run 12 to 24 stations ({_counts})")
-check(all(set(s["facilities"])=={"lifts","moving_walkways","ticket_gates","shops","wall_map"} for s in stations),
-      f"facilities marked everywhere; {sum(s['open_air'] for s in stations)} open-air platforms, floor 9 is a normal station")
+check(all(set(s["facilities"])=={"lifts","moving_walkways","ticket_gates","shops","wall_map"} and
+          all(isinstance(v,bool) for v in s["facilities"].values()) and isinstance(s["open_air"],bool) for s in stations) and
+      any(s["floor"]==9 and s["line_ids"] for s in stations),
+      f"facilities marked yes or no everywhere; {sum(s['open_air'] for s in stations)} open-air platforms, and floor 9 has served stations")
 
 reached = set(); stack = [stations[0]["id"]]
 while stack:
@@ -125,20 +129,6 @@ while stack:
     reached.add(u); stack += [v for v, _ in adj[u]]
 check(len(reached) == 237, f"fully connected on foot ({len(reached)}/237 reachable)")
 
-public = defaultdict(list)
-for t in tunnels:
-    if not t["hidden"]:
-        public[t["from"]].append((t["to"], t["length_m"])); public[t["to"]].append((t["from"], t["length_m"]))
-def route(a, b):
-    pq = [(0, a, [a])]; done = set()
-    while pq:
-        c, u, p = heapq.heappop(pq)
-        if u in done: continue
-        done.add(u)
-        if u == b: return c, p
-        for v, w in public[u]:
-            if v not in done: heapq.heappush(pq, (c+w, v, p+[v]))
-    raise AssertionError("unreachable")
 
 # Trains: 22 m/s, 4 seconds a stop, 20 seconds waiting to board.
 # Walking is a brisk 2.0 m/s. Door to door can mix both as often as it likes.
@@ -178,7 +168,7 @@ print(f"\nWalkable in 5 minutes at 2.0 m/s: {sum(v<=300 for v in walk_pairs)}/{l
       f"({sum(v<=300 for v in walk_pairs)/len(walk_pairs):.0%}), median walk {statistics.median(walk_pairs)/60:.1f} minutes")
 print(f"Door to door with trains: median {statistics.median(door_pairs)/60:.1f} minutes, "
       f"worst pair {max(door_pairs)/60:.1f}, {sum(v<=300 for v in door_pairs)/len(door_pairs):.1%} inside 5 minutes")
-check(max(door_pairs)<=300, "trains put the whole map inside about five minutes door to door")
+check(max(door_pairs)<=300, "trains put the whole map inside five minutes door to door")
 # different ways: walk only, plus one way for each line used as the main train
 rng=random.Random(20261225); ways=[]
 for _ in range(300):
@@ -192,7 +182,7 @@ for _ in range(300):
 print(f"Different ways in time: median {statistics.median(w[0] for w in ways):.0f} "
       f"(walk only or a different first train), fastest median {statistics.median(w[1] for w in ways):.1f} minutes "
       f"against {statistics.median(w[2] for w in ways):.1f} for a typical way")
-check(statistics.median(w[0] for w in ways)>=4, "usually at least four or five different ways make it in time, some faster")
+check(statistics.median(w[0] for w in ways)>=4, "usually at least four different ways make it in time, some faster")
 print("\nAreas:", dict(Counter(s["area"] for s in stations)))
 print("Tunnel kinds:", dict(Counter(t["kind"] for t in tunnels)),
       "| hidden:", sum(1 for t in tunnels if t["hidden"]))
