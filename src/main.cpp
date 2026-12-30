@@ -503,7 +503,7 @@ struct Game : Run {
   void sound(Sounds &s, float dt) {
     Sounds::Moment m = halted() ? Sounds::Moment{.dt = dt} : listen(dt);
     if (menu.open && !terminal.open) m.crowds = m.trains = menu.look().station_sound, m.mine = 0, m.count = m.go = m.made_it = m.hit = m.beep = m.refused = m.clunk = false, m.steps = 0, m.speed = 0;
-    s.all = window ? static_cast<float>(menu::volume_setting) : 1;  // a film keeps its loudness
+    s.all = options.record.empty() ? static_cast<float>(menu::volume_setting) : 1;  // a film keeps its loudness
     // The three sliders too, before any idea can ask for a sound. Sounds applies them where a
     // sound is played, not where its level is worked out, so moving one is heard at once and a
     // slider at 1 leaves every sample as it was.

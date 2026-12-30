@@ -21,10 +21,10 @@ int main() {
   for (size_t i = 0; i < was.size(); i++) for (int k : keys) { all() = was; assign_binding(i, k); bad += !no_clashes(); }
   for (size_t i = 0; i < was.size(); i++) for (int k : keys) for (size_t j = 0; j < was.size(); j++) for (int l : keys) { all() = was; assign_binding(i, k); if (!no_clashes()) continue; assign_binding(j, l); bad2 += !no_clashes(); }
   all() = was;
-  rebind(all()[0], raylib::KEY_I);
+  rebind(all()[0], raylib::KEY_H);
   all() = was;
   load(file);
-  bad += key_of(all()[0]) != raylib::KEY_I;
+  bad += key_of(all()[0]) != raylib::KEY_H;
   std::printf("%s  one change: %d clashes; two changes: %d\n", bad || bad2 ? "FAIL" : "ok  ", bad, bad2);
   return bad || bad2;
 }
