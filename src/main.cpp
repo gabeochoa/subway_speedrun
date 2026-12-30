@@ -525,7 +525,19 @@ struct Game : Run {
     Idea::each(&More::sound, *this, s, dt);
   }
 
+  gpu::Target station_behind;
+  Clock::time_point station_at{};
+  double station_ms = 0;
   void draw() {
+    // While you move through the menu, a slow station behind it doesn't get to hold the highlight: its last
+    // finished picture stands in. The moment you rest, the station goes on.
+    if (menu.open && (window || std::getenv("SUBWAY_SLOW_STATION_PASSES")) && station_behind.w == film.out.w && station_behind.h == film.out.h && station_ms > 8 && !menu.riding && menu.time - std::max(menu.mouse_last, menu.moved) < .15f && since(station_at) < 250) {
+      glBindFramebuffer(GL_READ_FRAMEBUFFER, station_behind.read), glBindFramebuffer(GL_DRAW_FRAMEBUFFER, film.out.draw);
+      glBlitFramebuffer(0, 0, film.out.w, film.out.h, 0, 0, film.out.w, film.out.h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+      menu.draw(*this), write_over();
+      return;
+    }
+    const auto station_started = Clock::now();
     if (menu.open && (menu.riding || !menu.look().station)) {
       menu.draw(*this);
       write_over();
@@ -586,6 +598,15 @@ struct Game : Run {
     gone_before = gone;
     { AFTERHOURS_PROFILE_ZONE("the film"); film.develop(v, before, view, you.time); }
     before = v.vp;
+    if (menu.open && (window || std::getenv("SUBWAY_SLOW_STATION_PASSES"))) {
+      if (station_behind.w != film.out.w || station_behind.h != film.out.h) station_behind = gpu::Target(film.out.w, film.out.h, 1, false, GL_RGBA8);
+      glBindFramebuffer(GL_READ_FRAMEBUFFER, film.out.read), glBindFramebuffer(GL_DRAW_FRAMEBUFFER, station_behind.draw);
+      glBlitFramebuffer(0, 0, film.out.w, film.out.h, 0, 0, film.out.w, film.out.h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+      station_at = Clock::now(), station_ms = since(station_started);
+      // A test can make the station truly expensive with repeated graphics passes.
+      if (const char *passes = std::getenv("SUBWAY_SLOW_STATION_PASSES")) for (int i = 0; i < std::atoi(passes); i++) { glBindFramebuffer(GL_READ_FRAMEBUFFER, film.out.read), glBindFramebuffer(GL_DRAW_FRAMEBUFFER, station_behind.draw); glBlitFramebuffer(0, 0, film.out.w, film.out.h, 0, 0, film.out.w, film.out.h, GL_COLOR_BUFFER_BIT, GL_LINEAR); }
+      glFinish(), station_ms = since(station_started);
+    }
     AFTERHOURS_PROFILE_ZONE("the words");
     if (menu.open) menu.draw(*this);
     else if (typing) hud.ask(film.out, *typing);
@@ -862,7 +883,7 @@ static void play(Game &g) {
     while (flying.size() >= static_cast<size_t>(g.menu.open ? 1 : 2)) glClientWaitSync(flying.front(), GL_SYNC_FLUSH_COMMANDS_BIT, 1000000000), glDeleteSync(flying.front()), flying.erase(flying.begin());
     float dt = std::min(graphics::get_frame_time(), .05f);
     smooth += (graphics::get_frame_time() - smooth) * .05f;
-    use_keys(g, dt), g.tick(dt), g.draw();
+    if (g.menu.open) g.tick(dt), use_keys(g, dt); else use_keys(g, dt), g.tick(dt); g.draw();
     if (g.menu.open != cursor) cursor = g.menu.open, cursor ? raylib::EnableCursor() : raylib::DisableCursor();
     raylib::SetExitKey(raylib::KEY_NULL);  // Esc is the menu now, and the menu has a way out
     g.sound(sounds, dt);
