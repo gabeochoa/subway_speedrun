@@ -80,16 +80,48 @@ struct Hud {
     }
   }
 
+  // Stretches of a line, each in the face it is drawn in. Empty when the face asked for has
+  // every letter, which is nearly always: the two faces carry the same letters, but the plain
+  // one is not read with U+1E1C in it (see read), so a name with that letter borrows it from
+  // the bold face rather than lose it. A letter neither face has stays where it was, and
+  // raylib draws the same question mark it always has.
+  std::vector<std::pair<const raylib::Font *, std::string>> runs(const raylib::Font &f, const std::string &s) const {
+    if (std::ranges::all_of(s, [](unsigned char c) { return c < 0x80; }) || s.contains('\n')) return {};
+    const raylib::Font &other = f.texture.id == bold.texture.id ? plain : bold;
+    auto has = [](const raylib::Font &face, uint32_t c) {
+      for (int i = 0; i < face.glyphCount; i++)
+        if (face.glyphs[i].value == static_cast<int>(c)) return true;
+      return false;
+    };
+    std::vector<std::pair<const raylib::Font *, std::string>> out;
+    for (uint32_t c : letters_of(s)) {
+      const raylib::Font *face = has(f, c) || !has(other, c) ? &f : &other;
+      if (out.empty() || out.back().first != face) out.push_back({face, {}});
+      put_letter(out.back().second, c);
+    }
+    return out.size() == 1 && out[0].first == &f ? std::vector<std::pair<const raylib::Font *, std::string>>{} : out;
+  }
   mutable std::map<std::tuple<unsigned, float, float, std::string>, float> widths;
   float wide(const raylib::Font &f, const std::string &s, float size) const {
     // The same words at the same size, picture after picture. Measuring them walks every letter each time.
     auto [it, fresh] = widths.try_emplace(std::tuple{f.texture.id, size, u, s}, 0.f);
-    if (fresh) it->second = raylib::MeasureTextEx(f, s.c_str(), size * u, 0).x / u;
+    if (fresh) {
+      const auto parts = runs(f, s);
+      if (parts.empty()) it->second = raylib::MeasureTextEx(f, s.c_str(), size * u, 0).x / u;
+      else
+        for (const auto &[face, words] : parts) it->second += raylib::MeasureTextEx(*face, words.c_str(), size * u, 0).x / u;
+    }
     return it->second;
   }
   void write(const raylib::Font &f, const std::string &was, float x, float y, float size, raylib::Color c) const {
     const std::string &s = was;
-    raylib::DrawTextEx(f, s.c_str(), {x * u, y * u}, size * u, 0, c);
+    const auto parts = runs(f, s);
+    if (parts.empty()) raylib::DrawTextEx(f, s.c_str(), {x * u, y * u}, size * u, 0, c);
+    else
+      for (const auto &[face, words] : parts) {
+        raylib::DrawTextEx(*face, words.c_str(), {x * u, y * u}, size * u, 0, c);
+        x += raylib::MeasureTextEx(*face, words.c_str(), size * u, 0).x / u;
+      }
     if (afterhours::testing::test_input::detail::test_mode) afterhours::testing::VisibleTextRegistry::instance().register_text(s);
   }
   mutable std::vector<raylib::Rectangle> taken;  // the boards on the screen last picture, so nothing else lies on them
@@ -285,14 +317,22 @@ struct Hud {
     return done;
   }
 
-  static raylib::Font read(const char *name) {
-    // Every letter a Steam name can be drawn in, not only the plain ones.
-    static std::vector<int> letters = [] {
-      std::vector<int> all;
-      for (auto [a, b] : {std::pair{0x20, 0x7e}, {0xa1, 0x24f}, {0x370, 0x4ff}, {0x1e00, 0x1eff}, {0x2010, 0x205f}})
-        for (int c = a; c <= b; c++) all.push_back(c);
-      return all;
-    }();
+  static raylib::Font read(const char *name, bool plain_face = false) {
+    // Every letter a Steam name can be drawn in, not only the plain ones, and only the letters
+    // Liberation Sans really has. The whole blocks used to be asked for, and raylib rightly
+    // complained that 71 of them are in neither face: some Greek, a few Vietnamese letters and
+    // much of the punctuation block. These ranges are what the two files carry, and both carry
+    // the same letters. One letter is still left out of the plain face on its own. U+1E1C, an E
+    // with a cedilla under it and a breve over it, stands 98 dots tall in a 96 dot face, and
+    // raylib will not draw a glyph that tall without saying so at any size. The bold one fits,
+    // and runs above borrows it.
+    std::vector<int> letters;
+    for (auto [a, b] : {std::pair{0x20, 0x7e}, {0xa1, 0x24f}, {0x374, 0x375}, {0x37a, 0x37e}, {0x384, 0x38a}, {0x38c, 0x38c}, {0x38e, 0x3a1},
+                        {0x3a3, 0x3ce}, {0x3d0, 0x4ff}, {0x1e00, 0x1e9b}, {0x1e9e, 0x1e9e}, {0x1ea0, 0x1ef9}, {0x2010, 0x2010}, {0x2012, 0x2022},
+                        {0x2026, 0x2026}, {0x202a, 0x2030}, {0x2032, 0x2034}, {0x2039, 0x203a}, {0x203c, 0x203c}, {0x203e, 0x203e}, {0x2044, 0x2044},
+                        {0x205e, 0x205e}})
+      for (int c = a; c <= b; c++)
+        if (!plain_face || c != 0x1e1c) letters.push_back(c);
     raylib::Font f = raylib::LoadFontEx((std::string("resources/fonts/") + name).c_str(), 96, letters.data(), static_cast<int>(letters.size()));
     raylib::GenTextureMipmaps(&f.texture);
     raylib::SetTextureFilter(f.texture, raylib::TEXTURE_FILTER_TRILINEAR);
@@ -321,7 +361,7 @@ struct Hud {
     raylib::DrawTextEx(f, s.letter.c_str(), {x - raylib::MeasureTextEx(f, s.letter.c_str(), size, 0).x / 2, y - size * .5f}, size, 0, paint(s.ink));
   }
 
-  Hud() : bold(read("LiberationSans-Bold.ttf")), plain(read("LiberationSans-Regular.ttf")) {}
+  Hud() : bold(read("LiberationSans-Bold.ttf")), plain(read("LiberationSans-Regular.ttf", true)) {}
 
   // Anything else, on top of the picture. draw gets how wide and how high it is.
   template <class Draw> void over(const gpu::Target &t, Draw &&draw) {
