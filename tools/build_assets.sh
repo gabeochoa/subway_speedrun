@@ -15,25 +15,25 @@ $CXX $INC tools/pack_tex.cpp -o "$WORK/pack_tex"
 
 cd "$WORK"
 python3 "$GAME/tools/get_people.py"
-"$BLENDER" -b --python "$GAME/tools/people.py" -- $(cat dl/people.txt) | grep PEOPLE
-"$BLENDER" -b --python "$GAME/tools/people_sitting.py" -- $(cat dl/people.txt) | grep SITTING
+"$BLENDER" -b --python-exit-code 1 --python "$GAME/tools/people.py" -- $(cat dl/people.txt) | grep PEOPLE
+"$BLENDER" -b --python-exit-code 1 --python "$GAME/tools/people_sitting.py" -- $(cat dl/people.txt) | grep SITTING
 for f in data/people/*.bin; do n=$(basename "$f" .bin); ./pack_people "$f" "dl/av/$n" "$GAME/resources/people" "data/sitting/$n.sit"; done
 python3 "$GAME/tools/people_clothes.py" dl/av "$GAME/resources/people" $(cat dl/people.txt)
-"$BLENDER" -b --python "$GAME/tools/people_playing.py" -- "$GAME/resources/people" $(cat dl/people.txt) | grep PLAYING
+"$BLENDER" -b --python-exit-code 1 --python "$GAME/tools/people_playing.py" -- "$GAME/resources/people" $(cat dl/people.txt) | grep PLAYING
 python3 "$GAME/tools/textures_platform.py"
 python3 "$GAME/tools/textures_train.py" "$TEX"
 python3 "$GAME/tools/textures_hall.py" "$TEX"
 python3 "$GAME/tools/textures_props.py" "$TEX"
 cp "$TEX/hall_column.png" "$TEX/enamel.png"; cp "$TEX/hall_column_n.png" "$TEX/enamel_n.png"; cp "$TEX/plain.png" "$TEX/band.png"
 cd "$GAME"
-"$BLENDER" -b --python tools/union_sq.py -- "$TEX" "$WORK/union_sq" 0 | grep plan  # where everything is and what the signs say, first
+"$BLENDER" -b --python-exit-code 1 --python tools/union_sq.py -- "$TEX" "$WORK/union_sq" 0 | grep plan  # where everything is and what the signs say, first
 python3 tools/textures_union_sq.py "$TEX" "$WORK/union_sq"
-"$BLENDER" -b --python tools/union_sq.py -- "$TEX" "$WORK/union_sq" 260 | grep wrote
+"$BLENDER" -b --python-exit-code 1 --python tools/union_sq.py -- "$TEX" "$WORK/union_sq" 260 | grep wrote
 cp "$WORK"/union_sq/us_*.room "$WORK"/union_sq/up_*.room "$WORK/union_sq/union_sq.plan" resources/rooms/
-"$BLENDER" -b --python tools/train.py -- "$TEX" resources/rooms 300 | grep wrote
-"$BLENDER" -b --python tools/hall.py -- "$TEX" resources/rooms 300 | grep wrote
-"$BLENDER" -b --python tools/props.py -- resources/rooms | grep triangles
-"$BLENDER" -b --python tools/carried.py -- resources/rooms | grep triangles
+"$BLENDER" -b --python-exit-code 1 --python tools/train.py -- "$TEX" resources/rooms 300 | grep wrote
+"$BLENDER" -b --python-exit-code 1 --python tools/hall.py -- "$TEX" resources/rooms 300 | grep wrote
+"$BLENDER" -b --python-exit-code 1 --python tools/props.py -- resources/rooms | grep triangles
+"$BLENDER" -b --python-exit-code 1 --python tools/carried.py -- resources/rooms | grep triangles
 BLENDER="$BLENDER" python3 tools/things.py
 
 pack() { "$WORK/pack_tex" "$TEX/$1.png" "resources/tex/$1.tex" "$2" "$3"; }

@@ -8,9 +8,9 @@ cd "$(dirname "$0")/.."
 GAME=$PWD; WORK=$GAME/output/assets; TEX=$WORK/data/tex; BLENDER=${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}; SPP=${1:-48}; THREADS=${THREADS:-4}; export THREADS
 [ -f "$TEX/train.png" ] && [ -x "$WORK/pack_tex" ] || { echo "run tools/build_assets.sh first, for the shared textures and pack_tex"; exit 1; }
 mkdir -p "$WORK/times_sq" resources/{rooms,tex}
-"$BLENDER" -b -t "$THREADS" --python tools/times_sq.py -- "$TEX" "$WORK/times_sq" 0 | grep plan  # where everything is and what the signs say, first
+"$BLENDER" -b -t "$THREADS" --python-exit-code 1 --python tools/times_sq.py -- "$TEX" "$WORK/times_sq" 0 | grep plan  # where everything is and what the signs say, first
 python3 tools/textures_times_sq.py "$TEX" "$WORK/times_sq"
-"$BLENDER" -b -t "$THREADS" --python tools/times_sq.py -- "$TEX" "$WORK/times_sq" "$SPP"
+"$BLENDER" -b -t "$THREADS" --python-exit-code 1 --python tools/times_sq.py -- "$TEX" "$WORK/times_sq" "$SPP"
 cp "$WORK"/times_sq/ts_*.room "$WORK/times_sq/times_sq.plan" "$WORK/times_sq/times_sq_boards.json" resources/rooms/
 pack() { "$WORK/pack_tex" "$TEX/$1.png" "resources/tex/$1.tex" "$2" "$3"; }
 for n in ts_irt_wall ts_bmt_wall ts_seven_wall ts_shuttle_wall ts_hall_wall ts_passage_wall ts_main_wall ts_new_wall ts_entry_wall ts_bway_hall ts_41_wall ts_irt_hall ts_pa_wall ts_bryant_wall ts_plain_wall; do pack $n color 2048; pack ${n}_n normal 1024; done

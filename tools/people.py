@@ -57,6 +57,8 @@ def convert(name,i):
     with open(f'{OUT}/{name}.bin','wb') as f:
         f.write(struct.pack('<6I4f',0x50454f50,len(vid),len(idx),NW,NI,0,dur[0],dur[1],stride,0)); f.write(uvs.tobytes()); f.write(idx.tobytes()); f.write(H.tobytes()); f.write(P.tobytes()); f.write(N.tobytes()); f.write(ao.astype('f4').tobytes())
     print('PEOPLE',name,'ao %.2f..%.2f'%(ao.min(),ao.mean()),walk,idle,'verts',len(vid),'tris',len(idx)//3,'stride %.2f dur %.2f %.2f'%(stride,*dur),'height %.2f'%P[0,:,1].max(),'foot %.3f'%P[:NW,:,1].min(),'z %.2f..%.2f'%(P[:NW,:,2].min(),P[:NW,:,2].max()),'%.0fs'%(time.time()-t),flush=True)
+failed=[]
 for i,n in enumerate(sys.argv[sys.argv.index('--')+1:]):
     try: convert(n.split(':')[0],int(n.split(':')[1]) if ':' in n else i)  # NAME:WHERE bakes one person again with the walk their place in get_people.py gives them
-    except Exception as e: import traceback; print('PEOPLE FAIL',n,traceback.format_exc()[-500:],flush=True)
+    except Exception as e: import traceback; failed.append(n); print('PEOPLE FAIL',n,traceback.format_exc()[-500:],flush=True)
+if failed: sys.exit('PEOPLE %d of these did not bake: %s'%(len(failed),' '.join(failed)))
