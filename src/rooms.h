@@ -251,18 +251,23 @@ public:
 
   Piece &load(const std::string &name) {
     std::ifstream f("resources/rooms/" + name + ".room", std::ios::binary);
-    if (!f) log_error("missing room {}", name);
+    if (!f) return log_error("missing room {}", name), pieces[name] = Piece{};
     Piece p;
     p.spins = name.ends_with("_wheel");
     auto h = gpu::take<uint32_t>(f, 4);
     auto g = gpu::take<float>(f, 6);
     auto n = gpu::take<uint32_t>(f, 3);
+    // A damaged room degrades to nothing drawn, the way a missing one does.
+    if (h.size() < 4 || g.size() < 6 || n.size() < 3 || (h[0] != 843927378u && h[0] != 0x344d4f52u) || h[1] > 10000 || h[2] > 16384 || h[3] > 16384 || uint64_t{n[0]} * n[1] * n[2] > (1ull << 28))
+      return log_error("damaged room {}", name), pieces[name] = Piece{};
     const int w = static_cast<int>(h[2]), ht = static_cast<int>(h[3]);
     const size_t texels = static_cast<size_t>(w) * static_cast<size_t>(ht);
     const bool packed = h[0] == 0x344d4f52;
     if (packed) {
-      p.brightest = gpu::take<float>(f, 1)[0];
+      const auto brightest = gpu::take<float>(f, 1);
       auto lit = gpu::take<uint8_t>(f, texels / 2), hue = gpu::take<uint8_t>(f, texels / 8);
+      if (brightest.empty() || lit.size() != texels / 2 || hue.size() != texels / 8) return log_error("damaged room {}, shorter than its header", name), pieces[name] = Piece{};
+      p.brightest = brightest[0];
       glGenTextures(1, &p.light), glGenTextures(1, &p.hue);
       glBindTexture(GL_TEXTURE_2D, p.light);
       glCompressedTexImage2D(GL_TEXTURE_2D, 0, GL_COMPRESSED_RED_RGTC1, w, ht, 0, static_cast<GLsizei>(lit.size()), lit.data());
@@ -285,7 +290,8 @@ public:
       p.grid.repeats = name.starts_with("hall");
       glGenTextures(3, p.grid.axis);
       for (GLuint t : p.grid.axis) {
-        auto v = gpu::take<uint32_t>(f, static_cast<size_t>(n[0] * n[1] * n[2] * 2));
+        auto v = gpu::take<uint32_t>(f, static_cast<size_t>(uint64_t{n[0]} * n[1] * n[2] * 2));
+        if (v.size() != uint64_t{n[0]} * n[1] * n[2] * 2) return log_error("damaged room {}, shorter than its header", name), pieces[name] = Piece{};
         glBindTexture(GL_TEXTURE_3D, t);
         glTexImage3D(GL_TEXTURE_3D, 0, GL_RGB9_E5, static_cast<int>(n[0]), static_cast<int>(n[2] * 2), static_cast<int>(n[1]), 0, GL_RGB, GL_UNSIGNED_INT_5_9_9_9_REV, v.data());
         gpu::sampling(GL_TEXTURE_3D, false, GL_CLAMP_TO_EDGE);
@@ -297,7 +303,7 @@ public:
     std::vector<uint32_t> order;
     for (uint32_t i = 0; i < h[1]; i++) {
       char nm[33]{};
-      f.read(nm, 32);
+      if (!f.read(nm, 32) || !std::strlen(nm)) return log_error("damaged room {}, shorter than its header", name), pieces[name] = Piece{};
       if (packed) {
         const bool cut = nm[std::strlen(nm) - 1] == '*';  // these are triangles, half a rectangle each
         if (cut) nm[std::strlen(nm) - 1] = 0;
@@ -307,13 +313,16 @@ public:
         continue;
       }
       auto c = gpu::take<uint32_t>(f, 2);
+      if (c.size() < 2) return log_error("damaged room {}, shorter than its header", name), pieces[name] = Piece{};
       auto v = gpu::take<uint8_t>(f, static_cast<size_t>(c[0]) * 28);
       auto t = gpu::take<uint32_t>(f, c[1]);
+      if (v.size() != static_cast<size_t>(c[0]) * 28 || t.size() != c[1]) return log_error("damaged room {}, shorter than its header", name), pieces[name] = Piece{};
       uint32_t base = static_cast<uint32_t>(points.size() / 28);
       p.parts.push_back(part(nm, static_cast<GLsizei>(c[1]), order.size() * 4));
       points.insert(points.end(), v.begin(), v.end());
       for (uint32_t k : t) order.push_back(k + base);
     }
+    if (!f) return log_error("damaged room {}, shorter than its header", name), pieces[name] = Piece{};
     finish(p, points, order);
     return pieces[name] = std::move(p);
   }
@@ -510,8 +519,11 @@ private:
   static uint32_t unfold(std::ifstream &f, std::vector<uint8_t> &points, std::vector<uint32_t> &order, bool cut) {
     struct Slab { raylib::Vector3 p, u, w; float t[6]; uint16_t l[4]; };
     struct Point { raylib::Vector3 at; int8_t n[4]; float t[2]; uint16_t l[2]; };
-    const uint32_t count = gpu::take<uint32_t>(f, 1)[0];
+    const auto header = gpu::take<uint32_t>(f, 1);
+    if (header.empty()) return 0;
+    const uint32_t count = header[0];
     const auto slabs = gpu::take<Slab>(f, count);
+    if (slabs.size() != count) return f.setstate(std::ios::failbit), 0;
     uint32_t base = static_cast<uint32_t>(points.size() / sizeof(Point));
     points.resize(points.size() + count * 4 * sizeof(Point)), order.reserve(order.size() + count * 6);
     Point *out = reinterpret_cast<Point *>(points.data()) + base;

@@ -24,10 +24,22 @@
 
 namespace gpu {
 
+// A count from a header is only believed if the file really holds that many bytes. Anything
+// else comes back empty with the stream failed, rather than allocating whatever a corrupt
+// count asked for and reading past the end.
+inline uint64_t left_in(std::ifstream &f) {
+  if (!f) return 0;
+  const std::streampos here = f.tellg();
+  f.seekg(0, std::ios::end);
+  const std::streampos end = f.tellg();
+  f.seekg(here);
+  return end > here ? static_cast<uint64_t>(end - here) : 0;
+}
 template <typename T> std::vector<T> take(std::ifstream &f, size_t n) {
+  if (n > left_in(f) / sizeof(T)) return f.setstate(std::ios::failbit), std::vector<T>{};
   std::vector<T> v(n);
   f.read(reinterpret_cast<char *>(v.data()), static_cast<std::streamsize>(n * sizeof(T)));
-  return v;
+  return f ? v : std::vector<T>{};
 }
 
 struct Picture {
@@ -46,7 +58,11 @@ inline Picture read_picture(const std::string &path) {
   Picture p;
   if (!f) return log_error("missing picture {}", path), p;
   auto h = take<uint32_t>(f, 5);
+  if (h.size() < 5 || h[0] != 827868500u || h[1] >= 4 || !h[2] || !h[3] || h[2] > 16384 || h[3] > 16384 || !h[4] || h[4] > 16) return log_error("damaged picture {}", path), Picture{};
   p.kind = h[1], p.w = static_cast<int>(h[2]), p.h = static_cast<int>(h[3]), p.levels = static_cast<int>(h[4]);
+  uint64_t wanted = 0;
+  for (int l = 0; l < p.levels; l++) wanted += static_cast<uint64_t>((std::max(1, p.w >> l) + 3) / 4) * static_cast<uint64_t>((std::max(1, p.h >> l) + 3) / 4) * static_cast<uint64_t>(p.block());
+  if (wanted > left_in(f)) return log_error("damaged picture {}, shorter than its header", path), Picture{};
   for (int l = 0; l < p.levels; l++) {
     int w = std::max(1, p.w >> l), ht = std::max(1, p.h >> l);
     p.data.push_back(take<uint8_t>(f, static_cast<size_t>((w + 3) / 4) * static_cast<size_t>((ht + 3) / 4) * static_cast<size_t>(p.block())));

@@ -51,6 +51,24 @@ int main() {
     for (int i = 0; i < 57; i++) many += std::format("Body{}\n", i);
     check(people(many).contains("57 bodies"), "more bodies than the shader holds is an error rather than a log line");
   }
+  {
+    auto picture = [](std::vector<uint32_t> h, size_t body) {
+      std::ofstream f("output/bad.tex", std::ios::binary);
+      f.write(reinterpret_cast<const char *>(h.data()), static_cast<std::streamsize>(h.size() * 4));
+      f << std::string(body, '\0');
+      f.close();
+      return gpu::read_picture("output/bad.tex");
+    };
+    check(!gpu::read_picture("resources/tex/car_steel_r68.tex").data.empty(), "a real packed picture still reads");
+    check(picture({827868500u, 0, 4, 4, 1}, 8).data.size() == 1, "and so does a small honest one");
+    check(picture({827868500u, 0, 4, 4, 1}, 3).data.empty(), "a truncated picture degrades to nothing, not a wild allocation");
+    check(picture({827868500u, 99, 4000000000u, 4, 30}, 8).data.empty(), "a huge count in a picture header is not believed");
+    std::ofstream f("output/bad.bin", std::ios::binary);
+    f << "1234";
+    f.close();
+    std::ifstream in("output/bad.bin", std::ios::binary);
+    check(gpu::take<uint32_t>(in, 100000000).empty() && !in, "a packed count has to fit in the file that carries it");
+  }
   // Downstairs is 20 by 30 at 0 0. Upstairs is really right above it, but its sheet sits 40 m to the side, the stairs
   // are on a sheet at 80 and the escalator at 100.
   std::filesystem::create_directories("output");
