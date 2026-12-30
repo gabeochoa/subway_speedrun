@@ -10,6 +10,8 @@
 // usual seed had everybody in it at once would not be the thing the rule is for.
 #include "musicians.h"
 #include <algorithm>
+#include <cmath>
+#include <cstdio>
 #include <cstdint>
 #include <sstream>
 #include <string>
@@ -26,9 +28,15 @@ inline bool some_days(const std::string &line, Some &now) {
   std::string word;
   if (!(in >> word) || (word != "some" && word != "musician")) return false;
   Some got;
-  if (word == "musician") {
-    if (in >> got.group) now = got;
-  } else if (in >> got.share >> got.group) now = {std::clamp(got.share, 0.f, 1.f), got.group};
+  std::string extra;
+  const bool ok = word == "musician" ? bool(in >> got.group) && musicians::known(got.group) : bool(in >> got.share >> got.group) && std::isfinite(got.share);
+  if (!ok || in >> extra) {
+    // Keeping the previous group would quietly put every prop after a typo in that group.
+    std::fprintf(stderr, "ignoring a malformed seeded line, and the things after it are there every day: %s\n", line.c_str());
+    now = {};
+    return true;
+  }
+  now = word == "musician" ? got : Some{std::clamp(got.share, 0.f, 1.f), got.group};
   return true;
 }
 

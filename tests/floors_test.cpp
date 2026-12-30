@@ -17,6 +17,15 @@ static void check(bool ok, const char *what) {
 }
 
 int main() {
+  {
+    Some some;
+    const bool valid = some_days("some .3 work", some) && some.group == "work" && some.share == .3f;
+    const bool reset = some_days("some plenty work", some) && some.group.empty();
+    some_days("some .3 work", some);
+    const bool musician = some_days("musician nobody_by_that_name", some) && some.group.empty();
+    some_days("musician sax_player", some);
+    check(valid && reset && musician && some.group == "sax_player", "a malformed seeded line does not hand its props to the group before it");
+  }
   // Downstairs is 20 by 30 at 0 0. Upstairs is really right above it, but its sheet sits 40 m to the side, the stairs
   // are on a sheet at 80 and the escalator at 100.
   std::filesystem::create_directories("output");
