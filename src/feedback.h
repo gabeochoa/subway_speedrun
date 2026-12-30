@@ -22,7 +22,7 @@ struct Feedback {
   }
   bool showing() const { return open || (!kept.empty() && std::chrono::steady_clock::now() - when < std::chrono::seconds(3)); }
   void show(std::vector<uint8_t> seen) {
-    open = true, text.clear(), kept.clear(), at = 0, picture = std::move(seen);
+    open = true, text.clear(), at = 0, picture = std::move(seen);
     while (afterhours::testing::platform_input::get_char_pressed() > 0) {}  // the + itself
   }
 
