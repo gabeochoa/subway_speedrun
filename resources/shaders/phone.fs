@@ -7,7 +7,7 @@ void main() {
   vec3 mid = at(vec2(0)), sum = mid, color = mid; float l = dot(mid, Y), all = 1.0, far = 0.0;
   for (int i = 0; i < 8; i++) { float a = float(i) * .7853982 + .39; vec2 d = vec2(cos(a), sin(a));
     vec3 near = at(d * 1.5), next = at(d * 3.0), wide = at(d * 5.5); float ln = dot(near, Y), lx = dot(next, Y);
-    float wn = 1.0 / (1.0 + pow((ln - l) / .24, 2.0)), wx = .8 / (1.0 + pow((lx - l) / .09, 2.0));
+    float wn = 1.0 / (1.0 + ((ln - l) / .24) * ((ln - l) / .24)), wx = .8 / (1.0 + ((lx - l) / .09) * ((lx - l) / .09));
     sum += near * wn + next * wx; all += wn + wx; color += next + wide * .6; far += dot(wide, Y); }
   vec3 c = sum / all; color /= 1.0 + 8.0 * 1.6; float y = dot(c, Y); y += clamp((y - far / 8.0) * .10, -.016, .016);
   c = vec3(y) + mix(c - dot(c, Y), color - dot(color, Y), .8);

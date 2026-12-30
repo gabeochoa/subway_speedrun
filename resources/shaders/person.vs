@@ -53,8 +53,8 @@ void main() {
       vec3 q = low[k] + p2 / 65535.0 * size[k]; busy = arms == 0 ? smoothstep(.92, 1.08, q.y) : arms == 16 ? mix(.55, 1.0, smoothstep(1.15, 1.38, q.y)) : 1.0; busy = mix(busy, 1.0, smoothstep(0.0, 1.0, act.z - 3.0));
     }
     if (busy > 0.0) { p = mix(p, p2, busy); g = mix(g, g2, busy); }
-    p = (low[k] + p / 65535.0 * size[k]) * (.95 + .1 * luck); p.z *= 1.0 + longer * (1.0 - rest) * smoothstep(1.05, .25, p.y);
-    p.y += slide.z * p.z * smoothstep(1.0, .2, p.y);  // on stairs, the foot in front lands higher or lower than the one behind
+    p = (low[k] + p / 65535.0 * size[k]) * (.95 + .1 * luck); p.z *= 1.0 + longer * (1.0 - rest) * (1.0 - smoothstep(.25, 1.05, p.y));
+    p.y += slide.z * p.z * (1.0 - smoothstep(.2, 1.0, p.y));  // on stairs, the foot in front lands higher or lower than the one behind
   }
   float s = sin(place.w), c = cos(place.w); mat3 turn = mat3(c, 0, -s, 0, 1, 0, s, 0, c);
   P = turn * p + place.xyz + vec3(slide.x, 0, slide.y); N = normalize(turn * g); uv = skin.xy; shade = clamp(.18 + skin.z * 1.05, 0.0, 1.0); who = vec4(k, luck, 0, 0); wear(k, luck);

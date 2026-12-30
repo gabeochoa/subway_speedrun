@@ -7,7 +7,7 @@ float print_at(vec2 p, vec2 center, float turn, float scale) {
   q = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * q;
   q.x *= 1.45;
   float rings = .5 + .5 * sin(length(q) * 46.0 + cloud(q * 3.0) * 5.0);
-  return smoothstep(1.0, .35, length(q)) * (.35 + .65 * rings);
+  return (1.0 - smoothstep(.35, 1.0, length(q))) * (.35 + .65 * rings);
 }
 void main() {
   vec3 c = at(uv);

@@ -3,7 +3,7 @@ vec3 at(vec2 u) { return texture(picture, clamp(u, .001, .999)).rgb; }
 void main() {
   vec3 c = at(uv);
   float l = dot(c, vec3(.299, .587, .114));
-  float sky = smoothstep(.56, .80, uv.y) * smoothstep(.02, .10, c.b - c.r) * smoothstep(.50, .22, l);
+  float sky = smoothstep(.56, .80, uv.y) * smoothstep(.02, .10, c.b - c.r) * (1.0 - smoothstep(.22, .50, l));
   c = pow(clamp(c, 0.0, 1.0), vec3(.72)) * 1.16 + vec3(.05, .055, .06);
   c = mix(vec3(dot(c, vec3(.3, .59, .11))), c, 1.12);
   c *= vec3(1.02, 1.0, .96);

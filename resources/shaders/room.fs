@@ -13,7 +13,7 @@ vec3 mirror(vec3 p, vec3 r, float rough) {
   if (r.y < 0.0) return floor_c;
   if (ty <= .02) return roof_c;
   vec3 h = p + r * ty; float d = (.05 + rough * 1.6) * ty * .45 + .02, k = 0.0; vec2 b = vec2(mod(h.x, bay.x), mod(-h.z, bay.y));
-  for (int i = 0; i < lamp_count; i++) { vec4 l = lamps[i]; vec2 o = abs(b - l.xy); o = min(o, bay - o); k += smoothstep(l.z + d, l.z - d * .3, o.x) / (1.0 + d * .67 / l.z) * smoothstep(l.w + d, l.w - d, o.y); }
+  for (int i = 0; i < lamp_count; i++) { vec4 l = lamps[i]; vec2 o = abs(b - l.xy); o = min(o, bay - o); k += (1.0 - smoothstep(l.z - d * .3, l.z + d, o.x)) / (1.0 + d * .67 / l.z) * (1.0 - smoothstep(l.w - d, l.w + d, o.y)); }
   return roof_c + lamp_c * k;
 }
 // The light picture is either whole colors, or brightness with the color kept apart, small.
@@ -40,7 +40,7 @@ vec3 platform(vec3 p, vec3 r, float along, float way, float smear) {
   vec3 c = mix(mix(vec3(.02), vec3(.31, .24, .11), above(up, -h / .15, s)), floor_c * 2.4, above(up, -h / .72, s));
   c = mix(c, wall_c * .80, above(up, -h / 7.0, s)); c = mix(c, roof_c * .40, above(up, (2.8 - h) / 7.0, s));
   c += lamp_c * (glint(up, (2.95 - h) / .60, .05, s) * .34 + glint(up, (2.95 - h) / 3.9, .02, s) * .22 + glint(up, (2.95 - h) / 7.2, .02, s) * .60);
-  float t = 1.13 / o, z = along + r.z * way * t, w = .17 + (.02 + smear * .07) * t, d = abs(mod(z + 2.25, 4.5) - 2.25), row = smoothstep(w + .10, w * .45, d) * min(1.0, .5 / w);
+  float t = 1.13 / o, z = along + r.z * way * t, w = .17 + (.02 + smear * .07) * t, d = abs(mod(z + 2.25, 4.5) - 2.25), row = (1.0 - smoothstep(w * .45, w + .10, d)) * min(1.0, .5 / w);
   row *= above(up, -h / 1.13, s) * (1.0 - above(up, (2.7 - h) / 1.13, s)); 
   float far = along + r.z * way * 3.2 / o, crowd = smoothstep(.52, .80, cloud(vec2(far * 1.15, 7.0))) * above(up, -h / 3.2, s) * (1.0 - above(up, (1.65 - h) / 3.2, s * .8));
   c *= 1.0 - .62 * crowd * min(1.0, 3.0 * o); return mix(c, tint * .13 + .010, row * .92);
@@ -88,7 +88,7 @@ void main() {
 #endif
   if (is_lamp == 1) { result = vec4(lamp_c * .62, 1); return; }
   if (is_glass == 1) {
-    vec3 n = normalize(N), v = normalize(cam - P), r = reflect(-v, n); float F = .07 + .93 * pow(1.0 - max(dot(n, v), 0.0), 4.0);
+    vec3 n = normalize(N), v = normalize(cam - P), r = reflect(-v, n); float F = .07 + .93 * pow(max(1.0 - max(dot(n, v), 0.0), 0.0), 4.0);
     result = vec4(min(shine_at(n, r, .02, true), vec3(5)) * F, .16 + .84 * F); return;
   }
   vec4 t = texture(color, uv);
@@ -108,7 +108,7 @@ void main() {
   vec3 L = printed > 0.0 ? min(light_here(), vec3(printed)) : light_here(), v = normalize(cam - P), r = reflect(-v, n);
   if (ceil == 1) L = mix(L, vec3(dot(L, vec3(.33))), .38) * .85 * pow(max(dot(L, vec3(.33)), .01), -.75);  // even paint: bake noise smoothed away, a soft pool round each lamp  // light beige gray paint, measured in the walks, not brown
   if (mezz != 0) L *= 3.1 * pow(max(dot(L, vec3(.33)), .01), -.38);  // slow pools under the lamps, dark between them, as measured in the walks
-  float nv = max(dot(n, v), 0.0), F = look.y + (1.0 - look.y) * pow(1.0 - nv, 5.0) * (1.0 - look.x * .8), lum = dot(L, vec3(.33));
+  float nv = clamp(dot(n, v), 0.0, 1.0), F = look.y + (1.0 - look.y) * pow(1.0 - nv, 5.0) * (1.0 - look.x * .8), lum = dot(L, vec3(.33));
   if (yellow == 1) F = look.y + (F - look.y) * .12;  // rubber full of little domes is no mirror, not even along it
   if (chrome == 1) { result = vec4(texture(cubemap, r).rgb * .75 + a * L * .12, 1); return; }   // the station itself, in the direction the eye is mirrored to
   vec3 c = a * L * (1.0 + .35 * (n.y - g.y)) * (1.0 - metal * .92) + (mezz != 0 ? vec3(0) : shine_at(g, r, look.x, false)) * (.25 + 1.2 * min(lum, 1.0)) * mix(vec3(F), a * 2.7 * (.7 + .3 * F), metal);
@@ -118,8 +118,8 @@ void main() {
     // lower rooms get one long soft glow down the row, never the broken dashes a bay at a
     // time used to cut it into.
     vec3 hit = P + r * (2.85 / max(r.y, .05)); vec2 q = mat2(.94, -.34, .34, .94) * hit.xz; vec2 cell = abs(mod(q, 3.6) - 1.8);
-    c += mezz == 2 ? vec3(1.02, 1.05, 1.07) * smoothstep(.85, .10, cell.y) * (.008 + .105 * pow(1.0 - nv, 5.0))
-                   : vec3(1.05, 1.08, 1.10) * smoothstep(1.4, .7, cell.x) * smoothstep(.34, .08, cell.y) * (.012 + .16 * pow(1.0 - nv, 5.0));
+    c += mezz == 2 ? vec3(1.02, 1.05, 1.07) * (1.0 - smoothstep(.10, .85, cell.y)) * (.008 + .105 * pow(1.0 - nv, 5.0))
+                   : vec3(1.05, 1.08, 1.10) * (1.0 - smoothstep(.7, 1.4, cell.x)) * (1.0 - smoothstep(.08, .34, cell.y)) * (.012 + .16 * pow(1.0 - nv, 5.0));
   }
   if (water == 1) {  // looking down it only darkens the tile. Along it, it is a mirror
     float here = .02 + .98 * pow(1.0 - nv, 5.0);  // Schlick: a few percent from above, nearly everything along it
@@ -127,12 +127,12 @@ void main() {
     vec3 hit = P + r * (2.85 / max(r.y, .05));
     vec2 q = mat2(.94, -.34, .34, .94) * hit.xz;
     vec2 cell = abs(mod(q, 3.6) - 1.8);
-    float tube = smoothstep(1.35, 1.05, cell.x) * smoothstep(.11, .055, cell.y);
+    float tube = (1.0 - smoothstep(1.05, 1.35, cell.x)) * (1.0 - smoothstep(.055, .11, cell.y));
     float column = 0.0;
     for (int i = 1; i <= 10; i++) {  // a painted column standing in the reflected ray, before the ceiling
       vec3 q = P + r * (float(i) * .45);
       vec2 g2 = abs(mod(q.xz + vec2(14.7, 36.3), 4.57) - 2.285);
-      column = max(column, smoothstep(.34, .18, length(g2)) * smoothstep(2.9, 2.2, q.y - P.y));
+      column = max(column, (1.0 - smoothstep(.18, .34, length(g2))) * (1.0 - smoothstep(2.2, 2.9, q.y - P.y)));
     }
     vec3 seen = a * L + vec3(.02, .10, .05) * column * here * 3.0 + vec3(1.15, 1.18, 1.22) * tube * here * 2.2 * (.4 + min(lum, 1.0));
     result = vec4(seen, clamp(t.a * (1.0 + 1.7 * here), 0.0, 1.0));

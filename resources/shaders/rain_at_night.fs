@@ -17,7 +17,7 @@ void main() {
   vec2 u = bend(uv);
   vec4 w = back * vec4(vec3(u, texture(depth, u).r) * 2.0 - 1.0, 1); w /= w.w;
   vec3 n = normalize(cross(dFdx(w.xyz), dFdy(w.xyz)) + 1e-9);
-  float ground = smoothstep(.72, .92, abs(n.y)) * exp(-pow((w.y - (eye.y - 1.38)) / .55, 2.0));
+  float ground = smoothstep(.72, .92, abs(n.y)) * exp(-((w.y - (eye.y - 1.38)) / .55) * ((w.y - (eye.y - 1.38)) / .55));
   float far = length(w.xz - eye.xz);
   if (ground > .01) {
     // Wet asphalt is dark, and whatever is bright above a spot is dragged down it, broken by the rain
@@ -44,13 +44,13 @@ void main() {
     float cycle = fract(time / (7.0 + h3 * 9.0) + h2);
     vec2 q = vec2((.06 + .88 * h) * aspect + (runs ? sin(cycle * 19.0 + h * 40.0) * .006 : 0.0),
                   runs ? .92 - cycle * .78 : .48 + .48 * h2);
-    float r = (runs ? .013 : .005 + .008 * h3) * (runs ? smoothstep(0.0, .08, cycle) * smoothstep(1.0, .82, cycle) : 1.0);
+    float r = (runs ? .013 : .005 + .008 * h3) * (runs ? smoothstep(0.0, .08, cycle) * (1.0 - smoothstep(.82, 1.0, cycle)) : 1.0);
     vec2 d = p - q;
     if (runs) {  // the track it cleared, still wet at the edges
-      float track = smoothstep(.007, .002, abs(d.x)) * smoothstep(0.0, .05, d.y) * smoothstep(.80, .25, d.y);
+      float track = (1.0 - smoothstep(.002, .007, abs(d.x))) * smoothstep(0.0, .05, d.y) * (1.0 - smoothstep(.25, .80, d.y));
       c += vec3(.025, .03, .04) * track;
     }
-    float inside = smoothstep(r, r * .72, length(d * vec2(1.0, runs ? .72 : 1.0)));
+    float inside = r > 0.0 ? 1.0 - smoothstep(r * .72, r, length(d * vec2(1.0, runs ? .72 : 1.0))) : 0.0;  // a bead with no radius yet has no inside
     if (inside > .01) {
       vec3 through = at(uv - d * vec2(2.6 / aspect, 2.6));  // the street upside down in the bead
       float rim = smoothstep(.45, 1.0, length(d) / max(r, 1e-4));

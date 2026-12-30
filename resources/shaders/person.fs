@@ -14,5 +14,5 @@ vec3 dress(vec3 a) {
 void main() {
   if (cut > 0.0 && (uv.x > .6667 || distance(P, cam) < cut)) discard;
   vec3 a = texture(photos, vec3(uv, who.x)).rgb; if (cloth.x > 0.0) a = dress(a);
-  float rim = pow(1.0 - max(dot(normalize(N), normalize(cam - P)), 0.0), 4.0); result = vec4(a * E + E * rim * .035, 1);
+  float rim = pow(max(1.0 - max(dot(normalize(N), normalize(cam - P)), 0.0), 0.0), 4.0); result = vec4(a * E + E * rim * .035, 1);
 }
