@@ -3,9 +3,13 @@
 // tries went gate by gate, whom the splits race next time, and every train and way out a trip
 // has taken you to. Plain files beside the best times. The menu reads them; a run only writes
 // one when it finishes, so none of this is ever on the screen while you are running.
+#include "seed.h"
 #include "tape.h"
 
+#include <cmath>
+#include <map>
 #include <set>
+#include <sstream>
 
 namespace trips {
 
@@ -28,23 +32,40 @@ inline void put(std::ofstream &f, const Splits &s) {
   for (const Splits::Mark &m : s.marks) f << ' ' << std::format("{:.2f} {:.3f}", m.left, m.time);
   f << '\n';
 }
-inline Splits got(std::ifstream &f) {
+inline bool sane_seconds(float v) { return std::isfinite(v) && v >= 0 && v <= 7 * 24 * 3600; }
+inline bool sane_left(float v) { return std::isfinite(v) && v >= 0 && v <= 10000; }
+// The station in the filename says how many named places a gate can point at. The plans are
+// read once, only for their place lines, because the menu reads a lot of histories.
+inline int places_for(const std::filesystem::path &file) {
+  static std::map<std::string, int> known;
+  const std::string station = Seed(file.stem().string()).station();
+  if (const auto it = known.find(station); it != known.end()) return it->second;
+  std::set<std::string> places;
+  std::ifstream plan("resources/rooms/" + station + ".plan");
+  for (std::string line; std::getline(plan, line);) {
+    std::istringstream in(line);
+    std::string word, zone, name;
+    if (in >> word >> zone >> name && word == "place") places.insert(name);
+  }
+  return known[station] = places.empty() ? 64 : std::min(64, static_cast<int>(places.size()));
+}
+inline std::optional<Splits> got(std::ifstream &f, int places) {
   Splits s;
   size_t gates = 0, marks = 0;
-  if (!(f >> s.over >> s.from >> gates)) return {};
+  if (!(f >> s.over >> s.from >> gates) || gates > 65 || s.from < -1 || s.from >= places) return {};
   for (size_t i = 0; i < gates; i++) {
     Splits::Gate g;
-    if (!(f >> g.place >> g.time >> g.left)) return {};
+    if (!(f >> g.place >> g.time >> g.left) || g.place < -1 || g.place >= places || !sane_seconds(g.time) || !sane_left(g.left)) return {};
     s.gates.push_back(g);
-    if (g.place >= 0 && g.place < 64) s.been.set(static_cast<size_t>(g.place));
+    if (g.place >= 0) s.been.set(static_cast<size_t>(g.place));
   }
-  if (!(f >> marks)) return {};
+  if (!(f >> marks) || marks > 250000) return {};
   for (size_t i = 0; i < marks; i++) {
     Splits::Mark m{};
-    if (!(f >> m.left >> m.time)) return {};
+    if (!(f >> m.left >> m.time) || !sane_left(m.left) || !sane_seconds(m.time)) return {};
     s.marks.push_back(m);
   }
-  if (s.from >= 0 && s.from < 64) s.been.set(static_cast<size_t>(s.from));
+  if (s.from >= 0) s.been.set(static_cast<size_t>(s.from));
   s.left = s.marks.empty() ? 0 : s.marks.back().left;
   return s.over ? s : Splits{};
 }
@@ -55,16 +76,21 @@ inline History read_file(const std::filesystem::path &file) {
   std::string word;
   int rules = 0;
   size_t tries = 0;
-  if (!(f >> word >> rules >> h.race) || word != "trips") return {};
-  if (rules >= 2 && !(f >> h.medal)) return {};
-  if (!(f >> tries)) return {};
-  h.race = std::clamp(h.race, 0, 2);
+  if (!(f >> word >> rules >> h.race) || word != "trips" || (rules != 1 && rules != 2) || h.race < 0 || h.race > 2) return {};
+  if (rules == 2 && !(f >> h.medal)) return {};
+  if (h.medal < -1 || h.medal > 4 || !(f >> tries) || tries > 1000) return {};
   for (size_t i = 0; i < tries; i++) {
     float t = 0;
-    if (!(f >> t)) return {};
-    if (t > 0) h.tries.push_back(t);
+    if (!(f >> t) || !sane_seconds(t) || t <= 0) return {};
+    h.tries.push_back(t);
   }
-  h.last = got(f), h.best = got(f);
+  const int places = places_for(file);
+  const auto last = got(f, places);
+  if (!last) return {};
+  const auto best = got(f, places);
+  std::string extra;
+  if (!best || f >> extra) return {};
+  h.last = *last, h.best = *best;
   return h;
 }
 inline History read(const std::string &seed) { return read_file(shelf(seed)); }

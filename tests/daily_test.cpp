@@ -11,6 +11,7 @@
 #include "src/plugins/e2e_testing/app.h"
 
 #include "daily.h"
+#include "trips.h"
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -62,6 +63,26 @@ int main() {
     write_file(file, "daily 1\n20261227 2 60.500 3 2 0 0 GGYGR 0.000 1\n");
     const auto valid = daily::read_file(file);
     check(valid && valid->size() == 1 && valid->begin()->second.squares == "GGYGR" && valid->begin()->second.bumps == 2, "a valid daily book reads exactly as it did");
+  }
+
+  {
+    const std::filesystem::path file = scratch("48.history");
+    const std::string valid = "trips 2 0 3 2 60.500 55.250\n1 0 2 1 10.000 100.00 -1 60.500 0.00 2 100.00 10.000 0.00 60.500\n1 0 1 15 55.250 0.00 1 0.00 55.250\n";
+    write_file(file, valid);
+    trips::History read = trips::read_file(file);
+    check(read.tries.size() == 2 && read.last.gates.size() == 2 && read.best.gates[0].place == 15 && read.medal == 3, "a valid trip history reads exactly as it did");
+    trips::save_file(file, read);
+    check(trips::read_file(file).last.gates[1].time == 60.5f, "and it survives a round trip");
+    for (const char *bad : {"trips 2 0 -1 0\n0 -1 0 0\n1 0 1 -2 10 5 0\n",
+                            "trips 2 0 -1 0\n0 -1 0 0\n1 0 1 63 10 5 0\n",
+                            "trips 2 0 -1 0\n0 -1 0 0\n1 0 1 64 10 5 0\n",
+                            "trips 2 0 -1 999999999\n",
+                            "trips 2 0 -1 0\n0 -1 999999999 0\n0 -1 0 0\n",
+                            "trips 2 0 -1 1 1e30\n0 -1 0 0\n0 -1 0 0\n",
+                            "trips 3 0 -1 0\n0 -1 0 0\n0 -1 0 0\n"}) {
+      write_file(file, bad);
+      check(trips::read_file(file).tries.empty() && !trips::read_file(file).best.over && !trips::read_file(file).last.over, "damaged trip history is refused whole");
+    }
   }
 
   daily::Result made;
