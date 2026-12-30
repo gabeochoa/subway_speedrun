@@ -495,7 +495,7 @@ private:
   // Finding every way to everywhere is most of the work of starting the game, and it comes out the same every time. So it is
   // done once for each floor plan. All that is kept is where people go next from each cell, a few MB for a station, because how
   // far it is follows from that. FINDER has to go up when spread would find something else, or when pack writes it differently.
-  static constexpr uint64_t FINDER = 6;   // 6: floors are no longer laid over the last seed's, so ways kept before are not these ways
+  static constexpr uint64_t FINDER = 6;   // 6: floors are no longer laid over the last seed's, so ways kept before are not these ways. The shelf name also covers door cells, because slits depend on them
   static constexpr size_t KEPT = 6;
   std::filesystem::path shelf() const {
     uint64_t h64 = FINDER;
@@ -509,7 +509,7 @@ private:
       }
       h64 += n;
     };
-    mix(open), mix(steep), mix(lane), mix(belt), mix(hop), mix(onto), mix(zone), mix(car), mix(wall), mix(side_x), mix(side_z), mix(hops), mix(sides), mix(belts), mix(gates);
+    mix(open), mix(door), mix(steep), mix(lane), mix(belt), mix(hop), mix(onto), mix(zone), mix(car), mix(wall), mix(side_x), mix(side_z), mix(hops), mix(sides), mix(belts), mix(gates);
     mix(std::array<double, 5>{x0, z0, static_cast<double>(w), static_cast<double>(h), static_cast<double>(tastes)});
     for (const Goal &g : goals) mix(g.spots), mix(std::array<int, 2>{g.train, 0});
     for (const Berth &b : trains) mix(std::array<int, 2>{b.shares, b.into});
