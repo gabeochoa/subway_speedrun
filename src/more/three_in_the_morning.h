@@ -10,7 +10,7 @@ static Idea three_in_the_morning({.name = "three_in_the_morning",
                                       if (i % 11 == 0) continue;
                                       for (auto *v : c.floats()) v->erase(v->begin() + static_cast<long>(i));
                                       for (auto *v : c.bytes()) v->erase(v->begin() + static_cast<long>(i));
-                                      c.group.erase(c.group.begin() + static_cast<long>(i)), c.dice.erase(c.dice.begin() + static_cast<long>(i));
+                                      c.group.erase(c.group.begin() + static_cast<long>(i)), c.dice.erase(c.dice.begin() + static_cast<long>(i)), c.escapes.erase(c.escapes.begin() + static_cast<long>(i));
                                     }
                                     for (size_t t = 0; t < g.trip.trains.size(); t++) {
                                       if (static_cast<int>(t) == g.trip.came || static_cast<int>(t) == g.trip.boards) continue;
