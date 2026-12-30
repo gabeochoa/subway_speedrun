@@ -2,7 +2,9 @@
 // Where the game writes, on every system.
 #include <cstdlib>
 #include <filesystem>
+#include <format>
 #include <fstream>
+#include <optional>
 namespace paths {
 inline std::filesystem::path home() {
   const char *there = std::getenv(
@@ -57,5 +59,17 @@ inline bool replace_file(const std::filesystem::path &file, Write &&write, bool 
   std::filesystem::rename(part, file, failed);
   if (failed) return std::filesystem::remove(part, failed), false;
   return true;
+}
+// A picture the player asked to keep is never the one that gets replaced: a taken name gains
+// -2, -3 and so on. Nothing comes back when the writer says it failed.
+template <class Write>
+inline std::optional<std::filesystem::path> write_new_file(const std::filesystem::path &file, Write &&write) {
+  std::error_code failed;
+  if (!file.parent_path().empty()) std::filesystem::create_directories(file.parent_path(), failed);
+  std::filesystem::path chosen = file;
+  for (int n = 2; std::filesystem::exists(chosen, failed); n++)
+    chosen = file.parent_path() / std::format("{}-{}{}", file.stem().string(), n, file.extension().string());
+  if (!write(chosen)) return std::filesystem::remove(chosen, failed), std::nullopt;
+  return chosen;
 }
 }  // namespace paths

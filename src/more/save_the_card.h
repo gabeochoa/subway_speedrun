@@ -21,15 +21,14 @@ inline Idea idea{{
           const raylib::Texture2D card = g.hud.ticket(g.trip, plan, g.shown_seed(), g.before_best, g.watching, came, to);
           raylib::Image picture = raylib::LoadImageFromTexture(card);
           raylib::ImageFlipVertical(&picture);
-          const std::filesystem::path folder = paths::pictures();
-          std::error_code failed;
-          std::filesystem::create_directories(folder, failed);
           std::string when = Hud::timer(g.trip.time);
           std::ranges::replace(when, ':', '-'), std::ranges::replace(when, '.', '-');
-          const std::filesystem::path file = folder / std::format("{}-{}.png", g.options.seed.name, when);
-          raylib::ExportImage(picture, file.string().c_str());
+          // The name on the card, not the leg of a chain it happened to end on.
+          const auto file = picture.data ? paths::write_new_file(paths::pictures() / std::format("{}-{}.png", g.shown_seed(), when),
+                                                                  [&](const std::filesystem::path &chosen) { return raylib::ExportImage(picture, chosen.string().c_str()); })
+                                         : std::optional<std::filesystem::path>{};
           raylib::UnloadImage(picture);
-          saved = "Saved in Pictures, as " + file.filename().string(), from = g.trip.clock;
+          saved = file ? "Saved in Pictures, as " + file->filename().string() : "The card could not be saved", from = g.trip.clock;
         },
     .hud =
         [](Game &g, Hud &h, float, float high) {

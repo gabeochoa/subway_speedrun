@@ -162,6 +162,19 @@ int main() {
       write_file(file, bad), check(!trips::read_splits_file(file).over && trips::read_splits_file(file).gates.empty(), "damaged colorblind splits are refused whole");
   }
 
+  {
+    const std::filesystem::path file = scratch("48-1-00-00.png");
+    std::filesystem::remove(file), std::filesystem::remove(scratch("48-1-00-00-2.png"));
+    auto write = [](const char *text) { return [text](const std::filesystem::path &chosen) { std::ofstream(chosen) << text; return true; }; };
+    const auto first = paths::write_new_file(file, write("the first card"));
+    const auto second = paths::write_new_file(file, write("another mode, same time"));
+    std::ifstream in(file);
+    check(first && second && second->filename() == "48-1-00-00-2.png" && std::string{std::istreambuf_iterator<char>(in), {}} == "the first card", "a second card never overwrites the first");
+    const std::filesystem::path nowhere = scratch("cannot.png");
+    std::filesystem::remove(nowhere);
+    check(!paths::write_new_file(nowhere, [](const std::filesystem::path &chosen) { std::ofstream(chosen) << "half"; return false; }) && !std::filesystem::exists(nowhere), "a failed card export is reported and its stub removed");
+  }
+
   daily::Result made;
   made.ended = daily::Result::MADE, made.time = 102.18f, made.medal = 3, made.bumps = 2, made.squares = "GGYGR";
   daily::book()[day(2027, 2, 10)] = made, daily::book()[day(2027, 2, 11)] = made;
