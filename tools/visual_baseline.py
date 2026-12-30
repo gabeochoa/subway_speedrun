@@ -14,6 +14,7 @@ stations, on a grid, north, east, south and west.
 import argparse
 import concurrent.futures
 import csv
+import hashlib
 import json
 import re
 import subprocess
@@ -46,6 +47,9 @@ def shoot(exe, station, at, people, points, out):
         stand = " ".join(f"{zone} {x} {d} {yaw} -.05" for _, (zone, x, d) in points for yaw in (0, 90, 180, 270))
         subprocess.run([str(exe), "--room", station, "--seed", STATIONS[station], "--at", str(at), "--people", str(people), "--no-words", "--cores", "2",
                         "--size", *map(str, SIZE), "--stand", stand, "--shot", f"{raw}/look"], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+        made = sorted(Path(raw).glob("look_*.png"))
+        if len(made) != len(points) * 4:
+            raise SystemExit(f"{station}: asked for {len(points) * 4} pictures and got {len(made)}. A zone probably changed name, so nothing from this chunk was kept.")
         for k, (i, _) in enumerate(points):
             sheet = Image.new("RGB", (SIZE[0] * 2, SIZE[1] * 2))
             for look in range(4):
@@ -61,8 +65,17 @@ def cmd_capture(args):
         spacing = args.spacing or PRESETS[args.preset]
         manifest = {"at": args.at, "people": args.people, "stations": {s: survey(exe, s, spacing) for s in args.stations or STATIONS}}
     exe = (ROOT / args.exe).resolve()
+    if not exe.is_file():
+        raise SystemExit(f"{exe} is not there")
+    manifest = {**manifest, "exe_sha256": hashlib.sha256(exe.read_bytes()).hexdigest()}
+    if not manifest["stations"] or any(not points for points in manifest["stations"].values()):
+        raise SystemExit("the survey found no points for a station")
     out = Path(args.out).expanduser()
     out.mkdir(parents=True, exist_ok=True)
+    if (out / "manifest.json").exists() and json.loads((out / "manifest.json").read_text()) != manifest:
+        raise SystemExit(f"{out} holds a different capture. Use a fresh folder rather than mixing pictures from two builds or surveys.")
+    if any(out.glob("*/point_*")) and not (out / "manifest.json").exists():
+        raise SystemExit(f"{out} has pictures but no manifest, so I cannot tell what made them. Use a fresh folder.")
     (out / "manifest.json").write_text(json.dumps(manifest) + "\n")
     start = time.time()
     for station, points in manifest["stations"].items():
@@ -128,8 +141,19 @@ def cmd_diff(args):
     sheets_dir = out_dir / "changed_sheets"
     sheets_dir.mkdir(exist_ok=True)
 
-    levels = [d.name for d in sorted(before_dir.iterdir())
-              if d.is_dir() and (after_dir / d.name).is_dir()]
+    if not before_dir.is_dir() or not after_dir.is_dir():
+        raise SystemExit("both captures need to be folders")
+    manifests = []
+    for d in (before_dir, after_dir):
+        m = json.loads((d / "manifest.json").read_text()) if (d / "manifest.json").exists() else None
+        manifests.append(None if m is None else {k: v for k, v in m.items() if k != "exe_sha256"})
+    if (manifests[0] is None) != (manifests[1] is None) or (manifests[0] and manifests[0] != manifests[1]):
+        raise SystemExit("the captures do not describe the same stations, points and crowd")
+    before_levels = {d.name for d in before_dir.iterdir() if d.is_dir()}
+    after_levels = {d.name for d in after_dir.iterdir() if d.is_dir()}
+    levels = sorted(before_levels | after_levels)
+    if before_levels != after_levels and levels:
+        raise SystemExit(f"the captures hold different stations: {sorted(before_levels)} and {sorted(after_levels)}")
     if not levels:
         # Support comparing two single-level survey folders directly
         levels = ["."]
@@ -144,6 +168,12 @@ def cmd_diff(args):
         meta = load_points_csv(b_lvl)
 
         sheets = sorted(b_lvl.glob("point_*.jpg")) + sorted(b_lvl.glob("point_*.png"))
+        after_names = {q.name for q in list(a_lvl.glob("point_*.jpg")) + list(a_lvl.glob("point_*.png"))}
+        before_names = {q.name for q in sheets}
+        if manifests[0] and lvl in manifests[0]["stations"] and before_names != {f"point_{i:04d}.jpg" for i in range(len(manifests[0]["stations"][lvl]))}:
+            raise SystemExit(f"{lvl}: the pictures do not match the manifest")
+        if len(before_names) != len(sheets) or before_names != after_names:
+            raise SystemExit(f"{lvl}: the captures hold different points. Only before: {sorted(before_names - after_names)[:5]}, only after: {sorted(after_names - before_names)[:5]}")
         for b_path in sheets:
             a_path = a_lvl / b_path.name
             if not a_path.exists():
@@ -153,7 +183,7 @@ def cmd_diff(args):
             b_im = Image.open(b_path).convert("RGB")
             a_im = Image.open(a_path).convert("RGB")
             if a_im.size != b_im.size:
-                a_im = a_im.resize(b_im.size, Image.LANCZOS)
+                raise SystemExit(f"{lvl} {b_path.name}: {b_im.size} before and {a_im.size} after")
 
             b_arr = np.asarray(b_im, dtype=np.int16)
             a_arr = np.asarray(a_im, dtype=np.int16)
@@ -179,6 +209,8 @@ def cmd_diff(args):
                 "max_ch": max_ch if changed_pct >= args.min_pct else None,
             })
 
+    if not total_compared:
+        raise SystemExit("there are no points to compare")
     findings.sort(key=lambda r: r["changed_pct"], reverse=True)
     changed = [r for r in findings if r["changed_pct"] >= args.min_pct]
 
