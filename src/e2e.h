@@ -69,11 +69,16 @@ struct Snapshot {
     }
   }
   explicit Snapshot(const std::filesystem::path &path) {
-    std::ifstream f(path, std::ios::binary);
+    std::ifstream f(path, std::ios::binary | std::ios::ate);
+    const std::streampos whole = f.tellg();
+    f.seekg(0);
     for (auto *v : {&run, &people}) {
       uint32_t n = 0;
-      if (f.read(reinterpret_cast<char *>(&n), 4)) v->resize(n), f.read(reinterpret_cast<char *>(v->data()), static_cast<std::streamsize>(n) * 4);
+      if (!f.read(reinterpret_cast<char *>(&n), 4) || static_cast<std::streamoff>(n) * 4 > whole - f.tellg()) return void(run.clear(), people.clear());
+      v->resize(n);
+      if (!f.read(reinterpret_cast<char *>(v->data()), static_cast<std::streamsize>(n) * 4)) return void(run.clear(), people.clear());
     }
+    if (f.tellg() != whole || people.size() % EACH) run.clear(), people.clear();  // a partial person is not a snapshot to compare against
   }
   void save(const std::filesystem::path &path) const {
     std::filesystem::create_directories(path.parent_path());
