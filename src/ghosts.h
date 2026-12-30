@@ -115,7 +115,8 @@ inline void show(Game &g, const Trail &trail, const std::string &name, Ink ink, 
   const raylib::Vector3 looking{v.cam.target.x - v.cam.position.x, 0, v.cam.target.z - v.cam.position.z};
   const float ahead = ((body.x - v.cam.position.x) * looking.x + (body.z - v.cam.position.z) * looking.z) / std::max(.01f, std::hypot(looking.x, looking.z));
   const float start = std::clamp((3.f - g.trip.lasted()) / .5f, 0.f, 1.f), away = std::clamp((ahead - 8.f) / 1.5f, 0.f, 1.f);
-  const float alpha = std::max(start, away) * (clear_line(g, v.cam.position, head) ? .9f : .38f);
+  const float shown = std::max(start, away);
+  const float alpha = shown > .02f ? shown * (clear_line(g, v.cam.position, head) ? .9f : .38f) : 0.f;  // multiplication does not short-circuit, and an invisible name needs no line test
   if (alpha > .02f) tags.push_back({name, head, ink.tag, distance, alpha});
 }
 
@@ -123,6 +124,7 @@ inline std::optional<raylib::Vector2> project(const Game &g, raylib::Vector3 q, 
 
 // Small, thin names with no box round them, and never on top of each other or a board.
 inline void draw_tags(Game &g, Hud &h, float w, float tall) {
+  if (tags.empty()) return h.taken.clear();  // no ghosts, no scan of every sign in the station
   struct Put { Tag tag; float x, y, wide, high, size, ax, ay; };
   std::vector<Put> puts;
   std::ranges::sort(tags, {}, &Tag::distance);
