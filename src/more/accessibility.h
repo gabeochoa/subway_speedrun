@@ -98,13 +98,12 @@ inline Idea idea{{
           if (put_away || g.trip.state != Trip::MADE_IT || g.watching || !g.counts() || (!g.by_hand && !g.options.scripted)) return;
           put_away = true;
           if (own.over && !own.gates.empty() && own.gates.back().time <= g.trip.time) return;
-          std::error_code failed;
-          std::filesystem::create_directories(shelf().parent_path(), failed);
-          std::ofstream f(shelf());
-          f << g.splits.from << "\ngates\n";
-          for (const Splits::Gate &gate : g.splits.gates) f << gate.place << ' ' << gate.time << ' ' << gate.left << '\n';
-          f << "999\n";
-          for (const Splits::Mark &m : g.splits.marks) f << m.left << ' ' << m.time << '\n';
+          paths::replace_file(shelf(), [&](std::ofstream &f) {
+            f << g.splits.from << "\ngates\n";
+            for (const Splits::Gate &gate : g.splits.gates) f << gate.place << ' ' << gate.time << ' ' << gate.left << '\n';
+            f << "999\n";
+            for (const Splits::Mark &m : g.splits.marks) f << m.left << ' ' << m.time << '\n';
+          });
         },
     .hud =
         [](Game &g, Hud &h, float w, float) {

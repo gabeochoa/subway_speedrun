@@ -2,6 +2,7 @@
 // Every action, its key and its controller button, through Afterhours input.
 // Defaults are the keys the game always had. Changed keys live in controls.txt
 // next to settings, in Afterhours' own binding words.
+#include "paths.h"
 #include "src/plugins/input_binding_codec.h"
 #include "src/plugins/input_prompts.h"
 #include <filesystem>
@@ -135,15 +136,15 @@ inline bool assign_binding(size_t index, int k) {
 inline std::string rebind(Action &a, int k) {
   const size_t index = static_cast<size_t>(&a - all().data());
   if (!assign_binding(index, k)) return "Key already in use";
-  std::error_code failed;
-  std::filesystem::create_directories(file.parent_path(), failed);
-  std::ofstream f(file);
-  for (Action &x : all()) {
-    f << x.id;
-    for (const std::string &w : afterhours::input_binding_codec::encode_bindings(x.inputs)) f << ' ' << w;
-    f << '\n';
-  }
-  return "";
+  const bool saved = paths::replace_file(file, [](std::ofstream &f) {
+    for (Action &x : all()) {
+      f << x.id;
+      for (const std::string &w : afterhours::input_binding_codec::encode_bindings(x.inputs)) f << ' ' << w;
+      f << '\n';
+    }
+  });
+  // The key still works for this session; say plainly that it was not kept.
+  return saved ? "" : "That key could not be saved";
 }
 inline void load(const std::filesystem::path &where) {
   file = where;

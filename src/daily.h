@@ -150,14 +150,10 @@ inline const Result *kept(Date date) {
 inline void save() {
   (void)book();
   if (!book_understood()) return;
-  const std::filesystem::path file = book_file(), part = file.string() + ".part";
-  std::error_code failed;
-  std::filesystem::create_directories(file.parent_path(), failed);
-  std::ofstream f(part);
-  f << "daily " << RULES << '\n';
-  for (const auto &[date, r] : book()) f << date.seed() << ' ' << r.ended << ' ' << std::format("{:.3f}", r.time) << ' ' << r.medal << ' ' << r.bumps << ' ' << r.missed << ' ' << r.out << ' ' << r.squares << ' ' << std::format("{:.3f}", r.practice) << ' ' << r.tries << '\n';
-  f.close();
-  std::filesystem::rename(part, file, failed);
+  paths::replace_file(book_file(), [](std::ofstream &f) {
+    f << "daily " << RULES << '\n';
+    for (const auto &[date, r] : book()) f << date.seed() << ' ' << r.ended << ' ' << std::format("{:.3f}", r.time) << ' ' << r.medal << ' ' << r.bumps << ' ' << r.missed << ' ' << r.out << ' ' << r.squares << ' ' << std::format("{:.3f}", r.practice) << ' ' << r.tries << '\n';
+  });
 }
 
 // Days in a row up to this one. Showing up is what counts, not making the train, and playing a

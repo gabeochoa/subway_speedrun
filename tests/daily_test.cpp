@@ -112,6 +112,25 @@ int main() {
     check(Tape::load(file).steps.empty() && Tape::took(file) == 0, "a truncated run header is not a record either");
   }
 
+  {
+    // A directory where the part file belongs makes the open fail without touching permissions.
+    for (const char *name : {"kept.history", "kept.run"}) {
+      const std::filesystem::path file = scratch(name);
+      write_file(file, "the old record, byte for byte\n");
+      std::filesystem::create_directories(file.string() + ".part");
+      const bool saved = std::string(name).ends_with("history") ? trips::save_file(file, {}) : Tape{}.save(file);
+      std::ifstream in(file, std::ios::binary);
+      const std::string kept{std::istreambuf_iterator<char>(in), {}};
+      check(!saved && kept == "the old record, byte for byte\n", "a save that cannot open leaves the old record alone");
+      std::filesystem::remove_all(file.string() + ".part");
+    }
+    const std::filesystem::path short_part = scratch("short.txt");
+    write_file(short_part, "old\n");
+    const bool saved = paths::replace_file(short_part, [](std::ofstream &f) { f.setstate(std::ios::failbit); });
+    std::ifstream in(short_part);
+    check(!saved && std::string{std::istreambuf_iterator<char>(in), {}} == "old\n", "a save that fails partway is never renamed over the old one");
+  }
+
   daily::Result made;
   made.ended = daily::Result::MADE, made.time = 102.18f, made.medal = 3, made.bumps = 2, made.squares = "GGYGR";
   daily::book()[day(2027, 2, 10)] = made, daily::book()[day(2027, 2, 11)] = made;

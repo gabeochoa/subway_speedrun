@@ -85,10 +85,8 @@ struct Tape {
   static std::filesystem::path shelf(const std::string &seed) {
     return paths::support() / "best" / std::format("{}.run", seed);
   }
-  void save(const std::filesystem::path &path) const {
-    std::error_code failed;
-    std::filesystem::create_directories(path.parent_path(), failed);
-    std::ofstream f(path, std::ios::binary);
+  bool save(const std::filesystem::path &path) const {
+    return paths::replace_file(path, [this](std::ofstream &f) {
     const bool fits = std::ranges::all_of(steps, [](const Step &s) { return std::fabs(s.yaw) < 1e5f && std::round(s.yaw * FINE) == s.yaw * FINE && std::round(s.pitch * FINE) == s.pitch * FINE; });
     const uint32_t mark = fits ? KEPT : PLAIN, n = static_cast<uint32_t>(steps.size());
     f.write(reinterpret_cast<const char *>(&mark), 4), f.write(reinterpret_cast<const char *>(&n), 4), f.write(reinterpret_cast<const char *>(&time), 4);
@@ -109,6 +107,7 @@ struct Tape {
     }
     const std::string all = p.done();
     f.write(all.data(), static_cast<std::streamsize>(all.size()));
+    }, true);
   }
   static Tape load(const std::filesystem::path &path) {
     std::error_code failed;

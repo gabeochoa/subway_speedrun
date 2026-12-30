@@ -94,14 +94,13 @@ inline History read_file(const std::filesystem::path &file) {
   return h;
 }
 inline History read(const std::string &seed) { return read_file(shelf(seed)); }
-inline void save_file(const std::filesystem::path &file, const History &h) {
-  std::error_code failed;
-  std::filesystem::create_directories(file.parent_path(), failed);
-  std::ofstream f(file);
-  f << "trips 2 " << h.race << ' ' << h.medal << ' ' << h.tries.size();
-  for (float t : h.tries) f << ' ' << std::format("{:.3f}", t);
-  f << '\n';
-  put(f, h.last), put(f, h.best);
+inline bool save_file(const std::filesystem::path &file, const History &h) {
+  return paths::replace_file(file, [&](std::ofstream &f) {
+    f << "trips 2 " << h.race << ' ' << h.medal << ' ' << h.tries.size();
+    for (float t : h.tries) f << ' ' << std::format("{:.3f}", t);
+    f << '\n';
+    put(f, h.last), put(f, h.best);
+  });
 }
 inline void save(const std::string &seed, const History &h) { save_file(shelf(seed), h); }
 
@@ -120,10 +119,9 @@ inline std::set<std::string> &ways() {
 inline void made(const std::string &station, const std::string &goal) {
   if (!ways().insert(station + " " + goal).second) return;
   const std::filesystem::path file = Tape::shelf("any").parent_path().parent_path() / "every_way.txt";
-  std::error_code failed;
-  std::filesystem::create_directories(file.parent_path(), failed);
-  std::ofstream f(file);
-  for (const std::string &way : ways()) f << way << '\n';
+  paths::replace_file(file, [](std::ofstream &f) {
+    for (const std::string &way : ways()) f << way << '\n';
+  });
 }
 
 }  // namespace trips

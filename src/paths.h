@@ -2,6 +2,7 @@
 // Where the game writes, on every system.
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 namespace paths {
 inline std::filesystem::path home() {
   const char *there = std::getenv(
@@ -38,5 +39,23 @@ inline std::filesystem::path pictures() {
 #else
   return home() / "Pictures/Subway Speedrun";
 #endif
+}
+// A save goes beside the old file first. The old one is replaced only after the new one opened,
+// took every byte and closed cleanly, so a crash or a full disk cannot leave a stub.
+template <class Write>
+inline bool replace_file(const std::filesystem::path &file, Write &&write, bool binary = false) {
+  std::error_code failed;
+  if (!file.parent_path().empty()) std::filesystem::create_directories(file.parent_path(), failed);
+  const std::filesystem::path part = file.string() + ".part";
+  std::ofstream f(part, binary ? std::ios::binary : std::ios::out);
+  if (!f) return false;
+  write(f);
+  f.flush();
+  if (!f) return std::filesystem::remove(part, failed), false;
+  f.close();
+  if (!f) return std::filesystem::remove(part, failed), false;
+  std::filesystem::rename(part, file, failed);
+  if (failed) return std::filesystem::remove(part, failed), false;
+  return true;
 }
 }  // namespace paths

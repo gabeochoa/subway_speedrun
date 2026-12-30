@@ -41,12 +41,11 @@ public:
     for (const auto &[called, v] : saved) if (Setting *s = find(called); s && !s->part && !s->terminal) s->set(v);
     for (const auto &[called, v] : saved) if (v <= 0) for (Setting *one : all()) if ((" " + one->covers + " ").contains(" " + called + " ")) one->set(0);
   }
-  static void save(const std::filesystem::path &path) {
-    std::error_code failed;
-    std::filesystem::create_directories(path.parent_path(), failed);
-    std::ofstream f(path);
-    for (const Setting *s : all())
-      if (!s->part && !s->terminal && s->now != s->usual) f << s->name << ' ' << s->now << '\n';
+  static bool save(const std::filesystem::path &path) {
+    return paths::replace_file(path, [](std::ofstream &f) {
+      for (const Setting *s : all())
+        if (!s->part && !s->terminal && s->now != s->usual) f << s->name << ' ' << s->now << '\n';
+    });
   }
 };
 
