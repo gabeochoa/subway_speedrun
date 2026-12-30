@@ -604,10 +604,10 @@ int main() {
   while (hand.trip.clock < 25) {
     const float t = hand.trip.clock, way = static_cast<float>(plan.way(hand.trip.to * plan.tastes, hand.here())) / 254.f * 2 * PI_F;
     if (hand.trip.state == Trip::WALKING) hand.you.yaw = way + .4f * std::sin(t * 2), hand.you.keys = {.83f, .3f * std::sin(t), std::fmod(t, 7.f) < 3, hand.beat % 300 == 0};
-    tape.write(hand.you), hand.step(seven);
+    tape.write(hand.you), hand.step(seven), tape.note(hand);
   }
   const std::filesystem::path shelf = std::filesystem::temp_directory_path() / "subway_speedrun_test.run";
-  tape.time = 12.5f, tape.seed = "9", tape.name = "somebody", tape.save(shelf);
+  tape.time = 12.5f, tape.seed = "9", tape.name = "somebody", tape.mode = "one_trip", tape.rules = 7, tape.save(shelf);
   const Tape same_tape = Tape::load(shelf);
   const double small = static_cast<double>(std::filesystem::file_size(shelf)) / static_cast<double>(tape.steps.size() * sizeof(Tape::Step));
   {  // and one the way they were written down at first
@@ -617,7 +617,19 @@ int main() {
   }
   const Tape first_kind = Tape::load(shelf);
   std::filesystem::remove(shelf);
-  check(small < .2 && same_tape.seed == "9" && same_tape.name == "somebody" && Tape::load(shelf).steps.empty(), std::format("a saved run takes {:.0f}% of the room it would in full, and says whose it is", small * 100));
+  check(small < .4 && same_tape.seed == "9" && same_tape.name == "somebody" && Tape::load(shelf).steps.empty(), std::format("a saved run takes {:.0f}% of the room it would in full, and says whose it is", small * 100));
+  {
+    // Every ghost frame, at exactly the precision the file keeps it: thousandths of a second,
+    // 256ths of a metre, yaw in 1024ths. Only the keys were checked before, so the walked
+    // path, mode and rules could quietly stop surviving a save.
+    auto kept = [](float v, float fine) { return static_cast<float>(std::lround(v * fine)) / fine; };
+    bool same_way = tape.went.size() > 100 && same_tape.went.size() == tape.went.size();
+    for (size_t i = 0; same_way && i < tape.went.size(); i++) {
+      const Tape::Where &a = tape.went[i], &b = same_tape.went[i];
+      same_way = b.t == kept(a.t, 1000) && b.x == kept(a.x, 256) && b.z == kept(a.z, 256) && b.y == kept(a.y, 256) && b.sx == kept(a.sx, 256) && b.sz == kept(a.sz, 256) && b.yaw == kept(a.yaw, 1024) && b.steps == kept(a.steps, 256) && b.stopped == kept(a.stopped, 256) && b.slope == kept(a.slope, 256) && b.zone == a.zone;
+    }
+    check(same_way && same_tape.mode == "one_trip" && same_tape.rules == 7, std::format("the way a run went comes back frame for frame, {} of them, with its mode and rules", tape.went.size()));
+  }
   check(first_kind.time == 12.5f && first_kind.steps.size() == tape.steps.size() && std::memcmp(first_kind.steps.data(), tape.steps.data(), tape.steps.size() * sizeof(Tape::Step)) == 0, "runs from before that can still be read");
   while (replay.beat < same_tape.steps.size()) same_tape.press(replay.you, replay.beat), replay.step(none);
   check(same_tape.time == 12.5f && hand.you.x == replay.you.x && hand.you.z == replay.you.z && hand.you.breath == replay.you.breath && hand.crowd.x == replay.crowd.x, std::format("a run played back from its keys is the same run, {:.0f} m from where it began", std::hypot(hand.you.x - start(9, none).you.x, hand.you.z - start(9, none).you.z)));
