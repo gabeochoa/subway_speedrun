@@ -318,6 +318,7 @@ struct Hud {
   }
 
   static raylib::Font read(const char *name, bool plain_face = false) {
+    loading_times::Span timed(std::string("font ") + name);
     // Every letter a Steam name can be drawn in, not only the plain ones, and only the letters
     // Liberation Sans really has. The whole blocks used to be asked for, and raylib rightly
     // complained that 71 of them are in neither face: some Greek, a few Vietnamese letters and

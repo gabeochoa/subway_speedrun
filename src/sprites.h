@@ -20,6 +20,7 @@ public:
     for (auto [slot, n, from] : {std::array{0, 3, 0}, {1, 2, 12}, {2, 4, 20}, {3, 1, 36}}) glEnableVertexAttribArray(static_cast<GLuint>(slot)), glVertexAttribPointer(static_cast<GLuint>(slot), n, GL_FLOAT, GL_FALSE, sizeof(Corner), reinterpret_cast<void *>(static_cast<size_t>(from)));
     glBindVertexArray(0);
   }
+  void clear() { corners.clear(); }
   void face(const View &v) {
     const raylib::Vector3 ahead = afterhours::vector3_normalize({v.cam.target.x - v.cam.position.x, v.cam.target.y - v.cam.position.y, v.cam.target.z - v.cam.position.z});
     across = afterhours::vector3_normalize({-ahead.z, 0, ahead.x});

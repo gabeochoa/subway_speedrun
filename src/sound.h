@@ -5,6 +5,7 @@
 // The afterhours sound plugin is built around entities and buses, which is more than this
 // needs, so this uses its raylib audio helpers directly. tools/sounds.py makes the files.
 // For a film nothing is played. The same sounds are mixed sample by sample, the way raylib does it.
+#include "loading_times.h"
 #include "ah.h"
 #include "src/plugins/audio_helpers.h"
 
@@ -12,11 +13,14 @@
 #include <filesystem>
 #include <format>
 #include <map>
+#include <set>
 #include <random>
 #include <string>
 #include <atomic>
 #include <thread>
 #include <vector>
+#include <deque>
+#include <mutex>
 
 class Sounds {
 public:
@@ -38,12 +42,14 @@ public:
 
   // Silent and harmless when there is no audio device or a file is missing. Every later call
   // checks what actually loaded, so the game never has to care.
-  explicit Sounds(bool on_film = false) : film(on_film) {
+  explicit Sounds(bool on_film = false, bool later = false) : film(on_film), deferring(later && !on_film) {
+    loading_times::Span timed_all(on_film ? "sounds film" : "sounds live");
     if (!film && !afterhours::IsAudioDeviceReady()) afterhours::InitAudioDevice();
     ready = film || afterhours::IsAudioDeviceReady();
     if (!ready) return;
     if (!film) afterhours::AttachAudioMixedProcessor(squash);
     const char *names[] = {"crowd", "crowd_inside", "air", "car", "train"};
+    if (deferring) { queue_everything(names); return; }
     for (int i = 0; i < 5; i++) {
       std::string path = std::format("resources/sounds/{}.ogg", names[i]);
       loops[i].kind = kind_of(names[i]);
@@ -64,6 +70,7 @@ public:
     brake = one("brake"), chime = one("chime"), open_doors = one("doors_open"), shut_doors = one("doors_shut");
     breath = one("breath"), ring = one("ring"), beep = one("beep"), refused = one("refused");
     clunk = one("clunk"), made_it = one("made_it");
+    loading_times::mark("sounds core done");
     // Everything else in the folder too, before the first picture. A busker or a breath used to be decoded on the
     // frame somebody first heard it, which cost ten to a hundred milliseconds in the middle of a trip.
     std::vector<std::filesystem::path> files;
@@ -92,6 +99,7 @@ public:
   }
 
   ~Sounds() {
+    if (decoder.joinable()) decoder.join();
     if (!ready || film || !afterhours::IsAudioDeviceReady()) return;
     afterhours::DetachAudioMixedProcessor(squash);
     for (auto &l : loops) if (l.ok) afterhours::UnloadMusicStream(l.music);
@@ -150,6 +158,29 @@ public:
                                   {YOU, std::size(YOU), Kind::You}, {EVERYTHING_ONLY, std::size(EVERYTHING_ONLY), Kind::EverythingOnly}})
       if (std::ranges::contains(names, names + many, name)) return k;
     std::fprintf(stderr, "resources/sounds/%s is not in the table in src/sound.h, so no slider knows about it\n", name.c_str()), std::abort();
+  }
+
+  // A little of the deferred loading, between pictures. The car's own sound is first in
+  // line, then the menu and the doors; wavs were decoded on another thread, so what happens
+  // here is opening a stream or handing samples to the audio device.
+  bool loaded() const { return !deferring || remaining.load() == 0; }
+  void pump(double budget_ms) {
+    if (!deferring || !ready) return;
+    const double began = loading_times::now();
+    while (loading_times::now() - began < budget_ms) {
+      Job job;
+      raylib::Wave wave{};
+      bool have_wave = false;
+      {
+        std::lock_guard held(lock);
+        if (!streams.empty()) job = streams.front(), streams.pop_front();
+        else if (!decoded.empty()) job = decoded.front().first, wave = decoded.front().second, decoded.pop_front(), have_wave = true;
+        else return;
+      }
+      if (have_wave) install(job, wave);
+      else open_stream(job);
+      remaining--;
+    }
   }
 
   void play(const Moment &m) {
@@ -223,6 +254,7 @@ public:
     if (!ready) return;
     auto [it, fresh] = others.try_emplace(name);
     Other &e = it->second;
+    if (fresh && deferring) return;  // not in the folder when the game started, so it stays silent rather than stopping a picture
     if (fresh) {
       e.kind = kind_of(name);
       const std::string path = std::format("resources/sounds/{}.ogg", name);
@@ -236,7 +268,7 @@ public:
   void once(const std::string &name, float volume, float at_pitch = 1, float pan = .5f) {
     if (!ready) return;
     auto [it, fresh] = clips.try_emplace(name);
-    if (fresh) it->second = one(name);
+    if (fresh && !deferring) it->second = one(name);
     fire(it->second, volume, at_pitch, pan);
   }
 
@@ -290,6 +322,88 @@ private:
   bool ready = false;
   float pitch = .84f, steps_seen = -1, breath_in = 0;
   int last_step = -1, last_bump = -1;
+
+  struct Job { std::string name, path; int loop = -1; };
+  bool deferring = false;
+  std::mutex lock;
+  std::deque<Job> streams, to_decode;
+  std::deque<std::pair<Job, raylib::Wave>> decoded;
+  std::atomic<int> remaining{0};
+  std::jthread decoder;
+
+  Clip *core_clip(const std::string &name) {
+    for (int i = 0; i < 12; i++) if (name == std::format("step{}", i)) return &steps[i];
+    for (int i = 0; i < 3; i++) if (name == std::format("bump{}", i)) return &bumps[i];
+    for (auto [called, clip] : {std::pair{"brake", &brake}, {"chime", &chime}, {"doors_open", &open_doors}, {"doors_shut", &shut_doors}, {"breath", &breath}, {"ring", &ring}, {"beep", &beep}, {"refused", &refused}, {"clunk", &clunk}, {"made_it", &made_it}})
+      if (name == called) return clip;
+    return nullptr;
+  }
+  void queue_everything(const char *names[5]) {
+    std::vector<std::filesystem::path> files;
+    for (const auto &f : std::filesystem::directory_iterator("resources/sounds")) files.push_back(f.path());
+    std::ranges::sort(files);
+    // Every name anybody can ask for exists from the start, silent until its turn comes.
+    for (const auto &file : files) {
+      const std::string name = file.stem().string();
+      if (file.extension() == ".wav") clips[name].kind = kind_of(name);
+      else if (file.extension() == ".ogg" && !std::ranges::contains(names, names + 5, name)) others[name].kind = kind_of(name);
+    }
+    others["train"].kind = kind_of("train");  // the menu asks for this one by name as well
+    std::set<std::string> queued;
+    auto stream = [&](const std::string &name, int loop = -1) {
+      if (!queued.insert(name + (loop >= 0 ? " loop" : "")).second) return;
+      const std::string path = std::format("resources/sounds/{}.ogg", name);
+      if (std::filesystem::exists(path)) streams.push_back({name, path, loop}), remaining++;
+    };
+    auto wav = [&](const std::string &name) {
+      if (!queued.insert(name).second) return;
+      const std::string path = std::format("resources/sounds/{}.wav", name);
+      if (std::filesystem::exists(path)) to_decode.push_back({name, path}), remaining++;
+    };
+    for (int i : {3, 4, 0, 1, 2}) loops[i].kind = kind_of(names[i]), stream(names[i], i);
+    for (const char *name : {"menu_move", "menu_back", "menu_denied", "card_swoosh", "chime", "doors_open", "doors_shut", "brake", "joints_in_car", "night_train_joint", "car_lights_blink", "beep", "clunk", "made_it"}) wav(name);
+    for (int i = 0; i < 12; i++) wav(std::format("step{}", i));
+    for (const char *name : {"car_body", "traction_whine", "curve_squeal", "joints_squeal", "tunnel_wind", "night_train_rolling", "crowd_near_voices", "traffic_pass"}) stream(name);
+    for (const auto &file : files)
+      if (file.extension() == ".wav") wav(file.stem().string());
+      else if (file.extension() == ".ogg" && !std::ranges::contains(names, names + 5, file.stem().string())) stream(file.stem().string());
+    stream("train");
+    decoder = std::jthread([this] {
+      for (;;) {
+        Job job;
+        {
+          std::lock_guard held(lock);
+          if (to_decode.empty()) return;
+          job = to_decode.front(), to_decode.pop_front();
+        }
+        raylib::Wave wave = raylib::LoadWave(job.path.c_str());
+        std::lock_guard held(lock);
+        decoded.push_back({job, wave});
+      }
+    });
+  }
+  void open_stream(const Job &job) {
+    loading_times::Span timed("sound stream " + job.name);
+    Loop &e = job.loop >= 0 ? loops[job.loop] : others[job.name];
+    if (e.music = afterhours::LoadMusicStream(job.path.c_str()), e.ok = raylib::IsMusicValid(e.music); !e.ok) return;
+    e.music.looping = true, afterhours::SetMusicVolume(e.music, 0);
+    if (job.loop < 0) return;
+    // The muffled crowd stays in step with the plain one, so that pair starts together.
+    if ((job.loop == 0 || job.loop == 1) && !(loops[0].ok && loops[1].ok)) return;
+    if (job.loop <= 1) afterhours::PlayMusicStream(loops[0].music), afterhours::PlayMusicStream(loops[1].music);
+    else afterhours::PlayMusicStream(e.music);
+  }
+  void install(const Job &job, raylib::Wave wave) {
+    loading_times::Span timed("sound install " + job.name);
+    Clip clip{{}, {}, kind_of(job.name)};
+    if (wave.frameCount) {
+      clip.live = raylib::LoadSoundFromWave(wave);
+      raylib::UnloadWave(wave);
+      if (raylib::IsSoundValid(clip.live)) made.push_back(clip.live);
+    }
+    clips[job.name] = clip;
+    if (Clip *core = core_clip(job.name)) *core = clip;
+  }
 
   // A phone microphone squashes anything loud rather than clipping it. So does this.
   static void squash(void *buffer, unsigned frames) {

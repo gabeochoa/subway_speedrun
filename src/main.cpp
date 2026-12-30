@@ -74,6 +74,7 @@ struct Options {
   bool scripted = false;           // a test is playing
   std::string notes;               // where it writes down what it saw, or checks that it sees the same again
   bool check = false;
+  bool loading_times = false, ride = false;  // a window, where the train comes first and the station loads behind it
   bool bench = false, clean = false, words = true, mute = false, perfect = false, best = false, solve = true;
 };
 
@@ -132,6 +133,7 @@ static Options read_options(int argc, char **argv) {
     else if (a == "--survey") o.survey = real(.1f, 100);
     else if (a == "--frames") o.frames = whole(0, 1000000);
     else if (a == "--at") o.at = real(0, 3600);
+    else if (a == "--loading-times") o.loading_times = true, loading_times::wanted() = true;
     else if (a == "--bench") o.bench = true;
     else if (a == "--perfect") o.perfect = true;
     else if (a == "--best") o.best = true;
@@ -145,8 +147,10 @@ static Options read_options(int argc, char **argv) {
 }
 
 struct Game : Run {
+  struct Loading;
+  std::unique_ptr<Loading> loading;  // first, so the plan is already being read while the people and shaders load
   Workers cores;
-  std::unique_ptr<Station> station;
+  std::shared_ptr<Station> station;
   std::unique_ptr<Clocks> clocks;
   Hud hud;
   Tape script;                     // keys to play instead of yours
@@ -184,13 +188,22 @@ struct Game : Run {
   std::future<Perfect> soon;       // on its way
   std::stop_source enough;
   double step_ms = 0, prepare_ms = 0;
+  bool in_tunnel = false, portal = false, sync_loading = false;
+  Sounds *live_sounds = nullptr;
+  static std::unique_ptr<Loading> make_loading(const Options &o);
+  void loading_first();
+  bool loading_people(int n);
+  void loading_tick(float dt);
+  void loading_draw();
+  void loading_keys(float dt);
+  void loading_sound(Sounds &s, float dt);
+  void loading_tunnel(const View &v);
+  void loading_cancel();
+  void loading_admit();
+  void loading_audio();
 
-  explicit Game(const Options &o) : cores(std::max(0, o.cores - 1)), film(o.width, o.height, o.scale, o.samples), options(o) {
-    film.on = !o.clean;
-    if (!o.keys.empty()) script = Tape::load(o.keys);
-    enter();
-  }
-  ~Game() { forget(); }
+  explicit Game(const Options &o);
+  ~Game();
 
   // The computer plays the same trip in the background, to find out how good a run can be.
   void work_it_out() {
@@ -247,6 +260,7 @@ struct Game : Run {
 
   std::string room() const { return options.room.empty() ? options.seed.station() : options.room; }
   void enter() {
+    loading_times::Span timed("enter " + room());
     forget();
     clocks.reset();
     if (!station || station->name != room()) station = room() == "hall" ? big_hall(16, 8) : real_station(room());
@@ -255,8 +269,9 @@ struct Game : Run {
   }
 
   void hang_clocks() {
+    loading_times::Span timed("clocks");
     const FloorPlan &f = *station->plan;
-    clocks = std::make_unique<Clocks>(f, station->countdowns);
+    clocks = std::make_unique<Clocks>(f, station->countdowns, hud.bold);
     if (!station->countdowns.empty()) {
       std::vector<int> rows;
       for (const Rooms::Countdown &q : station->countdowns) rows.push_back(clocks->row_for(q));
@@ -268,6 +283,8 @@ struct Game : Run {
   }
 
   void people(int n) {
+    if (loading && loading_people(n)) return;
+    loading_times::Span timed_all("people " + options.seed.name);
     const bool next = mode_state.next;  // the next trip of a chain, which keeps its clock, its tape and its best run
     if (!next) {
       if (mode().chains && mode_state.leg > 0 && options.seed == mode_state.seed) options.seed = mode_state.base;  // more people, or the hall, starts the run and not the trip it was on
@@ -291,7 +308,7 @@ struct Game : Run {
     if (watching) you.alone = false;
     you.can_hurry = mode().can_hurry, crowd.pace_rule = mode().pace;
     begin(*station->plan, view.kinds, options.seed.number(), crowd_size, station->start, cores);
-    if (riding()) drop_litter(*floor, options.seed.number(), station->rooms);
+    { loading_times::Span timed("litter"); if (riding()) drop_litter(*floor, options.seed.number(), station->rooms); }
     fresh = true, over = false, splits = {}, hud.pages.now = 0;
     if (!next) watching = nullptr, tape = {}, by_hand = true;
     if (!next) mode_state.counted = counts();
@@ -302,7 +319,7 @@ struct Game : Run {
       legs = {};
       if (to_beat.over) to_beat.teach(legs);
     } else work_it_out();
-    Idea::each(&More::start, *this);
+    { loading_times::Span timed("ideas start"); Idea::each(&More::start, *this); }
   }
 
   // Same trip, same people in the same places, with nothing to load.
@@ -325,6 +342,13 @@ struct Game : Run {
   void tick(float dt) {
     auto t = Clock::now();
     if (terminal.open || feedback.open) return void(step_ms = since(t));  // nothing moves while you type, the menu included
+    if (loading && menu.riding) {  // the real train instead of the menu's drawing of one, with no bar and no wait for its own sake
+      const std::string seed = menu.riding->seed;
+      menu.riding.reset(), options.seed = Seed(seed), options.room.clear(), menu.held.reset(), menu.hide(*this), people(options.people);
+      return void(step_ms = since(t));
+    }
+    if (in_tunnel) return loading_tick(dt), void(step_ms = since(t));
+    if (loading && !view.hidden.empty()) loading_admit();
     menu.tick(*this, dt);            // behind it the station carries on, and a held trip does not move
     if (menu.open) return void(step_ms = since(t));
     dt *= typing ? 0.f : speed;
@@ -501,6 +525,7 @@ struct Game : Run {
   }
   // Everything there is to hear.
   void sound(Sounds &s, float dt) {
+    if (in_tunnel) return loading_sound(s, dt);
     Sounds::Moment m = halted() ? Sounds::Moment{.dt = dt} : listen(dt);
     if (menu.open && !terminal.open) m.crowds = m.trains = menu.look().station_sound, m.mine = 0, m.count = m.go = m.made_it = m.hit = m.beep = m.refused = m.clunk = false, m.steps = 0, m.speed = 0;
     s.all = options.record.empty() ? static_cast<float>(menu::volume_setting) : 1;  // a film keeps its loudness
@@ -529,6 +554,7 @@ struct Game : Run {
   Clock::time_point station_at{};
   double station_ms = 0;
   void draw() {
+    if (in_tunnel) return loading_draw();
     // While you move through the menu, a slow station behind it doesn't get to hold the highlight: its last
     // finished picture stands in. The moment you rest, the station goes on.
     if (menu.open && (window || std::getenv("SUBWAY_SLOW_STATION_PASSES")) && station_behind.w == film.out.w && station_behind.h == film.out.h && station_ms > 8 && !menu.riding && menu.time - std::max(menu.mouse_last, menu.moved) < .15f && since(station_at) < 250) {
@@ -568,7 +594,7 @@ struct Game : Run {
     view.prepare(crowd, v, (static_cast<float>((beat + 3) % 4) + part) / 4, 1080.f / static_cast<float>(std::max(720, film.out.h)), cores, gone, seen); }
     prepare_ms = since(t);
     { AFTERHOURS_PROFILE_ZONE("trains, clocks and bags"); if (riding()) place_trains(seen), run_escalators(), clocks->update(*floor, trip), hand_out_bags(view, station->rooms), let_the_rats_out(*this, options.seed.number(), seen, station->rooms); }
-    { AFTERHOURS_PROFILE_ZONE("ideas about things"); sprites.face(v), Idea::each(&More::things, *this, v, seen); }
+    { AFTERHOURS_PROFILE_ZONE("ideas about things"); sprites.face(v), Idea::each(&More::things, *this, v, seen); if (portal) loading_tunnel(v); }
     film.scene.begin();
     glEnable(GL_DEPTH_TEST), glDepthMask(GL_TRUE), glEnable(GL_CULL_FACE), glDisable(GL_BLEND);
     glClearColor(0, 0, 0, 1), glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -814,6 +840,7 @@ static void use_keys(Game &g, float dt) {
   if (graphics::is_key_pressed(raylib::KEY_SLASH) && !g.typing) return g.terminal.show();
 #endif
   if (g.menu.open) return g.menu.keys(g, dt);
+  if (g.in_tunnel) return g.loading_keys(dt);
   if (g.typing) return type_seed(g);
   if (controls::pressed("menu") && g.riding() && (g.window || g.options.scripted || !g.options.menu.empty())) return g.menu.show(g, true);
   if (controls::pressed("practice"))
@@ -863,8 +890,7 @@ static void use_keys(Game &g, float dt) {
 static void play(Game &g) {
   raylib::DisableCursor();
   g.window = true, g.you.alone = g.options.frames > 0;
-  Sounds sounds;
-  if (g.options.mute || g.options.frames) raylib::SetMasterVolume(0);
+  std::optional<Sounds> sounds;  // after the first picture, for the same reason the diagnostic waits
   float smooth = 1 / 60.f;
   int shown = 0;
   bool cursor = false;
@@ -877,7 +903,7 @@ static void play(Game &g) {
     const int refresh = raylib::GetMonitorRefreshRate(raylib::GetCurrentMonitor());
     if (raylib::IsWindowFullscreen() != (menu::fullscreen_setting > 0)) raylib::ToggleFullscreen();
     const int limit = static_cast<int>(menu::frame_limit_setting);
-    const int want = !raylib::IsWindowFocused() || raylib::IsWindowMinimized() || raylib::IsWindowHidden() ? 5 : g.menu.open ? std::min({refresh > 0 ? refresh : 60, 60, limit}) : menu::vsync_setting > 0 ? std::min(limit, refresh > 0 ? refresh : limit) : limit;
+    const int want = !raylib::IsWindowFocused() || raylib::IsWindowMinimized() || raylib::IsWindowHidden() ? 5 : g.in_tunnel ? std::min(60, limit) : g.menu.open ? std::min({refresh > 0 ? refresh : 60, 60, limit}) : menu::vsync_setting > 0 ? std::min(limit, refresh > 0 ? refresh : limit) : limit;
     if (want != rate) raylib::SetTargetFPS(rate = want);
     // The highlight must not wait behind finished pictures.
     while (flying.size() >= static_cast<size_t>(g.menu.open ? 1 : 2)) glClientWaitSync(flying.front(), GL_SYNC_FLUSH_COMMANDS_BIT, 1000000000), glDeleteSync(flying.front()), flying.erase(flying.begin());
@@ -886,7 +912,7 @@ static void play(Game &g) {
     if (g.menu.open) g.tick(dt), use_keys(g, dt); else use_keys(g, dt), g.tick(dt); g.draw();
     if (g.menu.open != cursor) cursor = g.menu.open, cursor ? raylib::EnableCursor() : raylib::DisableCursor();
     raylib::SetExitKey(raylib::KEY_NULL);  // Esc is the menu now, and the menu has a way out
-    g.sound(sounds, dt);
+    if (sounds) g.sound(*sounds, dt);
     graphics::begin_drawing();
     glBindFramebuffer(GL_READ_FRAMEBUFFER, g.film.out.read), glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
     glBlitFramebuffer(0, 0, g.film.out.w, g.film.out.h, 0, 0, graphics::get_render_width(), graphics::get_render_height(), GL_COLOR_BUFFER_BIT, GL_LINEAR);
@@ -896,6 +922,10 @@ static void play(Game &g) {
     // No more than two pictures wait on the graphics card, the way the test loop in e2e.h does it.
     flying.push_back(glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0));
     graphics::end_drawing();
+    if (!sounds) {
+      g.loading_audio(), sounds.emplace(false, g.loading != nullptr), g.live_sounds = &*sounds;
+      if (g.options.mute || g.options.frames) raylib::SetMasterVolume(0);
+    }
     if (++shown == g.options.frames) {
       graphics::take_screenshot("window.png");
       std::printf("%d frames, %.0f fps\n", shown, 1 / smooth);
@@ -907,6 +937,7 @@ static void play(Game &g) {
 
 #include "ghosts.h"
 #include "all_more.h"
+#include "loading.h"
 #include "commands.h"
 #include "e2e.h"
 
@@ -914,13 +945,16 @@ static void play(Game &g) {
 // fresh folder of its own, the way Cartographer's do. A folder somebody gave it kept the last run's learned keys and finished
 // ways, so the same picture test showed different hints the second time it ran.
 int main(int argc, char **argv) {
+  loading_times::began();
+  loading_times::mark("main");
   // Before demo setup asks where support lives, or a script's log and records land with the player's.
   const std::filesystem::path borrowed = testing::should_run_e2e(argc, argv) ? paths::a_home_for_tests() : "";
 #ifdef SUBWAY_DEMO
   demo::setup(argv[0]);
 #endif
   Options o = read_options(argc, argv);
-  bool quiet = o.scripted || o.bench || o.survey > 0 || !o.shot.empty() || !o.record.empty();
+  bool quiet = o.loading_times || o.scripted || o.bench || o.survey > 0 || !o.shot.empty() || !o.record.empty();
+  o.ride = (o.loading_times || !quiet) && !o.scripted && o.room != "hall" && !o.perfect && !o.best && o.keys.empty() && !o.bench;
   controls::file = settings_file().parent_path() / "controls.txt";  // a script has a home of its own, so what it changes stays there
   if (!quiet) controls::load(controls::file);
   if (!quiet) Setting::load(settings_file());  // a test or a picture is the same for everybody
@@ -930,17 +964,21 @@ int main(int argc, char **argv) {
     if (!it) bad_option("no setting called " + s.substr(0, is));
     it->set(is == std::string::npos ? 1.f : number_option<float>("--set " + s.substr(0, is), s.substr(is + 1), -1e9f, 1e9f));
   }
+  loading_times::mark("options and settings done");
   graphics::Config cfg;
   cfg.display = quiet ? graphics::DisplayMode::Headless : graphics::DisplayMode::Windowed;
   cfg.width = quiet ? 64 : 1280, cfg.height = quiet ? 64 : 720, cfg.title = "Subway Speedrun", cfg.target_fps = 240, cfg.enable_msaa = false;
   graphics::set_trace_log_level(raylib::LOG_WARNING);
-  if (!graphics::init(cfg)) return log_error("could not start graphics"), 1;
+  { loading_times::Span timed("graphics init"); if (!graphics::init(cfg)) return log_error("could not start graphics"), 1; }
+  loading_times::mark("window open");
   int failed = 0;
   {
     Game g(o);
+    loading_times::mark("game built");
     Commands commands{g};
     commands.add();
-    if (!o.menu.empty() || (!quiet && !o.seed_asked && !o.perfect && !o.best && !o.bench && o.keys.empty() && o.room != "hall")) g.menu.show(g, false);
+    if (!o.menu.empty() || (o.loading_times && !o.seed_asked) || (!quiet && !o.seed_asked && !o.perfect && !o.best && !o.bench && o.keys.empty() && o.room != "hall")) { loading_times::Span timed("menu show"); g.menu.show(g, false); }
+    if (o.loading_times) return loading_times_run(g);
     if (o.scripted) failed = play_scripts(g, argc, argv);
     if (o.survey > 0) return survey(g), 0;
     if (o.perfect) g.learn(true), g.watch();

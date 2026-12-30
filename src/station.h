@@ -9,7 +9,7 @@ inline raylib::Vector3 to_world(const Placed &p, float x, float d);
 struct Station {
   std::string name;
   Rooms rooms;
-  std::unique_ptr<FloorPlan> plan;
+  std::shared_ptr<FloorPlan> plan;
   LightGrid light;
   Spot start{};
   struct Moving { Placed at; Escalator shape; float way; };  // way: 1 goes up, -1 comes down
@@ -23,29 +23,39 @@ struct Station {
   std::vector<Voice> every_voice;
   std::vector<Rooms::Countdown> countdowns;
   int dead_bank = -1; std::vector<uint8_t> belts_was;
+  std::vector<std::string> plan_pieces;  // in the order the plan names them
+  std::string light_piece;                // the one carrying the light grid people are lit by
 
   // What is there on this seed's day: the some-day things and sounds, and the floor their blocks leave.
   // Says whether anything changed, because clocks copied from placed things have to be copied again.
-  bool by_the_seed(std::string_view seed, unsigned number) {
-    if (belts_was.empty()) belts_was = plan->belt;
-    plan->belt = belts_was, dead_bank = -1;
+  // The floor for this seed, on a plan nobody is drawing yet. It returns which escalator
+  // bank stands still, or -1, and says through changed whether the floor moved.
+  int seed_floor(FloorPlan &p, std::string_view seed, unsigned number, bool routes, bool &changed) {
+    loading_times::Span timed("station by the seed");
+    if (belts_was.empty()) belts_was = p.belt;
+    p.belt = belts_was;
+    int dead = -1;
     {  // about one trip in eight a long escalator stands still, before the crowd is worked out
       uint32_t h = (number ^ 0x5eed) * 2654435769u; h ^= h >> 16; h *= 2246822519u; h ^= h >> 13;
       bool kept = false;
       for (std::string_view k : {"48", "8", "5", "11", "1", "4", "14", "51", "UNIONSQ", "K7MPXR", "ABCDEF"}) kept |= seed == k;
       if (!kept && !escalators.empty() && h % 8 == 0) {
-        dead_bank = static_cast<int>((h >> 8) % escalators.size());
-        const Moving &e = escalators[static_cast<size_t>(dead_bank)];
-        for (size_t c = 0; c < plan->belt.size(); c++) {
-          if (!plan->belt[c]) continue;
-          const Spot shift = plan->shift[plan->zone[c]];
-          const float x = plan->x0 + (static_cast<float>(c % static_cast<size_t>(plan->w)) + .5f) * FloorPlan::CELL + shift.x;
-          const float z = plan->z0 + (static_cast<float>(c / static_cast<size_t>(plan->w)) + .5f) * FloorPlan::CELL + shift.z;
-          for (float d = 0; d <= e.shape.run; d += 1) { const raylib::Vector3 q = to_world(e.at, 0, d); if (std::hypot(x - q.x, z - q.z) < 1.1f) plan->belt[c] = 0; }
+        dead = static_cast<int>((h >> 8) % escalators.size());
+        const Moving &e = escalators[static_cast<size_t>(dead)];
+        for (size_t c = 0; c < p.belt.size(); c++) {
+          if (!p.belt[c]) continue;
+          const Spot shift = p.shift[p.zone[c]];
+          const float x = p.x0 + (static_cast<float>(c % static_cast<size_t>(p.w)) + .5f) * FloorPlan::CELL + shift.x;
+          const float z = p.z0 + (static_cast<float>(c / static_cast<size_t>(p.w)) + .5f) * FloorPlan::CELL + shift.z;
+          for (float d = 0; d <= e.shape.run; d += 1) { const raylib::Vector3 q = to_world(e.at, 0, d); if (std::hypot(x - q.x, z - q.z) < 1.1f) p.belt[c] = 0; }
         }
       }
     }
-    bool changed = plan->by_the_seed(seed, number);
+    changed = p.by_the_seed(seed, number, routes);
+    return dead;
+  }
+  bool apply_seed(std::string_view seed, unsigned number, int dead, bool changed) {
+    dead_bank = dead;
     const std::vector<std::string> groups = plan->chosen(seed, number);
     const auto today = [&](const Some &some) {
       // A group with floor to reserve is only there if it got the floor. A sound needs none.
@@ -68,6 +78,12 @@ struct Station {
     return changed;
   }
 
+  bool by_the_seed(std::string_view seed, unsigned number, bool routes = true) {
+    bool changed = false;
+    const int dead = seed_floor(*plan, seed, number, routes, changed);
+    return apply_seed(seed, number, dead, changed);
+  }
+
   // Things that have a file of their own, in a folder named after the station.
   //   thing NAME ZONE X D FACES [UP]             FACES is which way its front looks: 0 is uptown and 90 is east. UP is metres above the floor
   //   sound NAME ZONE X D REACH VOLUME [EVERY]   a loop, or a sound now and then
@@ -75,6 +91,7 @@ struct Station {
   //   some SHARE GROUP                           everything after it is only there on that share of the seeds. See by_the_seed.h
   //   musician NAME                              a musician's blocks, there the days the seed picks them. See musicians.h
   void add_things(const std::string &folder) {
+    loading_times::Span timed("station things");
     if (!std::filesystem::is_directory(folder)) return;
     std::vector<std::filesystem::path> files;
     for (const auto &e : std::filesystem::directory_iterator(folder))
@@ -179,11 +196,10 @@ inline std::unique_ptr<Station> big_hall(int across, int deep) {
 }
 
 // A real station: what it is made of, where everything stands, and the lamps that shiny floors and tiles reflect.
-inline std::unique_ptr<Station> real_station(const std::string &name) {
-  auto s = std::make_unique<Station>();
-  s->name = name;
+inline void lay_out(Station &station) {
+  Station *s = &station;
+  const std::string &name = s->name;
   const std::string file = "resources/rooms/" + name + ".plan";
-  s->plan = std::make_unique<FloorPlan>(FloorPlan::read(file));
   s->rooms.own = name == "times_sq" ? "ts_" : "";
   Shine plain;
   plain.x0 = -1000, plain.x1 = 1000;
@@ -239,23 +255,40 @@ inline std::unique_ptr<Station> real_station(const std::string &name) {
       in >> m.turn >> m.lean_x >> m.lean_z, m.turn *= DEG2RAD, m.lean_z = -m.lean_z;
     }
     if (word != "piece") continue;
-    Piece &p = s->rooms.load(name);
+    s->plan_pieces.push_back(name);
+    if (std::ifstream head("resources/rooms/" + name + ".room", std::ios::binary); head) {
+      head.seekg(40);
+      uint32_t grid = 0;
+      head.read(reinterpret_cast<char *>(&grid), 4);
+      if (grid) s->light_piece = name;
+    }
+    Piece &p = s->rooms.piece(name);
     p.placed = {{0, 0, 0, 0}}, p.zones.reset(), p.shine = shine_of.contains(name) ? shine_of.at(name) : highest;
     if (p.grid.axis[0]) s->light = p.grid;
     for (std::string z; in >> z;)
       for (size_t i = 0; i < s->plan->zones.size(); i++)
         if (s->plan->zones[i] == z) p.zones.set(i);
   }
+  loading_times::mark("station plan pieces done");
   Shine train = plain;  // rows of lamps on both sides
   train.ceiling = 2.94f, train.bay_x = 1000, train.bay_d = 4.5f, train.lamps = {{2.1f, 2.25f, .07f, 2.f}, {997.9f, 2.25f, .07f, 2.f}}, train.x0 = -9, train.x1 = 9, train.inner = 1.40f;
   s->rooms.shines.push_back(train);
   for (const Car &c : s->plan->cars) {
     for (const char *part : {"", "_leaf", "_front", "_headlight", "_taillight"}) {
-      Piece &p = s->rooms.load(c.name + part);
+      Piece &p = s->rooms.piece(c.name + part);
       p.reach = *part ? 2 : c.pitch + 1, p.shine = static_cast<int>(s->rooms.shines.size()) - 1;
     }
   }
+  loading_times::mark("station cars done");
   s->rooms.piece("escalator_step");
   s->add_things("resources/things/" + s->name);
+}
+
+inline std::unique_ptr<Station> real_station(const std::string &name) {
+  loading_times::Span timed_all("station " + name);
+  auto s = std::make_unique<Station>();
+  s->name = name;
+  s->plan = std::make_unique<FloorPlan>(FloorPlan::read("resources/rooms/" + name + ".plan"));
+  lay_out(*s);
   return s;
 }

@@ -88,6 +88,7 @@ public:
   float longer = 0;  // how much longer your steps are than the ones that were filmed
   bool whole = false;  // the camera is not in your hand, so you have a head as well
   long triangles = 0;
+  std::set<size_t> hidden;  // riders who are not in the picture yet, because they were in front of you when the crowd arrived
 
 private:
   // Suits go to work. Shorts, bright shirts and white sneakers are here for the day.
@@ -124,6 +125,7 @@ private:
 
 public:
   CrowdView() : solid("person.vs", "person.fs", "light.glsl"), hair("person.vs", "hair.fs", "light.glsl"), blob("blob.vs", "blob.fs"), ghost_program("person.vs", "ghost.fs", "light.glsl") {
+    loading_times::Span timed("people all");
     while (glGetError() != GL_NO_ERROR) {}
     if (const std::string wrong = people_error("resources/people/people.txt"); !wrong.empty()) std::fprintf(stderr, "%s\n", wrong.c_str()), std::exit(2);
     struct Listed { std::string name, stands_for; float share = 0; };
@@ -187,6 +189,7 @@ public:
       widest = std::max(widest, points);
       models.push_back(std::move(m));
     }
+    loading_times::mark("people files read");
     stand_ins.assign(kinds.size(), {});
     for (size_t at = 0; at < listed.size(); at++) {
       if (listed[at].stands_for.empty() || listed[at].stands_for == "nobody") continue;
@@ -209,6 +212,7 @@ public:
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
     for (int i = 0; i < layers; i++) glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, i, moves[static_cast<size_t>(i)].points, frames, 1, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, moves[static_cast<size_t>(i)].data.data());
     glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+    loading_times::mark("people motion uploaded");
     glGenTextures(1, &photos);
     glBindTexture(GL_TEXTURE_2D_ARRAY, photos);
     for (int i = 0; i < layers; i++) {
@@ -224,6 +228,7 @@ public:
     gpu::sampling(GL_TEXTURE_2D_ARRAY, true, GL_CLAMP_TO_EDGE);
     glTexParameterf(GL_TEXTURE_2D_ARRAY, 0x84FE, 4.f);
 
+    loading_times::mark("people photos uploaded");
     GLuint b[2];
     glGenVertexArrays(1, &vao), glGenVertexArrays(1, &blob_vao), glGenBuffers(2, b), glGenBuffers(1, &seats), glGenBuffers(1, &ghost_seats);
     glBindVertexArray(vao);
@@ -274,7 +279,7 @@ public:
       int *mine = &counts[static_cast<size_t>(a / chunk) * groups];
       for (size_t i = static_cast<size_t>(a); i < static_cast<size_t>(b); i++) {
         size_t cell = static_cast<size_t>(f.cell(c.x[i], c.z[i]));
-        if (!seen[f.zone[cell]]) {
+        if (hidden.contains(i) || !seen[f.zone[cell]]) {
           bucket[i] = NOWHERE;
           continue;
         }

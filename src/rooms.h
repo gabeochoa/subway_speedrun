@@ -107,7 +107,13 @@ class Rooms {
     Dial look{program.at("look")}, metal{program.at("metal")}, dirt{program.at("dirt")}, yellow{program.at("yellow")}, sheet{program.at("sheet")}, tinted{program.at("tinted")}, is_lamp{program.at("is_lamp")}, see_through{program.at("see_through")}, water{program.at("water")}, chrome{program.at("chrome")}, mezz{program.at("mezz")}, wall{program.at("wall")}, ceil{program.at("ceil")}, printed{program.at("printed")}, spins{program.at("spins")}, use_grid{program.at("use_grid")}, brightest{program.at("brightest")};
     int shine = -1;  // whose lamps it knows
   };
-  Brush plain{{"room.vs", "room.fs", "light.glsl"}}, cars{{"room.vs", "room.fs", "light.glsl", "CAR"}}, holes{{"room.vs", "room.fs", "light.glsl", "HOLES 1\n#define CAR"}}, cut{{"room.vs", "room.fs", "light.glsl", "DOORS"}}, *brush = &plain;
+  // Every station draws with the same four programs. They used to be compiled again for
+  // each one, which was only twenty milliseconds and exactly where a switch could feel it.
+  static std::array<Brush, 4> &brushes() {
+    static std::array<Brush, 4> all{Brush{{"room.vs", "room.fs", "light.glsl"}}, Brush{{"room.vs", "room.fs", "light.glsl", "CAR"}}, Brush{{"room.vs", "room.fs", "light.glsl", "HOLES 1\n#define CAR"}}, Brush{{"room.vs", "room.fs", "light.glsl", "DOORS"}}};
+    return all;
+  }
+  Brush &plain = brushes()[0], &cars = brushes()[1], &holes = brushes()[2], &cut = brushes()[3], *brush = &plain;
 
   GLuint picture(const std::string &n) {
     auto [it, fresh] = pictures.try_emplace(n, 0);
@@ -227,12 +233,28 @@ class Rooms {
   }
 
   Piece::Part part(const std::string &name, GLsizei count, size_t first) {
+    const auto [made, wants] = prepared_part(name, count, first, nullptr);
+    Piece::Part out = made;
+    out.color = wants[0].empty() ? blank : picture(wants[0]), out.bumps = wants[1].empty() ? blank : picture(wants[1]);
+    if (!wants[1].empty() && !out.bumps) out.look.bump = 0, out.bumps = blank;
+    return out;
+  }
+  // The same part with its pictures still only names. When textures is given, the files are
+  // read into it here, wherever this thread happens to be.
+  std::pair<Piece::Part, std::array<std::string, 2>> prepared_part(const std::string &name, GLsizei count, size_t first, std::map<std::string, gpu::Picture> *textures) const {
     Surface s = look(name);
-    GLuint bumps = 0;
+    std::string bumps;
     static const std::map<std::string, std::string> SAME{{"wall_l", "wall_plain"}, {"wall_bway", "wall_plain"}, {"wall_mezz", "wall_plain"}, {"wall_red", "wall_plain"}, {"floor_mezz", "floor_tile"}, {"floor_edge", "floor_tile"}, {"floor_bway", "floor_tile"}, {"ochre", "green"}, {"tan", "green"}, {"slate", "green"}, {"grass", "green"}, {"navy", "green"}, {"red_steel", "green"}, {"iron", "green"}, {"cream", "green"}, {"tie", "green"}, {"floor_lex", "floor_tile"}, {"tread", "stair"}, {"step_edge", "stair"}, {"ceiling_us", "ceiling"}, {"ceiling_flat", "ceiling"}, {"ceiling_mezz", "ceiling"}};
-    if (s.bump > 0) bumps = picture((SAME.contains(name) ? SAME.at(name) : name) + "_n");
-    if (!bumps) s.bump = 0, bumps = blank;
-    return {count, first, s, name == "lamp" || name == "glass" ? blank : picture(name == "car_led" ? "car_sign" : name), bumps, name};
+    if (s.bump > 0) bumps = (SAME.contains(name) ? SAME.at(name) : name) + "_n";
+    const std::string color = name == "lamp" || name == "glass" ? "" : name == "car_led" ? "car_sign" : name;
+    if (textures)
+      for (const std::string &wanted : {color, bumps})
+        if (!wanted.empty() && !textures->contains(wanted)) {
+          const std::string here = "resources/tex/" + own + wanted + ".tex";
+          (*textures)[wanted] = gpu::read_picture(!own.empty() && std::filesystem::exists(here) ? here : "resources/tex/" + wanted + ".tex");
+        }
+    if (textures && !bumps.empty() && (*textures)[bumps].data.empty()) s.bump = 0, bumps.clear();
+    return {{count, first, s, 0, 0, name}, {color, bumps}};
   }
 
 public:
@@ -249,88 +271,201 @@ public:
     gpu::sampling(GL_TEXTURE_2D, false, GL_REPEAT);
   }
 
-  Piece &load(const std::string &name) {
+  // A piece read and worked out, with nothing on the graphics card yet. Preparing one can
+  // happen on another thread; putting it up happens where the pictures are drawn, a little
+  // at a time, because OpenGL belongs to that thread.
+  struct Prepared {
+    std::string name;
+    bool bad = false;
+    Piece piece;
+    std::vector<std::array<std::string, 2>> wants;
+    std::map<std::string, gpu::Picture> textures;
+    std::vector<uint8_t> points;
+    std::vector<uint32_t> order;
+    int w = 0, ht = 0;
+    bool packed = false;
+    std::vector<uint8_t> lit, hue;
+    std::vector<uint32_t> lit32;
+    std::array<std::vector<uint32_t>, 3> grid;
+    std::array<uint32_t, 3> grid_n{};
+    size_t at = 0, sent = 0;  // which thing is going up, and how much of a buffer went
+    gpu::Upload upload;
+    GLuint buffers[2]{};
+  };
+
+  Prepared prepare(const std::string &name) const {
+    loading_times::Span timed("piece prepare " + name);
+    Prepared out;
+    out.name = name;
     std::ifstream f("resources/rooms/" + name + ".room", std::ios::binary);
-    if (!f) return log_error("missing room {}", name), pieces[name] = Piece{};
-    Piece p;
+    if (!f) return log_error("missing room {}", name), out.bad = true, out;
+    Piece &p = out.piece;
     p.spins = name.ends_with("_wheel");
     auto h = gpu::take<uint32_t>(f, 4);
     auto g = gpu::take<float>(f, 6);
     auto n = gpu::take<uint32_t>(f, 3);
     // A damaged room degrades to nothing drawn, the way a missing one does.
     if (h.size() < 4 || g.size() < 6 || n.size() < 3 || (h[0] != 843927378u && h[0] != 0x344d4f52u) || h[1] > 10000 || h[2] > 16384 || h[3] > 16384 || uint64_t{n[0]} * n[1] * n[2] > (1ull << 28))
-      return log_error("damaged room {}", name), pieces[name] = Piece{};
-    const int w = static_cast<int>(h[2]), ht = static_cast<int>(h[3]);
+      return log_error("damaged room {}", name), out.bad = true, out;
+    const int w = out.w = static_cast<int>(h[2]), ht = out.ht = static_cast<int>(h[3]);
     const size_t texels = static_cast<size_t>(w) * static_cast<size_t>(ht);
-    const bool packed = h[0] == 0x344d4f52;
+    const bool packed = out.packed = h[0] == 0x344d4f52;
     if (packed) {
       const auto brightest = gpu::take<float>(f, 1);
-      auto lit = gpu::take<uint8_t>(f, texels / 2), hue = gpu::take<uint8_t>(f, texels / 8);
-      if (brightest.empty() || lit.size() != texels / 2 || hue.size() != texels / 8) return log_error("damaged room {}, shorter than its header", name), pieces[name] = Piece{};
+      out.lit = gpu::take<uint8_t>(f, texels / 2), out.hue = gpu::take<uint8_t>(f, texels / 8);
+      if (brightest.empty() || out.lit.size() != texels / 2 || out.hue.size() != texels / 8) return log_error("damaged room {}, shorter than its header", name), out.bad = true, out;
       p.brightest = brightest[0];
-      glGenTextures(1, &p.light), glGenTextures(1, &p.hue);
-      glBindTexture(GL_TEXTURE_2D, p.light);
-      glCompressedTexImage2D(GL_TEXTURE_2D, 0, GL_COMPRESSED_RED_RGTC1, w, ht, 0, static_cast<GLsizei>(lit.size()), lit.data());
-      gpu::sampling(GL_TEXTURE_2D, false, GL_CLAMP_TO_EDGE);
-      glBindTexture(GL_TEXTURE_2D, p.hue);
-      glTexImage2D(GL_TEXTURE_2D, 0, GL_RG8, w / 4, ht / 4, 0, GL_RG, GL_UNSIGNED_BYTE, hue.data());
-      gpu::sampling(GL_TEXTURE_2D, false, GL_CLAMP_TO_EDGE);
-    } else if (auto lit = gpu::take<uint32_t>(f, texels); texels) {
-      glGenTextures(1, &p.light);
-      glBindTexture(GL_TEXTURE_2D, p.light);
-      glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB9_E5, w, ht, 0, GL_RGB, GL_UNSIGNED_INT_5_9_9_9_REV, lit.data());
-      gpu::sampling(GL_TEXTURE_2D, false, GL_CLAMP_TO_EDGE);
-    }
+    } else if (texels) out.lit32 = gpu::take<uint32_t>(f, texels);
     if (n[0]) {
+      out.grid_n = {n[0], n[1], n[2]};
       for (int k = 0; k < 3; k++) {
         (k == 0 ? p.grid.x : k == 1 ? p.grid.z : p.grid.y)[0] = g[static_cast<size_t>(k * 2)];
         (k == 0 ? p.grid.x : k == 1 ? p.grid.z : p.grid.y)[1] = g[static_cast<size_t>(k * 2 + 1)];
         (k == 0 ? p.grid.x : k == 1 ? p.grid.z : p.grid.y)[2] = static_cast<float>(n[static_cast<size_t>(k)]);
       }
       p.grid.repeats = name.starts_with("hall");
-      glGenTextures(3, p.grid.axis);
-      for (GLuint t : p.grid.axis) {
-        auto v = gpu::take<uint32_t>(f, static_cast<size_t>(uint64_t{n[0]} * n[1] * n[2] * 2));
-        if (v.size() != uint64_t{n[0]} * n[1] * n[2] * 2) return log_error("damaged room {}, shorter than its header", name), pieces[name] = Piece{};
-        glBindTexture(GL_TEXTURE_3D, t);
-        glTexImage3D(GL_TEXTURE_3D, 0, GL_RGB9_E5, static_cast<int>(n[0]), static_cast<int>(n[2] * 2), static_cast<int>(n[1]), 0, GL_RGB, GL_UNSIGNED_INT_5_9_9_9_REV, v.data());
-        gpu::sampling(GL_TEXTURE_3D, false, GL_CLAMP_TO_EDGE);
-        GLint wrap = p.grid.repeats ? GL_REPEAT : GL_CLAMP_TO_EDGE;
-        glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_S, wrap), glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_R, wrap);
+      for (auto &v : out.grid) {
+        v = gpu::take<uint32_t>(f, static_cast<size_t>(uint64_t{n[0]} * n[1] * n[2] * 2));
+        if (v.size() != uint64_t{n[0]} * n[1] * n[2] * 2) return log_error("damaged room {}, shorter than its header", name), out.bad = true, out;
       }
     }
-    std::vector<uint8_t> points;
-    std::vector<uint32_t> order;
+    auto add_part = [&](const std::string &nm, GLsizei count, size_t first) {
+      auto [made, wants] = prepared_part(nm, count, first, &out.textures);
+      p.parts.push_back(made), out.wants.push_back(wants);
+    };
     for (uint32_t i = 0; i < h[1]; i++) {
       char nm[33]{};
-      if (!f.read(nm, 32) || !std::strlen(nm)) return log_error("damaged room {}, shorter than its header", name), pieces[name] = Piece{};
+      if (!f.read(nm, 32) || !std::strlen(nm)) return log_error("damaged room {}, shorter than its header", name), out.bad = true, out;
       if (packed) {
         const bool cut = nm[std::strlen(nm) - 1] == '*';  // these are triangles, half a rectangle each
         if (cut) nm[std::strlen(nm) - 1] = 0;
-        const size_t first = order.size() * 4;
-        const uint32_t count = unfold(f, points, order, cut);
-        p.parts.push_back(part(nm, static_cast<GLsizei>(count * (cut ? 3 : 6)), first));
+        const size_t first = out.order.size() * 4;
+        const uint32_t count = unfold(f, out.points, out.order, cut);
+        add_part(nm, static_cast<GLsizei>(count * (cut ? 3 : 6)), first);
         continue;
       }
       auto c = gpu::take<uint32_t>(f, 2);
-      if (c.size() < 2) return log_error("damaged room {}, shorter than its header", name), pieces[name] = Piece{};
+      if (c.size() < 2) return log_error("damaged room {}, shorter than its header", name), out.bad = true, out;
       auto v = gpu::take<uint8_t>(f, static_cast<size_t>(c[0]) * 28);
       auto t = gpu::take<uint32_t>(f, c[1]);
-      if (v.size() != static_cast<size_t>(c[0]) * 28 || t.size() != c[1]) return log_error("damaged room {}, shorter than its header", name), pieces[name] = Piece{};
-      uint32_t base = static_cast<uint32_t>(points.size() / 28);
-      p.parts.push_back(part(nm, static_cast<GLsizei>(c[1]), order.size() * 4));
-      points.insert(points.end(), v.begin(), v.end());
-      for (uint32_t k : t) order.push_back(k + base);
+      if (v.size() != static_cast<size_t>(c[0]) * 28 || t.size() != c[1]) return log_error("damaged room {}, shorter than its header", name), out.bad = true, out;
+      uint32_t base = static_cast<uint32_t>(out.points.size() / 28);
+      add_part(nm, static_cast<GLsizei>(c[1]), out.order.size() * 4);
+      out.points.insert(out.points.end(), v.begin(), v.end());
+      for (uint32_t k : t) out.order.push_back(k + base);
     }
-    if (!f) return log_error("damaged room {}, shorter than its header", name), pieces[name] = Piece{};
-    finish(p, points, order);
-    return pieces[name] = std::move(p);
+    if (!f) return log_error("damaged room {}, shorter than its header", name), out.bad = true, out;
+    { loading_times::Span timed_finish("piece lumps " + name); measure(p, out.points, out.order); }
+    return out;
   }
 
+  // Some of a prepared piece, or all of it when nobody says how much. True when it is in.
+  // Textures shared with a piece already here cost nothing, and a buffer goes up in chunks.
+  bool put_up(Prepared &out, double budget_ms = 1e9) {
+    const double began = loading_times::now();
+    auto time_left = [&] { return loading_times::now() - began < budget_ms; };
+    if (out.bad) return pieces[out.name] = Piece{}, true;
+    std::vector<std::string> names;
+    for (const auto &[name, picture] : out.textures) names.push_back(name);
+    while (out.at < names.size()) {
+      const std::string &name = names[out.at];
+      if (pictures.contains(name) || out.textures[name].data.empty()) {
+        if (!pictures.contains(name)) pictures[name] = 0;
+        out.at++, out.upload = {};
+        continue;
+      }
+      while (!out.upload.some(out.textures[name]))
+        if (!time_left()) return false;
+      pictures[name] = out.upload.texture, out.at++, out.upload = {};
+      if (!time_left()) return false;
+    }
+    Piece &p = out.piece;
+    const size_t light_at = names.size();
+    if (out.at == light_at) {
+      out.at++;
+      if (out.packed && !out.lit.empty()) {
+        glGenTextures(1, &p.light), glGenTextures(1, &p.hue);
+        glBindTexture(GL_TEXTURE_2D, p.light);
+        glCompressedTexImage2D(GL_TEXTURE_2D, 0, GL_COMPRESSED_RED_RGTC1, out.w, out.ht, 0, static_cast<GLsizei>(out.lit.size()), out.lit.data());
+        gpu::sampling(GL_TEXTURE_2D, false, GL_CLAMP_TO_EDGE);
+        glBindTexture(GL_TEXTURE_2D, p.hue);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RG8, out.w / 4, out.ht / 4, 0, GL_RG, GL_UNSIGNED_BYTE, out.hue.data());
+        gpu::sampling(GL_TEXTURE_2D, false, GL_CLAMP_TO_EDGE);
+      } else if (!out.lit32.empty()) {
+        glGenTextures(1, &p.light);
+        glBindTexture(GL_TEXTURE_2D, p.light);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB9_E5, out.w, out.ht, 0, GL_RGB, GL_UNSIGNED_INT_5_9_9_9_REV, out.lit32.data());
+        gpu::sampling(GL_TEXTURE_2D, false, GL_CLAMP_TO_EDGE);
+      }
+      if (!time_left()) return false;
+    }
+    while (out.at - light_at - 1 < 3 && out.grid_n[0]) {
+      const size_t k = out.at++ - light_at - 1;
+      if (!p.grid.axis[0]) glGenTextures(3, p.grid.axis);
+      glBindTexture(GL_TEXTURE_3D, p.grid.axis[k]);
+      glTexImage3D(GL_TEXTURE_3D, 0, GL_RGB9_E5, static_cast<int>(out.grid_n[0]), static_cast<int>(out.grid_n[2] * 2), static_cast<int>(out.grid_n[1]), 0, GL_RGB, GL_UNSIGNED_INT_5_9_9_9_REV, out.grid[k].data());
+      gpu::sampling(GL_TEXTURE_3D, false, GL_CLAMP_TO_EDGE);
+      GLint wrap = p.grid.repeats ? GL_REPEAT : GL_CLAMP_TO_EDGE;
+      glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_S, wrap), glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_R, wrap);
+      if (!time_left()) return false;
+    }
+    if (out.at < light_at + 4) out.at = light_at + 4;
+    if (!p.vao) {
+      glGenVertexArrays(1, &p.vao), glGenBuffers(2, out.buffers), glGenBuffers(1, &p.copies);
+      glBindVertexArray(p.vao);
+      glBindBuffer(GL_ARRAY_BUFFER, out.buffers[0]);
+      glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(out.points.size()), nullptr, GL_STATIC_DRAW);
+      point_attributes();
+      glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, out.buffers[1]);
+      glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(out.order.size() * 4), nullptr, GL_STATIC_DRAW);
+      glBindBuffer(GL_ARRAY_BUFFER, p.copies);
+      for (GLuint a : {4u, 5u, 6u, 7u}) glEnableVertexAttribArray(a), glVertexAttribPointer(a, a == 7 ? 2 : 4, GL_FLOAT, GL_FALSE, sizeof(Placed), reinterpret_cast<void *>(static_cast<size_t>(a - 4) * 16)), glVertexAttribDivisor(a, 1);
+      glBindVertexArray(0);
+    }
+    const size_t whole = out.points.size() + out.order.size() * 4;
+    while (out.sent < whole) {
+      const bool order = out.sent >= out.points.size();
+      const size_t from = order ? out.sent - out.points.size() : out.sent, take = std::min<size_t>(512 * 1024, (order ? out.order.size() * 4 : out.points.size()) - from);
+      if (take) {
+        glBindBuffer(order ? GL_ELEMENT_ARRAY_BUFFER : GL_ARRAY_BUFFER, out.buffers[order]);
+        glBufferSubData(order ? GL_ELEMENT_ARRAY_BUFFER : GL_ARRAY_BUFFER, static_cast<GLintptr>(from), static_cast<GLsizeiptr>(take), (order ? reinterpret_cast<const uint8_t *>(out.order.data()) : out.points.data()) + from);
+      }
+      out.sent += take;
+      if (!time_left() && out.sent < whole) return false;
+    }
+    for (size_t i = 0; i < p.parts.size(); i++) {
+      p.parts[i].color = out.wants[i][0].empty() ? blank : pictures[out.wants[i][0]];
+      p.parts[i].bumps = out.wants[i][1].empty() ? blank : pictures[out.wants[i][1]];
+      if (!p.parts[i].bumps) p.parts[i].look.bump = 0, p.parts[i].bumps = blank;
+    }
+    // Whatever was asked for while this loaded keeps its places: a prop standing somewhere,
+    // the zones a station piece belongs to, and the lamps over it.
+    if (const auto was = pieces.find(out.name); was != pieces.end()) p.placed = was->second.placed, p.zones = was->second.zones, p.shine = was->second.shine, p.reach = was->second.reach;
+    pieces[out.name] = std::move(p);
+    return true;
+  }
+
+  Piece &load(const std::string &name) {
+    loading_times::Span timed("piece " + name);
+    Prepared out = prepare(name);
+    put_up(out);
+    return pieces[name];
+  }
+
+  // While a station loads in the background, asking for a piece only writes its name down.
+  // The empty piece that comes back can stand places and collect zones, and the real one
+  // picks all of that up when it arrives.
+  bool deferred = false;
+  std::vector<std::string> waiting;
   Piece &piece(std::string_view name) {  // asked for by name hundreds of times a picture, so the name is never copied
     auto it = pieces.find(name);
-    return it == pieces.end() ? load(std::string(name)) : it->second;
+    if (it != pieces.end()) return it->second;
+    if (!deferred) return load(std::string(name));
+    waiting.push_back(std::string(name));
+    return pieces[std::string(name)];
   }
+  bool have(const std::string &name) const { const auto it = pieces.find(name); return it != pieces.end() && it->second.vao; }
+  void first_pictures() { (void)picture("dark_border"), (void)mirror(); }
 
   // Both faces of an arrival clock, showing one row of a picture that changes.
   static constexpr int SCREENS = 32;
@@ -416,6 +551,7 @@ public:
     return pieces["boards"] = std::move(p);
   }
 
+  const std::set<std::string> *only = nullptr;  // the car and what is in it, while the rest is still on its way
   void draw(const View &v, const LightGrid &grid, const Zones &seen) {
     bound = {};  // whatever drew last left its own pictures bound. The brushes here share theirs, so a picture already in place is not bound again
     begin(plain, v, grid);
@@ -423,6 +559,7 @@ public:
     shown_pieces.clear();
     for (auto &[name, p] : pieces) {
       p.shown.clear();
+      if (!p.vao || (only && !only->contains(name))) continue;
       if ((p.zones & seen).none()) continue;
       for (const Placed &q : p.placed)
         if ((q.own <= 0 || seen[static_cast<size_t>(q.own) - 1]) && sight.has(p, q)) p.shown.push_back(q);
@@ -584,15 +721,7 @@ private:
     }
   }
   void finish(Piece &p, const std::vector<uint8_t> &points, std::vector<uint32_t> &order) {
-    lump(p, points, order);
-    // The ball it fits in. Most things stand on their own middle, and those need no turning to find it.
-    auto at = [&](size_t i) { raylib::Vector3 v; return std::memcpy(&v, &points[i], sizeof v), v; };
-    raylib::Vector3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f};
-    for (size_t i = 0; i < points.size(); i += 28) { const raylib::Vector3 v = at(i); lo = {std::min(lo.x, v.x), std::min(lo.y, v.y), std::min(lo.z, v.z)}, hi = {std::max(hi.x, v.x), std::max(hi.y, v.y), std::max(hi.z, v.z)}; }
-    auto round = [&](raylib::Vector3 m) { float r = 0; for (size_t i = 0; i < points.size(); i += 28) { const raylib::Vector3 v = at(i); r = std::max(r, std::hypot(v.x - m.x, v.y - m.y, v.z - m.z)); } return r; };
-    const raylib::Vector3 tight{(lo.x + hi.x) / 2, (lo.y + hi.y) / 2, (lo.z + hi.z) / 2}, straight{0, tight.y, 0};
-    const float small = round(tight), plain = round(straight);
-    p.middle = plain < small * 1.4f ? straight : tight, p.round = (plain < small * 1.4f ? plain : small) * 1.05f;
+    measure(p, points, order);
     GLuint b[2];
     glGenVertexArrays(1, &p.vao), glGenBuffers(2, b), glGenBuffers(1, &p.copies);
     glBindVertexArray(p.vao);
@@ -604,5 +733,16 @@ private:
     glBindBuffer(GL_ARRAY_BUFFER, p.copies);
     for (GLuint a : {4u, 5u, 6u, 7u}) glEnableVertexAttribArray(a), glVertexAttribPointer(a, a == 7 ? 2 : 4, GL_FLOAT, GL_FALSE, sizeof(Placed), reinterpret_cast<void *>(static_cast<size_t>(a - 4) * 16)), glVertexAttribDivisor(a, 1);
     glBindVertexArray(0);
+  }
+  static void measure(Piece &p, const std::vector<uint8_t> &points, std::vector<uint32_t> &order) {
+    lump(p, points, order);
+    // The ball it fits in. Most things stand on their own middle, and those need no turning to find it.
+    auto at = [&](size_t i) { raylib::Vector3 v; return std::memcpy(&v, &points[i], sizeof v), v; };
+    raylib::Vector3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f};
+    for (size_t i = 0; i < points.size(); i += 28) { const raylib::Vector3 v = at(i); lo = {std::min(lo.x, v.x), std::min(lo.y, v.y), std::min(lo.z, v.z)}, hi = {std::max(hi.x, v.x), std::max(hi.y, v.y), std::max(hi.z, v.z)}; }
+    auto round = [&](raylib::Vector3 m) { float r = 0; for (size_t i = 0; i < points.size(); i += 28) { const raylib::Vector3 v = at(i); r = std::max(r, std::hypot(v.x - m.x, v.y - m.y, v.z - m.z)); } return r; };
+    const raylib::Vector3 tight{(lo.x + hi.x) / 2, (lo.y + hi.y) / 2, (lo.z + hi.z) / 2}, straight{0, tight.y, 0};
+    const float small = round(tight), plain = round(straight);
+    p.middle = plain < small * 1.4f ? straight : tight, p.round = (plain < small * 1.4f ? plain : small) * 1.05f;
   }
 };

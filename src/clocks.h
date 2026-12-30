@@ -14,10 +14,13 @@ class Clocks {
   struct Display { std::string shows; int lines; };
   std::vector<Display> displays;
   int shown = -1;
+  bool own_font = false;
 
 public:
-  explicit Clocks(const FloorPlan &f, const std::vector<Rooms::Countdown> &cases = {})
-      : sheet(raylib::LoadRenderTexture(WIDE, TALL * Rooms::SCREENS)), font(Hud::read("LiberationSans-Bold.ttf")) {
+  Clocks(const FloorPlan &f, const std::vector<Rooms::Countdown> &cases, raylib::Font bold)
+      : sheet(raylib::LoadRenderTexture(WIDE, TALL * Rooms::SCREENS)), font(bold) { lay_out(f, cases); }  // the HUD's bold face, not another copy of it
+  explicit Clocks(const FloorPlan &f, const std::vector<Rooms::Countdown> &cases = {}) : Clocks(f, cases, Hud::read("LiberationSans-Bold.ttf")) { own_font = true; }
+  void lay_out(const FloorPlan &f, const std::vector<Rooms::Countdown> &cases) {
     for (const Berth &b : f.trains)
       if (std::string p = Trip::platform(b); std::ranges::find(platforms, p) == platforms.end()) {
         platforms.push_back(p);
@@ -28,7 +31,7 @@ public:
     for (const Rooms::Countdown &q : cases) (void)row_for(q);
   }
   Clocks(const Clocks &) = delete;
-  ~Clocks() { raylib::UnloadRenderTexture(sheet), raylib::UnloadFont(font); }
+  ~Clocks() { raylib::UnloadRenderTexture(sheet); if (own_font) raylib::UnloadFont(font); }
 
   GLuint picture() const { return sheet.texture.id; }
   // One face of the sheet, drawn flat, so the menu can hang the station's own clock instead of a copy of it.

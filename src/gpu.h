@@ -17,6 +17,7 @@
 #include <string>
 #include <vector>
 
+#include "loading_times.h"
 #include "ah.h"
 #include "src/graphics.h"
 #include "src/plugins/math3d.h"
@@ -54,6 +55,7 @@ struct Picture {
 };
 
 inline Picture read_picture(const std::string &path) {
+  loading_times::Span timed("picture file " + path);
   std::ifstream f(path, std::ios::binary);
   Picture p;
   if (!f) return log_error("missing picture {}", path), p;
@@ -76,7 +78,39 @@ inline void sampling(GLenum target, bool mips, GLint wrap) {
   glTexParameteri(target, GL_TEXTURE_WRAP_S, wrap), glTexParameteri(target, GL_TEXTURE_WRAP_T, wrap);
 }
 
+// A compressed picture going up in rows of blocks. One station texture can be several
+// megabytes, and sending it between two pictures of a moving train is a visible hitch.
+struct Upload {
+  GLuint texture = 0;
+  int level = 0, row = 0;  // row is in blocks, the way the compressed format counts
+  bool some(const Picture &p, size_t bytes = 512 * 1024) {
+    if (p.data.empty()) return true;
+    if (!texture) {
+      glGenTextures(1, &texture);
+      glBindTexture(GL_TEXTURE_2D, texture);
+      for (int l = 0; l < p.levels; l++)
+        glCompressedTexImage2D(GL_TEXTURE_2D, l, p.format(), std::max(1, p.w >> l), std::max(1, p.h >> l), 0, static_cast<GLsizei>(p.data[static_cast<size_t>(l)].size()), nullptr);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, p.levels - 1);
+      sampling(GL_TEXTURE_2D, true, GL_REPEAT);
+      glTexParameterf(GL_TEXTURE_2D, 0x84FE, 8.f);
+    }
+    glBindTexture(GL_TEXTURE_2D, texture);
+    size_t sent = 0;
+    while (level < p.levels && sent < bytes) {
+      const int w = std::max(1, p.w >> level), h = std::max(1, p.h >> level), blocks = (w + 3) / 4, rows = (h + 3) / 4;
+      const size_t a_row = static_cast<size_t>(blocks) * static_cast<size_t>(p.block());
+      const int take = static_cast<int>(std::min<size_t>(static_cast<size_t>(rows - row), std::max<size_t>(1, (bytes - sent) / a_row)));
+      const int y = row * 4, tall = std::min(h - y, take * 4);
+      glCompressedTexSubImage2D(GL_TEXTURE_2D, level, 0, y, w, tall, p.format(), static_cast<GLsizei>(a_row * static_cast<size_t>(take)), p.data[static_cast<size_t>(level)].data() + a_row * static_cast<size_t>(row));
+      sent += a_row * static_cast<size_t>(take), row += take;
+      if (row >= rows) level++, row = 0;
+    }
+    return level >= p.levels;
+  }
+};
+
 inline GLuint upload(const Picture &p, float sharp = 8) {
+  loading_times::Span timed("picture upload");
   GLuint t = 0;
   if (p.data.empty()) return 0;
   glGenTextures(1, &t);
@@ -120,11 +154,13 @@ struct Program {
   Program() = default;
   // with: a word the shader can look for, when there are two kinds of it.
   Program(const std::string &vs, const std::string &fs, const std::string &shared = "", const std::string &with = "") {
+    loading_times::Span timed("shader " + vs + " " + fs + " " + with);
     std::string dir = "resources/shaders/", both = (with.empty() ? "" : "#define " + with + " 1\n") + (shared.empty() ? "" : text(dir + shared));
     shader = afterhours::graphics::load_shader_from_memory_named(fs, ("#version 330\n" + both + text(dir + vs)).c_str(), ("#version 330\n#define DOTS\n" + both + text(dir + fs)).c_str());
   }
   // A shader built out of pieces of other shaders, over the same full-picture corners.
   static Program over_the_picture(const std::string &name, const std::string &source) {
+    loading_times::Span timed("shader over " + name);
     Program p;
     p.shader = afterhours::graphics::load_shader_from_memory_named(name, ("#version 330\n" + text("resources/shaders/screen.vs")).c_str(), ("#version 330\n" + source).c_str());
     return p;

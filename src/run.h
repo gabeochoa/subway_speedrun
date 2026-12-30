@@ -1,6 +1,7 @@
 #pragma once
 // Everything that decides how a run goes, with nothing about how it looks: the crowd, the trains, you, and the clock.
 // The same seed and the same keys always give the same run. Ghosts, restarts and the daily all lean on that.
+#include "loading_times.h"
 #include "player.h"
 #include "trip.h"
 
@@ -19,11 +20,12 @@ struct Run {
 
   // Sets out a trip, with everyone in their places.
   void begin(const FloorPlan &plan, const std::vector<PersonKind> &kinds, unsigned seed, int people, Spot start, Workers &cores) {
+    loading_times::Span timed_all("trip begin");
     const bool alone = you.alone, hurry = you.can_hurry;
     floor = &plan, you = Player{}, you.alone = alone, you.can_hurry = hurry, behind = 0, beat = 0;
     crowd.plan = floor, crowd.kinds = kinds;
     if (riding()) {
-      trip.plan(plan, seed);
+      { loading_times::Span timed("trip plan"); trip.plan(plan, seed); }
       start = trip.first_step(plan);
       you.goal = static_cast<int>(trip.to), you.want = trip.want;
       you.x = start.x, you.z = start.z;
@@ -37,8 +39,8 @@ struct Run {
     crowd.seed = seed;
     crowd.clear();
     crowd.player = {you.x, you.z, 0, 0, true};
-    crowd.add(people);
-    for (int i = 0; i < 45; i++) crowd.step(cores);
+    { loading_times::Span timed("crowd add"); crowd.add(people); }
+    { loading_times::Span timed("crowd warm up 45"); for (int i = 0; i < 45; i++) crowd.step(cores); }
   }
 
   // Trains and their doors, for the time it is now.

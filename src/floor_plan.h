@@ -6,6 +6,7 @@
 // and you hop to the same spot on the other one. People near an edge are also felt on the far side of it, so nobody
 // walks through anybody there.
 #include "by_the_seed.h"
+#include "loading_times.h"
 #include "exact.h"
 #include "paths.h"
 #include "small.h"
@@ -422,16 +423,19 @@ struct FloorPlan {
     }
     return out;
   }
-  bool by_the_seed(std::string_view seed, unsigned number) {
+  bool by_the_seed(std::string_view seed, unsigned number, bool routes = true) {
     const std::vector<std::string> groups = chosen(seed, number);
-    return seeded([&](const Some &some) { return std::ranges::contains(groups, some.group); });
+    return seeded([&](const Some &some) { return std::ranges::contains(groups, some.group); }, routes);
   }
   bool worst_day() { return seeded([](const Some &) { return true; }); }  // everything in the way at once, for a test
-  bool seeded(const std::function<bool(const Some &)> &there) {
+  bool seeded(const std::function<bool(const Some &)> &there, bool routes = true) {
     std::vector<uint8_t> want;
     for (const InTheWay &b : blocks)
       if (!b.some.group.empty()) want.push_back(there(b.some));
-    if (want == blocks_now && belt == belts_now) return false;
+    if (want == blocks_now && belt == belts_now) {
+      if (routes && !floor_ready) finish();
+      return false;
+    }
     const bool same_floor = want == blocks_now;
     blocks_now = want;
     if (!same_floor) open = clear_floor, rise = clear_rise;
@@ -440,19 +444,13 @@ struct FloorPlan {
       for (const InTheWay &b : blocks)
         if (!b.some.group.empty() && want[k++]) put_block(b.where);
     }
-    finish();
+    floor_ready = false;
+    if (routes) finish();
     return true;
   }
 
-  void finish() {
-    belts_now = belt;
-    std::vector<int> blocked;
-    for (size_t i = 0; i < open.size(); i++)
-      if (!open[i]) blocked.push_back(static_cast<int>(i));
-    wall.assign(open.size(), 2.f);
-    if (!blocked.empty()) wall = spread(blocked, true);
-    for (float &v : wall) v = std::min(v, 2.f);
-    // floor height carries on a little way into the walls, so the edge of a staircase is not a cliff
+  // Floor height carries on a little way into the walls, so the edge of a staircase is not a cliff.
+  void carry_heights() {
     std::vector<uint8_t> known = open;
     for (int k = 0; k < 2; k++) {
       std::vector<uint8_t> was = known;
@@ -464,33 +462,65 @@ struct FloorPlan {
             if (!known[i] && was[static_cast<size_t>(n)]) rise[i] = rise[static_cast<size_t>(n)], known[i] = 1;
         }
     }
-    find_slits(), find_sides(), find_splits(), find_leaps(), find_edges();
+  }
+
+  // The floor itself, without any routes over it. The shortest routes are enough to name a
+  // trip and put somebody in the right car, and everybody else's tastes can wait in the
+  // background while the train is in the tunnel.
+  void finish_floor() {
+    loading_times::Span timed_all("plan finish floor");
+    belts_now = belt;
+    std::vector<int> blocked;
+    for (size_t i = 0; i < open.size(); i++)
+      if (!open[i]) blocked.push_back(static_cast<int>(i));
+    wall.assign(open.size(), 2.f);
+    { loading_times::Span timed("plan wall spread"); if (!blocked.empty()) wall = spread(blocked, true); }
+    for (float &v : wall) v = std::min(v, 2.f);
+    carry_heights();
+    { loading_times::Span timed("plan slits sides splits leaps edges"); find_slits(), find_sides(), find_splits(), find_leaps(), find_edges(); }
     floors.clear();   // a floor that changes with the seed is found again, not laid over the last one
     slot.assign(open.size(), -1);
     for (int i = 0; i < w * h; i++)
       if (open[static_cast<size_t>(i)]) slot[static_cast<size_t>(i)] = static_cast<int>(floors.size()), floors.push_back({i, clear_around(i % w, i / w)});
     const size_t all = goals.size() * tastes;
-    ways.assign(all, {}), lefts.assign(all, {});
-    auto share_out = [](size_t jobs, auto &&job) {
-      std::atomic<size_t> next{0};
-      std::vector<std::jthread> helpers;
-      for (unsigned k = 0; k < std::max(2u, std::thread::hardware_concurrency()) - 1; k++)
-        helpers.emplace_back([&] {
-          Desk desk;
-          for (size_t i = next++; i < jobs; i = next++) job(i, desk);
-        });
-    };
-    const std::filesystem::path kept = remember && goals.size() * floors.size() > 100000 ? shelf() : "";
-    std::vector<std::string> steps = kept.empty() ? std::vector<std::string>{} : recall(kept);
-    if (steps.size() != all) steps.assign(all, {});
-    std::atomic<bool> found{false};
-    std::vector<std::vector<float>> minds(tastes);
-    share_out(tastes, [&](size_t i, Desk &) { if (i) minds[i] = dislikes(i); });
-    share_out(all, [&](size_t i, Desk &desk) { if (find_ways(i, minds[i % tastes], steps[i], desk)) found = true; });
-    if (!kept.empty() && found) keep(kept, steps);
+    ways.assign(all, {}), lefts.assign(all, {}), routes_done.assign(all, 0), route_minds.clear(), routes_found = false;
+    loading_times::mark("plan floors listed");
+    routes_kept = remember && goals.size() * floors.size() > 100000 ? shelf() : "";
+    { loading_times::Span timed("plan recall routes"); route_steps = routes_kept.empty() ? std::vector<std::string>{} : recall(routes_kept); }
+    if (route_steps.size() != all) route_steps.assign(all, {});
+    floor_ready = true;
   }
 
-  static FloorPlan read(const std::string &path);
+  // Routes for the goals, either only the shortest one to each or everything still missing.
+  // The work is the same however it is split: a route depends on the floor and its own taste,
+  // and the kept file is written only once the whole set is there.
+  void find_routes(bool shortest_only = false) {
+    if (!floor_ready) finish_floor();
+    std::vector<size_t> jobs;
+    for (size_t i = 0; i < routes_done.size(); i++)
+      if (!routes_done[i] && (!shortest_only || i % tastes == 0)) jobs.push_back(i);
+    if (jobs.empty()) return;
+    if (std::ranges::any_of(jobs, [&](size_t i) { return i % tastes; }) && (route_minds.size() <= 1 || route_minds[1].empty())) {
+      route_minds.assign(tastes, {});
+      loading_times::Span timed("plan taste minds");
+      share_out(tastes, [&](size_t i, Desk &) { if (i) route_minds[i] = dislikes(i); });
+    }
+    if (route_minds.empty()) route_minds.assign(tastes, {});
+    std::atomic<bool> found{false};
+    { loading_times::Span timed("plan routes " + std::to_string(jobs.size())); share_out(jobs.size(), [&](size_t j, Desk &desk) { const size_t i = jobs[j]; if (find_ways(i, route_minds[i % tastes], route_steps[i], desk)) found = true; }); }
+    routes_found |= found;
+    for (size_t i : jobs) routes_done[i] = 1;
+    loading_times::mark(found ? "plan routes found fresh" : "plan routes recalled");
+    if (std::ranges::all_of(routes_done, [](char done) { return done; })) {
+      loading_times::Span timed("plan keep routes");
+      if (!routes_kept.empty() && routes_found) keep(routes_kept, route_steps);
+      route_steps.clear(), route_minds.clear();
+    }
+  }
+  bool routes_ready() const { return floor_ready && std::ranges::all_of(routes_done, [](char done) { return done; }); }
+  void finish() { finish_floor(), find_routes(); }
+
+  static FloorPlan read(const std::string &path, bool routes = true);
   static inline bool remember = true;  // for a test
 
 private:
@@ -558,6 +588,20 @@ private:
 
   // What one helper works on, set out once for all of its tables. Where there is no floor it stays as it is.
   struct Desk { std::vector<uint8_t> next; std::vector<float> distance; };
+  bool floor_ready = false, routes_found = false;
+  std::vector<char> routes_done;
+  std::vector<std::string> route_steps;
+  std::vector<std::vector<float>> route_minds;
+  std::filesystem::path routes_kept;
+  template <class Job> static void share_out(size_t jobs, Job &&job) {
+    std::atomic<size_t> next{0};
+    std::vector<std::jthread> helpers;
+    for (unsigned k = 0; k < std::max(2u, std::thread::hardware_concurrency()) - 1; k++)
+      helpers.emplace_back([&] {
+        Desk desk;
+        for (size_t i = next++; i < jobs; i = next++) job(i, desk);
+      });
+  }
 
   // Goes through the cells in order. Where people go next is nearly always what it is in the cell beside or the one above.
   template <class Bit, class Number> void each_step(std::vector<uint8_t> &next, Bit &&bit, Number &&number) const {
@@ -1021,8 +1065,10 @@ inline std::string plan_error(const std::string &path) {
 }
 
 // Reads what the station tools write. The file measures d the other way round from z, and is already set out in sheets.
-inline FloorPlan FloorPlan::read(const std::string &path) {
-  if (const std::string wrong = plan_error(path); !wrong.empty()) std::fprintf(stderr, "%s\n", wrong.c_str()), std::exit(2);
+inline FloorPlan FloorPlan::read(const std::string &path, bool routes) {
+  loading_times::Span timed_all("plan read " + path);
+  const std::string wrong = [&] { loading_times::Span timed("plan check"); return plan_error(path); }();
+  if (!wrong.empty()) std::fprintf(stderr, "%s\n", wrong.c_str()), std::exit(2);
   std::vector<std::vector<std::string>> lines;
   std::ifstream f(path);
   for (std::string l; std::getline(f, l);) {
@@ -1160,7 +1206,8 @@ inline FloorPlan FloorPlan::read(const std::string &path) {
   for (const auto &b : p.blocks)  // a round piece of floor nobody can walk on. The some-day ones wait for a seed
     if (b.some.group.empty()) p.put_block(b.where);
   p.clear_floor = p.open, p.clear_rise = p.rise, p.blocks_now.assign(std::ranges::count_if(p.blocks, [](const auto &b) { return !b.some.group.empty(); }), 0);
+  loading_times::mark("plan parsed");
   p.tastes = 1 + 8 + LEFTIES;  // the shortest, and about one for each car of a train
-  p.finish();
+  if (routes) p.finish();
   return p;
 }
