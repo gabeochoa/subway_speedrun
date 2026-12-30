@@ -6,6 +6,7 @@
 #include "small.h"
 #include "splits.h"
 #include <array>
+#include <cmath>
 #include <bit>
 #include <cstdlib>
 #include <filesystem>
@@ -110,41 +111,62 @@ struct Tape {
     f.write(all.data(), static_cast<std::streamsize>(all.size()));
   }
   static Tape load(const std::filesystem::path &path) {
+    std::error_code failed;
+    const auto bytes = std::filesystem::file_size(path, failed);
+    if (failed || bytes <= 12 || bytes > 32 * 1024 * 1024) return {};
     std::ifstream f(path, std::ios::binary);
     uint32_t mark = 0, n = 0;
     Tape t;
     f.read(reinterpret_cast<char *>(&mark), 4), f.read(reinterpret_cast<char *>(&n), 4), f.read(reinterpret_cast<char *>(&t.time), 4);
-    if (!f || (mark != KEPT && mark != MARK && mark != PLAIN) || n > 120 * 3600) return {};
+    if (!f || (mark != KEPT && mark != MARK && mark != PLAIN) || !n || n > 120 * 3600 || !std::isfinite(t.time) || t.time < 0 || t.time > 7200) return {};
     t.rules = 0;
     if (mark == PLAIN) {
+      if (bytes != 12 + static_cast<uintmax_t>(n) * sizeof(Step)) return {};
       t.steps.resize(n);
       f.read(reinterpret_cast<char *>(t.steps.data()), static_cast<std::streamsize>(n * sizeof(Step)));
-      return f ? t : Tape{};
+      const bool sane = std::ranges::all_of(t.steps, [](const Step &s) { return std::isfinite(s.yaw) && std::fabs(s.yaw) <= 1e6f && std::isfinite(s.pitch) && std::fabs(s.pitch) <= 2; });
+      return f && sane ? t : Tape{};
     }
     for (std::string *s : mark == KEPT ? std::vector{&t.seed, &t.name, &t.mode} : std::vector{&t.seed, &t.name}) s->resize(static_cast<size_t>(std::max(0, f.get()))), f.read(s->data(), static_cast<std::streamsize>(s->size()));
     uint32_t places = 0;
     if (mark == KEPT) f.read(reinterpret_cast<char *>(&t.rules), 4), f.read(reinterpret_cast<char *>(&places), 4);
-    if (!f || places > 25 * 3600) return {};
+    if (!f || places > 25 * 3600 || t.seed.contains('\0') || t.name.contains('\0') || t.mode.contains('\0')) return {};
     const std::string all{std::istreambuf_iterator<char>(f), {}};
     Unpacker p(all);
     Hand hand;
     Step was{};
-    for (uint32_t i = 0; i < n && p.whole(); i++) hand.each(was, was, [&](Drift &d, int) { d.by = d.read(p); }), was = hand.moved(was), t.steps.push_back(was);
+    for (uint32_t i = 0; i < n && p.whole(); i++) {
+      hand.each(was, was, [&](Drift &d, int) { d.by = d.read(p); });
+      const auto moved = hand.moved(was);
+      if (!moved) return {};
+      was = *moved, t.steps.push_back(was);
+    }
     std::array<Drift, 11> way;
-    std::array<int, 11> before{};
+    std::array<int64_t, 11> before{};
+    static constexpr int64_t LOW[] = {0, -10000LL * 256, -10000LL * 256, -1000LL * 256, -10000LL * 256, -10000LL * 256, -100000LL * 1024, 0, 0, -256, 0};
+    static constexpr int64_t HIGH[] = {7200000, 10000LL * 256, 10000LL * 256, 1000LL * 256, 10000LL * 256, 10000LL * 256, 100000LL * 1024, 100000LL * 256, 256, 256, 255};
     for (uint32_t i = 0; i < places && p.whole(); i++) {
-      for (size_t k = 0; k < before.size(); k++) before[k] += way[k].read(p);
+      const int64_t was_t = before[0];
+      for (size_t k = 0; k < before.size(); k++) {
+        before[k] += way[k].read(p);
+        if (before[k] < LOW[k] || before[k] > HIGH[k]) return {};
+      }
+      if (i && before[0] < was_t) return {};
       t.went.push_back(uncounted(before));
     }
-    return p.whole() && t.went.size() == places ? t : Tape{};
+    return p.whole() && t.steps.size() == n && t.went.size() == places ? t : Tape{};
   }
   // How long the run in a file took, without reading the rest of it. 0 if there is none.
   static float took(const std::filesystem::path &path) {
+    std::error_code failed;
+    const auto bytes = std::filesystem::file_size(path, failed);
+    if (failed || bytes <= 12 || bytes > 32 * 1024 * 1024) return 0;
     std::ifstream f(path, std::ios::binary);
     uint32_t mark = 0, n = 0;
     float seconds = 0;
     f.read(reinterpret_cast<char *>(&mark), 4), f.read(reinterpret_cast<char *>(&n), 4), f.read(reinterpret_cast<char *>(&seconds), 4);
-    return f && (mark == KEPT || mark == MARK || mark == PLAIN) ? seconds : 0;
+    if (!f || (mark != KEPT && mark != MARK && mark != PLAIN) || !n || n > 120 * 3600 || !std::isfinite(seconds) || seconds <= 0 || seconds > 7200) return 0;
+    return mark == PLAIN && bytes != 12 + static_cast<uintmax_t>(n) * sizeof(Step) ? 0 : seconds;
   }
 
 private:
@@ -153,9 +175,9 @@ private:
     auto n = [](float v, float fine) { return static_cast<int>(std::lround(v * fine)); };
     return {n(w.t, 1000), n(w.x, 256), n(w.z, 256), n(w.y, 256), n(w.sx, 256), n(w.sz, 256), n(w.yaw, 1024), n(w.steps, 256), n(w.stopped, 256), n(w.slope, 256), w.zone};
   }
-  static Where uncounted(const std::array<int, 11> &n) {
+  static Where uncounted(const std::array<int64_t, 11> &n) {
     auto v = [&](size_t i, float fine) { return static_cast<float>(n[i]) / fine; };
-    return {v(0, 1000), v(1, 256), v(2, 256), v(3, 256), v(4, 256), v(5, 256), v(6, 1024), v(7, 256), v(8, 256), v(9, 256), n[10]};
+    return {v(0, 1000), v(1, 256), v(2, 256), v(3, 256), v(4, 256), v(5, 256), v(6, 1024), v(7, 256), v(8, 256), v(9, 256), static_cast<int>(n[10])};
   }
   // Something that moves by a whole number every step: how many digits that has, which is mostly like the last time, and then the digits.
   struct Drift {
@@ -194,9 +216,11 @@ private:
       auto turned = [](float a, float b) { return static_cast<int>(std::lround(b * FINE)) - static_cast<int>(std::lround(a * FINE)); };
       fn(yaw, turned(was.yaw, now.yaw)), fn(pitch, turned(was.pitch, now.pitch)), fn(forward, now.forward - was.forward), fn(right, now.right - was.right), fn(buttons, now.buttons - was.buttons);
     }
-    Step moved(const Step &s) const {
-      auto on = [](float a, const Drift &d) { return static_cast<float>(static_cast<int>(std::lround(a * FINE)) + d.by) / FINE; };
-      return {on(s.yaw, yaw), on(s.pitch, pitch), static_cast<int8_t>(s.forward + forward.by), static_cast<int8_t>(s.right + right.by), static_cast<uint8_t>(s.buttons + buttons.by)};
+    std::optional<Step> moved(const Step &s) const {
+      const int64_t yaw_at = std::lround(s.yaw * FINE) + yaw.by, pitch_at = std::lround(s.pitch * FINE) + pitch.by;
+      const int64_t f = static_cast<int64_t>(s.forward) + forward.by, r = static_cast<int64_t>(s.right) + right.by, b = static_cast<int64_t>(s.buttons) + buttons.by;
+      if (std::abs(yaw_at) >= 100000LL * static_cast<int64_t>(FINE) || std::abs(pitch_at) > 2 * static_cast<int64_t>(FINE) || f < -128 || f > 127 || r < -128 || r > 127 || b < 0 || b > 3) return {};
+      return Step{static_cast<float>(yaw_at) / FINE, static_cast<float>(pitch_at) / FINE, static_cast<int8_t>(f), static_cast<int8_t>(r), static_cast<uint8_t>(b)};
     }
   };
 };

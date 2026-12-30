@@ -15,6 +15,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 
 using namespace std::chrono;
 static int failures = 0;
@@ -83,6 +84,32 @@ int main() {
       write_file(file, bad);
       check(trips::read_file(file).tries.empty() && !trips::read_file(file).best.over && !trips::read_file(file).last.over, "damaged trip history is refused whole");
     }
+  }
+
+  {
+    const std::filesystem::path file = scratch("48.run");
+    Tape tape;
+    tape.time = 12.5f, tape.seed = "48", tape.steps = {{0, 0, 127, 0, 1}, {.25f, -.125f, 127, 10, 3}};
+    tape.save(file);
+    check(Tape::load(file).steps.size() == 2 && Tape::took(file) == 12.5f, "a valid run still loads");
+    std::filesystem::resize_file(file, 33 * 1024 * 1024);
+    check(Tape::load(file).steps.empty() && Tape::took(file) == 0, "an oversized run is refused before it is read");
+    auto plain = [&](float time, float yaw, uint32_t n = 1) {
+      std::ofstream f(file, std::ios::binary);
+      const uint32_t mark = Tape::PLAIN;
+      f.write(reinterpret_cast<const char *>(&mark), 4), f.write(reinterpret_cast<const char *>(&n), 4), f.write(reinterpret_cast<const char *>(&time), 4);
+      const Tape::Step step{yaw, 0, 127, 0, 1};
+      if (n) f.write(reinterpret_cast<const char *>(&step), sizeof step);
+    };
+    plain(12, std::numeric_limits<float>::quiet_NaN());
+    check(Tape::load(file).steps.empty(), "a run with no real direction cannot poison the simulation");
+    plain(std::numeric_limits<float>::infinity(), 0);
+    check(Tape::load(file).steps.empty() && Tape::took(file) == 0, "an infinite run time is not a record");
+    plain(.001f, 0, 0);
+    check(Tape::load(file).steps.empty() && Tape::took(file) == 0, "an empty run cannot claim an unbeatable time");
+    plain(12, 0);
+    std::filesystem::resize_file(file, 12);
+    check(Tape::load(file).steps.empty() && Tape::took(file) == 0, "a truncated run header is not a record either");
   }
 
   daily::Result made;
