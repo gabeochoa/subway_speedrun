@@ -46,6 +46,13 @@ public:
     glBindVertexArray(0);
   }
 
+  // How fine the station is drawn before it becomes the picture, changed while you play.
+  void sharp(float scale, int samples) {
+    const int w = static_cast<int>(static_cast<float>(out.w) * scale), h = static_cast<int>(static_cast<float>(out.h) * scale);
+    if (w == scene.w && h == scene.h) return;
+    scene.drop(), scene = gpu::Target(w, h, samples, true, GL_R11F_G11F_B10F), cut = true;
+  }
+
   void warm() { if (!more.contains("phone")) more["phone"] = gpu::Program("screen.vs", "phone.fs"); }
   // The driver compiles the blur and film pipelines the first time they draw, which can take
   // most of a second on a busy machine. A throwaway picture while the plan is being read
