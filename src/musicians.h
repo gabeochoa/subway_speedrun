@@ -42,6 +42,8 @@ inline constexpr Act ROSTER[] = {
     {"steel_pan", "union_sq", "bway_platform"},
     {"harmony_singers", "times_sq", "main_hall_east"},
     {"lip_sync_singer", "times_sq", "mural"},
+    {"fulton_sax", "fulton_st", "ac_mezzanine"},
+    {"fulton_guitar", "fulton_st", "dey_passage"},
 };
 
 inline const Act *known(std::string_view name) {

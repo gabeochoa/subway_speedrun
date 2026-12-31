@@ -363,7 +363,9 @@ for n in [f'ac_east{i}' for i in range(4)]:
     SIGNS += [('foot', n, 4.2, EAST_UP, None), ('top', n, 4.2, VIA_WEST, None)]
 SIGNS += [
     ('foot', 'mezz_jz_north', 3.4, TO_JAMAICA, None), ('top', 'mezz_jz_north', 4.2, VIA_EAST, None),
-    ('foot', 'mezz_jz_south', 5.8, TO_BROAD, None), ('top', 'mezz_jz_south', 4.4, FROM_BROAD, None),
+    ('foot', 'mezz_jz_south', 5.8, TO_BROAD, None),
+    # The Broad St bank's top sign hangs over the hall floor before the opening. At the stair top itself nobody could stand under it, because the centre rails and the well are what is there.
+    ('hall', 'jz_south_hall', (8.5, 0.), (22., 0.), 4.4, FROM_BROAD, None),
     ('foot', 'mezz_nassau_west', 3.1, (('^', 'Exit', 'Nassau St & Fulton St'), ()), None),
     ('top', 'mezz_nassau_west', 3.4, AC_WEST, None),
     ('foot', 'center_esc', 3.4, UPTOWN_45, None), ('top', 'center_esc', 3.4, AC_WEST, None),
@@ -394,7 +396,7 @@ WEST = (('^', '(45)', '(JZ)', 'To Jamaica Center'), (('^', ('lex_down', 'lex_up'
 LEX_CHOICE = (('<', '(45)', 'Uptown &\nThe Bronx', '|', '^', '(45)', 'Downtown &\nBrooklyn'),
     (('<', ('lex_up',)), ('^', ('lex_down',))))
 EAST = (('^', '(23)', '(JZ)', 'To Broad Street'), (('^', ('william', 'jz_south')),))
-for x in (-62., -4., 54.):
+for x in (-4., 60.):  # not beside a nearer stair the board does not mean; every name on it has to come closer when you follow it
     SIGNS.append(('hall', 'ac', (x, 2.1), (x - 20., 2.1), 3.4, WEST, EAST))
 SIGNS += [
     ('hall', 'mezz_west', (-34., 2.2), (-10., 2.2), 3.4, TO_JAMAICA, WEST_45),

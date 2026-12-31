@@ -7,12 +7,12 @@
 set -euo pipefail  # Blender needs --python-exit-code 1, or a Python exception still exits 0 and stale rooms get copied as success
 cd "$(dirname "$0")/.."
 GAME=$PWD; WORK=$GAME/output/assets; TEX=$WORK/data/tex; BLENDER=${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}; SPP=${1:-48}; [ $# -gt 0 ] && shift; THREADS=${THREADS:-4}; export THREADS
-for n in bed brushed dark grass housing iron prop_rubber road sidewalk stair steel step_paint tactile tie train tread; do [ -f "$TEX/$n.png" ] || { echo "missing $TEX/$n.png. The shared textures and pack_tex come from tools/build_assets.sh"; exit 1; }; done
+for n in bed brushed dark grass housing iron prop_rubber road sidewalk stair steel step_paint tactile tie train tread step_edge; do [ -f "$TEX/$n.png" ] || { echo "missing $TEX/$n.png. The shared textures and pack_tex come from tools/build_assets.sh"; exit 1; }; done
 [ -x "$WORK/pack_tex" ] || { echo "missing $WORK/pack_tex, which tools/build_assets.sh builds"; exit 1; }
 mkdir -p "$WORK/fulton_st" resources/{rooms,tex}; rm -f "$WORK"/fulton_st/fs_*.room
-"$BLENDER" -b --python-exit-code 1 -t "$THREADS" --python tools/fulton_st.py -- "$TEX" "$WORK/fulton_st" 0 | grep -E 'plan|Traceback|Error|SystemExit'  # where everything is and what the signs say, first
+env -u PYTHONPATH "$BLENDER" -b --python-exit-code 1 -t "$THREADS" --python tools/fulton_st.py -- "$TEX" "$WORK/fulton_st" 0 | grep -E 'plan|Traceback|Error|SystemExit'  # where everything is and what the signs say, first
 python3 tools/textures_fulton_st.py "$TEX" "$WORK/fulton_st"
-"$BLENDER" -b --python-exit-code 1 -t "$THREADS" --python tools/fulton_st.py -- "$TEX" "$WORK/fulton_st" "$SPP" "$@"
+env -u PYTHONPATH "$BLENDER" -b --python-exit-code 1 -t "$THREADS" --python tools/fulton_st.py -- "$TEX" "$WORK/fulton_st" "$SPP" "$@"
 cp "$WORK"/fulton_st/fs_*.room "$WORK/fulton_st/fulton_st.plan" "$WORK/fulton_st/fulton_st_boards.json" resources/rooms/
 pack() { "$WORK/pack_tex" "$TEX/$1.png" "resources/tex/$1.tex" "$2" "$3"; }
 for n in fs_ac_wall fs_william_wall fs_lex_wall fs_jz_wall fs_mezz_wall fs_hall_wall fs_william_hall_wall fs_jz_hall_wall fs_lex_hall_wall fs_center_wall fs_dey_wall fs_william_well_wall fs_underpass_wall fs_mouth_wall fs_jz_track_wall fs_jz_brick_wall fs_jz_passage_wall fs_corbin_wall fs_maiden_wall fs_marble_wall; do pack $n color 2048; pack ${n}_n normal 1024; done

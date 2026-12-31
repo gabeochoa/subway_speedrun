@@ -1,0 +1,10 @@
+# Work and wet floors only show up some days, always clear of stair mouths and the main transfer strip.
+some .45 fs_work
+thing barrier mezz_east 57.88 -0.62 90
+block mezz_east 57.88 -0.62 0.45
+thing weekend_work_notice mezz_west -51.62 -2.12 90
+some .5 fs_wet
+thing wet_floor dey -128.12 -44.12 20
+block dey -128.12 -44.12 0.30
+thing corridor_puddle_small underpass -155.0 -1.0 80
+thing coffee_spill_a center_hall -131.62 -3.62 35

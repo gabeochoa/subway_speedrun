@@ -11469,12 +11469,12 @@ away up_corbin 212.250 494.500
 away up_corbin 195.250 494.500
 prop car_taxi 191.750 494.375 270.0 16.00 0.00 up_corbin
 prop car_white 216.750 490.625 90.0 16.00 0.00 up_corbin
-prop hydrant 213.250 493.900 180.0 16.00 0.00 up_corbin
 prop bin 194.250 495.300 180.0 16.00 0.00 up_corbin
+prop traffic_light 192.250 491.500 0.0 16.00 0.00 up_corbin
+prop hydrant 213.250 493.900 180.0 16.00 0.00 up_corbin
 prop bike_rack 192.750 495.400 270.0 16.00 0.00 up_corbin
 prop bike 192.750 495.400 270.0 16.00 0.00 up_corbin
 prop newspaper_box 214.750 495.500 180.0 16.00 0.00 up_corbin
-prop traffic_light 192.250 491.500 0.0 16.00 0.00 up_corbin
 goal ex_corbin 13 spot 4.750 494.150 John_St up_corbin
 prop car_taxi 214.722 457.193 190.0 16.00 0.00 up_dey
 prop car_dark2 217.070 444.594 10.0 16.00 0.00 up_dey
@@ -11494,12 +11494,11 @@ prop car_white 224.223 485.162 10.0 16.00 0.00 up_dey
 prop car_dark2 220.833 491.852 190.0 16.00 0.00 up_dey
 prop car_white 234.750 474.875 90.0 16.00 0.00 up_dey
 prop car_dark2 240.750 478.625 270.0 16.00 0.00 up_dey
-prop hydrant 222.250 495.350 0.0 16.00 0.00 up_dey
-prop bin 241.250 493.950 0.0 16.00 0.00 up_dey
-prop bike_rack 242.750 493.850 90.0 16.00 0.00 up_dey
-prop bike 242.750 493.850 90.0 16.00 0.00 up_dey
-prop newspaper_box 220.750 493.750 0.0 16.00 0.00 up_dey
+prop bin 221.950 493.950 0.0 16.00 0.00 up_dey
 prop traffic_light 243.250 497.750 180.0 16.00 0.00 up_dey
+prop bike_rack 220.750 493.850 90.0 16.00 0.00 up_dey
+prop bike 220.750 493.850 90.0 16.00 0.00 up_dey
+prop newspaper_box 242.350 493.750 0.0 16.00 0.00 up_dey
 goal ex_dey 8 spot 190.250 434.850 Dey_St_&_Broadway up_dey
 prop car_taxi 252.395 467.993 190.0 16.00 0.00 up_bway_fulton
 prop car_dark2 254.742 455.394 10.0 16.00 0.00 up_bway_fulton
@@ -11517,12 +11516,11 @@ away up_bway_fulton 251.250 494.750
 away up_bway_fulton 268.250 494.750
 prop car_taxi 247.750 496.750 270.0 16.00 0.00 up_bway_fulton
 prop car_white 272.750 492.750 90.0 16.00 0.00 up_bway_fulton
-prop hydrant 250.250 495.350 0.0 16.00 0.00 up_bway_fulton
-prop bin 269.250 493.950 0.0 16.00 0.00 up_bway_fulton
-prop bike_rack 270.750 493.850 90.0 16.00 0.00 up_bway_fulton
-prop bike 270.750 493.850 90.0 16.00 0.00 up_bway_fulton
-prop newspaper_box 248.750 493.750 0.0 16.00 0.00 up_bway_fulton
+prop bin 249.950 493.950 0.0 16.00 0.00 up_bway_fulton
 prop traffic_light 271.250 497.750 180.0 16.00 0.00 up_bway_fulton
+prop bike_rack 248.750 493.850 90.0 16.00 0.00 up_bway_fulton
+prop bike 248.750 493.850 90.0 16.00 0.00 up_bway_fulton
+prop newspaper_box 270.350 493.750 0.0 16.00 0.00 up_bway_fulton
 goal ex_bway_fulton 10 spot 14.000 501.100 Broadway_&_Fulton_St up_bway_fulton
 prop car_taxi 49.336 480.088 170.0 16.00 0.00 up_dey_downtown
 prop car_dark2 51.684 467.489 350.0 16.00 0.00 up_dey_downtown
@@ -11540,12 +11538,10 @@ away up_dey_downtown 77.513 494.921
 away up_dey_downtown 60.771 497.873
 prop car_white 58.723 507.412 350.0 16.00 0.00 up_dey_downtown
 prop car_dark2 81.250 498.875 250.0 16.00 0.00 up_dey_downtown
-prop hydrant 78.394 494.156 170.0 16.00 0.00 up_dey_downtown
 prop bin 59.925 498.834 170.0 16.00 0.00 up_dey_downtown
-prop bike_rack 58.466 499.193 260.0 16.00 0.00 up_dey_downtown
-prop bike 58.466 499.193 260.0 16.00 0.00 up_dey_downtown
+prop traffic_light 79.946 491.445 350.0 16.00 0.00 up_dey_downtown
+prop hydrant 78.394 494.156 170.0 16.00 0.00 up_dey_downtown
 prop newspaper_box 80.149 495.471 170.0 16.00 0.00 up_dey_downtown
-prop traffic_light 57.296 495.439 350.0 16.00 0.00 up_dey_downtown
 goal ex_dey_downtown 3 spot 202.983 475.495 Dey_St_&_Broadway up_dey_downtown
 prop car_taxi 130.917 403.293 10.0 16.00 0.00 up_cortlandt
 prop car_dark2 133.265 390.694 190.0 16.00 0.00 up_cortlandt
@@ -11563,12 +11559,10 @@ away up_cortlandt 137.250 417.750
 away up_cortlandt 137.250 434.750
 prop car_taxi 132.950 414.823 10.0 16.00 0.00 up_cortlandt
 prop car_white 141.723 438.662 190.0 16.00 0.00 up_cortlandt
-prop hydrant 136.650 416.750 90.0 16.00 0.00 up_cortlandt
 prop bin 138.050 435.750 90.0 16.00 0.00 up_cortlandt
-prop bike_rack 138.150 437.250 180.0 16.00 0.00 up_cortlandt
-prop bike 138.150 437.250 180.0 16.00 0.00 up_cortlandt
-prop newspaper_box 138.250 415.250 90.0 16.00 0.00 up_cortlandt
-prop traffic_light 134.250 437.750 270.0 16.00 0.00 up_cortlandt
+prop traffic_light 134.250 414.750 270.0 16.00 0.00 up_cortlandt
+prop hydrant 136.650 416.750 90.0 16.00 0.00 up_cortlandt
+prop coffee_cart 136.150 417.450 180.0 16.00 0.00 up_cortlandt
 goal ex_cortlandt 6 spot 306.650 510.500 Cortlandt_St_&_Broadway up_cortlandt
 prop car_taxi 141.917 403.293 10.0 16.00 0.00 up_maiden
 prop car_dark2 144.265 390.694 190.0 16.00 0.00 up_maiden
@@ -11587,12 +11581,11 @@ away up_maiden 148.250 417.750
 prop car_taxi 143.950 414.823 10.0 16.00 0.00 up_maiden
 prop car_white 152.723 438.662 190.0 16.00 0.00 up_maiden
 prop car_taxi 134.250 434.125 90.0 16.00 0.00 up_maiden
-prop hydrant 148.850 435.750 270.0 16.00 0.00 up_maiden
-prop bin 147.450 416.750 270.0 16.00 0.00 up_maiden
-prop bike_rack 147.350 415.250 0.0 16.00 0.00 up_maiden
-prop bike 147.350 415.250 0.0 16.00 0.00 up_maiden
-prop newspaper_box 147.250 437.250 270.0 16.00 0.00 up_maiden
+prop bin 147.450 436.050 270.0 16.00 0.00 up_maiden
 prop traffic_light 151.250 414.750 90.0 16.00 0.00 up_maiden
+prop bike_rack 147.350 437.250 0.0 16.00 0.00 up_maiden
+prop bike 147.350 437.250 0.0 16.00 0.00 up_maiden
+prop newspaper_box 147.250 415.650 270.0 16.00 0.00 up_maiden
 goal ex_maiden 4 spot 11.850 521.250 Maiden_Ln_&_Broadway up_maiden
 prop car_taxi 280.874 468.205 184.0 16.00 0.00 up_nassau_west
 prop car_dark2 283.778 455.973 4.0 16.00 0.00 up_nassau_west
@@ -11609,12 +11602,12 @@ prop car_white 334.250 492.750 90.0 16.00 0.00 up_nassau_west
 away up_nassau_west 279.250 494.750
 away up_nassau_west 296.250 494.750
 prop car_white 297.750 492.750 90.0 16.00 0.00 up_nassau_west
-prop hydrant 278.250 495.350 0.0 16.00 0.00 up_nassau_west
 prop bin 297.250 493.950 0.0 16.00 0.00 up_nassau_west
+prop traffic_light 299.250 497.750 180.0 16.00 0.00 up_nassau_west
+prop hydrant 278.250 495.350 0.0 16.00 0.00 up_nassau_west
 prop bike_rack 298.750 493.850 90.0 16.00 0.00 up_nassau_west
 prop bike 298.750 493.850 90.0 16.00 0.00 up_nassau_west
 prop newspaper_box 276.750 493.750 0.0 16.00 0.00 up_nassau_west
-prop traffic_light 299.250 497.750 180.0 16.00 0.00 up_nassau_west
 goal ex_nassau_west 2 spot 41.000 500.600 Nassau_St_&_Fulton_St up_nassau_west
 prop car_taxi 307.999 466.405 184.0 16.00 0.00 up_nassau_east
 prop car_dark2 310.902 454.173 4.0 16.00 0.00 up_nassau_east
@@ -11632,12 +11625,9 @@ away up_nassau_east 307.300 494.750
 away up_nassau_east 324.300 494.750
 prop car_taxi 309.292 484.910 184.0 16.00 0.00 up_nassau_east
 prop car_white 325.000 492.750 90.0 16.00 0.00 up_nassau_east
-prop hydrant 306.300 495.350 0.0 16.00 0.00 up_nassau_east
 prop bin 325.300 493.950 0.0 16.00 0.00 up_nassau_east
-prop bike_rack 326.800 493.850 90.0 16.00 0.00 up_nassau_east
-prop bike 326.800 493.850 90.0 16.00 0.00 up_nassau_east
-prop newspaper_box 304.800 493.750 0.0 16.00 0.00 up_nassau_east
-prop traffic_light 327.300 497.750 180.0 16.00 0.00 up_nassau_east
+prop traffic_light 304.300 497.750 180.0 16.00 0.00 up_nassau_east
+prop hydrant 306.300 495.350 0.0 16.00 0.00 up_nassau_east
 goal ex_nassau_east 4 spot 235.550 483.350 Nassau_St_&_Fulton_St up_nassau_east
 prop car_taxi 6.908 491.905 184.0 16.00 0.00 up_nassau_john
 prop car_dark2 9.811 479.673 4.0 16.00 0.00 up_nassau_john
@@ -11654,12 +11644,12 @@ prop car_white 60.500 509.375 90.0 16.00 0.00 up_nassau_john
 away up_nassau_john 22.500 511.250
 away up_nassau_john 5.500 511.250
 prop car_white 23.000 509.375 90.0 16.00 0.00 up_nassau_john
-prop hydrant 23.500 510.650 180.0 16.00 0.00 up_nassau_john
 prop bin 4.500 512.050 180.0 16.00 0.00 up_nassau_john
+prop traffic_light 2.500 508.250 0.0 16.00 0.00 up_nassau_john
+prop hydrant 23.500 510.650 180.0 16.00 0.00 up_nassau_john
 prop bike_rack 3.000 512.150 270.0 16.00 0.00 up_nassau_john
 prop bike 3.000 512.150 270.0 16.00 0.00 up_nassau_john
 prop newspaper_box 25.000 512.250 180.0 16.00 0.00 up_nassau_john
-prop traffic_light 2.500 508.250 0.0 16.00 0.00 up_nassau_john
 goal ex_nassau_john 3 spot 244.750 475.150 Nassau_St_&_John_St up_nassau_john
 prop car_taxi 153.954 402.596 353.0 16.00 0.00 up_william_fulton
 prop car_dark2 159.138 391.142 173.0 16.00 0.00 up_william_fulton
@@ -11677,12 +11667,11 @@ away up_william_fulton 159.000 434.750
 away up_william_fulton 159.000 417.750
 prop car_taxi 152.601 413.611 353.0 16.00 0.00 up_william_fulton
 prop car_white 153.277 438.882 173.0 16.00 0.00 up_william_fulton
-prop hydrant 159.600 435.750 270.0 16.00 0.00 up_william_fulton
-prop bin 158.200 416.750 270.0 16.00 0.00 up_william_fulton
-prop bike_rack 158.100 415.250 0.0 16.00 0.00 up_william_fulton
-prop bike 158.100 415.250 0.0 16.00 0.00 up_william_fulton
-prop newspaper_box 158.000 437.250 270.0 16.00 0.00 up_william_fulton
+prop bin 158.200 436.050 270.0 16.00 0.00 up_william_fulton
 prop traffic_light 162.000 414.750 90.0 16.00 0.00 up_william_fulton
+prop bike_rack 158.100 437.250 0.0 16.00 0.00 up_william_fulton
+prop bike 158.100 437.250 0.0 16.00 0.00 up_william_fulton
+prop newspaper_box 158.000 415.650 270.0 16.00 0.00 up_william_fulton
 goal ex_william_fulton 5 spot 109.100 510.750 William_St_&_Fulton_St up_william_fulton
 prop car_taxi 164.667 402.646 353.0 16.00 0.00 up_william_fulton_south
 prop car_dark2 169.852 391.192 173.0 16.00 0.00 up_william_fulton_south
@@ -11694,12 +11683,8 @@ away up_william_fulton_south 169.750 434.800
 away up_william_fulton_south 169.750 417.800
 prop car_taxi 163.351 413.361 353.0 16.00 0.00 up_william_fulton_south
 prop car_white 164.027 438.632 173.0 16.00 0.00 up_william_fulton_south
-prop hydrant 170.350 435.800 270.0 16.00 0.00 up_william_fulton_south
-prop bin 168.950 416.800 270.0 16.00 0.00 up_william_fulton_south
-prop bike_rack 168.850 415.300 0.0 16.00 0.00 up_william_fulton_south
-prop bike 168.850 415.300 0.0 16.00 0.00 up_william_fulton_south
-prop newspaper_box 168.750 437.300 270.0 16.00 0.00 up_william_fulton_south
-prop traffic_light 172.750 414.800 90.0 16.00 0.00 up_william_fulton_south
+prop bin 168.950 436.100 270.0 16.00 0.00 up_william_fulton_south
+prop traffic_light 172.750 437.800 90.0 16.00 0.00 up_william_fulton_south
 goal ex_william_fulton_south 4 spot 29.600 521.050 William_St_&_Fulton_St up_william_fulton_south
 prop car_taxi 43.850 483.046 173.0 16.00 0.00 up_william_north
 prop car_dark2 49.035 471.592 353.0 16.00 0.00 up_william_north
@@ -11710,12 +11695,13 @@ prop car_white 38.918 553.983 353.0 16.00 0.00 up_william_north
 away up_william_north 33.500 511.500
 away up_william_north 50.500 511.500
 prop car_dark2 46.055 495.863 353.0 16.00 0.00 up_william_north
-prop hydrant 32.500 512.100 0.0 16.00 0.00 up_william_north
 prop bin 51.500 510.700 0.0 16.00 0.00 up_william_north
+prop traffic_light 53.500 514.500 180.0 16.00 0.00 up_william_north
+prop hydrant 32.500 512.100 0.0 16.00 0.00 up_william_north
 prop bike_rack 53.000 510.600 90.0 16.00 0.00 up_william_north
 prop bike 53.000 510.600 90.0 16.00 0.00 up_william_north
 prop newspaper_box 31.000 510.500 0.0 16.00 0.00 up_william_north
-prop traffic_light 53.500 514.500 180.0 16.00 0.00 up_william_north
+prop coffee_cart 33.200 512.600 90.0 16.00 0.00 up_william_north
 goal ex_william_north 3 spot 284.250 483.100 William_St up_william_north
 prop car_taxi 173.515 402.596 353.0 16.00 0.00 up_william_john
 prop car_dark2 178.700 391.142 173.0 16.00 0.00 up_william_john
@@ -11734,12 +11720,10 @@ away up_william_john 180.500 417.750
 prop car_taxi 172.101 414.111 353.0 16.00 0.00 up_william_john
 prop car_white 172.777 439.382 173.0 16.00 0.00 up_william_john
 prop car_dark2 189.500 424.125 90.0 16.00 0.00 up_william_john
-prop hydrant 181.100 435.750 270.0 16.00 0.00 up_william_john
 prop bin 179.700 416.750 270.0 16.00 0.00 up_william_john
-prop bike_rack 179.600 415.250 0.0 16.00 0.00 up_william_john
-prop bike 179.600 415.250 0.0 16.00 0.00 up_william_john
+prop traffic_light 183.500 437.750 90.0 16.00 0.00 up_william_john
+prop hydrant 181.100 435.750 270.0 16.00 0.00 up_william_john
 prop newspaper_box 179.500 437.250 270.0 16.00 0.00 up_william_john
-prop traffic_light 183.500 414.750 90.0 16.00 0.00 up_william_john
 goal ex_william_john 4 spot 91.350 511.000 William_St_&_John_St up_william_john
 prop turnstile 71.825 146.000 180.0 10.80 0.00 center_hall
 gate 72.300 146.000 0.000 1.000
@@ -12898,7 +12882,7 @@ sign 265.600 404.000 -1.000 0.000 up ac,lex_down,lex_up,jz_north
 sign 181.750 404.000 1.000 0.000 up jz_north
 sign 5.600 261.750 -1.000 0.000 up ac,william,jz_south
 sign 218.250 404.000 -1.000 0.000 up jz_south
-sign 220.900 143.000 1.000 0.000 up ac,william,jz_north
+sign 216.700 143.000 1.000 0.000 up ac,william,jz_north
 sign 183.000 155.900 0.000 -1.000 up ac,jz_north
 sign 74.230 377.250 0.000 1.000 up lex_up
 sign 86.770 130.100 0.000 -1.000 up ac,jz_north
@@ -12923,12 +12907,10 @@ sign 334.727 80.073 0.122 -0.993 up william
 sign 330.827 111.834 0.122 -0.993 up william
 sign 327.414 139.625 0.122 -0.993 up william
 sign 324.733 161.461 0.122 -0.993 up william
-sign 41.800 481.850 -1.000 0.000 up lex_down,lex_up,jz_north
-sign 40.200 481.850 1.000 0.000 up william,jz_south
 sign 99.800 481.850 -1.000 0.000 up lex_down,lex_up,jz_north
 sign 98.200 481.850 1.000 0.000 up william,jz_south
-sign 157.800 481.850 -1.000 0.000 up lex_down,lex_up,jz_north
-sign 156.200 481.850 1.000 0.000 up william,jz_south
+sign 163.800 481.850 -1.000 0.000 up lex_down,lex_up,jz_north
+sign 162.200 481.850 1.000 0.000 up william,jz_south
 sign 160.200 406.200 1.000 0.000 up jz_north
 sign 161.800 406.200 -1.000 0.000 up lex_down,lex_up
 sign 89.800 404.000 -1.000 0.000 left lex_up

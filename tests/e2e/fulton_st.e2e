@@ -32,7 +32,6 @@ expect_no_text "Hard"
 
 # The menu offers it beside the other two, and Play there comes up with a FULT seed of its own.
 main_menu
-key DOWN
 key ENTER
 key DOWN
 key ENTER

@@ -50,7 +50,7 @@ struct Station {
           // Close along the lane, and no wider than it. A metre between samples at 1.1 m
           // cleared strips of the lane beside a paired escalator while its steps kept
           // moving, and it left a few carried cells at the ends of the long one.
-          for (float d = 0; d <= e.shape.run; d += .25f) { const raylib::Vector3 q = to_world(e.at, 0, d); if (std::hypot(x - q.x, z - q.z) < .8f) p.belt[c] = 0; }
+          for (float d = 0; d <= e.shape.run; d += p.hard.people ? .25f : 1.f) { const raylib::Vector3 q = to_world(e.at, 0, d); if (std::hypot(x - q.x, z - q.z) < (p.hard.people ? .8f : 1.1f)) p.belt[c] = 0; }  // older stations keep their exact belts; changing them moved old chains
         }
       }
     }

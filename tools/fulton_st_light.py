@@ -4,7 +4,7 @@
 # There are no screens down here. The sky carries the street, the street lamps put pools on the pavement,
 # and the office lobbies at the foot of the towers throw a little of it back, which is what a narrow
 # Financial District street looks like in the evening anyway.
-GLOW = {'lamp': ((1, .955, .92), 36), 'train': (None, 0), 'ads': (None, .45), 'sky': ((.56, .66, .84), 4.4), 'street_front': (None, .8), 'fs_tower': (None, .55), 'fs_shopfront': (None, 2.5), 'fs_glow_shop': (None, 2.6), 'fs_glow_shop_sign': (None, 1.8), 'fs_shiny_mirror': (None, .55), 'fs_haze': (None, 1.15), 'fs_circles': (None, .9), 'fs_totem': (None, .7), 'fs_center_name': (None, .8), 'fs_directory': (None, .55), 'fs_ads': (None, 14.0), 'fs_screens': (None, 2.2), 'fs_downtown_signs': (None, .35), 'fs_dey_signs': (None, .35), 'fs_glow_band': (None, 3.2), 'fs_glow_ads': (None, 2.4), 'fs_ac_signs': (None, .35), 'fs_jz_signs': (None, .35), 'fs_ac_panel': (None, .25), 'fs_far_tower': (None, .38)}
+GLOW = {'lamp': ((1, .955, .92), 36), 'train': (None, 0), 'ads': (None, .45), 'sky': ((.56, .66, .84), 4.4), 'street_front': (None, .8), 'fs_tower': (None, .55), 'fs_shopfront': (None, 2.5), 'fs_glow_shop': (None, 2.6), 'fs_glow_shop_sign': (None, 1.8), 'fs_shiny_mirror': (None, .55), 'fs_haze': (None, 1.15), 'fs_circles': (None, .9), 'fs_totem': (None, .7), 'fs_center_name': (None, .8), 'fs_directory': (None, .55), 'fs_ads': (None, 14.0), 'fs_screens': (None, 2.2), 'fs_downtown_signs': (None, .35), 'fs_dey_signs': (None, .35), 'fs_glow_band': (None, 1.8), 'fs_glow_ads': (None, 2.4), 'fs_ac_signs': (None, .35), 'fs_jz_signs': (None, .35), 'fs_ac_panel': (None, .25), 'fs_far_tower': (None, .38)}
 sc = start(SPP); sc.render.threads_mode = 'FIXED'; sc.render.threads = int(os.environ.get('THREADS', '4'))   # the Mac is shared, and the build script starts Blender with the same count
 cars_room.pack(1024); C, _ = add_room(sc, 'cars', cars_room, TEX, GLOW, {}, False); objs = {}
 for n, (r, _) in PIECES.items(): r.pack(4096); objs[n] = add_room(sc, n, r, TEX, GLOW, {'tactile': (.62, .74, 3.4), 'fs_hall_floor': (1.5, 1.8, 2.1), 'fs_granite': (1.2, 1.4, 1.7), 'wet_fs_slate': (.85, .95, 1.25)}, True)   # less color off the yellow, or the steel above it looks like brass
@@ -43,7 +43,7 @@ for street in (None, *[n for n in PIECES if n.startswith('fs_up_')]):
 # Scaling the baked general light leaves lamp, shop and screen glow alone, because the
 # renderer adds those after the bake. The A C strip, escalator shaft, street hall and
 # balconies sit in some of the same room files, so place decides, not the file name alone.
-CONCOURSE_LIGHT = np.array((.58, .54, .47), 'f4')
+CONCOURSE_LIGHT = np.array((.82, .78, .70), 'f4')  # dim and warm, but the old .58 left the hall and south concourse too dark to read beside the other stations
 def concourse_spot(zone, x, d):
     return zone in ('center_hall', 'center_downtown_low') or (zone == 'mezz_west' and x < -86 and d < -3.7)
 def concourse_quad(n, q):

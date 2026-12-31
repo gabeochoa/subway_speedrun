@@ -281,7 +281,7 @@ def overhead(n, room, ring, clear, skip):
             for a, b in runs(lambda x, d=d: free(x, d + .52), min(xs), max(xs)):
                 h = HIGH[n]((a + b) / 2, d) + clear; drop = .25 if 'mezz' in n else .16
                 for o, r, m in ((.42, .058, mat), (.56, .034, mat), (.65, .026, 'steel'), (.72, .020, mat)): f.tube((a, d + o, h - drop - r), 'x', r, b - a, m, 7, 8)
-                f.box(a, b, d + .84, d + 1.10, h - drop - .07, h - drop - .03, 'fs_charcoal', 1.2, 'h+', 8)
+                f.box(a, b, d + .858, d + 1.082, h - drop - .07, h - drop - .03, 'fs_charcoal', 1.2, 'h+', 8)  # inside its sides, not in their plane
                 for o in (.84, 1.085): f.box(a, b, d + o, d + o + .015, h - drop - .07, h - drop + .02, 'steel', 1.2, 'h+h-', 8)
                 for x in np.arange(a + 2, b - 1, 3.6):
                     f.tube((x, d + .56, h - drop - .10), 'h', .009, drop + .10, 'steel', 4, 8); f.tube((x, d + .97, h - drop - .07), 'h', .009, drop + .07, 'steel', 4, 8)
@@ -1077,7 +1077,14 @@ def street(n, st, out):
             x, d = c[0] + u[0] * t + v[0] * o, c[1] + u[1] * t + v[1] * o
             if -X < x < X and -3 < d < FRONT and not (walk[0] - 2.4 < x < walk[1] + 2.4 and walk[2] - 2.4 < d < walk[3] + 2.4) and cars < 4:
                 prop(q, name, x, d, out, math.degrees(math.atan2(u[0], u[1])) + (0 if o > 0 else 180)); cars += 1
-    for name, x, d, turn in (('hydrant', -9.5, ln + 2.6, 0), ('bin', 9.5, ln + 1.2, 0), ('bike_rack', 11.0, ln + 1.1, 90), ('bike', 11.0, ln + 1.1, 90), ('newspaper_box', -11.0, ln + 1.0, 0), ('traffic_light', 11.5, ln + 5.0, 180)): prop(q, name, x, d, out, turn)
+    # The same kit at different corners, and not every entrance gets all of it. Every mouth having a hydrant, rack, boxes and light in the same places was a big part of the streets looking copied.
+    k = sum(n.encode())
+    street_kit = [('bin', 9.5 if k % 2 else -9.8, ln + 1.2, 0), ('traffic_light', (11.5 if k % 3 else -11.5), ln + 5.0, 180)]
+    if k % 2: street_kit.append(('hydrant', -9.5 if k % 4 else 10.2, ln + 2.6, 0))
+    if k % 3: street_kit += [('bike_rack', 11.0 if k % 2 else -11.0, ln + 1.1, 90), ('bike', 11.0 if k % 2 else -11.0, ln + 1.1, 90)]
+    if k % 4 in (1, 2): street_kit.append(('newspaper_box', -11.0 if k % 2 else 10.6, ln + 1.0, 0))
+    if k % 5 == 2: street_kit.append(('coffee_cart', -8.8, ln + 3.1, 90))
+    for name, x, d, turn in street_kit: prop(q, name, x, d, out, turn)
     PLAN.floor(out, q.area(-11, 11, ln, ln + 4.2), lambda x, d: S.STREET)
 def fulton_center_street(out):
     """Broadway and Fulton St outside the glass front, in December evening light. The building
@@ -1085,7 +1092,7 @@ def fulton_center_street(out):
     room = ROOMS[PIECE_OF[out]]; z = S.STREET; p = Place(room, 0, 0, z, 0.)
     # sidewalks, then Fulton St north and Broadway west, with the crossing people really use
     for x0, x1, d0, d1, m, zz, den in ((-168, -98, 14, 42, 'dark', -.18, 5), (-156, -100, 18, 26.5, 'sidewalk', 0, 9),
-            (-156, -149, -38, 18, 'sidewalk', 0, 9), (-168, -98, 26.5, 35, 'road', -.14, 5), (-165, -156, -38, 35, 'road', -.14, 5),
+            (-156, -149, -38, 18, 'sidewalk', 0, 9), (-168, -98, 26.5, 35, 'road', -.14, 5), (-165, -156, -38, 26.5, 'road', -.14, 5),
             (-100, -98, -38, 18, 'sidewalk', -.02, 7)):
         p.quad((x0, d0, zz), (x1 - x0, 0, 0), (0, d1 - d0, 0), m, ((x0 / 4.5, d0 / 4.5), ((x1 - x0) / 4.5, 0), (0, (d1 - d0) / 4.5)), den)
     for x in np.arange(-162., -102, 3.2): p.quad((float(x), 30.7, -.115), (1.7, 0, 0), (0, .14, 0), 'step_paint', ((0, 0), (1, 0), (0, .2)), 5)
@@ -1196,11 +1203,11 @@ def shopfront(p, w, kind, top=3.05):
     X = w / 2; uv = ((kind % 2 / 2, (kind // 2 + 1) / 2), (.5, 0), (0, -.5))
     p.box(-X - .14, X + .14, -.02, .10, 0, top + .12, 'fs_charcoal', .8, 'd-', 14)
     p.quad((X, .11, .10), (-w, 0, 0), (0, 0, top - .62), 'fs_glow_shop', uv, 36)
-    for x in (-X - .07, X + .07): p.box(x - .07, x + .07, 0, .48, 0, top + .12, 'brushed', .6, 'h+h-', 14)
+    for x in (-X - .07, X + .07): p.box(x - .07, x + .07, 0, .486, 0, top + .12, 'brushed', .6, 'h+h-', 14)
     p.box(-X - .14, X + .14, 0, .48, top - .52, top + .12, 'fs_charcoal', .8, 'h+h-', 14)
     p.quad((X + .10, .49, top - .50), (-w - .20, 0, 0), (0, 0, .58), 'fs_glow_shop_sign', ((0, (kind + 1) / 4), (1, 0), (0, -.25)), 30)
     p.quad((-X, .42, .10), (w, 0, 0), (0, 0, top - .62), 'glass', ((0, 1), (1, 0), (0, -1)), 6)
-    for x in np.arange(-X, X + .01, w / 4): p.box(float(x) - .035, float(x) + .035, .36, .47, .06, top - .50, 'brushed', .5, 'h+h-', 10)
+    for x in np.arange(-X, X + .01, w / 4): p.box(float(x) - .035, float(x) + .035, .36, .474, .06, top - .50, 'brushed', .5, 'h+h-', 10)
     p.box(-X, X, .36, .47, 0, .10, 'brushed', .6, 'h-', 10); p.box(-X + .3, X - .3, .12, .20, top - .68, top - .60, 'lamp', 1, 'h+h-', 8)
 def elevator_at(room, zone, x, d, angle):
     p = Place(room, x, d, HIGH[zone](x, d), angle); prop(p, 'elevator', 0, 0, zone, foot=(3.1, 2.5)); prop(p, 'folding_gate', .15, -1.78, zone, foot=(1.7, .3))
@@ -2011,7 +2018,7 @@ def ac_detail():
             for d in (-2.78, 2.78): Place(room, float(min(s, x1)), d, z, 0.).tube((0, 0, -.02), 'h', .08, .15, 'fs_charcoal', 10, 8)
     # ---- the strips
     for n, x0, x1, band_to, ads in (('mezz_west', -140.5, -24.5, -24.5, (-84., -72., -60., -40., -18.)),
-            ('mezz_east', 28.5, 69.5, 67.5, (34., 46., 58., 65.))):
+            ('mezz_east', 28.5, 74.5, 67.5, (34., 46., 58., 65.))):
         room, z = room_of(n), 5.; first = len(room.q)
         triangles(room, x0, x1, z + 2.78)
         OVERHEAD.append((room, first, len(room.q)))
@@ -2056,6 +2063,9 @@ def ac_detail():
         for d in ds:
             if not near_stair('mezz_east', x, d, .2): draw_column(Place(room, x, d, z, 0.), CLEAR['mezz_east'], 'mezz_east', 'steel', .20, 'fs_red')
         q.box(x - .10, x + .10, -3.6, 3.6, 2.48, 2.57, 'fs_red', 1, 'h+d+d-', 12)
+    for x in (71., 74., 77.):
+        for d in (-2.4, 0., 2.4):
+            pp = Place(room, x, d, z + 2.72, 0.); pp.tube((0, 0, -.06), 'h', .16, .06, 'fs_charcoal', 12, 8); disc(pp, 0, 0, -.075, .13, 'lamp', 12, 8)
     OVERHEAD.append((room, first, len(room.q)))
     # the wall panel, the glass elevator beside it, machines and bins in the western strip
     room = room_of('mezz_west')
