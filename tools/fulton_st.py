@@ -686,7 +686,6 @@ for n, (p, ln, w, track) in FRAME.items():
         if n == 'william':   # dark niches and signal boxes in the track wall
             for q in np.arange(9., ln, 13.7):
                 p.box(*sorted((far - sgn * .02, far - sgn * .14)), float(q) - .42, float(q) + .42, -.7, .85, 'dark', .7, 'h+h-', 10)
-                p.box(*sorted((far - sgn * .14, far - sgn * .30)), float(q) + 3.2, float(q) + 3.9, 1.15, 1.85, 'fs_charcoal', .5, '', 10)
     # The A C elevator, benches, bins, clocks and name boards are placed by hand in the
     # gaps between its stairs, so nothing stands in front of a stair foot or its sign.
     for q in np.arange(16., ln - 8, 27.4) if n != 'ac' and not n.startswith('jz') else ():
@@ -832,21 +831,21 @@ def open_flight(name, st):
     for x, way in ((a, -1), (b, 1)):   # and from the platform: mesh under the flight, plain tile where it meets the ceiling
         run = lambda s, t: [at(x, d) for d in (s, t)[::way]]
         for s, w in spans(st, 0, ln if open_center else d1):
-            upright(room, *run(s, w), floor, lambda x, d: max(st.h0 + .02, st.step(x, d) - .18), cheek if not open_center else 'brushed', 22)
+            upright(room, *run(s, w), floor, lambda x, d: max(st.h0 + .02, st.step(x, d) - .18), cheek if not open_center else 'brushed', 22) if height_at(st, w) > .45 else None
             upright(room, *run(s, w), lambda x, d: max(st.h0 + .02, st.step(x, d) - .18), side, steel if not open_center else 'fs_charcoal', 22)
         open_center or upright(room, *run(d1, ln + .12), floor, min(ceil, above), 'fs_stair_tile', 32)
         for q in np.arange(.6, d1, 1.5):   # mesh posts
             h = height_at(st, float(q)) - .14
-            if h > .25: p.box(x - .035, x + .035, float(q) - .035, float(q) + .035, 0, h, steel, .6, 'h+h-', 10)
+            if h > .25: p.box(x - .02, x + .02, float(q) - .02, float(q) + .02, 0, h, 'iron', .6, 'h+h-', 10)
         p.box(x - .06, x + .06, 0, d1, 0, .09, 'iron', 1, 'h-', 10)
     # A short flight's ceiling can sit over the floor it reaches. Its back wall stops at
     # that floor, or the underpass steps come up through a blank tiled wall.
     open_center or upright(room, at(b, ln + .12), at(a, ln + .12), floor, min(ceil, above), 'fs_stair_tile', 32)
     if not open_center and ceil - floor > 2.3 and ln > 5:   # a service door and a vent in the back wall, which is what stands there
         p.box(-.48, .48, ln + .10, ln + .16, 0, 2.08, steel, .7, 'h+h-', 14)
-        p.box(-.40, .40, ln + .15, ln + .18, .06, 2.0, 'fs_charcoal', .7, 'h+h-', 12)
+        p.box(-.40, .40, ln + .15, ln + .18, .06, 2.0, 'fs_cream', .7, 'h+h-', 12)
         p.box(-.30, .30, ln + .17, ln + .19, 1.55, 1.92, 'frame_mesh', .5, 'h+h-', 10)
-        p.tube((.34, ln + .22, 1.02), 'h', .014, .30, 'brushed', 6, 10)
+        p.rod((.20, ln - .02, 1.02), (.36, ln - .02, 1.02), .014, 'brushed', 6, 10); p.box(.32, .38, ln - .02, ln + .10, .94, 1.10, 'brushed', .3, '', 10)
     if closed:
         # A flat cream soffit under the mezzanine floor, with the two square lamps the
         # walk passes under on the lower flight. No brow crosses it: the soffit is the lid.

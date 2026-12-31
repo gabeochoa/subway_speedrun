@@ -65,35 +65,73 @@ static void check_signs(const FloorPlan &plan, const std::string &file) {
     l >> word >> x >> d >> fx >> fd >> arrow >> to;
     if (word != "sign") continue;
     signs++;
+    // Every place an arrow names gets checked on its own. This used to keep one best
+    // score across every destination, so a board could be right about the 1 2 3 and
+    // wrong about the shuttle and still pass.
+    //
+    // Following an arrow means walking the floor. The reader commits to the arrow
+    // for a couple of metres, then walks round columns and with the corridor the
+    // way a person does, without coming back behind the sign. The old straight
+    // line scored floor on the far side of walls and stopped dead at a column,
+    // which said more about the line than about the sign.
     const float ahead = std::atan2(fx, -fd), turn = arrow == "left" ? 90 : arrow == "right" ? -90 : arrow == "up_left" ? 45 : arrow == "up_right" ? -45 : 0, a = ahead + turn * PI_F / 180;
-    float best = -99;
-    auto follow = [&](auto far) {
-      // A reader can stand anywhere under a board several metres wide, not only on its exact centre,
-      // where an escalator bank or a column row is often what is standing there.
-      for (float aside : {-1.2f, -.6f, 0.f, .6f, 1.2f}) {
-        float px = x + std::cos(ahead) * aside, pz = -d - std::sin(ahead) * aside;
-        if (!plan.walkable(px, pz)) continue;
-        float from = far(px, pz);
-        for (int i = 0; i < 28; i++) {
-          px += std::sin(a) * .25f, pz += std::cos(a) * .25f;
-          if (uint8_t k = plan.hop[static_cast<size_t>(plan.cell(px, pz))]) px += plan.hops[k].x, pz += plan.hops[k].z;
-          if (plan.walkable(px, pz)) best = std::max(best, from - far(px, pz));
-        }
-      }
-    };
-    for (auto &[name, far] : places)
-      if ((to + ",").contains(name + ",")) follow([&](float px, float pz) { return far[static_cast<size_t>(plan.cell(px, pz))]; });
-    for (size_t g = 0; g < plan.goals.size(); g++) {
-      const Goal &goal = plan.goals[g];
-      std::string named = goal.train < 0 ? goal.name : Trip::platform(plan.trains[static_cast<size_t>(goal.train)]);
-      if (!(to + ",").contains(named + ",") && !(to + ",").contains(goal.name + ",")) continue;
-      follow([&](float px, float pz) { return plan.left(g * plan.tastes, static_cast<size_t>(plan.cell(px, pz))); });
+    std::vector<std::string> named;
+    for (size_t i = 0; i < to.size();) {
+      size_t j = to.find(',', i);
+      named.push_back(to.substr(i, j - i));
+      if (j == std::string::npos) break;
+      i = j + 1;
     }
-    // An arrow across an island can only be followed to the platform edge, so it has to get you
-    // closer rather than clear the distance a corridor arrow has room for.
-    if (best > (arrow == "left" || arrow == "right" ? 0.f : .8f)) continue;
-    Spot s = plan.shift_at(x, -d);
-    std::printf("      sign at %.1f, %.1f (%s) pointing %s to %s: %.1f m closer\n", x + s.x, d - s.z, plan.zones[plan.zone[static_cast<size_t>(plan.cell(x, -d))]].c_str(), arrow.c_str(), to.c_str(), best), lies++;
+    for (const std::string &want : named) {
+      float best = -99;
+      auto follow = [&](auto far) {
+        // A reader can stand anywhere under a board several metres wide, not only on its exact centre,
+        // where an escalator bank or a column row is often what is standing there.
+        for (float aside : {-1.2f, -.6f, 0.f, .6f, 1.2f}) {
+          const float sx = x + std::cos(ahead) * aside, sz = -d - std::sin(ahead) * aside;
+          if (!plan.walkable(sx, sz)) continue;
+          const float from = far(sx, sz);
+          float px = sx, pz = sz;
+          int gap = 0, seed = -1;
+          for (int i = 0; i < 10; i++) {
+            px += std::sin(a) * .25f, pz += std::cos(a) * .25f;
+            if (uint8_t k = plan.hop[static_cast<size_t>(plan.cell(px, pz))]) px += plan.hops[k].x, pz += plan.hops[k].z;
+            if (!plan.walkable(px, pz)) { if (++gap > 4) break; continue; }
+            gap = 0, seed = plan.cell(px, pz);
+          }
+          if (seed < 0) continue;
+          std::map<int, float> seen{{seed, 0}};
+          std::deque<int> queue{seed};
+          const bool hopped = std::abs(px - sx) > 10 || std::abs(pz - sz) > 10;
+          while (!queue.empty()) {
+            int c = queue.front(); queue.pop_front();
+            const float cx = plan.x0 + (static_cast<float>(c % plan.w) + .5f) * FloorPlan::CELL, cz = plan.z0 + (static_cast<float>(c / plan.w) + .5f) * FloorPlan::CELL;
+            best = std::max(best, from - far(cx, cz));
+            if (seen[c] >= 14) continue;
+            std::vector<int> next{c - 1, c + 1, c - plan.w, c + plan.w};
+            if (uint8_t k = plan.hop[static_cast<size_t>(c)]) next.push_back(c + plan.hops[k].cells);
+            for (int n : next) {
+              if (n < 0 || n >= static_cast<int>(plan.cells()) || !plan.open[static_cast<size_t>(n)] || seen.contains(n)) continue;
+              if (std::abs(n - c) == 1 && n / plan.w != c / plan.w) continue;
+              const float nx = plan.x0 + (static_cast<float>(n % plan.w) + .5f) * FloorPlan::CELL, nz = plan.z0 + (static_cast<float>(n / plan.w) + .5f) * FloorPlan::CELL;
+              // No coming back behind the sign, unless a stair has put you on another sheet.
+              if (!hopped && std::abs(nx - sx) < 10 && std::abs(nz - sz) < 10 && (nx - sx) * std::sin(a) + (nz - sz) * std::cos(a) < -1) continue;
+              seen[n] = seen[c] + FloorPlan::CELL, queue.push_back(n);
+            }
+          }
+        }
+      };
+      for (auto &[name, far] : places) if (name == want) follow([&](float px, float pz) { return far[static_cast<size_t>(plan.cell(px, pz))]; });
+      for (size_t g = 0; g < plan.goals.size(); g++) {
+        const Goal &goal = plan.goals[g];
+        std::string platform = goal.train < 0 ? goal.name : Trip::platform(plan.trains[static_cast<size_t>(goal.train)]);
+        if (want != platform && want != goal.name) continue;
+        follow([&](float px, float pz) { return plan.left(g * plan.tastes, static_cast<size_t>(plan.cell(px, pz))); });
+      }
+      if (best > 3.f) continue;
+      Spot s = plan.shift_at(x, -d);
+      std::printf("      sign at %.1f, %.1f (%s) pointing %s to %s: %.2f m closer\n", x + s.x, d - s.z, plan.zones[plan.zone[static_cast<size_t>(plan.cell(x, -d))]].c_str(), arrow.c_str(), want.c_str(), best), lies++;
+    }
   }
   check(signs > 40 && lies == 0, std::format("all {} arrows lead where they promise", signs));
 }
