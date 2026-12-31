@@ -23,6 +23,7 @@ struct Player {
   float stopped = 1;            // arms down: 0 walking, 1 standing
   float back = ARM;             // how far behind the camera you are. With a wall at your back, the camera goes forward instead
   int hits = 0, goal = 0, want = -1;  // want: which of the trains at that platform
+  std::vector<int> same_train;  // Trip's own rule: any of these is your train, because either shuttle will do
   bool alone = true;
   bool held = false;            // on a moving train, or before the doors open: look, but do not walk
   bool can_hurry = true;        // a mode can say nobody hurries, and the computer plays by it too
@@ -307,25 +308,136 @@ private:
     if (exact::hypot(vx, vz) > .15f) yaw += std::remainder(exact::atan2(vx, vz) - yaw, 2 * PI_F) * std::min(1.f, STEP * 2.2f);
   }
 
-  // Plays to win, on the same keys, legs and breath as you.
+
+  // How long the rest of the trip takes at best, in seconds, for every cell: the shortest
+  // way at hurrying speed for the surface under it, with nobody there. The plan's own field
+  // is for a crowd, and it charges up to double near a wall, 1.7 times for the wrong half
+  // of the stairs, eight times at a gate and twice through a train, which is good manners
+  // and a poor speedrun. This one only keeps a little room from the walls, so a narrow
+  // passage still guides you down its middle. Found once for a floor and a goal and kept,
+  // because the search warms it long before anybody watches the run.
+public:
+  const std::vector<float> &seconds_field(const Crowd &c) {
+    if (field && field_goal == goal) return *field;
+    const FloorPlan &f = *c.plan;
+    uint64_t hash = 1469598103934665603u ^ static_cast<uint64_t>(f.w * 131 + f.h);
+    auto mix = [&](const auto &v) { for (size_t i = 0; i < v.size(); i++) hash = (hash ^ v[i]) * 1099511628211u; hash ^= v.size(); };
+    mix(f.open), mix(f.door), mix(f.steep), mix(f.belt), mix(f.hop), mix(f.zone);
+    for (const auto &g : f.goals) for (char ch : g.name) hash = (hash ^ static_cast<uint8_t>(ch)) * 1099511628211u;
+    for (int t : same_train) hash = (hash ^ static_cast<uint64_t>(t + 17)) * 1099511628211u;
+    static std::mutex lock;
+    static std::vector<std::tuple<uint64_t, int, std::shared_ptr<const std::vector<float>>>> kept;
+    std::lock_guard held(lock);
+    for (auto &[h, g, it] : kept)
+      if (h == hash && g == goal) return field_goal = goal, *(field = it);
+    auto out = std::make_shared<std::vector<float>>(f.cells(), 1e9f);
+    using Item = std::pair<float, int>;
+    std::priority_queue<Item, std::vector<Item>, std::greater<>> q;
+    const int bound = f.goals[static_cast<size_t>(goal)].train;
+    const std::vector<int> mine = same_train.empty() ? std::vector<int>{bound} : same_train;
+    auto is_mine = [&](int t) { return std::ranges::contains(mine, t); };
+    for (size_t i = 0; i < f.cells(); i++)
+      if (f.open[i] && (bound >= 0 ? is_mine(f.car[f.zone[i]]) && !f.door[i] : static_cast<int>(f.zone[i]) == f.goals[static_cast<size_t>(goal)].street)) (*out)[i] = 0, q.push({0, static_cast<int>(i)});
+    std::vector<int> hop_head(f.cells(), -1), hop_from, hop_next;
+    auto add_hop = [&](int to, int from) { if (to >= 0 && to < static_cast<int>(f.cells())) hop_from.push_back(from), hop_next.push_back(hop_head[static_cast<size_t>(to)]), hop_head[static_cast<size_t>(to)] = static_cast<int>(hop_from.size()) - 1; };
+    for (size_t i = 0; i < f.cells(); i++) {
+      if (!f.open[i]) continue;
+      if (f.hop[i]) add_hop(static_cast<int>(i) + f.hops[f.hop[i]].cells, static_cast<int>(i));
+      for (uint8_t t : f.onto[i])
+        if (t && is_mine(t - 1)) add_hop(static_cast<int>(i) + f.hops[f.trains[t - 1].into].cells, static_cast<int>(i));  // into your train; every other train is a wall with doors that may be shut
+    }
+    while (!q.empty()) {
+      auto [d, cell] = q.top();
+      q.pop();
+      if (d > (*out)[static_cast<size_t>(cell)]) continue;
+      auto relax = [&](int n, float v) { if (v < (*out)[static_cast<size_t>(n)]) (*out)[static_cast<size_t>(n)] = v, q.push({v, n}); };
+      for (int e = hop_head[static_cast<size_t>(cell)]; e >= 0; e = hop_next[static_cast<size_t>(e)]) relax(hop_from[static_cast<size_t>(e)], d);
+      const int cx = cell % f.w, cz = cell / f.w;
+      for (int dz = -1; dz <= 1; dz++)
+        for (int dx = -1; dx <= 1; dx++) {
+          if (!dx && !dz) continue;
+          const int nx = cx - dx, nz = cz - dz;  // the predecessor walks this step to get here
+          if (nx < 0 || nz < 0 || nx >= f.w || nz >= f.h) continue;
+          const size_t n = static_cast<size_t>(nz * f.w + nx);
+          if (!f.open[n] || f.hop[n] || f.onto[n][0]) continue;
+          if (dx && dz && (!f.open[static_cast<size_t>(cz * f.w + nx)] || !f.open[static_cast<size_t>(nz * f.w + cx)])) continue;
+          const int here_car = f.car[f.zone[static_cast<size_t>(cell)]], there_car = f.car[f.zone[n]];
+          if (here_car != there_car && ((here_car >= 0 && there_car >= 0) || (here_car >= 0 && !is_mine(here_car)) || (f.door[static_cast<size_t>(cell)] != std::max(here_car, there_car) + 1 && f.door[n] != std::max(here_car, there_car) + 1))) continue;  // out of any train, into only yours
+          const float len = FloorPlan::CELL * (dx && dz ? 1.4142f : 1.f), ux = static_cast<float>(dx) * FloorPlan::CELL / len, uz = static_cast<float>(dz) * FloorPlan::CELL / len;
+          const Spot carry = f.belts[f.belt[n]];
+          const float speed = HURRY * (f.steep[n] ? .85f : 1.f) + carry.x * ux + carry.z * uz;
+          if (speed < .3f) continue;
+          relax(static_cast<int>(n), d + len / speed + std::max(0.f, .5f - f.wall[n]) * .05f);
+        }
+    }
+    kept.push_back({hash, goal, out});
+    if (kept.size() > 6) kept.erase(kept.begin());
+    return field_goal = goal, *(field = out);
+  }
+  float seconds_left(const Crowd &c, float px, float pz) {
+    const FloorPlan &f = *c.plan;
+    const std::vector<float> &all = seconds_field(c);
+    const float v = all[static_cast<size_t>(f.cell(px, pz))];
+    if (v < 1e8f) return v;
+    float best = 1e9f;  // a cell the field never reached: the nearest one it did
+    const int cx = static_cast<int>((px - f.x0) / FloorPlan::CELL), cz = static_cast<int>((pz - f.z0) / FloorPlan::CELL);
+    for (int z = cz - 3; z <= cz + 3; z++)
+      for (int x = cx - 3; x <= cx + 3; x++)
+        if (x >= 0 && z >= 0 && x < f.w && z < f.h) best = std::min(best, all[static_cast<size_t>(z * f.w + x)]);
+    return best < 1e8f ? best + 1 : 400.f;
+  }
+
+private:
+  // Plays to win, on the same keys, legs and breath as you. A move is one of these ways
+  // for a second: how much room to give people, how far ahead to look, which side to lean
+  // to when two lines are as good, what to do with its breath, and which gate of a row to
+  // take. The search picks a way a second, so a walk to get its breath back, a squeeze
+  // past somebody and another gate are all things it can actually choose.
+  struct Way { Style style; float lean; int breath; int gate; int field; float turn; bool narrow; };  // breath: 0 planned, 1 hurry, 2 walk
+  static constexpr std::array<Way, 16> WAYS{{
+      {{.60f, .8f, false}, -.9f, 1, -1, 0, 0, false}, {{.50f, .7f, false}, -.45f, 1, 0, 0, 0, false}, {{.70f, .9f, false}, 0, 1, -1, 0, 0, false}, {{.58f, 1.3f, false}, .45f, 1, 1, 0, 0, false},
+      {{.55f, .8f, true}, .9f, 3, -1, 0, 0, false},  {{.60f, .5f, false}, -1.4f, 1, -1, 0, 0, false}, {{.60f, .8f, false}, 1.4f, 0, 0, 2, 0, false}, {{.55f, .8f, false}, 0, 2, -1, 0, 0, false},
+      {{.60f, .8f, false}, 0, 1, -1, 0, -.6f, false}, {{.60f, .8f, false}, 0, 1, -1, 0, .6f, false},
+      // The narrow ways the computer always had, exactly as they were. The search runs them
+      // first, so nothing it finds later can be worse than what it used to find.
+      {{.60f, .8f, false}, 0, 1, -1, 0, 0, true}, {{.50f, .7f, false}, 0, 1, -1, 0, 0, true}, {{.70f, .9f, false}, 0, 1, -1, 0, 0, true},
+      {{.58f, 1.3f, false}, 0, 1, -1, 0, 0, true}, {{.55f, .8f, true}, 0, 3, -1, 0, 0, true}, {{.60f, .5f, false}, 0, 1, -1, 0, 0, true},
+  }};
   void race(const Crowd &c) {
-    const Style &s = STYLES[moves[std::min(moves.size() - 1, static_cast<size_t>(moved / STYLE_FOR))]];
-    if (moved++ % 4 == 0) decide(c, s);
+    const Way &w = WAYS[moves[std::min(moves.size() - 1, static_cast<size_t>(moved / 120))] % WAYS.size()];
+    if (moved++ % 4 == 0) decide(c, w), take += w.turn;
     yaw += std::remainder(take - yaw, 2 * PI_F) * std::min(1.f, STEP * 7);
     keys.forward = exact::cos(take - yaw) * push, keys.right = -exact::sin(take - yaw) * push;
     drive(c);
   }
   float take = 0, push = 0, boxed = 0;  // which way it is going, how hard, and how many seconds it has been hemmed in
+  std::shared_ptr<const std::vector<float>> field;
+  int field_goal = -1;
+  int chosen_gate = -1;
+  float chosen_dir = 0;
 
   // Of all the ways it could go for the next second or two, the one that ends up nearest without touching anybody.
-  void decide(const Crowd &c, const Style &s) {
+  void decide(const Crowd &c, const Way &way) {
+    const Style &s = way.style;
+    const int use_field = way.field, use_gate = way.gate >= 0 ? 1 : 0;
     const FloorPlan &f = *c.plan;
     const size_t route = static_cast<size_t>(goal) * f.tastes, here = static_cast<size_t>(f.cell(x, z));
     const int bound = f.goals[static_cast<size_t>(goal)].train;
     push = 0;
-    if (bound >= 0 && f.car[f.zone[here]] != bound && f.left(route, here) < 4.7f && (c.doors.shut[static_cast<size_t>(bound)] || c.doors.showing[static_cast<size_t>(bound)] != want)) return settled();
-    keys.hurry = can_hurry && (f.steep[here] || !s.save_breath);
-    const Spot *out = recovery(c, 4 * STEP);
+    const float remaining = seconds_left(c, x, z);
+    const std::vector<int> mine = same_train.empty() ? std::vector<int>{bound} : same_train;
+    if (way.narrow && bound >= 0 && f.car[f.zone[here]] != bound && f.left(route, here) < 4.7f && (c.doors.shut[static_cast<size_t>(bound)] || c.doors.showing[static_cast<size_t>(bound)] != want)) return settled();
+    if (!way.narrow && bound >= 0 && !std::ranges::contains(mine, static_cast<int>(f.car[f.zone[here]])) && remaining < 1.1f &&
+        std::ranges::none_of(mine, [&](int t) { return !c.doors.shut[static_cast<size_t>(t)] && (t != bound || c.doors.showing[static_cast<size_t>(t)] == want); }))
+      return settled();
+    // Breath over the whole trip, not by style: the stairs and the last stretch always get
+    // it, a clear hall gets it while there is some, and a crowd is where it comes back,
+    // because hurrying into somebody's back buys nothing. A way can still say hurry or
+    // walk for this second, and the search keeps whichever really was faster.
+    const bool crowded = std::ranges::any_of(close, [&](const Near &i) { return exact::hypot(c.x[i.who] + i.x - x, c.z[i.who] + i.z - z) < 1.4f; });
+    keys.hurry = can_hurry && way.breath != 2 && (way.breath == 1 || (way.breath == 3 && f.steep[here]) || (way.breath == 0 && f.steep[here]) || (way.breath == 0 && (remaining <= breath * PUFF + 1 || breath > .45f || (breath > .15f && !crowded))));
+    const Spot *recovery_out = recovery(c, 4 * STEP);
+    const Spot *out = !way.narrow && f.car[f.zone[here]] >= 0 ? nullptr : recovery_out;  // in a car the door is the way out; a cell path can point through its wall
     boxed = exact::hypot(vx, vz) < .6f ? boxed + 4 * STEP : 0.f;
     const float care = 3 / (1 + 2 * boxed);  // nobody waits for ever
     float to = out ? exact::atan2(out->x - x, out->z - z) : static_cast<float>(f.way(route, here)) / 254 * 2 * PI_F;
@@ -333,13 +445,61 @@ private:
     // The whole body only has to be played out where something solid could reach it before the
     // next decision or two. In an open hall this is the old fan, at the old price.
     const bool careful = out || f.wall[here] < 1.4f || std::ranges::any_of(close, [&](const Near &i) { return (c.x[i.who] + i.x - x) * (c.x[i.who] + i.x - x) + (c.z[i.who] + i.z - z) * (c.z[i.who] + i.z - z) < .64f; });
-    if (f.wall[here] < 1.4f && !out) to = gate_way(c, route, here, to, snug);
+    if (use_gate != 1 && (use_gate == 2 || f.wall[here] < 1.4f) && !out) to = gate_way(c, route, here, to, snug);
+    // A turnstile is chosen once, from several metres away, and then committed to. Picking
+    // again thirty times a second, only once a wall was within 1.4m, meant arriving at
+    // whichever cabinet happened to be there and stopping in it. The choice counts who is
+    // in the channel and how badly the lane's own cells snag a body, because a diagonal
+    // lane is a staircase of quarter-metre cells and some of them a body simply fits
+    // through better than others. Then it lines up with the middle before the cabinet
+    // begins, and the reader is tapped by the ordinary gate code on the way through.
+    const FloorPlan::Gate *aim_gate = nullptr;
+    float gate_dir = 0;
+    if (chosen_gate >= 0) {
+      const auto &g = f.gates[static_cast<size_t>(chosen_gate)];
+      if (-chosen_dir * g.past(x, z) < -2.2f || exact::hypot(g.x - x, g.z - z) > 14) chosen_gate = -1;
+    }
+    if (use_gate == 1 && chosen_gate < 0 && !out) {
+      std::vector<std::pair<float, int>> row;
+      for (size_t gi = 0; gi < f.gates.size(); gi++) {
+        const auto &g = f.gates[gi];
+        const float dist = exact::hypot(g.x - x, g.z - z), past = g.past(x, z), dir = past > 0 ? -1.f : 1.f, along = -dir * past;
+        if (dist > 9 || along < .4f || along > 8 || std::fabs(g.aside(x, z)) > 7) continue;
+        const float there = seconds_left(c, g.x, g.z);
+        if (remaining - there < dist / 6 || remaining > there + dist / 2.5f + 1) continue;  // a gate on the way is about as much closer as it is far
+        float busy = 0, snag = 0;
+        for (const Near &i : close) busy += std::fabs(g.aside(c.x[i.who] + i.x, c.z[i.who] + i.z)) < .55f && std::fabs(g.past(c.x[i.who] + i.x, c.z[i.who] + i.z)) < 2.4f;
+        for (float d = -1; d <= 1; d += .1f) snag += !fits(c, g.x + g.out.x * d, g.z + g.out.z * d, g.out.x * dir, g.out.z * dir, SIDEWAYS, 2);
+        row.push_back({there * 4 + dist + busy * 3.f + snag * .7f + std::fabs(g.aside(x, z)) * .3f, static_cast<int>(gi)});
+      }
+      std::ranges::sort(row);
+      if (!row.empty()) chosen_gate = row[static_cast<size_t>(std::min<int>(way.gate, static_cast<int>(row.size()) - 1))].second, chosen_dir = f.gates[static_cast<size_t>(chosen_gate)].past(x, z) > 0 ? -1.f : 1.f;
+    }
+    if (chosen_gate >= 0 && !out) {
+      aim_gate = &f.gates[static_cast<size_t>(chosen_gate)], gate_dir = chosen_dir;
+      const float along = -gate_dir * aim_gate->past(x, z), point = along > 3.5f ? -2.0f : 1.8f;  // line up first, then through
+      to = exact::atan2(aim_gate->x + aim_gate->out.x * gate_dir * point - x, aim_gate->z + aim_gate->out.z * gate_dir * point - z);
+    }
+    if (const int car = f.car[f.zone[here]]; !way.narrow && car >= 0 && !std::ranges::contains(mine, car) && !out && boxed > .3f) {
+      // Get off through a door that is actually there. Following a field through a car
+      // wall, with somebody in the doorway, is how a whole trip used to find no run at all.
+      float least = 1e9f;
+      for (Spot d : f.trains[static_cast<size_t>(car)].doors) {
+        const Spot o = f.trains[static_cast<size_t>(car)].out(d);
+        const float cost = exact::hypot(d.x - x, d.z - z) + seconds_left(c, d.x + o.x, d.z + o.z) * 2;
+        if (cost < least) least = cost, to = exact::atan2(d.x + o.x * .8f - x, d.z + o.z * .8f - z);
+      }
+    }
+    if (!way.narrow && boxed > 2.f) {  // stuck fast: go somewhere else for a second, and the search keeps whichever way out worked
+      take = to + way.lean + static_cast<float>(static_cast<int>(moved / 120) % 3 - 1) * .8f, push = 1;
+      return;
+    }
     std::array<Near, 64> near_close; size_t near_n = 0;
     if (careful) for (const Near &i : close) if (near_n < near_close.size() && (c.x[i.who] + i.x - x) * (c.x[i.who] + i.x - x) + (c.z[i.who] + i.z - z) * (c.z[i.who] + i.z - z) < 6.25f) near_close[near_n++] = i;
     const float legs_now = legs(), ease = 1 - std::pow(1 - STEP * 8, 4.f);
     const float now = exact::atan2(vx, vz), climb = f.steep[here] ? .85f : 1.f, top = (keys.hurry && !winded && breath > .03f ? HURRY : WALK) * legs() * climb;
     float best = 1e9f;
-    const std::array<float, 3> shares = careful ? std::array<float, 3>{1.f, .75f, .5f} : std::array<float, 3>{1.f, .5f, 0};
+    const std::array<float, 3> shares = !way.narrow && boxed > .8f ? std::array<float, 3>{1.f, 1.f, 1.f} : careful ? std::array<float, 3>{1.f, .75f, .5f} : std::array<float, 3>{1.f, .5f, 0};  // hemmed in for a while: push, do not dawdle
     for (int k = careful ? -18 : -13; k <= (careful ? 18 : 13); k++)
       for (int si = 0; si < (careful ? 3 : 2); si++) {
         const float share = shares[static_cast<size_t>(si)];
@@ -389,7 +549,7 @@ private:
           if (t < .55f) worst = std::min(worst, clear);
           cost += std::max(0.f, GIRTH + .06f - clear) * (t < .5f ? 120.f : 16.f) * dt + std::max(0.f, GIRTH - clear) * (t < .5f ? 1600.f : 120.f) * dt;
         }
-        cost += f.left_from(route, px, pz) + (careful ? std::max(0.f, GIRTH + .03f - worst) * 35.f : std::max(0.f, .30f - f.wall[static_cast<size_t>(f.cell(px, pz))]) * 1.5f);
+        cost += (use_field == 2 ? f.left_from(route, px, pz) + seconds_left(c, px, pz) * 6 : use_field ? seconds_left(c, px, pz) * 12 : f.left_from(route, px, pz)) - way.lean * .06f * ((px - x) * exact::cos(to) - (pz - z) * exact::sin(to)) + (aim_gate ? std::fabs(aim_gate->aside(px, pz)) * (-gate_dir * aim_gate->past(px, pz) < 3 ? .4f : .1f) : 0.f) + (careful ? std::max(0.f, GIRTH + .03f - worst) * 35.f : std::max(0.f, .30f - f.wall[static_cast<size_t>(f.cell(px, pz))]) * 1.5f);
         for (const Near &i : close) {
           const float dx = c.x[i.who] + i.x - x, dz = c.z[i.who] + i.z - z, wx = ux - c.vx[i.who], wz = uz - c.vz[i.who], fast = wx * wx + wz * wz, t = std::clamp((dx * wx + dz * wz) / (fast + .03f), 0.f, s.ahead + .3f), miss = exact::hypot(dx - wx * t, dz - wz * t), soon = 1 - t / (s.ahead + 1);
           if (miss < s.room) cost += (s.room - miss) * care * soon;

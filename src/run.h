@@ -41,6 +41,11 @@ struct Run {
       { loading_times::Span timed("trip plan"); trip.plan(plan, seed); }
       start = trip.first_step(plan);
       you.goal = static_cast<int>(trip.to), you.want = trip.want;
+      // Trip says either shuttle counts. The timetable says whether the other one will
+      // even be there when a perfect run arrives, and aiming at an empty track is worse
+      // than never knowing about it.
+      for (int t : trip.same_train)
+        if (t == trip.boards || std::ranges::any_of(trip.trains[static_cast<size_t>(t)].visits, [&](const Train::Visit &v) { return v.due < trip.best * .8f && v.leaves > trip.best * .35f; })) you.same_train.push_back(t);
       you.x = start.x, you.z = start.z;
       you.yaw = trip.came >= 0 ? to_platform(trip.came) : static_cast<float>(plan.way(trip.to * plan.tastes, static_cast<size_t>(plan.cell(start.x, start.z)))) / 254.f * 2 * PI_F;
     } else {
