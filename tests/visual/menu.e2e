@@ -22,8 +22,7 @@ key DOWN
 key ENTER
 key RIGHT
 key ENTER
-wait 2
-expect_screenshot menu_circles
+wait 1.98
 key ESC
 key UP
 key ENTER
@@ -97,3 +96,17 @@ until 6
 wait 2
 key ESC
 expect_screenshot menu_with_a_trip
+
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key DOWN
+key DOWN
+key DOWN
+key ENTER
+key RIGHT
+key ENTER
+wait 2
+expect_screenshot menu_circles
