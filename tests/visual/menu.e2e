@@ -18,6 +18,7 @@ expect_screenshot menu_plan
 key DOWN
 key DOWN
 key DOWN
+key DOWN
 key ENTER
 key RIGHT
 key ENTER

@@ -104,16 +104,29 @@ inline std::vector<Modifier> all_modifiers() {
       {"snow_storm", "Snow storm", "The air outside is white, and the steps hold snow.", {128, 129, 131, 255}, nullptr, "weather"},
       {"noon", "Noon", "The street is flat and bright, and your eyes need a moment either way at the top of the stairs.", {252, 180, 10, 255}, nullptr, "time"},
   });
+  std::ranges::stable_sort(out, {}, [](const Modifier &m) { return std::string(m.group) == "time" ? 0 : std::string(m.group) == "weather" ? 1 : 2; });
   return out;
 }
 inline bool modifier_on(const Modifier &m) { if (m.mode) return modes::on(*m.mode); const Setting *s = Setting::find(m.id); return s && *s > 0; }
+inline bool modifiers_clash(const Modifier &a, const Modifier &b) {
+  if (a.id == b.id) return false;
+  if (*a.group && std::string(a.group) == b.group) return true;
+  auto pair = [&](const char *x, const char *y) { return (a.id == x && b.id == y) || (a.id == y && b.id == x); };
+  return pair("rain_at_night", "noon") || pair("walk_only", "rush_hour");
+}
+inline void modifier_set(const Modifier &m, bool on) {
+  if (m.mode) { if (modes::on(*m.mode) != on) modes::toggle(*m.mode); }
+  else if (Setting *s = Setting::find(m.id)) s->set(on ? 1.f : 0.f);
+}
 inline void modifier_toggle(const std::vector<Modifier> &every, size_t at) {
-  if (every[at].mode) return modes::toggle(*every[at].mode);
-  Setting *s = Setting::find(every[at].id);
-  if (!s) return;
-  const bool lighting = *s <= 0;
-  if (lighting && *every[at].group) for (const Modifier &m : every) if (std::string(m.group) == every[at].group) if (Setting *o = Setting::find(m.id)) o->set(0);
-  s->set(lighting ? 1.f : 0.f);
+  const bool lighting = !modifier_on(every[at]);
+  if (lighting) for (const Modifier &m : every) if (modifiers_clash(every[at], m)) modifier_set(m, false);
+  modifier_set(every[at], lighting);
+}
+inline std::string modifier_instead(const std::vector<Modifier> &every, const Modifier &m) {
+  std::string out;
+  for (const Modifier &o : every) if (modifiers_clash(m, o)) out += (out.empty() ? "Instead of " : " and ") + o.label;
+  return out.empty() ? out : out + ".";
 }
 
 struct Canvas;
@@ -721,8 +734,8 @@ template <class G> void Menu::keys(G &g, float dt) {
   auto move = [&](int by) {
     if (!choices.empty() && here().kind == Choice::ModeRow && modifiers_open) {  // up and down cross the grid first, then leave it
       const int total = static_cast<int>(all_modifiers().size());
-      if (by > 0 && modifier_at < 6) { modifier_at = std::min(total - 1, modifier_at + 6), noises.push_back({Noise::Move, at}); return; }
-      if (by < 0 && modifier_at >= 6) { modifier_at -= 6, noises.push_back({Noise::Move, at}); return; }
+      if (by > 0 && modifier_at < 5) { modifier_at = std::min(total - 1, modifier_at + 5), noises.push_back({Noise::Move, at}); return; }
+      if (by < 0 && modifier_at >= 5) { modifier_at -= 5, noises.push_back({Noise::Move, at}); return; }
     }
     const int n = static_cast<int>(choices.size());
     if (!n) return;

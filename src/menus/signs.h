@@ -56,7 +56,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
       const float top = main ? 310.f : 202.f;
       // One usual thing, big and first. The rest stand in groups, and Back is quiet at the end.
       auto primary = [&](size_t i) { return i == 0 && (main || m.page == Menu::PlayPage); };
-      auto row_h = [&](size_t i) { return m.choices[i].kind == Choice::ModeRow ? 240.f : m.choices[i].kind == Choice::Today ? 112.f : primary(i) ? 100.f : main ? 86.f : m.page == Menu::Daily ? 72.f : m.page == Menu::Controls ? 60.f : 82.f; };
+      auto row_h = [&](size_t i) { return m.choices[i].kind == Choice::ModeRow ? 330.f : m.choices[i].kind == Choice::Today ? 112.f : primary(i) ? 100.f : main ? 86.f : m.page == Menu::Daily ? 72.f : m.page == Menu::Controls ? 60.f : 82.f; };
       auto lead = [&](size_t i) { return !m.choices[i].section.empty() ? (m.page == Menu::Controls ? 76.f : 44.f) : m.choices[i].kind == Choice::GoPlan ? 82.f : m.choices[i].kind == Choice::Back && i ? 8.f : 0.f; };  // an empty row keeps planning apart from today
       auto height_of = [&](size_t i) { return lead(i) + row_h(i); };
       auto offset_of = [&](float at) {
@@ -92,8 +92,13 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
             if (y >= top && y + row <= top + tall) c.hit(static_cast<int>(i), x, y, w, row);
             continue;
           }
+          c.text("Time of day", x + 36, y + 66, 30, soft, false);
+          c.text("Weather", x + 360, y + 66, 30, soft, false);
+          c.rounded(x + 28, y + 104, 285, 82, 41, {38, 38, 42, 255});
+          c.rounded(x + 352, y + 104, 193, 82, 41, {38, 38, 42, 255});
+          c.text("The rest", x + 36, y + 202, 30, soft, false);
           for (size_t k = 0; k < every.size(); k++) {
-            const float cx = x + 76 + static_cast<float>(k % 6) * 92, cy = y + 108 + static_cast<float>(k / 6) * 84;
+            const float cx = k < 3 ? x + 76 + k * 92 : k < 5 ? x + 400 + (k - 3) * 92 : x + 76 + (k - 5) * 92, cy = y + (k < 5 ? 145 : 276);
             Hud::modifier_icon(every[k].id, cx * c.u, c.Y(cy), 32 * c.u, every[k].color, modifier_on(every[k]));
             if (static_cast<int>(i) == m.at && static_cast<int>(k) == m.modifier_at) c.ring({cx, cy}, 32, 38, white);
             m.hits.push_back({static_cast<int>(i), cx - 46, cy - 42, 92, 84, static_cast<int>(k)});
@@ -147,7 +152,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
       if (tooltip_y >= 0) {
         const auto every = all_modifiers();
         const Modifier &mode = every[static_cast<size_t>(std::clamp(m.modifier_at, 0, static_cast<int>(every.size()) - 1))];
-        const float pw = 480, px = x + w + 30, py = tooltip_y + 40 + static_cast<float>(m.modifier_at / 6) * 84;
+        const float pw = 480, px = x + w + 30, py = tooltip_y + 40 + static_cast<float>(m.modifier_at >= 5) * 110;
         std::vector<std::string> lines; std::string line;
         for (size_t a = 0; a <= mode.about.size();) {
           const size_t sp = mode.about.find(' ', a); const std::string word = mode.about.substr(a, sp == std::string::npos ? sp : sp - a);
@@ -155,6 +160,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
           line += (line.empty() ? "" : " ") + word; if (sp == std::string::npos) break; a = sp + 1;
         }
         if (!line.empty()) lines.push_back(line);
+        if (const std::string instead = modifier_instead(every, mode); !instead.empty()) { std::string l; for (size_t a=0;a<=instead.size();) { const size_t sp=instead.find(' ',a); const std::string w=instead.substr(a,sp==std::string::npos?sp:sp-a); if(!l.empty()&&c.wide(l+" "+w,30,false)>pw-40) lines.push_back(l),l.clear(); l+=(l.empty()?"":" ")+w; if(sp==std::string::npos)break; a=sp+1; } lines.push_back(l); }
         const float ph = 58 + 20 + lines.size() * 36 + (mode.counts ? 0 : 48) + 20;
         c.shadow(px, py, pw, ph, 20, 160);
         c.rect(px, py, pw, ph, {10, 10, 12, 255});

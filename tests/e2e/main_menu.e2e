@@ -18,37 +18,32 @@ expect_text "Modifiers"
 key DOWN
 key DOWN
 key DOWN
+expect_text "Rush hour"
+key DOWN
 expect_text "Five trips in a row"
 key RIGHT
 expect_text "Walking only"
 key ENTER
-wait 2
-mouse_move 116 177
+key RIGHT
 expect_text "No signs"
-click 116 177
+key ENTER
 key ENTER
 key LEFT
 key ENTER
-# Arrows cross the grid in all four directions, and one time of day puts another out.
-key DOWN
-expect_text "Three friends"
-key RIGHT
+key UP
 key RIGHT
 key RIGHT
 expect_text "Noon"
 key ENTER
-key UP
-expect_text "Three in the morning"
+key LEFT
+key LEFT
 key ENTER
 expect_text "The run doesn't count."
-key DOWN
-expect_text "Noon"
 key /
 type "set noon"
 key ENTER
 expect_terminal_output_contains "noon is 0"
 key ESC
-key UP
 key ENTER
 expect_text "Practice"
 key UP
