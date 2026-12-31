@@ -259,6 +259,7 @@ def steel(name, base, seed, chips=.5):
     S = 512; n1 = noise(S, S, [(180, 1), (56, .8), (18, .5)], seed); runs = noise(6, S, [(36, 1), (10, .7)], seed + 1)[:1].repeat(S, 0); chip = np.clip(noise(S, S, [(52, 1), (15, .8)], seed + 2) * 3.2 - 2.58, 0, 1)
     c = base[None, None] * ((.84 + .20 * n1 + .07 * runs))[..., None]; c = c * (1 - chip[..., None] * chips * rgb(.3, .35, .3)); normal(name, n1 * 1.6 + runs * .6 + chip, 1.0); save(name, c)
 steel('ts_green', rgb(.075, .20, .13), 201)
+steel('ts_blue', rgb(.07, .15, .30), 203)
 steel('ts_gray', rgb(.30, .31, .33), 207, .3)
 steel('ts_cream', rgb(.87, .845, .79), 213, .35)
 steel('ts_white', rgb(.90, .895, .87), 215, .22)
@@ -272,7 +273,7 @@ def rivet_face(name, base, seed):
         for cy in range(42, H2, 84):
             y, x = np.mgrid[0:H2, 0:W2]; q = np.exp(-(((x - cx) / 15.) ** 2 + ((y - cy) / 15.) ** 2)); h = h + q * 3; c = c * (1 + q[..., None] * .22 - np.exp(-(((x - cx - 8) / 15.) ** 2 + ((y - cy - 8) / 15.) ** 2))[..., None] * .22)
     normal(name, h, 1.2); save(name, c)
-rivet_face('ts_rivets_cream', rgb(.87, .845, .79), 227); rivet_face('ts_rivets_green', rgb(.075, .20, .13), 229); rivet_face('ts_rivets_dark', rgb(.20, .22, .25), 231)
+rivet_face('ts_rivets_cream', rgb(.87, .845, .79), 227); rivet_face('ts_rivets_green', rgb(.075, .20, .13), 229); rivet_face('ts_rivets_dark', rgb(.20, .22, .25), 231); rivet_face('ts_rivets_blue', rgb(.07, .15, .30), 235)
 if want('ts_block'):
     S = 512; im = Image.new('RGB', (S, S), (52, 58, 58)); d = ImageDraw.Draw(im); r = np.random.default_rng(233)
     for i in range(4):
@@ -880,7 +881,7 @@ if want('ts_poem'):
     lines = ('The doors were open.', 'I ran the long way.', 'Everybody knew the turn.', 'My coffee stayed warm.', 'The ramp took my breath.', 'A train sighed below.', 'I made the last car.', 'Morning, again.')
     S = Image.new('RGB', (1024, 1024), (20, 20, 22)); d = ImageDraw.Draw(S)
     for i, t in enumerate(lines):
-        y = 128 * i; d.rectangle((0, y, 1024, y + 128), fill=(236, 234, 226)); d.rectangle((0, y, 1024, y + 7), fill=(24, 24, 26)); d.rectangle((0, y + 121, 1024, y + 128), fill=(24, 24, 26)); s = 58
+        y = 128 * i; d.rectangle((0, y, 1024, y + 128), fill=(236, 234, 226)); d.rectangle((0, y, 1024, y + 7), fill=(24, 24, 26)); d.rectangle((0, y + 121, 1024, y + 128), fill=(24, 24, 26)); s = 78
         while font(s, 0).getlength(t.upper()) > 920: s -= 2
         d.text((512, y + 66), t.upper(), font=font(s, 0), fill=(26, 26, 30), anchor='mm')
     flat_normal('ts_poem'); save('ts_poem', np.asarray(S).astype('f4') / 255)
