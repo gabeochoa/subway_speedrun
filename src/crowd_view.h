@@ -224,7 +224,7 @@ public:
       for (int f = 0; f < coffee_frames; f++) {
         const size_t source = static_cast<size_t>(f < 8 ? f * 3 : walk_frames) * static_cast<size_t>(points) * 4;
         auto frame = std::vector<uint16_t>(moves.back().data.begin() + static_cast<long>(source), moves.back().data.begin() + static_cast<long>(source + static_cast<size_t>(points) * 4));
-        for (size_t k = 0; k < cup_points.size(); k++) std::copy_n(cup_arm.begin() + static_cast<long>((static_cast<size_t>(f) * cup_points.size() + k) * 4), 4, frame.begin() + arm_points[k] * 4);
+        for (size_t k = 0; k < cup_points.size(); k++) std::copy_n(cup_arm.begin() + static_cast<long>((static_cast<size_t>(f) * cup_points.size() + k) * 4), 4, frame.begin() + cup_points[k] * 4);
         moves.back().data.insert(moves.back().data.end(), frame.begin(), frame.end());
       }
       widest = std::max(widest, points);
