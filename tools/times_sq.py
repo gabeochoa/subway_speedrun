@@ -146,10 +146,10 @@ def near_fare(zone, x, d, room, things=False):
 # What each part is made of, from the footage: floor, wall, ceiling, columns. No two halls share a face now. The
 # rebuilt shuttle end is dark and clean with round charcoal columns, Broadway keeps its teal rosettes, 41 St is
 # glass block, the 7 Avenue side keeps the old IRT work, and the passages each have their own stripe.
-LOOK = {'hall42_w': ('ts_hall_floor', 'ts_main_wall', 'ts_ceiling_old', 'ts_cream'),
+LOOK = {'hall42_w': ('ts_shuttle_floor', 'ts_main_wall', 'ts_ceiling_old', 'ts_cream'),
     'hall42': ('ts_shuttle_floor', 'ts_new_wall', 'ts_ceiling_new', 'ts_charcoal'),
-    'north_ent': ('ts_hall_floor', 'ts_entry_wall', 'ts_ceiling_new', 'ts_charcoal'),
-    'upper_bway': ('ts_hall_floor', 'ts_bway_hall', 'ts_ceiling_old', 'ts_cream'),
+    'north_ent': ('ts_shuttle_floor', 'ts_entry_wall', 'ts_ceiling_new', 'ts_charcoal'),
+    'upper_bway': ('ts_shuttle_floor', 'ts_bway_hall', 'ts_ceiling_old', 'ts_cream'),
     'upper_41': ('ts_hall_floor', 'ts_41_wall', 'ts_ceiling_old', 'ts_cream'),
     'upper_7ave': ('ts_hall_floor', 'ts_irt_hall', 'ts_ceiling_old', 'ts_cream'),
     'irt_40': ('ts_hall_floor', 'ts_irt_hall', 'ts_ceiling_old', 'ts_green'),
@@ -348,7 +348,7 @@ def draw_column(p, clear, zone, kind, wide, name=None, notice=None):
 
 # ---- halls and passages. Surveyed rings on a level meet at zone cuts; drawn slabs keep only the new part,
 # and a wall segment goes missing wherever another hall on that sheet is already outside it or it plugs a stair.
-built = []
+built = []; HALL_LAMPS = []
 for n in HALLS:
     room, ring, clear = room_of(n), RING[n], CLEAR[n]; earlier = [RING[m] for m in built if PLAN.sheet[m] == PLAN.sheet[n]]
     turn = math.radians(FACE[n][1])
@@ -401,7 +401,7 @@ for n in HALLS:
                 for o in (-grid / 4, grid / 4):
                     q = at_(lx + o, ld)
                     if all(inside(at_(lx + o + k, ld), ring) and not any(inside(at_(lx + o + k, ld), r) for r in earlier + LID_HOLES[n]) for k in (-1.0, 0, 1.0)) and not near_stair(n, *q, .1) and not (n == 'lower' and in_lower_block(*q, .3)):
-                        drop = .55 if n == 'north_ent' else .22; lamp(Place(room, *q, HIGH[n](*q), turn), 0, 0, clear - drop, clear, True, grid / 2 - .25)
+                        drop = .55 if n == 'north_ent' else .22; HALL_LAMPS.append((n, q)); lamp(Place(room, *q, HIGH[n](*q), turn), 0, 0, clear - drop, clear, True, grid / 2 - .25)
     built.append(n)
 
 # Where two halls of different heights meet, the taller one looks at a bulkhead, not into the void over the lower
@@ -429,6 +429,20 @@ def bulkheads():
                 p, q = (q, p) if h1 > h2 else (p, q); room = room_of(tall)
                 upright(room, p, q, lo + .07, hi, FACE[tall][6], 16); upright(room, p, q, lo, lo + .07, 'ts_charcoal', 12)
 bulkheads()
+# The bay grid skips a lamp wherever its ends would clip a ring or a hole, and a narrow
+# end of a hall could lose every lamp that way. The east end of 40 St came out pitch
+# black, with a black corner in the 41 St hall for the same reason. Any drawn floor
+# with no lamp within four and a half metres gets one of its own now.
+for n in HALLS:
+    if n in ('pa_ramp', 'pa_passage', 'bryant', 'lower'): continue
+    room, ring, clear = room_of(n), RING[n], CLEAR[n]; f = frame_of(n, room); local = [f.back(*q) for q in ring]
+    xs, ds = [q[0] for q in local], [q[1] for q in local]
+    for lx in np.arange(min(xs), max(xs), 1.5):
+        for ld in np.arange(min(ds), max(ds), 1.5):
+            q = tuple(f.put(lx, ld)[:2])
+            if not inside(q, ring) or any(inside(q, h) for h in FLOOR_HOLES[n] + LID_HOLES[n]) or near_stair(n, *q, .4): continue
+            if any(m == n and math.dist(q, o) < (2.6 if n in ('bmt_40', 'irt_40', 'upper_41') else 4.5) for m, o in HALL_LAMPS): continue
+            HALL_LAMPS.append((n, q)); lamp(Place(room, *q, HIGH[n](*q), math.radians(FACE[n][1])), 0, 0, clear - .22, clear, True, 1.9)
 
 # ---- platform frames, with the shuttle kept on its traced curve
 def curved(room, pts, h):
@@ -457,10 +471,10 @@ def track_roof(n, p, lo, hi, a, b, up):
     """The dark roof over a track, cut by the Broadway well where the well really comes through it."""
     ob = local_box(p, OVAL) if n.startswith('bmt') else None
     if not ob or ob[1] <= lo or ob[0] >= hi or ob[3] <= a or ob[2] >= b: over_track(p, lo, hi, a, b, up); return
-    d0, d1 = max(a, ob[2]), min(b, ob[3]); over_track(p, lo, hi, a, d0, up); over_track(p, lo, hi, d1, b, up)
-    h = float(p.put(0, 0)[2]) + up; slab(p.room, [p.area(lo, hi, d0, d1), OVAL], lambda i: i[0] and not i[1], lambda x, d: h, 'iron', tile_angle(p), True, 12)
-    for d in np.arange(d0 + .75, d1, 1.5):
-        if not inside(tuple(p.put((lo + hi) / 2, d)[:2]), OVAL): p.box(lo, hi, d - .06, d + .06, up - .22, up, 'iron', 1, 'h+x+x-', 10)
+    h = float(p.put(0, 0)[2]) + up; holes = [OVAL, *[stair_ring(k) for k, st in STAIR.items() if st.lower == n]]
+    slab(p.room, [p.area(lo, hi, a, b), *holes], lambda i: i[0] and not any(i[1:]), lambda x, d: h, 'iron', tile_angle(p), True, 12)
+    for d in np.arange(a + .75, b, 1.5):
+        if not any(inside(tuple(p.put(q, d)[:2]), r) for q in (lo, (lo + hi) / 2, hi) for r in holes): p.box(lo, hi, d - .06, d + .06, up - .22, up, 'iron', 1, 'h+x+x-', 10)
 def end_wall(n, p, x, d, clear):
     """A platform end, with a gap only where a stair really runs through it."""
     spans = [(-x, x)]
@@ -590,6 +604,11 @@ def shuttle_ends(p, ln, x):
     # between the flights, and round the south track end as far as the first door. East of the last
     # door both edges are railed to the passage, which is where a player would otherwise walk off.
     shuttle_railing(p, [(-3.55, .28), (-.18, .28)]); shuttle_railing(p, [(2.95, .28), (4.02, .28), (4.02, 3.30)])
+    # Iron round the old track ends in the hall as well, so they read as closed off
+    # rather than an open pit beside the gates.
+    for e in (-4.02, 4.02):
+        shuttle_railing(p, [(e, -5.8), (e, .28)])
+    shuttle_railing(p, [(-8.2, -5.8), (-4.02, -5.8)]); shuttle_railing(p, [(4.02, -5.8), (8.2, -5.8)])
     block(p, -3.55, -.18, .05, .45, 'shuttle'); block(p, 2.95, 4.3, .05, .45, 'shuttle'); block(p, 3.94, 4.3, .28, 3.30, 'shuttle')
     shuttle_railing(p, [(-4.02, 93.8), (-4.02, 99.3), (-3.30, 99.3)]); shuttle_railing(p, [(4.02, 93.8), (4.02, 99.25)])
     block(p, -4.3, -3.94, 93.8, 99.4, 'shuttle'); block(p, 3.94, 4.3, 93.8, 99.4, 'shuttle'); block(p, -4.3, -3.30, 99.1, 99.55, 'shuttle')
@@ -664,8 +683,8 @@ for n, (p, ln, w) in FRAME.items():
         slab(p.room, [p.area(max(-x, ob[0]), min(x, ob[1]), max(0., ob[2]), min(ln, ob[3])), OVAL, *[p.area(*r) for r in lid_holes]], lambda i: i[0] and not any(i[1:]), lambda x, d: h, LOOK[n][2], tile_angle(p), True, 34)
     for sgn in (-1, 1):
         inner = INNER.get(n) == sgn; far = sgn * (x + (3.3 if n.startswith('irt') and inner else 4.0 if inner else 4.1)); lo, hi = sorted((sgn * x, far))
-        track_roof(n, p, lo, hi, -15, ln + 15, clear + .16)
-        for a, b, low in track_runs(n, p, lo, hi, -15, ln + 15):
+        track_roof(n, p, lo, hi, -6 if n == 'shuttle' else -15, ln + 15, clear + .16)
+        for a, b, low in track_runs(n, p, lo, hi, -6 if n == 'shuttle' else -15, ln + 15):
             bed(p, lo, hi, sgn * (x + (1.63 if n.startswith('bmt') else 1.46)), a, b, sgn, bway=n.startswith('bmt'), low=low)
             lip(p, sgn * x, sgn, max(a, 0) if n == 'shuttle' else a, min(b, ln + 2.8) if n == 'shuttle' else b, clear, low)
             inner or track_wall(p, far, sgn, a, b, clear + .16, LOOK[n][1], tab=TABLET[n], post=LOOK[n][3], low=low)
@@ -681,7 +700,8 @@ for n, (p, ln, w) in FRAME.items():
         if not near_stair(n, *p.put(0, q)[:2], 2.2) and all(abs(q - t) > 1.1 for t in [*np.arange(28, ln, 48.), *np.arange(18, ln, 44.)]): draw_column(Place(p.room, *p.put(0, q)[:2], float(p.put(0, q)[2]), math.radians(p.heading(q))), clear, n, 'green', .15, i % 2, i % 4 if i % 6 == 2 else None)
     for i, q in enumerate(np.arange(16., ln - 8, 27.4)):
         # A bench in the middle of the platform here and there, a bin by it, and seats people can actually use.
-        if near_stair(n, *p.put(0, q)[:2], 4.0): continue
+        q = next((float(q + o) for o in (0, 3, -3, 6, -6, 9, -9) if 8 < q + o < ln - 8 and not near_stair(n, *p.put(0, q + o)[:2], 4.0)), None)
+        if q is None: continue
         if n == 'shuttle': shuttle_lean(p, float(q))
         else: prop(p, 'bench', 0, float(q), n, foot=(.65, 2.4))
         prop(p, 'bin', 1.15 if n == 'shuttle' else .75, float(q + 2.7 if n == 'shuttle' else q + 1.7), n, foot=(.6, .6)); prop(p, 'dome_cam', 0, float(q), n, h=clear - .06)  # a station camera over every platform, as there is
@@ -689,8 +709,7 @@ for n, (p, ln, w) in FRAME.items():
             for s_ in (-1, 1): PLAN.spot(f'stool {n} @ ' + ' '.join(f'{c:.3f}' for c in (p.put(s_, q)[:2] - p.put(0, q)[:2])), n, *p.put(s_ * .25, q + k)[:2])
     # A clock or a name board that lands on a flight goes, rather than hanging in the stair somebody is reading
     # the Exit board over. The flights that turned round moved their feet into two of these spots.
-    for q in np.arange(28, ln - 8, 48.):
-        if n == 'shuttle': prop(p, 'clock', 0, q, n)   # the rest get live cases in times_sq_signs.py
+    # Live cases in times_sq_signs.py, the shuttle included now.
     name = long_board(3.2, '|', 'Times Sq-42 St', '|')
     for q in np.arange(18, ln - 8, 44.):
         if n == 'shuttle': sign(p, 0, q, name, name, clear, 2.18, None, 3.2)
@@ -823,7 +842,7 @@ def platform_flight(name, st):
     m, hole, ceil, shut = OPENING[name][0], HOLE[name][0], CLEAR[st.lower], name in ENCLOSED; at_ = lambda x, d: tuple(p.put(x, d)[:2])
     beneath(st, st.lower); guard(st, st.upper, hole, ln + .3 if shut else ln)
     treads(p, x0, x1, 0, st.n, up / st.n, run=ln / st.n)
-    p.quad((x0, ln, up - .34), (w, 0, 0), (0, -ln, -up), 'iron', ((0, 0), (w / 2, 0), (0, -ln / 3)), 12)   # the underside, so an open side never looks through the flight
+    p.quad((x0, ln, up - .34), (w, 0, 0), (0, -ln, -up), 'ts_cream', ((0, 0), (w / 2, 0), (0, -ln / 3)), 12)   # the underside, so an open side never looks through the flight
     for x in (x0 + .07, x1 - .07): stair_rails(p, x, 0, ln, 0, up)
     for x in (-w / 6, w / 6): rail(p, x, 0, ln, 0, up)
     for x, way in ((x0 - .12, -1), (x1 + .12, 1)):
@@ -844,6 +863,12 @@ def platform_flight(name, st):
             lambda x, d: st.h0 + (soffit(st.p.back(x, d)[1]) if shut else up), 'ts_hall_wall', 30, lambda x, d: st.h0, (hole - m,) if shut else (), .55)
     upright(room, at_(x1, m), at_(x0, m), st.h0 + ceil, st.h1, 'ts_hall_wall', 28, lambda x, d: st.h0)   # the cut face of the platform ceiling
     if not shut:
+        # Tile walls carry on over the hall floor to its ceiling. The cheeks alone
+        # stopped at that floor, so halfway up you looked out over the tracks and
+        # a train, and the track roof read as a black slab in the hall.
+        for x, way in ((x0 - .14, 1), (x1 + .14, -1)):
+            for a_, b_ in ((m, ln + .8), (ln + .8, m)):
+                upright(room, at_(x, a_), at_(x, b_), lambda x, d: st.step(x, d) - .3, st.h1 + CLEAR[st.upper], 'ts_hall_wall', 30, lambda x, d: st.h0, (), .55)
         for x, out in ((x0 - .06, -1), (x1 + .06, 1)):
             for s, t in cuts(m, ln, 2.):
                 if beside(st.upper, *p.put(x + out * .35, (s + t) / 2)[:2]): railing(room_of(st.upper), at_(x, s), at_(x, t), lambda x, d: st.h1)
@@ -878,7 +903,7 @@ def fixed_flight(name, st):
     m, hole = OPENING[name][0], HOLE[name][0]; at_ = lambda x, d: tuple(p.put(x, d)[:2])
     beneath(st, st.lower); guard(st, st.upper, hole, ln)
     treads(p, x0, x1, 0, st.n, up / st.n, run=ln / st.n)
-    p.quad((x0, ln, up - .34), (w, 0, 0), (0, -ln, -up), 'iron', ((0, 0), (w / 2, 0), (0, -ln / 3)), 12)
+    p.quad((x0, ln, up - .34), (w, 0, 0), (0, -ln, -up), 'ts_cream', ((0, 0), (w / 2, 0), (0, -ln / 3)), 12)
     for x in (x0 + .07, x1 - .07): stair_rails(p, x, 0, ln, 0, up)
     rail(p, 0, 0, ln, 0, up)
     for x, way in ((x0 - .035, -1), (x1 + .035, 1)):
@@ -1130,12 +1155,21 @@ def street(n, st, out):
     cars = 0
     for kind, c, u, v, w in roads:
         if kind == 'plaza': continue
-        for t, o, name in ((-13, -w / 4, 'car_taxi'), (-19, w / 4, 'car_suv'), (14, w / 4, 'car_dark2'), (20, -w / 4, 'car_red'), (9.5, -w / 4, 'car_white')):
+        for t, o, name in ((-13, -w / 4, 'car_taxi'), (-19, w / 4, 'car_suv'), (15, w / 4, 'car_dark2'), (21, -w / 4, 'car_red'), (12.5, -w / 4, 'car_white')):
             x, d = c[0] + u[0] * t + v[0] * o, c[1] + u[1] * t + v[1] * o
             if -14 < x < 14 and -3 < d < ln + 12.5 and not (-15.5 < x < 15.5 and ln - 1 < d < ln + 5.2) and cars < 5:
                 prop(q, name, x, d, out, math.degrees(math.atan2(u[0], u[1])) + (0 if o > 0 else 180)); cars += 1
     for x, d, turn in ((side * 4.6, ln + 4.6, 180), (-side * 6.5, ln + 4.2, 0)): prop(q, 'traffic_light', x, d, out, turn)
-    for name, x, d, turn in (('hydrant', -4.4, ln + 2.7, 0), ('bin', 4.6, ln + 1.2, 0), ('bike_rack', 8.5, ln + 1.2, 90), ('bike', 8.5, ln + 1.2, 90), ('kiosk_street', -9.5, ln + 1.6, 0), ('newspaper_box', -6.2, ln + 1.0, 0), ('planter', -12.5, ln + 3.4, 0), ('planter', 12.5, ln + 3.4, 0), ('bench_park', -12.5, ln + 1.4, 0), ('barrier', side * 12.8, ln + 5.2, 20)): prop(q, name, x, d, out, turn)
+    def on_road(x, d):
+        # Furniture used to stand at the same stair coordinates at every exit, whatever
+        # the roads there were doing, so planters and benches ended up in crosswalks.
+        for kind, c, u, v, w in roads:
+            if kind == 'plaza': continue
+            t, o = (x - c[0]) * u[0] + (d - c[1]) * u[1], (x - c[0]) * v[0] + (d - c[1]) * v[1]
+            if abs(o) < w / 2 + .8 and abs(t) < 30: return True
+        return False
+    for name, x, d, turn in (('hydrant', -4.4, ln + 2.7, 0), ('bin', 4.6, ln + 1.2, 0), ('bike_rack', 8.5, ln + 1.2, 90), ('bike', 8.5, ln + 1.2, 90), ('kiosk_street', -9.5, ln + 1.6, 0), ('newspaper_box', -6.2, ln + 1.0, 0), ('planter', -12.5, ln + 3.4, 0), ('planter', 12.5, ln + 3.4, 0), ('bench_park', -12.5, ln + 1.4, 180), ('barrier', side * 12.8, ln + 5.2, 20)):
+        if name == 'barrier' or not on_road(x, d): prop(q, name, x, d, out, turn)
     PLAN.floor(out, q.area(-15, 15, ln, ln + 4.2), lambda x, d: S.STREET)
 for n, (label, busy) in EXIT.items():
     st, out = STAIR[n], STAIR[n].upper; street(n, st, out)
@@ -1143,7 +1177,12 @@ for n, (label, busy) in EXIT.items():
 
 # Closed ends get bars and a plain sign, with no floor promised beyond what is drawn.
 for n, a, b, words in (('pa_passage', (750, 1260), (660, 1400), 'A C E\npassage closed'), ('bryant', (6120, 2640), (6060, 2730), 'Bryant Park\npassage closed')):
-    a, b = at(a), at(b); bars(room_of(n), a, b, HIGH[n], (n,)); m = mid(a, b)
+    a, b = at(a), at(b); m = mid(a, b)
+    # The gate has to span the corridor. Drawn between the two map points it left a way
+    # round each end, into a blank corridor that promised more station.
+    u = ((b[0] - a[0]) / math.dist(a, b), (b[1] - a[1]) / math.dist(a, b))
+    a, b = (m[0] - u[0] * 7, m[1] - u[1] * 7), (m[0] + u[0] * 7, m[1] + u[1] * 7)
+    bars(room_of(n), a, b, HIGH[n], (n,))
     sign(Place(room_of(n), *m, HIGH[n](*m), 0.), 0, 0, long_board(2.2, words), None, CLEAR[n], 2.05, None, 2.2)
 
 
@@ -1452,6 +1491,8 @@ def lamps_along(zone, a, b, every=4., offsets=(0.,)):
             c = a + u * t + n * o
             if inside(tuple(c), RING[zone]): lamp(Place(room_of(zone), *c, HIGH[zone](*c), math.atan2(-u[0], u[1])), 0, 0, clear - .28, clear, False, 2.4)
 lamps_along('pa_passage', (-80., 24.5), (-145., 62.), 4., (-1.1, 1.1)); lamps_along('pa_ramp', (-56., 14.5), (-77., 25.5), 3.5, (-1.5, 1.5)); lamps_along('bryant', (166., -13.5), (196., -29.5), 3.)
+for _q in ((-34.6, 24.6), (-31., 22.), (-37., 27.)):
+    lamp(Place(room_of('upper_41'), *_q, HIGH['upper_41'](*_q), math.radians(-29)), 0, 0, CLEAR['upper_41'] - .22, CLEAR['upper_41'], True, 2.4)
 # Eight small signs over the long passage, read either way, hung from rods clear of everybody's head.
 a, b = V(-82., 26.), V(-128., 52.5); u = (b - a) / np.linalg.norm(b - a); n = V(-u[1], u[0]); room = room_of('pa_passage')
 for i in range(8):
@@ -1531,7 +1572,7 @@ for i, (n, x, d) in enumerate(COLUMNS):
     # Bins and help points stand against columns, cameras hang by them, and a totem only where the hall is wide.
     room, h = room_of(n), HIGH[n](x, d)
     if i % 5 == 2: prop(Place(room, x, d, h, 0.), 'dome_cam', .35, 0, n, h=CLEAR[n] - .06)
-    name = 'bin' if i % 4 == 0 else 'help' if i % 17 == 8 else 'info_totem' if i % 23 == 11 else None
+    name = 'bin' if i % 9 == 0 else 'help' if i % 17 == 8 else 'info_totem' if i % 23 == 11 else None
     if name and on_floor(n, (x + .62, d)) and not near_stair(n, x + .62, d, 4.0) and not near_fare(n, x + .62, d, 1.3): prop(Place(room, x, d, h, 0.), name, .62, 0, n, foot=(.6, .6) if name == 'bin' else (.4, .6))
 
 # ---- trains. Fourteen berths, the N, R and W taking turns on the BMT locals, and one sign row shared by both shuttle tracks.
@@ -1638,7 +1679,13 @@ for r in ROOMS.values():
 zones = PLAN.names; link = {z: {z} for z in zones}
 for a, b in NEXT: link[a].add(b); link[b].add(a)
 OPEN = [[z for z in zones if z.startswith(('irt_', 'tr_irt')) and not z.startswith('irt_40')], [z for z in zones if z.startswith(('bmt_', 'tr_bmt')) and not z.startswith('bmt_40')]]
-for z in zones: PLAN.sees.append([z, *sorted(set().union(*(link[y] for y in link[z]), *(o for o in OPEN if z in o)) - {z})])
+for z in zones:
+    seen = set().union(*(link[y] for y in link[z]), *(o for o in OPEN if z in o)) - {z}
+    # Every exit carries its own street and sky. Drawing a neighbouring exit put its
+    # ground and sky across this stair, which is the blue hole at 41 St and Broadway.
+    mine = PIECE_OF.get(z)
+    seen = {y for y in seen if not (PIECE_OF.get(y, '').startswith('ts_up_') and PIECE_OF.get(y) != mine)}
+    PLAN.sees.append([z, *sorted(seen)])
 PIECES = {n: (r, [z for z in zones if PIECE_OF[z] == n]) for n, r in ROOMS.items()}
 if len(BOARDS) > 64 or len(zones) > 128: raise SystemExit(f'{len(BOARDS)} boards and {len(zones)} zones; the sign sheet holds 64 and the plan 128')
 os.makedirs(OUT, exist_ok=True); PLAN.pack()

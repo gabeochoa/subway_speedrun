@@ -8,5 +8,3 @@ thing ts_worn_flat pa_passage -116.34 45.55 300
 thing ts_worn_flat pa_passage -122.92 49.36 300
 thing ts_worn_flat pa_passage -129.49 53.17 300
 thing ts_worn_flat pa_passage -136.07 56.98 300
-thing ts_worn_ramp pa_ramp -61.50 16.94 299
-thing ts_worn_ramp pa_ramp -68.14 20.63 299
