@@ -321,6 +321,17 @@ static void check_escalators(const FloorPlan &plan, const std::string &name, Wor
     for (size_t c : belt.cells) off[c] = middle(c).x * belt.right.x + middle(c).z * belt.right.z - (lo + hi) / 2;
     belts.push_back(std::move(belt));
   }
+  {  // a tape from before the files is proven under its own rules, set out the old way from the start
+    Run now, then;
+    then.crowd.files = false;
+    for (Run *r : {&now, &then}) r->begin(plan, std::vector<PersonKind>(8, {1.1f, 20.f, 1.4f}), name == "union_sq" ? 162 : 29, 1200, {}, cores);
+    const bool changed = now.crowd.x != then.crowd.x || now.crowd.z != then.crowd.z;
+    const std::vector<float> filed = now.crowd.x;
+    now.walked(1);
+    check(changed && !now.crowd.files && now.crowd.x == then.crowd.x && now.crowd.z == then.crowd.z, std::format("{}: a trip can be set out again the way people walked before the files", name));
+    now.walked(2);
+    check(now.crowd.files && now.crowd.x == filed, std::format("{}: and back again with the files", name));
+  }
   std::vector<double> right(belts.size()), standing(belts.size()), free(belts.size()), riders(belts.size()), skirt(belts.size());
   std::vector<int> exits(belts.size());
   int trips = 0;

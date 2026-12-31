@@ -21,7 +21,7 @@ struct Tape {
   struct Where { float t, x, z, y, sx, sz, yaw, steps, stopped, slope; int zone; };
   enum : uint8_t { HURRY = 1, TAP = 2 };
   static constexpr uint32_t PLAIN = 0x31504154, MARK = 0x32504154, KEPT = 0x33504154;  // in full, then small, then with the way it went
-  static constexpr uint32_t WALKING = 1;  // how people walk in this game. Bump it when that changes: older keys stop being proof, and keep walking
+  static constexpr uint32_t WALKING = 2;  // how people walk in this game. 2 is the one where they line up for an escalator; an older tape is still proven under its own rules below
   static constexpr float FINE = 16384;  // which way you look is written down in this many steps for a radian
   std::vector<Step> steps;
   float time = 0;          // how long the run took, or 0 if there is none
@@ -73,6 +73,7 @@ struct Tape {
   // The time it gets there in, if that is still the same. Not once the station or the crowd has changed, and then it is 0.
   // Along the way it fills in how that run went.
   float holds_up(Run run, std::stop_token stop = {}, Splits *went = nullptr) const {
+    run.walked(rules);  // nobody lined up in an older run, so its keys still lead exactly here
     Workers none(0);
     while (run.beat < steps.size() && run.trip.state < Trip::MADE_IT && !stop.stop_requested()) {
       press(run.you, run.beat), run.step(none);

@@ -28,12 +28,13 @@ inline Trail kept(const Tape &tape, std::string name, std::string seed) { return
 // gets there in that time: then its time is all there is.
 inline Trail played(Run run, const Tape &tape, std::string name, std::string seed) {
   Tape again;
+  run.walked(tape.rules);
   Workers none(0);
   while (run.beat < tape.steps.size() && run.trip.state < Trip::MADE_IT) {
     tape.press(run.you, run.beat), run.step(none), again.note(run);
   }
   const float off = tape.time - run.trip.time;
-  return run.trip.state == Trip::MADE_IT && (std::fabs(off) < .01f || (run.trip.came < 0 && std::fabs(off - Trip::GO) < .01f)) ? Trail{std::move(name), std::move(seed), tape.time, again.went, tape.rules == Tape::WALKING} : Trail{};
+  return run.trip.state == Trip::MADE_IT && (std::fabs(off) < .01f || (run.trip.came < 0 && std::fabs(off - Trip::GO) < .01f)) ? Trail{std::move(name), std::move(seed), tape.time, again.went, tape.rules >= 1} : Trail{};
 }
 
 inline bool on(const Game &g, const char *what) {

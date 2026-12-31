@@ -116,7 +116,7 @@ static modes::Checked check(const Run &start, const Tape &tape, const Seed &base
   s.base = s.seed = base;
   Run r = start;
   FloorPlan plan = *start.floor;
-  r.floor = &plan, r.crowd.plan = &plan;
+  r.floor = &plan, r.crowd.plan = &plan, r.walked(tape.rules);
   Splits splits;
   settle(s, r, splits);
   std::vector<Splits> every;

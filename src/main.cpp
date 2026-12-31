@@ -292,9 +292,7 @@ struct Game : Run {
   void learn(bool wait) {
     if (proof.valid() && (wait || !window || proof.wait_for(std::chrono::seconds(0)) == std::future_status::ready)) {
       Proof p = proof.get();
-      // Keys from a game where people walked another way are no proof any more, and nothing else
-      // about the run goes with them: the time, the trip and the ghost are still there.
-      best.proven = p.time > 0 && best.rules == Tape::WALKING;
+      best.proven = p.time > 0 && best.rules >= 1;  // an older tape is proven under its own rules, so it still counts
       if (p.time > 0) {
         mode_state.best = std::move(p.splits);
         if (mode_state.leg < static_cast<int>(mode_state.best.size())) to_beat = mode_state.best[static_cast<size_t>(mode_state.leg)], to_beat.teach(legs);
@@ -314,6 +312,7 @@ struct Game : Run {
     if (best.steps.empty() || !best.proven) return;  // its keys only lead here in the game they were pressed in
     again();
     if (best.steps.empty()) return;
+    if (walked(best.rules)) { if (mode().began) mode().began(*this); Idea::each(&More::start, *this); }
     watching = "Best human run", you.alone = false;
   }
 
@@ -365,6 +364,7 @@ struct Game : Run {
     }
     const int crowd_size = n > 0 ? options.people : modes::crowd_for(options.seed);
     if (watching) you.alone = false;
+    if (!next) crowd.files = true;  // a new trip always walks the new way; the next leg of a watched chain keeps its tape's
     you.can_hurry = mode().can_hurry, crowd.pace_rule = mode().pace;
     begin(*station->plan, view.kinds, options.seed.number(), crowd_size, station->start, cores);
     { loading_times::Span timed("litter"); if (riding()) drop_litter(*floor, options.seed.number(), station->rooms); }

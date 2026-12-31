@@ -24,6 +24,8 @@ struct Run {
     float wall_until = -1, wall_heading = 0;
   } modifiers;
   void set_out_modifiers(Modifiers lit);  // once, when the trip is set out, before the opening is taken
+  int set_out = 0;                 // people it was set out with, to set it out again the old way
+  Spot start_at{};
 
   bool riding() const { return !floor->trains.empty(); }
   size_t here() const { return static_cast<size_t>(floor->cell(you.x, you.z)); }
@@ -33,7 +35,7 @@ struct Run {
   void begin(const FloorPlan &plan, const std::vector<PersonKind> &kinds, unsigned seed, int people, Spot start, Workers &cores) {
     loading_times::Span timed_all("trip begin");
     const bool alone = you.alone, hurry = you.can_hurry;
-    floor = &plan, you = Player{}, you.alone = alone, you.can_hurry = hurry, behind = 0, beat = 0, modifiers = {};
+    floor = &plan, you = Player{}, you.alone = alone, you.can_hurry = hurry, behind = 0, beat = 0, modifiers = {}, set_out = people, start_at = start;
     crowd.plan = floor, crowd.kinds = kinds;
     if (riding()) {
       { loading_times::Span timed("trip plan"); trip.plan(plan, seed); }
@@ -52,6 +54,18 @@ struct Run {
     crowd.player = {you.x, you.z, 0, 0, true};
     { loading_times::Span timed("crowd add"); crowd.add(people); }
     { loading_times::Span timed("crowd warm up 45"); for (int i = 0; i < 45; i++) crowd.step(cores); }
+  }
+
+  // How people walked when a tape was pressed (Tape::WALKING). The files at the escalators are in
+  // where everybody is set out and in the warm-up, so that one needs setting out again, not just a flag.
+  bool walked(uint32_t rules) {
+    if (crowd.files == (rules >= 2)) return false;
+    crowd.files = rules >= 2;
+    const Modifiers lit{.rush_hour = modifiers.rush_hour, .three_in_the_morning = modifiers.three_in_the_morning, .train_unloading = modifiers.train_unloading, .sudden_stop = modifiers.sudden_stop, .wall_of_three = modifiers.wall_of_three};
+    Workers none(0);
+    begin(*floor, crowd.kinds, crowd.seed, set_out, start_at, none);
+    set_out_modifiers(lit);
+    return true;
   }
 
   // Trains and their doors, for the time it is now.

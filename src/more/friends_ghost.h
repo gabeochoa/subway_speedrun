@@ -31,7 +31,7 @@ std::vector<ghosts::Trail> gather(Run opening, const std::string &seed, const st
       const std::string name = shown_name(tape.name.empty() ? clean_name(file.stem().string()) : tape.name);
       if (tape.time <= 0 || name.empty() || (!tape.seed.empty() && tape.seed != seed) || (tape.mode.empty() ? "one_trip" : tape.mode) != mode || std::ranges::any_of(out, [&](const ghosts::Trail &t) { return t.name == name; })) continue;
       ghosts::Trail trail = tape.went.size() > 20 ? ghosts::kept(tape, name, seed) : ghosts::played(opening, tape, name, seed);
-      if (trail.there() && tape.went.size() > 20) trail.proven = tape.rules == Tape::WALKING && tape.holds_up(opening) > 0;
+      if (trail.there() && tape.went.size() > 20) trail.proven = tape.rules >= 1 && tape.holds_up(opening) > 0;
       // A run from before the way it went was kept, and no longer playable: its time is still here.
       if (!trail.there() && (known || tape.seed == seed)) trail = {name, seed, tape.time, {}, false};
       if (trail.time > 0) out.push_back(std::move(trail));
