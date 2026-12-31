@@ -26,6 +26,7 @@ struct Trip {
   State state = RIDING;
   bool missed = false;             // the first one went without you
   int on = -1, on_service = 0;     // the train you are standing in
+  std::vector<int> same_train;
 
   // Tracks on the same platform share the first half of their name. Crossing a platform is not much of a trip.
   static std::string platform(const Berth &b) { return b.name.substr(0, b.name.find('/')); }
@@ -115,6 +116,17 @@ struct Trip {
         trains[static_cast<size_t>(turn.train)].visits.push_back({due, due + DWELL + (k == yours ? held : 0.f), turn.service});
       }
     }
+    same_train.clear();
+    if (boards >= 0) {
+      const Berth &mine = f.trains[static_cast<size_t>(boards)];
+      for (size_t t = 0; t < f.trains.size(); t++) {
+        const Berth &b = f.trains[t];
+        if (platform(b) != platform(mine) || b.services.size() != mine.services.size()) continue;
+        bool same = true;
+        for (const Service &x : b.services) same &= std::ranges::any_of(mine.services, [&](const Service &y) { return x.letter == y.letter && x.toward == y.toward; });
+        if (same) same_train.push_back(static_cast<int>(t));
+      }
+    }
     clock = -RIDE, state = RIDING, missed = false, time = perfect = 0, on = came;
     rode = on_service = came < 0 ? 0 : trains[static_cast<size_t>(came)].visits[0].service;
   }
@@ -152,9 +164,11 @@ struct Trip {
   // The next time your train goes, once the first has.
   float next_leaves() const {
     if (boards < 0) return leaves;
-    for (const Train::Visit &v : trains[static_cast<size_t>(boards)].visits)
-      if (v.leaves > clock && v.service == want) return v.leaves;
-    return 0;
+    float next = 0;
+    for (int t : same_train.empty() ? std::vector<int>{boards} : same_train)
+      for (const Train::Visit &v : trains[static_cast<size_t>(t)].visits)
+        if (v.leaves > clock && (t != boards || v.service == want)) { next = next ? std::min(next, v.leaves) : v.leaves; break; }
+    return next;
   }
 
   // on_train is the train you are standing in and street is the way out you have reached, or -1.
@@ -163,12 +177,12 @@ struct Trip {
     if (state == RIDING && clock >= GO) state = WALKING;
     if (state != WALKING) return;
     on = on_train;
-    missed |= clock > leaves;
+    missed |= clock > leaves && next_leaves() > leaves;
     if (street >= 0) state = static_cast<size_t>(street) == to ? MADE_IT : OUTSIDE, time = lasted();
     if (on_train < 0) return;
     const Train &train = trains[static_cast<size_t>(on_train)];
     if (const Train::Visit *v = train.visit(clock)) on_service = v->service;
-    if (on_train == boards && on_service == want) state = MADE_IT, time = lasted();
+    if (std::ranges::contains(same_train, on_train) || (on_train == boards && on_service == want)) state = MADE_IT, time = lasted();
     else if (clock > 3 && train.doors(clock) < .3f) state = WRONG_TRAIN, time = lasted();
   }
 

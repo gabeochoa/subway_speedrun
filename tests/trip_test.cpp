@@ -454,6 +454,15 @@ static void check_timetable(const FloorPlan &plan, const std::string &name) {
   }
   check(checked > 20 && early, std::format("{}: the early trains are the ones there always were, over {} trips", name, checked));
   check(late, std::format("{}: there is still a next train six and twenty-three hours in", name));
+  if (name == "times_sq") {
+    bool shuttle = false, wrong = false;
+    for (unsigned seed = 1; seed < 500 && !(shuttle && wrong); seed++) {
+      Trip trip; trip.plan(plan, seed);
+      if (trip.same_train.size() > 1) { Trip t = trip; t.state = Trip::WALKING, t.clock = 10; const int other = t.same_train[0] == t.boards ? t.same_train[1] : t.same_train[0]; t.step(0, other, -1); shuttle |= t.state == Trip::MADE_IT; }
+      if (trip.boards >= 0 && trip.same_train.size() == 1) { Trip t = trip; t.state = Trip::WALKING, t.clock = 10; for (size_t i = 0; i < plan.trains.size(); i++) if (static_cast<int>(i) != t.boards && t.trains[i].doors(t.clock) < .3f) { t.step(0, static_cast<int>(i), -1); wrong |= t.state == Trip::WRONG_TRAIN; break; } }
+    }
+    check(shuttle && wrong, "either shuttle finishes a shuttle trip, and another train is still the wrong one");
+  }
 }
 
 static void check_station(const std::string &name) {
