@@ -459,9 +459,25 @@ static void check_timetable(const FloorPlan &plan, const std::string &name) {
     for (unsigned seed = 1; seed < 500 && !(shuttle && wrong); seed++) {
       Trip trip; trip.plan(plan, seed);
       if (trip.same_train.size() > 1) { Trip t = trip; t.state = Trip::WALKING, t.clock = 10; const int other = t.same_train[0] == t.boards ? t.same_train[1] : t.same_train[0]; t.step(0, other, -1); shuttle |= t.state == Trip::MADE_IT; }
-      if (trip.boards >= 0 && trip.same_train.size() == 1) { Trip t = trip; t.state = Trip::WALKING, t.clock = 10; for (size_t i = 0; i < plan.trains.size(); i++) if (static_cast<int>(i) != t.boards && t.trains[i].doors(t.clock) < .3f) { t.step(0, static_cast<int>(i), -1); wrong |= t.state == Trip::WRONG_TRAIN; break; } }
+      if (trip.boards >= 0 && trip.same_train.empty()) { Trip t = trip; t.state = Trip::WALKING, t.clock = 10; for (size_t i = 0; i < plan.trains.size(); i++) if (static_cast<int>(i) != t.boards && t.trains[i].doors(t.clock) < .3f) { t.step(0, static_cast<int>(i), -1); wrong |= t.state == Trip::WRONG_TRAIN; break; } }
     }
     check(shuttle && wrong, "either shuttle finishes a shuttle trip, and another train is still the wrong one");
+    bool taught = true, late = false;
+    int shared = 0;
+    for (unsigned seed = 1; seed < 500; seed++) {
+      Trip trip; trip.plan(plan, seed);
+      if (trip.boards < 0) { trip.state = Trip::WALKING, trip.clock = trip.leaves + 1, trip.step(0, -1, -1), late |= trip.missed; continue; }
+      const std::vector<Service> &on = plan.trains[static_cast<size_t>(trip.boards)].services;
+      for (const Train::Visit &v : trip.trains[static_cast<size_t>(trip.boards)].visits) {
+        if (v.service == trip.want || v.due < 1 || v.due > 600 || (on[static_cast<size_t>(v.service)].letter == on[static_cast<size_t>(trip.want)].letter && on[static_cast<size_t>(v.service)].toward == on[static_cast<size_t>(trip.want)].toward)) continue;
+        Trip t = trip;
+        t.state = Trip::WALKING, t.clock = v.due + 5, t.step(0, t.boards, -1);
+        shared++, taught &= t.state != Trip::MADE_IT;
+        break;
+      }
+    }
+    check(taught && shared > 20, std::format("another letter on your own track is still not your train ({} trips)", shared));
+    check(late, "a way out is late once its time is over");
   }
 }
 

@@ -26,7 +26,7 @@ struct Trip {
   State state = RIDING;
   bool missed = false;             // the first one went without you
   int on = -1, on_service = 0;     // the train you are standing in
-  std::vector<int> same_train;
+  std::vector<int> same_train;     // yours and any other that is the same ride: the shuttle goes back and forth, so either one will do
 
   // Tracks on the same platform share the first half of their name. Crossing a platform is not much of a trip.
   static std::string platform(const Berth &b) { return b.name.substr(0, b.name.find('/')); }
@@ -126,6 +126,9 @@ struct Trip {
         for (const Service &x : b.services) same &= std::ranges::any_of(mine.services, [&](const Service &y) { return x.letter == y.letter && x.toward == y.toward; });
         if (same) same_train.push_back(static_cast<int>(t));
       }
+      // Only where there is nothing to tell apart: a 2 and a 3 on one track are two rides.
+      const bool one_ride = std::ranges::all_of(mine.services, [&](const Service &s) { return s.letter == mine.services[0].letter && s.toward == mine.services[0].toward; });
+      if (same_train.size() < 2 || !one_ride) same_train.clear();
     }
     clock = -RIDE, state = RIDING, missed = false, time = perfect = 0, on = came;
     rode = on_service = came < 0 ? 0 : trains[static_cast<size_t>(came)].visits[0].service;
@@ -177,7 +180,7 @@ struct Trip {
     if (state == RIDING && clock >= GO) state = WALKING;
     if (state != WALKING) return;
     on = on_train;
-    missed |= clock > leaves && next_leaves() > leaves;
+    missed |= clock > leaves;
     if (street >= 0) state = static_cast<size_t>(street) == to ? MADE_IT : OUTSIDE, time = lasted();
     if (on_train < 0) return;
     const Train &train = trains[static_cast<size_t>(on_train)];
