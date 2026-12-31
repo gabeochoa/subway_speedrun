@@ -215,7 +215,7 @@ static void check_people(const FloorPlan &plan, Run r, Workers &cores) {
 // getting nowhere took some of them through the closed doors and onto the tracks.
 static void check_platform_edge(const FloorPlan &plan, const std::string &name, Workers &cores) {
   int crossed = 0, at_the_doors = 0, samples = 0, trips = 0;
-  for (unsigned n = 1; trips < 2; n++) {
+  for (unsigned n = 1; trips < (name == "fulton_st" ? 6 : 2); n++) {  // Fulton has quiet down banks; two trips can catch only the people who keep left
     const Seed made = name == "fulton_st" ? Seed::hard_seed(n) : Seed(std::to_string(n));
     if (made.station() != name) continue;
     const unsigned seed = made.number();
@@ -337,7 +337,7 @@ static void check_escalators(const FloorPlan &plan, const std::string &name, Wor
   std::vector<double> right(belts.size()), standing(belts.size()), free(belts.size()), riders(belts.size()), skirt(belts.size()), mean(belts.size());
   std::vector<int> exits(belts.size());
   int trips = 0;
-  for (unsigned n = 1; trips < 2; n++) {
+  for (unsigned n = 1; trips < (name == "fulton_st" ? 6 : 2); n++) {  // Fulton has quiet down banks; two trips can catch only the people who keep left
     const Seed made = name == "fulton_st" ? Seed::hard_seed(n) : Seed(std::to_string(n));
     if (made.station() != name) continue;
     const unsigned seed = made.number();

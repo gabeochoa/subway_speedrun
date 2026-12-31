@@ -317,7 +317,7 @@ private:
   float belt_side(size_t i) const {
     if (luck[i] >= RIDES) return -.25f;
     const bool beside = group[i] && place[i] && share(dice[i], 42) < .2f;
-    return keeps_left[i] != beside ? -.25f : .25f;
+    return (plan->hard.people ? beside : keeps_left[i] != beside) ? -.25f : .25f;  // Fulton quiet down banks mostly catch left-keeping routes, and they still stand on the right there
   }
 
   // Finds them a place to stand near here.
