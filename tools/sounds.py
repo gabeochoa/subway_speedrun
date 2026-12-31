@@ -234,6 +234,10 @@ def one_shots():
         knock = mix((0, tone(.12, 214 * pitch, decay=.03, attack=.001) * .35),
                     (0, band(noise(.05), 400, 3500) * np.exp(-t_of(secs(.05)) / .01)[:, None] * .5))
         save(f'bump{i}.wav', peak(mix((0, body), (0, rustle * cloth * .55), (.004, knock)), .86))
+    # A fist, heard from inside the head it landed on: mostly low, no crack and nothing wet.
+    body = tone(.6, 58, 38, decay=.11, attack=.002) + tone(.6, 116, 82, decay=.06, attack=.002) * .45
+    rustle = band(noise(.3), 140, 900) * np.exp(-t_of(secs(.3)) / .07)[:, None]
+    save('punch.wav', peak(mix((0, body), (0, rustle * .5)), .92))
     save('ring.wav', peak(mix((0, tone(1.6, 2630, 2610, decay=.42, attack=.003)),
                                (0, tone(1.6, 157, decay=.5, attack=.005) * .4)), .55))
 

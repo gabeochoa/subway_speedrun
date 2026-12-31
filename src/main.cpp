@@ -178,7 +178,7 @@ struct Game : Run {
   raylib::Matrix before{};               // where the camera was in the last picture
   std::array<float, 16> gone_before{};   // and the trains
   float before_best = 0;
-  int heard_hits = 0;
+  int heard_hits = 0, heard_punches = 0;
   bool window = false;             // somebody is playing, so never keep them waiting
   bool quit = false;
   menu::Menu menu;
@@ -517,6 +517,7 @@ struct Game : Run {
     m.dt = dt, m.steps = you.steps, m.speed = std::hypot(you.vx, you.vz), m.crowd = std::min(1.f, static_cast<float>(close_by) / 45), m.shaken = you.shaken;
     { const std::string &zone = floor->zones[floor->zone[here]]; m.outside = zone.starts_with("up_") ? 1.f : zone.starts_with("st_") || zone.starts_with("ex_") ? .5f : 0.f; }
     m.hit = you.hits > heard_hits, heard_hits = you.hits;
+    m.punched = you.punches > heard_punches, heard_punches = you.punches;
     m.beep = you.heard & Player::BEEP, m.refused = you.heard & Player::NO, m.clunk = you.heard & (Player::CLUNK | Player::BEEP), you.heard = 0;
     if (!riding()) return m;
     const int inside = this->inside();

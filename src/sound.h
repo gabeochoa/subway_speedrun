@@ -33,7 +33,7 @@ public:
     float inside_train = 0; // 0 on the platform, 1 inside a car: muffle the station, bring up the car's hum
     float train = 0;        // 0 to 1, how close and fast the nearest moving train is
     bool braking = false, chime = false, doors_open = false, doors_shut = false;  // true for the one frame it starts
-    bool hit = false, beep = false, refused = false, clunk = false, made_it = false, count = false, go = false;
+    bool hit = false, punched = false, beep = false, refused = false, clunk = false, made_it = false, count = false, go = false;
     float crowds = 1, trains = 1, mine = 1;  // how loud other people are, the trains, and you
     float shaken = 0;       // 1 just after being hit, fading to 0: duck everything a little and add a dull ring at first
     float outside = 0;      // 1 on the street, where there are no station vents
@@ -142,7 +142,7 @@ public:
     };
     // your steps, breath and bumps, and the corridor echo of your steps
     static constexpr const char *YOU[] = {
-        "bump0", "bump1", "bump2", "corridor_echo0", "corridor_echo1", "corridor_echo2", "ring", "step0", "step1",
+        "bump0", "bump1", "bump2", "punch", "corridor_echo0", "corridor_echo1", "corridor_echo2", "ring", "step0", "step1",
         "step10", "step11", "step2", "step3", "step4", "step5", "step6", "step7", "step8", "step9",
     };
     // the station itself, and what the game says: vents, the station roar, escalators, drips, rats, street traffic, rain, the menu and the end card
@@ -229,6 +229,7 @@ public:
       fire(bumps[pick], .75f * m.mine * rnd(.9f, 1.05f), rnd(.94f, 1.06f));
       fire(ring, .04f + .07f * shaken);
     }
+    if (m.punched) fire(clips["punch"], .95f * m.mine), fire(ring, .10f);
     if (m.braking) fire(brake, .32f * m.braking_how * (1 - .45f * in) * duck * m.trains);
     if (m.chime) fire(chime, .72f * m.chime_how * duck * m.trains);
     if (m.doors_open) fire(open_doors, .70f * m.doors_how * duck * m.trains);

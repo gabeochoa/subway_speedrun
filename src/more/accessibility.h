@@ -15,14 +15,14 @@ namespace sound_captions {
 
 std::string words;
 float until = -1, was = -99, look = 0;
-int hits = 0;
+int hits = 0, punches = 0;
 
 void say(const Game &g, std::string what) { words = std::move(what), until = g.trip.clock + 2; }
 
 inline Idea idea{{
     .name = "sound_captions",
     .about = "words for the sounds, low on the screen",
-    .start = [](Game &g) { words.clear(), until = -1, was = g.trip.clock, hits = 0, look = 0; },
+    .start = [](Game &g) { words.clear(), until = -1, was = g.trip.clock, hits = 0, punches = 0, look = 0; },
     .step =
         [](Game &g) {
           if (!g.riding()) return;
@@ -41,6 +41,7 @@ inline Idea idea{{
           if (g.you.heard & Player::BEEP) say(g, "[reader beep]");
           if (g.you.heard & Player::NO) say(g, "[reader refuses you]");
           if (g.you.hits > hits) hits = g.you.hits, say(g, "[you bump into somebody]");
+          if (g.you.punches > punches) punches = g.you.punches, say(g, "[somebody punches you]");
           if (g.trip.state == Trip::WALKING && clock >= look) {
             look = clock + .5f;
             for (size_t i = 0; i < g.crowd.x.size(); i++) {
