@@ -17,7 +17,7 @@ struct Player {
   float last_x = 0, last_z = 0, last_steps = 0;
   float shaken = 0;             // 1 just after a hit, back to 0 over the next few seconds
   float since_hit = 9, hit_side = 0;
-  float since_punch = 9;
+  float since_punch = 9, since_shove = 9;
   int punches = 0;
   float breath = 1;             // what is left for hurrying
   float jammed = 0;             // for how long nothing has got you any further
@@ -52,16 +52,16 @@ struct Player {
   float stride() const { return .9f + .42f * exact::hypot(vx, vz); }
 
   // A hit stops you nearly dead, and you are not quite yourself for a while after.
-  float legs() const { return (1 - .8f * exact::exp(-since_hit * 2.6f)) * (1 - .16f * shaken) * (since_punch < 1 ? .42f + .58f * since_punch : 1.f); }
+  float legs() const { return (1 - .8f * exact::exp(-since_hit * 2.6f)) * (1 - .16f * shaken) * (since_punch < 1 ? .42f + .58f * since_punch : 1.f) * (since_shove < .8f ? .45f + .7f * since_shove : 1.f); }
 
   void step(Crowd &c, float between) {
-    time += STEP, since_hit += STEP, since_punch += STEP;
+    time += STEP, since_hit += STEP, since_punch += STEP, since_shove += STEP;
     if (c.punch_swung) {  // it landed: a step back, and not quite yourself for a second
       c.punch_swung = false, punches++, since_punch = 0, since_hit = std::min(since_hit, .35f), shaken = 1;
       hit_side = c.punch_x * exact::cos(yaw) - c.punch_z * exact::sin(yaw) > 0 ? 1.f : -1.f;
       vx = c.punch_x * 2.4f, vz = c.punch_z * 2.4f;
     }
-    if (c.shoved) c.shoved = false, punches++, since_hit = std::min(since_hit, .55f), vx = c.punch_x * 1.8f, vz = c.punch_z * 1.8f;
+    if (c.shoved) c.shoved = false, punches++, since_shove = 0, since_hit = std::min(since_hit, .55f), vx = c.punch_x * 3.0f, vz = c.punch_z * 3.0f;
     shaken = std::max(0.f, shaken - STEP / 6);
     last_x = x, last_z = z, last_steps = steps;
     if (held) vx = vz = 0;
@@ -98,7 +98,7 @@ struct Player {
     // The yellow strip is bumpy, and you feel it before you see it: the dots are a few centimetres apart, so
     // walking on them puts a small, fast judder into the camera that plain platform tile does not have.
     if (!f.edge.empty() && f.edge[static_cast<size_t>(f.cell(px, pz))] < .62f && f.car[f.zone[static_cast<size_t>(f.cell(px, pz))]] < 0) bob += exact::sin((px + pz) / .065f) * .007f * speed;
-    float across = exact::cos(yaw) * vx - exact::sin(yaw) * vz, kick = (since_hit < 2 ? exact::exp(-since_hit * 4.2f) * exact::cos(since_hit * 10) : 0) + (since_punch < 1.5f ? 1.9f * std::min(1.f, since_punch / .05f) * exact::exp(-since_punch * 5.5f) * exact::cos(since_punch * 13) : 0);
+    float across = exact::cos(yaw) * vx - exact::sin(yaw) * vz, kick = (since_hit < 2 ? exact::exp(-since_hit * 4.2f) * exact::cos(since_hit * 10) : 0) + (since_punch < 1.5f ? 1.9f * std::min(1.f, since_punch / .05f) * exact::exp(-since_punch * 5.5f) * exact::cos(since_punch * 13) : 0) + (since_shove < 1.2f ? 1.2f * exact::exp(-since_shove * 4) * exact::cos(since_shove * 9) : 0);
     bool tall = aspect < 1;
     float a = facing + wobble(time, 1) * .026f * loose + exact::sin(st * .5f) * .014f * speed + hit_side * kick * .26f;
     float up = pitch - (tall ? .40f : .20f) + exact::sin(st + .8f) * .015f * speed + wobble(time * .8f, 5) * .013f * loose - kick * .16f;
