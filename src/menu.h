@@ -69,6 +69,7 @@ inline Setting look_speed_setting{"look_speed", "How fast the mouse and controll
 inline Setting fullscreen_setting{"fullscreen", "Full screen", 0};
 inline Setting vsync_setting{"vsync", "V-sync", 1};
 inline Setting frame_limit_setting{"frame_limit", "Frame rate limit", 240, 60, 1000};
+inline Setting fov_setting{"fov", "Field of view", 86, 70, 110};
 inline Setting steps_in_camera_setting{"steps_in_camera", "How much the camera moves with your steps", 1, 0, 2};
 inline constexpr std::array<std::pair<float, const char *>, 4> STEP_AMOUNTS{{{0.f, "None"}, {.5f, "A little"}, {1.f, "Normal"}, {2.f, "More"}}};
 inline std::string station_short(const std::string &id) { return id == "times_sq" ? "Times Sq" : id == "union_sq" ? "Union Sq" : id == "fulton_st" ? "Fulton St" : id; }
@@ -326,6 +327,7 @@ struct Menu {
       setting_row(fullscreen_setting, "Full screen", "");
       setting_row(vsync_setting, "V-sync", "");
       setting_row(frame_limit_setting, "Frame rate limit", "");
+      setting_row(fov_setting, "FOV", "");
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == Settings) {
       // A short list of big rows. Each opens a small page, apart from Next trip, which is one value.
