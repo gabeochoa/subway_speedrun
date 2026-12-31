@@ -198,6 +198,24 @@ print('lower ceiling', LOWER_DRESS['beams'], len(LOWER_DRESS['fixtures']), 'fixt
 if under or cut_boards or max(LOWER_DRESS['beams']) > 109 or len(LOWER_DRESS['fixtures']) != 18:
     raise SystemExit(f"the lower ceiling has the tracks or a lamp grid back in it: {under[:6]} {cut_boards} {LOWER_DRESS}")
 
+
+# The rebuilt 42 St room has to stay the room in the walks: mosaic on the north and east
+# walls, no invented shop, the mural over bays that are really open to Broadway, a shut
+# glass elevator beside them, and the 40 St N Q R W stairs as open railed wells.
+art = {m: sum(q[3] == m for q in ROOMS['ts_upper'].q) for m in ('ts_42_mosaic_east', 'ts_42_mosaic_ne', 'ts_42_mosaic_north', 'ts_mural')}
+q42, ln42 = toward(ROOMS['ts_upper'], MURAL[0], MURAL[1], HIGH['hall42'])
+bays = []
+for a, b in zip(HALL42_DRESS['piers'], HALL42_DRESS['piers'][1:]):
+    for o in (-0.8, 0.8):
+        at_ = q42.put(o, (a + b) / 2)[:2]
+        bays.append((math.floor(at_[0] / .25), math.floor(at_[1] / .25)) in PLAN.on[PLAN.sheet['hall42']])
+elevator = (math.floor(38.4 / .25), math.floor(45.6 / .25)) in PLAN.on[PLAN.sheet['hall42']]
+wells = {n: (n in ENCLOSED, round(HOLE[n][0], 2), round(OPENING[n][0], 2)) for n in ('bmt_down_40', 'bmt_up_40', 'bmt_down_40n', 'bmt_up_40n')}
+mural = next((round(float(np.linalg.norm(q[1])), 2), round(float(np.linalg.norm(q[2])), 2)) for q in ROOMS['ts_upper'].q if q[3] == 'ts_mural')
+print('42 hall', art, 'mural m', mural, 'shops', [q[0] for q in SHOPS if q[0] == 'hall42'], 'mural bays open', bays, 'elevator floor', elevator, '40 wells', wells)
+if mural != (16.01, 1.8) or art != {'ts_42_mosaic_east': 1, 'ts_42_mosaic_ne': 2, 'ts_42_mosaic_north': 1, 'ts_mural': 1} or any(q[0] == 'hall42' for q in SHOPS) or not all(bays) or elevator or any(v[0] or v[1] != v[2] for v in wells.values()):
+    raise SystemExit(f"the rebuilt room has lost its mosaic, gained a shop or walled the mural openings: {art} {bays} {wells}")
+
 sees = {s[0]: [s[0]] + s[1:] for s in PLAN.sees}; cache = {}; total = miss = 0; bad = []
 dirs = [(math.cos(p) * math.sin(i * math.pi / 8), math.cos(p) * math.cos(i * math.pi / 8), math.sin(p)) for p in (-.65, -.35, -.12, 0, .15, .38, .7) for i in range(16)]
 for zone in PLAN.names:

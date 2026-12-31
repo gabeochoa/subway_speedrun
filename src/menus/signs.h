@@ -9,6 +9,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
     // to the row you're on, the page you opened, or the time.
     (void)m;
     if (g.station && g.station->name == "times_sq") stand(g, v, seen, "irt_up", -38, -18, 22.6f, -.07f, 1.66f, 84);
+    else if (g.station && g.station->name == "fulton_st") stand(g, v, seen, "ac", -62, 1.8f, 88, -.07f, 1.66f, 84);  // the A C island, east along the stairs to everywhere else
     else stand(g, v, seen, "bway_up", -48.6f, 164.6f, 340.6f, -.07f, 1.66f, 84);
   },
   .draw = [](Game &g, Menu &m, Canvas &c) {
@@ -109,10 +110,10 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
         if (ch.kind == Choice::Today) {
           c.text(ch.label, label_x, y + 12, 42, row_ink, true, -.5f);
           c.text(daily::countdown() + " left", x + w - 36, y + 12, 42, row_ink, true, 0, 2);
-          const bool times = ch.station == "times_sq";
-          c.text(times ? "Times Sq-42 St" : "14 St-Union Sq", label_x, y + 66, 30, ink::on_row(soft, close_by), false);
-          float bx = label_x + c.wide(times ? "Times Sq-42 St" : "14 St-Union Sq", 30, false) + 34;
-          for (const char *letter : (times ? std::vector<const char *>{"1","2","3","7","N","Q","R","W","S"} : std::vector<const char *>{"4","5","6","L","N","Q","R","W"})) c.bullet(letter, {bx, y + 82}, 15), bx += 38;
+          const char *called = ch.station == "times_sq" ? "Times Sq-42 St" : ch.station == "fulton_st" ? "Fulton St" : "14 St-Union Sq";
+          c.text(called, label_x, y + 66, 30, ink::on_row(soft, close_by), false);
+          float bx = label_x + c.wide(called, 30, false) + 34;
+          for (const char *letter : (ch.station == "times_sq" ? std::vector<const char *>{"1","2","3","7","N","Q","R","W","S"} : ch.station == "fulton_st" ? std::vector<const char *>{"A","C","J","Z","2","3","4","5"} : std::vector<const char *>{"4","5","6","L","N","Q","R","W"})) c.bullet(letter, {bx, y + 82}, 15), bx += 38;
           if (y >= top && y + row <= top + tall) c.hit(static_cast<int>(i), x, y, w, row);
           continue;
         }

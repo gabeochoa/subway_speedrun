@@ -89,6 +89,7 @@ void main() {
   if (is_lamp == 1) { result = vec4(lamp_c * .62, 1); return; }
   if (is_glass == 1) {
     vec3 n = normalize(N), v = normalize(cam - P), r = reflect(-v, n); float F = .07 + .93 * pow(max(1.0 - max(dot(n, v), 0.0), 0.0), 4.0);
+    if (abs(bay.x - 3.2) < .01 && abs(ceiling - 4.8) < .01) F *= .22;  // Fulton Center glass: a light reflection, not a second hall
     result = vec4(min(shine_at(n, r, .02, true), vec3(5)) * F, .16 + .84 * F); return;
   }
   vec4 t = texture(color, uv);
@@ -117,9 +118,15 @@ void main() {
     // the tubes as soft long reflections on worn waxed tile, and nothing else bright. The
     // lower rooms get one long soft glow down the row, never the broken dashes a bay at a
     // time used to cut it into.
-    vec3 hit = P + r * (2.85 / max(r.y, .05)); vec2 q = mat2(.94, -.34, .34, .94) * hit.xz; vec2 cell = abs(mod(q, 3.6) - 1.8);
-    c += mezz == 2 ? vec3(1.02, 1.05, 1.07) * (1.0 - smoothstep(.10, .85, cell.y)) * (.008 + .105 * pow(1.0 - nv, 5.0))
-                   : vec3(1.05, 1.08, 1.10) * (1.0 - smoothstep(.7, 1.4, cell.x)) * (1.0 - smoothstep(.08, .34, cell.y)) * (.012 + .16 * pow(1.0 - nv, 5.0));
+    vec3 hit = P + r * (2.85 / max(r.y, .05));
+    if (mezz >= 3) {  // the real tube rows: two long bright spots a 4.57 m bay, in that hall's own frame, never bands sideways across the floor
+      vec2 q = (mezz == 3 ? mat2(.875, -.485, .485, .875) : mat2(.974, -.225, .225, .974)) * hit.xz; vec2 cell = abs(mod(q, 4.57) - 2.285);
+      c += vec3(1.08, 1.05, 1.00) * (1.0 - smoothstep(1.65, 2.10, cell.x)) * (1.0 - smoothstep(.07, .58, abs(cell.y - 1.705))) * (.012 + .33 * pow(1.0 - nv, 3.0));
+    } else {
+      vec2 q = mat2(.94, -.34, .34, .94) * hit.xz; vec2 cell = abs(mod(q, 3.6) - 1.8);
+      c += mezz == 2 ? vec3(1.02, 1.05, 1.07) * (1.0 - smoothstep(.10, .85, cell.y)) * (.008 + .105 * pow(1.0 - nv, 5.0))
+                     : vec3(1.05, 1.08, 1.10) * (1.0 - smoothstep(.7, 1.4, cell.x)) * (1.0 - smoothstep(.08, .34, cell.y)) * (.012 + .16 * pow(1.0 - nv, 5.0));
+    }
   }
   if (water == 1) {  // looking down it only darkens the tile. Along it, it is a mirror
     float here = .02 + .98 * pow(1.0 - nv, 5.0);  // Schlick: a few percent from above, nearly everything along it
@@ -135,6 +142,38 @@ void main() {
       column = max(column, (1.0 - smoothstep(.18, .34, length(g2))) * (1.0 - smoothstep(2.2, 2.9, q.y - P.y)));
     }
     vec3 seen = a * L + vec3(.02, .10, .05) * column * here * 3.0 + vec3(1.15, 1.18, 1.22) * tube * here * 2.2 * (.4 + min(lum, 1.0));
+    if (abs(bay.x - 3.2) < .01 && abs(ceiling - 4.8) < .01) {  // Fulton Center's slate alone: its plan is the only 3.2 bay under a 4.8 ceiling
+      // Plain dark slate. The old version reflected a repeating bay of round lamps that do
+      // not hang in those places, so every concourse floor got a regular grid of white dots.
+      // These segments are the lamp strips tools/fulton_st.py really builds, in station x and
+      // d with their height. A soft streak runs toward the viewer from each strip and shows
+      // only at a low angle. From above, the slate is just slate. Its baked light is mostly
+      // neutralised too, or shop and screen pools tint whole stones green and brown.
+      vec3 rr = reflect(-v, g); float graze = pow(1.0 - nv, 4.0), streak = 0.0;
+      vec4 strips[23] = vec4[23](
+        vec4(-116, -96, -6, 7.74), vec4(-108, -93, -14, 7.74), vec4(-141, -126, -24, 7.74), vec4(-108, -96, -24, 7.74),
+        vec4(-141, -126, -30, 7.74), vec4(-120, -100, -30, 7.74), vec4(-141, -128, -36, 7.74), vec4(-122, -104, -36, 7.74),
+        vec4(-140, -124, -40.5, 7.74), vec4(-118, -109, -40.5, 7.74),
+        vec4(-162, -142, -16, 7.58), vec4(-162, -142, -21, 7.58), vec4(-180, -170, -28, 7.42), vec4(-180, -172, -8, 7.42),
+        vec4(-146, -134, 12, 15.88), vec4(-128, -114, 12, 15.88), vec4(-140, -122, 6, 15.88), vec4(-140, -122, 0, 15.88),
+        vec4(-150, -140, -10, 15.88), vec4(-122, -112, -10, 15.88), vec4(-146, -126, -22, 15.88),
+        vec4(-144, -130, -30, 15.88), vec4(-124, -115, -30, 15.88));
+      int lo = P.y < 8.0 ? 0 : P.y < 13.0 ? 14 : 23, hi = P.y < 8.0 ? 14 : 23;
+      for (int i = lo; i < hi; i++) {
+        vec4 q = strips[i];
+        vec3 up = P + rr * ((q.w - P.y) / max(rr.y, .05));  // where this floor spot's reflected ray meets the strip's height
+        vec2 hit = vec2(up.x, -up.z);
+        float far = length(vec2(hit.x - clamp(hit.x, q.x, q.y), hit.y - q.z));
+        streak = max(streak, exp(-pow(far / .48, 2.0)));  // blurred to about a metre wide
+      }
+      vec2 rel = P.xz - vec2(-131.0, 11.0); float rad = length(rel), ang = atan(rel.y, rel.x);
+      float ring = P.y < 8.0 ? 8.4 : P.y < 13.0 ? 8.2 : P.y < 18.0 ? 11.0 : P.y < 23.0 ? 12.4 : -10.0;
+      float stripe = exp(-pow((rad - ring) / 1.15, 2.0)) * (.55 + .45 * cloud(vec2(ang * 3.0, rad * .8)));
+      vec3 screen = mix(vec3(.05, .28, 1.0), vec3(.55, .18, .95), .5 + .5 * sin(ang * 3.0 + 1.2));
+      screen += vec3(.55) * smoothstep(.75, 1.0, sin(ang * 4.0 - .6));
+      seen = a * mix(vec3(dot(L, vec3(.33))), L, .15) * 13.0 + vec3(1.0, .92, .80) * streak * .12 * graze * (.35 + min(lum, 1.0))
+           + screen * stripe * (.01 + .125 * graze) * (.4 + min(lum, 1.0));  // half the old violet
+    }
     result = vec4(seen, clamp(t.a * (1.0 + 1.7 * here), 0.0, 1.0));
     return;
   }

@@ -1,4 +1,4 @@
-# The menu knows both stations. The terminal opens over it, and Esc closes the terminal first.
+# The menu knows every station. The terminal opens over it, and Esc closes the terminal first.
 main_menu
 key ENTER
 expect_text "Plan a trip"
@@ -8,12 +8,18 @@ key ENTER
 key ESC
 expect_text "Play"
 
-# Pick Times Sq for new trips, play one, and come back to the menu there.
+# The station row starts at Any, which is all three of them, and Fulton St is past Times Sq in it.
 key DOWN
 key ENTER
 key DOWN
+expect_text "Any"
 key RIGHT
 key RIGHT
+key RIGHT
+expect_text "Fulton St"
+
+# Pick Times Sq for new trips, play one, and come back to the menu there.
+key LEFT
 expect_text "Times Sq"
 key UP
 key ENTER

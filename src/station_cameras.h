@@ -129,7 +129,7 @@ struct Cameras {
     const size_t zone = static_cast<size_t>(domes[static_cast<size_t>(at)].own) - 1;
     std::string where = zone < f.place.size() && f.place[zone] >= 0 ? f.places[static_cast<size_t>(f.place[zone])] : zone < f.zones.size() ? f.zones[zone] : "";
     for (char &c : where) c = c == '_' || c == '(' || c == ')' ? ' ' : static_cast<char>(std::toupper(c));
-    const std::string station = g.station->name == "times_sq" ? "TIMES SQ-42 ST" : g.station->name == "union_sq" ? "14 ST-UNION SQ" : "STATION";
+    const std::string station = g.station->name == "times_sq" ? "TIMES SQ-42 ST" : g.station->name == "union_sq" ? "14 ST-UNION SQ" : g.station->name == "fulton_st" ? "FULTON ST" : "STATION";
     const int seconds = std::max(0, 19 * 3600 + 5 * 60 + static_cast<int>(std::floor(g.trip.clock - g.trip.leaves)));
     const std::string which = std::format("{}  CAM {:03}  {}", station, at + 1, where);
     const std::string when = std::format("{}  {:02}:{:02}:{:02}", date, seconds / 3600 % 24, seconds / 60 % 60, seconds % 60);

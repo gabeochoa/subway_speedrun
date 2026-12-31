@@ -28,6 +28,7 @@
 #include <queue>
 #include <set>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <unordered_map>
@@ -172,6 +173,10 @@ struct FloorPlan {
   std::vector<Spot> sides{1};             // from the middle of some stairs towards one side of them
   std::vector<Spot> belts{1};             // and belt in here, metres a second
   std::vector<Goal> goals;
+  // hard PEOPLE TIMES EXTRA in the head of the plan: the crowd when nobody asked for a number, and the train
+  // leaves at ceil((best * times + extra) / 5) * 5. No people means it is not hard, and the clock is the usual one.
+  struct Hard { int people = 0; float times = 1.5f, extra = 8; } hard;
+  std::vector<std::pair<size_t, size_t>> trips;  // trip FROM TO lines, by goal. When there are any, they are the only trips
   std::vector<Berth> trains;
   std::vector<Car> cars;
   struct Gate {  // the middle of a turnstile's lane
@@ -749,7 +754,7 @@ private:
           const float run = at.x * along.x + at.z * along.z - foot;
           if (run > .05f) continue;
           const float off = at.x * right.x + at.z * right.z - centre;
-          if (std::fabs(off) > 2.5f) continue;
+          if (std::fabs(off) > (hard.people ? .75f : 2.5f)) continue;  // paired lanes share a landing; the first one found must not claim the other lane approach too
           belt_file[n] = file, belt_off[n] = off, belt_run[n] = run, belt_x[n] = static_cast<int8_t>(right.x * 127), belt_z[n] = static_cast<int8_t>(right.z * 127);
           back.push({n, shift, b.steps + 1});
         }
@@ -1174,6 +1179,8 @@ inline FloorPlan FloorPlan::read(const std::string &path, bool routes) {
     return static_cast<uint8_t>(k);
   };
   for (auto &l : lines)
+    if (l[0] == "hard") p.hard = {std::stoi(l[1]), num(l[2]), num(l[3])};
+  for (auto &l : lines)
     if (l[0] == "car") {
       p.cars.push_back({l[1], num(l[2]), num(l[3])});
       for (size_t i = 4; i < l.size(); i++) p.cars.back().doors.push_back(num(l[i]));
@@ -1264,6 +1271,19 @@ inline FloorPlan FloorPlan::read(const std::string &path, bool routes) {
         if (s[0] == "seat" && s[1] == l[4]) g.spots.push_back({num(s[2]), -num(s[3])});
     }
     p.goals.push_back(std::move(g));
+  }
+  for (auto &l : lines) {
+    if (l[0] != "trip") continue;
+    auto goal_of = [&](const std::string &name) {
+      size_t g = static_cast<size_t>(std::ranges::find(p.goals, name, &Goal::name) - p.goals.begin());
+      if (g == p.goals.size()) throw std::runtime_error(std::format("{}: no goal is called {}", path, name));
+      // Two kinds of train take turns on one track, and the first of them stands for both everywhere else. A trip
+      // that names the second one is that track all the same, because which kind comes is the seed's to say.
+      if (const int t = p.goals[g].train; t >= 0 && p.trains[static_cast<size_t>(t)].shares >= 0 && p.trains[static_cast<size_t>(t)].shares < t)
+        while (p.goals[g].train != p.trains[static_cast<size_t>(t)].shares) g = (g + 1) % p.goals.size();
+      return g;
+    };
+    if (const std::pair<size_t, size_t> trip{goal_of(l[1]), goal_of(l[2])}; !std::ranges::contains(p.trips, trip)) p.trips.push_back(trip);
   }
   p.blocks = in_the_way;
   for (const auto &b : p.blocks)  // a round piece of floor nobody can walk on. The some-day ones wait for a seed

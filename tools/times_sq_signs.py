@@ -382,7 +382,7 @@ beam_at('upper_41', grid('upper_41', -38.4, -12.0), 61, *F.pair(   # front westb
         to=[('^', ('ex_41_7',)), ('v>', ('irt_down',))]),
     F.beam(F.arrow('^', .165), F.words(.085, 'Times Square'), F.circles(.12, '1237'), between=.07,
         to=[('^', ('irt_up', 'seven'))])))
-beam_at('upper_41', grid('upper_41', -14.4, -7.0), 61, *F.pair(   # front westbound in the north aisle, since the escalator well takes the middle
+beam_at('upper_41', grid('upper_41', -23.4, -7.0), 61, *F.pair(   # front westbound in the north aisle, since the escalator well takes the middle
     F.beam(F.arrow('^', .165), F.circles(.12, 'ACE7'), F.words(.08, '8 Av & Port Authority via passageway'),
         between=.07, to=[('^', ('seven', 'port_authority'))]),
     F.beam(F.arrow('^', .165), F.exit_(.115), F.words(.08, '41 St & Broadway'), F.circles(.12, 'NQRW'), between=.07,
@@ -440,7 +440,7 @@ across('hall42_w', grid('hall42_w', -45.25, 69.6), -29, *F.pair(   # front north
         between=.07, to=[('^', ('irt_down',))])), bottom=2.30, bay=4.8, approach=grid('hall42_w', -44.5, 69.6))   # three quarters of a metre west of the walking line, out from under the cream pipe
 # Westbound toward both 1 2 3 stairs.  The exit group kept only the words that could be read, and the three
 # groups stack their circles under three short lines so the board stays inside one bay of the main hall.
-across('hall42', grid('hall42', -25.2, 64.4), 61, *F.pair(   # front westbound, uptown down to the left
+across('hall42', grid('hall42', -22.4, 62.2), 61, *F.pair(   # front westbound, uptown down to the left
     F.hanging(F.arrow('v<', .23), F.stack(F.words(.065, 'Uptown &', 'The Bronx', pitch=.08), F.circles(.10, '123'), between=.015),
         F.rule(), F.arrow('^', .23), F.stack(F.words(.065, 'Downtown &', 'Brooklyn', pitch=.08), F.circles(.10, '123'), between=.015),
         F.rule(), F.arrow('^', .23), F.exit_(.13), F.words(.065, 'Times Sq', '42 St & 7 Av', pitch=.08),
@@ -467,7 +467,7 @@ across('hall42', grid('hall42', 24.7, 72.0), -29, *F.pair(   # front northbound 
     F.tall_board(F.arrow('^', .34), F.words(.09, 'Broadway', 'Trains', pitch=.115), F.circles(.11, 'NQRW', '1237'),
         between=.07, to=[('^', ('bmt_down', 'bmt_up'))])), bottom=2.30, bay=5.6)
 live_countdown_across('hall42', grid('hall42', 31.6, 76.5), -119, 1.6, 4, ('irt_down', 'irt_up'), bottom=2.30)
-across('hall42', grid('hall42', 37.4, 75.5), -119, *F.pair(   # front eastbound to the shuttle stairs
+across('hall42', grid('hall42', 33.0, 74.0), -119, *F.pair(   # front eastbound to the shuttle stairs
     F.hanging(F.circles(.17, 'S'), F.words(.09, 'Shuttle to', 'Grand Central', pitch=.11), F.chair(.075),
         F.circles(.11, 'BD', 'FM'), F.arrow('^>', .23), between=.06, to=[('^>', ('shuttle', 'bryant_park'))]),
     F.hanging(F.arrow('^', .23), F.exit_(.15), F.words(.07, 'Times Square', '42 St & 7 Av', pitch=.09),
@@ -600,6 +600,14 @@ EXIT_ENDS = {
     'bmt_up_north': (('Times Sq', '42 Street', 'PABT'), ('ACEBDFM', 'S1237'), BMT_TRANSFER),
     'bmt42': (('Times Sq', '42 Street', 'PABT'), ('ACEBDFM', 'S1237'), BMT_TRANSFER),
     'bmt_from_south': (('40 Street', 'Broadway', 'Times Sq-42 St'), ('ACEBDFM', 'S1237'), BMT_TRANSFER),
+    # Boards whose arithmetic spot sits past the crossover get only the circles that way
+    # really serves. A south arrow near the north stair still leads to the 7, but sending
+    # somebody that way for the shuttle is a detour the sign test now measures.
+    'irt41_noshuttle': (('41 Street &', '7 Avenue', 'Port Authority'), ('ACEBDFM', 'NQRW7'), ('bmt_down', 'bmt_up', 'seven')),
+    'irt41_seven': (('41 Street &', '7 Avenue', 'Port Authority'), ('ACE', '7'), ('seven', 'port_authority')),
+    'bmt42_noseven': (('Times Sq', '42 Street', 'PABT'), ('ACEBDFM', 'S123'), ('irt_down', 'irt_up', 'shuttle')),
+    'irt42_shuttle': (('42 Street &', '7 Avenue', 'Times Sq'), ('BDFMS',), ('shuttle',)),
+    'bmt41_seven': (('41 Street', '42 Street', 'Port Authority'), ('ACE', '7'), ('seven', 'port_authority')),
 }
 
 def _track_exit(side, south, north):
@@ -628,22 +636,22 @@ def _track_exit(side, south, north):
 TRACK_BAND = {
     'irt_down': {
         -1: [(9, 'service'), (32, ('irt40', 'irt41pa')), (54, 'service'), (72, ('irt40', 'irt41pa')),
-             (98, 'service'), (122, ('irt41pa', 'irt42')), (148.5, 'service')],
+             (98, 'service'), (122, ('irt41pa', 'irt42_shuttle')), (148.5, 'service')],
         1: [(12, (None, 'irt_north')), (35, 'service'), (58, ('irt40', 'irt41pa')), (84, 'service'),
-            (108, ('irt41pa', 'irt42')), (132, 'service'), (150.5, ('irt41pa', 'irt42'))],
+            (108, ('irt41_noshuttle', 'irt42')), (132, 'service'), (150.5, ('irt41_seven', 'irt42'))],
     },
     'irt_up': {
         -1: [(14, (None, 'irt_north')), (38.5, 'service'), (62, ('irt40', 'irt41pa')), (88, 'service'),
-             (112, ('irt41pa', 'irt42')), (136, 'service'), (154, ('irt41pa', 'irt42'))],
+             (112, ('irt41_seven', 'irt42')), (136, 'service'), (154, ('irt41_seven', 'irt42'))],
         1: [(12, 'service'), (34, ('irt40', 'irt41pa')), (58, 'service'), (80, ('irt40', 'irt41pa')),
-            (104, 'service'), (128, ('irt41pa', 'irt42')), (150, 'service')],
+            (104, 'service'), (128, ('irt41_seven', 'irt42')), (150, 'service')],
     },
     'bmt_down': {
         -1: [(13.5, 'service'), (36, (None, 'bmt_from_south')), (62, 'service'), (90, ('bmt40', 'bmt_down_north')),
              (114, 'service'), (137, ('bmt40', 'bmt_down_north')), (160.5, 'service'),
              (188, ('bmt_down_north', None))],
         1: [(18, (None, 'bmt_from_south')), (41.5, 'service'), (68, ('bmt40', 'bmt_down_north')), (94, 'service'),
-            (120.5, ('bmt40', 'bmt_down_north')), (146, 'service'), (174, ('bmt_down_north', 'bmt42')),
+            (120.5, ('bmt40', 'bmt_down_north')), (146, 'service'), (174, ('bmt41_seven', 'bmt42_noseven')),
             (198, 'service')],
     },
     'bmt_up': {
@@ -946,8 +954,8 @@ stair_top('seven_lower_w', *F.pair(_s7_service_face(),
 across('lower', _s7_at(126.2, 4.7), _s7_east, *F.pair(
     F.hanging(F.arrow('v<', .21), F.circles(.14, '7'), F.rule(), F.arrow('^', .21), F.exit_(.155),
         F.words(.072, '7 Avenue', 'Broadway', 'Times Sq', pitch=.088),
-        F.circles(.11, '123S', 'NQRW'), F.rule(), F.circles(.11, 'BD', 'FM'),
-        between=.055, pad=.06, to=[('v<', ('seven',)), ('^', _TSQ)]),
+        F.circles(.11, 'S', 'NQRW'), F.rule(), F.circles(.11, 'BD', 'FM'),
+        between=.055, pad=.06, to=[('v<', ('seven',)), ('^', ('bmt_down', 'bmt_up', 'shuttle'))]),
     F.hanging(F.arrow('^', .21), F.exit_(.155), F.circles(.125, '123'), F.rule(), F.circles(.125, 'ACE'),
         F.words(.072, '8 Avenue', 'Port Authority', 'Bus Terminal', pitch=.088),
         between=.06, to=[('^', ('irt_down', 'irt_up', 'port_authority'))])), label='lower east')
@@ -1050,6 +1058,36 @@ for _side in (1, -1):
 # their column rows, countdowns included.  Skipped here on purpose, the small 8 Av and Port Authority
 # board over a 7 stair could not be placed from one frame, and the column plates and mosaics the kit
 # already draws correctly are left alone.
+
+# ---- the shuttle boards the walks read, and the paid side of the fare lines
+#
+# The shuttle's middle board says Exit Bryant Park, 42 Street and 6 Avenue with the
+# B D F M circles. That face goes in the column rows where the walk meets it, with a
+# countdown for the shuttle instead of the small repeated clocks the platform had.
+_sh = FRAME['shuttle'][0]
+for _q, _front in ((48., True), (76., True)):
+    hang_board(_sh, 0, _q, *F.pair(
+        F.hanging(F.arrow('^', .23), F.exit_(.16), F.words(.08, 'Bryant Park', '42 Street', '6 Avenue', pitch=.10),
+            F.circles(.12, 'BDFM'), between=.07, tall=.38, to=[('^', ('bryant_park',))]),
+        F.hanging(F.circles(.17, 'S'), F.words(.09, 'Shuttle to', 'Grand Central', pitch=.11), between=.07, tall=.38)),
+        CLEAR['shuttle'], 2.30, 'shuttle', f'shuttle bryant {_q:.0f}', 4.57)
+for _q in (34., 62., 88.):
+    live_countdown(_sh, 0, _q, 'shuttle', 1.3, 2, 'shuttle', CLEAR['shuttle'], 2.30, f'countdown shuttle {_q:.0f}')
+# A paid rider meets the street before the gates. The words are the street each line
+# serves and nothing more, because the walks didn't read every fascia in full.
+_FARE_WORDS = {'north': (('Times Square', '43 Street & Broadway'), 'ex_42_north'),
+    '42_7w': (('42 St & 7 Av',), 'ex_42_7w'), '41_7': (('41 St & 7 Av',), 'ex_41_7'),
+    '41_bway': (('41 Street & Broadway',), 'ex_41_bway'), '42_bway': (('42 St & Broadway',), 'ex_42_bway'),
+    'irt_40': (('40 Street & 7 Avenue',), 'ex_40_7'), 'bmt_40': (('40 Street & Broadway',), 'ex_40_bway_w')}
+for _line in FARE_LINES:
+    if _line['area'] not in _FARE_WORDS: continue
+    for _item in _line['items']:
+        if _item[0] != 'bank': continue
+        _c = fare_at(_line, _item[1] + {'42_7w': -2.2, '41_7': -1.4, '41_bway': 1.6, '42_bway': -1.6}.get(_line['area'], 0.)); _out = _line['out']
+        _at = (_c[0] - _out[0] * 1.0, _c[1] - _out[1] * 1.0); _words, _goal = _FARE_WORDS[_line['area']]
+        across(_line['rooms'][0], _at, math.atan2(-_out[0], _out[1]), *F.pair(
+            F.hanging(F.arrow('^', .21), F.exit_(.15), F.words(.095, *_words, pitch=.12), between=.07, to=[('^', (_goal,))]),
+            F.hanging(F.words(.095, 'Entry'), between=.07)), bottom=2.30, bay=6.0, label=f"fare {_line['area']} {_item[1]:.0f}")
 
 # The kit lifts a lamp against the ceiling where it would hang in front of a readable board, the way Union
 # Sq already does it. Times Square never called it, which is why a lamp cut the top third off the 7 Avenue

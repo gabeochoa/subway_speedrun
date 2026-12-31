@@ -10,7 +10,7 @@ UNOPENED = {"resources/tex/poster_2.tex", "resources/tex/shiny_leak.tex", "resou
             "resources/tex/shiny_cable_umb.tex", "resources/tex/flat_guitar_dark.tex"} | {
             f"resources/rooms/{n}.room" for n in ("cage", "cctv", "disc_unit", "do_not_enter", "door_a", "door_b",
             "drain", "eagle", "emergency_gate", "fence_circle", "newspaper_rack", "scratched_windows_door",
-            "storefront", "ts_grime_b", "wet_floor", "zebra")}
+            "storefront", "ts_grime_b", "zebra")}
 README = """Subway Speedrun {ident}
 
 Needs an Apple Silicon Mac on macOS 26 or newer.

@@ -200,7 +200,7 @@ STAIRS['lower_41_e'] = along('seven', 132, 147, 2.7, 'lower', 'upper_41', off=3.
 # the slit the top-down map draws.
 EXITS = {
     'ex_42_7w': (flight((2450, 980), (2300, 760), 3.8, 'hall42_w', 'up_42_7w'), '42 St & 7 Av', 10),
-    'ex_42_north': (flight((3880, 920), (3945, 690), 3.8, 'north_ent', 'up_42_north'), '42 St & Broadway', 12),
+    'ex_42_north': (flight((3880, 920), (3945, 690), 3.8, 'north_ent', 'up_42_north'), '43 St & Broadway', 12),
     'ex_42_bway': (flight((4120, 1390), (4230, 1180), 3.6, 'hall42', 'up_42_bway'), '42 St & Broadway', 9),
     'ex_41_7': (flight((2260, 2060), (2110, 2280), 3.6, 'upper_41', 'up_41_7'), '41 St & 7 Av', 8),
     'ex_41_bway': (flight((3260, 2790), (3190, 3010), 3.4, 'upper_41', 'up_41_bway'), '41 St & Broadway', 6),

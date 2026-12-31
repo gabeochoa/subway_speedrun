@@ -58,8 +58,8 @@ inline std::string lower(std::string s) {
 
 // Which look the menu wears, by the number the look gave itself, so adding a look never moves another one.
 inline Setting look_setting{"menu", "How the main menu looks", 0, 0, 99};
-// Which station new trips are in: 0 either, and then the stations in Seed::STATIONS order.
-inline Setting station_setting{"station", "Which station new trips are in", 0, 0, 2};
+// Which station new trips are in: 0 any of the three, and then the stations in Seed::STATIONS order.
+inline Setting station_setting{"station", "Which station new trips are in", 0, 0, static_cast<float>(Seed::STATIONS.size())};
 // The two things every player looks for, which had no setting at all. Both start at 1, which is exactly the
 // game as it was: a film, a test and a same-seed run come out no different until somebody turns one.
 inline Setting volume_setting{"volume", "How loud everything is together", .5f, 0, 1};
@@ -71,7 +71,7 @@ inline Setting vsync_setting{"vsync", "V-sync", 1};
 inline Setting frame_limit_setting{"frame_limit", "Frame rate limit", 240, 60, 1000};
 inline Setting steps_in_camera_setting{"steps_in_camera", "How much the camera moves with your steps", 1, 0, 2};
 inline constexpr std::array<std::pair<float, const char *>, 4> STEP_AMOUNTS{{{0.f, "None"}, {.5f, "A little"}, {1.f, "Normal"}, {2.f, "More"}}};
-inline std::string station_short(const std::string &id) { return id == "times_sq" ? "Times Sq" : id == "union_sq" ? "Union Sq" : id; }
+inline std::string station_short(const std::string &id) { return id == "times_sq" ? "Times Sq" : id == "union_sq" ? "Union Sq" : id == "fulton_st" ? "Fulton St" : id; }
 
 // What belongs to the player. The station's hundred switches stay in the terminal, where `set NAME` still reaches every one.
 struct PersonalSetting { const char *name, *label, *detail; };
@@ -263,13 +263,13 @@ struct Menu {
     } else if (page == PlayPage) {
       const daily::Date date = daily::today();
       Choice day{Choice::Today, "today", std::format("Today's trip #{}", date.number()), "", ""};
-      day.station = Seed(date.seed()).station();
+      day.station = Seed(date.trip_seed()).station();
       choices.push_back(day);
       choices.push_back({Choice::GoPlan, "plan", "Plan a trip", "", ""});
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == PlanPage) {
       choices.push_back({Choice::Play, "play", "Start", "", ""});
-      Choice station{Choice::StationRow, "station", "Station", "", station_setting == 0 ? "Either" : station_short(Seed::STATIONS[static_cast<size_t>(station_setting) - 1])};
+      Choice station{Choice::StationRow, "station", "Station", "", station_setting == 0 ? "Any" : station_short(Seed::STATIONS[static_cast<size_t>(station_setting) - 1])};
       station.changed = station_setting > 0;
       choices.push_back(station);
       choices.push_back({Choice::GoSeed, "seed", "Seed", "", ""});
@@ -280,7 +280,7 @@ struct Menu {
       for (daily::Date date = daily::today(); date >= daily::Date::first(); date = date - 1) {
         const daily::Result *r = daily::kept(date);
         Choice c{Choice::DailyRow, "daily:" + date.seed(), std::format("{}{}  {}", date == daily::today() ? "Today " : "", std::format("#{}", date.number()), date.said()), "", r && r->counted() && r->over() ? daily::short_result(*r) : r && r->practice ? Hud::timer(r->practice) : ""};
-        c.seed = date.seed(), c.station = station_short(Seed(date.seed()).station());
+        c.seed = date.trip_seed(), c.station = station_short(Seed(date.trip_seed()).station());
         if (choices.size() == 1) c.section = "Earlier days";
         choices.push_back(c);
       }
@@ -774,7 +774,7 @@ template <class G> void Menu::keys(G &g, float dt) {
       Setting *itself = Setting::find("ride_by_itself");
       if (!itself) return;
       itself->set(picking ? (*itself > 0 ? 0.f : 1.f) : by > 0 ? 1.f : 0.f);
-    } else if (c.kind == Choice::StationRow) station_setting.set(static_cast<float>((static_cast<int>(station_setting) + by + 3) % 3));
+    } else if (c.kind == Choice::StationRow) station_setting.set(static_cast<float>((static_cast<int>(station_setting) + by + static_cast<int>(Seed::STATIONS.size()) + 1) % (static_cast<int>(Seed::STATIONS.size()) + 1)));
     else if (c.kind == Choice::LookRow) {
       std::vector<const Look *> all = looks();
       std::ranges::sort(all, {}, &Look::number);
@@ -824,9 +824,7 @@ template <class G> void Menu::keys(G &g, float dt) {
       return hide(g);
     }
     if (c.kind == Choice::Play) {
-      Seed seed = Seed::any();
-      while (station_setting > 0 && seed.station() != Seed::STATIONS[static_cast<size_t>(station_setting) - 1]) seed = Seed::any();
-      return start(seed.name);
+      return start((station_setting > 0 ? Seed::any_for(Seed::STATIONS[static_cast<size_t>(station_setting) - 1]) : Seed::any()).name);
     }
     if (c.kind == Choice::DailyRow) return g.mode_state.pending = &modes::one_trip(), start(c.seed);  // the daily is always its own one trip
     if (c.kind == Choice::StartSeed) return typed.empty() ? noises.push_back({Noise::Denied, at}) : start(typed);

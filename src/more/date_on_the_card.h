@@ -20,7 +20,7 @@ inline Idea idea{{
           std::string day = daily::today().seed();  // New York's day, not this computer's time zone
           day = day.substr(6, 2) + " " + daily::today().short_said().substr(0, 3) + " " + day.substr(0, 4);
           for (char &c : day) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-          std::string where = !g.station || g.station->name == "union_sq" ? "14 ST-UNION SQ" : g.station->name == "times_sq" ? "TIMES SQ-42 ST" : g.station->name;
+          std::string where = !g.station || g.station->name == "union_sq" ? "14 ST-UNION SQ" : g.station->name == "times_sq" ? "TIMES SQ-42 ST" : g.station->name == "fulton_st" ? "FULTON ST" : g.station->name;
           for (char &c : where) c = c == '_' ? ' ' : static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
           auto stamp = [&](const std::string &words, float size, float dy) {
             const float wide = h.wide(h.bold, words, size) + 2 * static_cast<float>(words.size() - 1);

@@ -11,10 +11,10 @@ of blank window this replaced.
 """
 import argparse, os, subprocess, sys, tempfile
 
-def run(game, sync, seed=True):
+def run(game, sync, seed="48"):
     with tempfile.TemporaryDirectory() as home:
         env = dict(os.environ, HOME=home)
-        args = [game, "--loading-times"] + (["--seed", "48"] if seed else []) + ["--no-perfect", "--size", "1920", "1080"]
+        args = [game, "--loading-times"] + (["--seed", seed] if seed else []) + ["--no-perfect", "--size", "1920", "1080"]
         if sync:
             args.append("--no-ride")
         out = subprocess.run(args, env=env, capture_output=True, text=True, timeout=300)
@@ -36,12 +36,13 @@ def main():
     ap.add_argument("--game", default="output/subway")
     ap.add_argument("--first-ms", type=float, default=1500)
     ap.add_argument("--frame-ms", type=float, default=100)
+    ap.add_argument("--seed", default="48", help="the trip to load, so any station can be measured directly")
     a = ap.parse_args()
-    marks, spans, hashes = run(a.game, False)
+    marks, spans, hashes = run(a.game, False, a.seed)
     menu_marks, menu_spans, _ = run(a.game, False, seed=False)  # the plain start into the main menu, where the freeze lived
     for k, v in menu_spans.items():
         spans["menu " + k] = v
-    _, _, old = run(a.game, True)
+    _, _, old = run(a.game, True, a.seed)
     first = marks["first picture shown"] - marks["window open"]
     worst = max(v for k, v in spans.items() if "loading worst frame" in k)
     print(f"menu first picture {menu_marks['first picture shown'] - menu_marks['window open']:.0f} ms, nothing loading {max((v for k, v in spans.items() if 'nothing loading worst' in k), default=0):.1f} ms")

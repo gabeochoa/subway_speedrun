@@ -214,7 +214,7 @@ inline void loading_start_thread(Game::Loading &l, const std::shared_ptr<Game::L
     Run &done = p->final_run;
     done.you.alone = p->alone, done.you.can_hurry = p->mode->can_hurry, done.crowd.pace_rule = p->mode->pace;
     Workers cores(std::max(0, p->cores - 1));
-    done.begin(f, l.kinds, p->seed.number(), p->people > 0 ? p->people : modes::crowd_for(p->seed), station.start, cores);
+    done.begin(f, l.kinds, p->seed.number(), p->people > 0 ? p->people : modes::crowd_for(p->seed, f), station.start, cores);
     p->stage = 2;
     loading_times::mark("routes and crowd done");
   }).detach();  // the pending trip keeps itself alive; owning the thread inside it would join itself

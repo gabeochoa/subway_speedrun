@@ -1,0 +1,49 @@
+# Fulton St, every kind of room, with nobody in the way and no words over it.
+on_day 2026 12 27
+never_finished FULTK7MP
+show_words off
+
+key T
+type FULTK7MP
+key ENTER
+key /
+type "people 1"
+key ENTER
+key ESC
+until 10
+
+stand ac -30 2 90 .15
+expect_screenshot fulton_ac
+
+stand mezz_west -82 2 90 .15
+expect_screenshot fulton_mezz
+
+stand jz_north -4 4 180 .15
+expect_screenshot fulton_jz_north
+
+stand jz_south 9 30 0 .15
+expect_screenshot fulton_jz_south
+
+stand lex_down -174 -45 0 .15
+expect_screenshot fulton_lex_down
+
+stand lex_up -153 12 180 .15
+expect_screenshot fulton_lex_up
+
+stand william 117.88 21.38 180 .15
+expect_screenshot fulton_william
+
+stand center_hall -133.12 -33.62 0 .15
+expect_screenshot fulton_center_hall
+
+stand center_gallery -121 -6 270 .15
+expect_screenshot fulton_gallery
+
+stand underpass -155 -1 90 .15
+expect_screenshot fulton_underpass
+
+stand william_well 89 -1 90 .15
+expect_screenshot fulton_william_well
+
+stand up_fulton_center -139.88 18.38 180 .15
+expect_screenshot fulton_street

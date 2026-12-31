@@ -4,7 +4,7 @@ You are dropped in the New York subway and told which train to catch. Read the s
 
 ![Tool-assisted perfect run: off the 6 at one end and up to the street at the other](concept_art/engine_test/trip.webp)
 
-This is early. You can play two stations, 14 St-Union Sq and Times Sq-42 St, laid out from scans of the real ones, with every platform and staircase in its place. Union Sq has the L at the bottom, the N Q R W and the 4 5 6 above it, and the mezzanine on top. Times Sq has the 7 deep down, the 1 2 3 and the N Q R W next to each other, the shuttle, and long halls between them. The trains are modeled on the ones that really stop there. The seed picks the station, which train you step off, or which street you come in from, and where you have to be.
+This is early. You can play three stations, 14 St-Union Sq, Times Sq-42 St and Fulton St, laid out from scans of the real ones, with every platform and staircase in its place. Union Sq has the L at the bottom, the N Q R W and the 4 5 6 above it, and the mezzanine on top. Times Sq has the 7 deep down, the 1 2 3 and the N Q R W next to each other, the shuttle, and long halls between them. Fulton St is the hard one, with the A C at the bottom, two J Z levels that do not meet, the 4 5 and 2 3 off separate halves of the mezzanine, and the Fulton Center over it all. Picking it in the menu makes a seed that starts with FULT, so every seed you already have keeps its station and its trip. The trains are modeled on the ones that really stop there. The seed picks the station, which train you step off, or which street you come in from, and where you have to be.
 
 ## Play it
 
@@ -52,7 +52,7 @@ There isn't a loading screen. A trip opens in the car you are riding, or at the 
 
 `zig build bench` shows how the frame rate holds up as the crowd grows. `zig build test` checks the crowd, plays whole trips, checks the map, and plays the real game from the scripts in [tests/e2e](tests/e2e). `zig build e2e` does only the scripts. `make` still works and does the same things.
 
-`zig build test-visual` plays the scripts in [tests/visual](tests/visual) and holds every picture against the ones in [tests/baselines](tests/baselines): every kind of room in both stations, everybody who plays or sells something, all the people, a run from the ride in to the card, and every page of the menu. When one is off, what it looks like now is in tests/screenshots. `zig build update-baselines` keeps them as they are now. [tools/visual_baseline.py](tools/visual_baseline.py) does the same for every place a person can stand, before and after a change.
+`zig build test-visual` plays the scripts in [tests/visual](tests/visual) and holds every picture against the ones in [tests/baselines](tests/baselines): every kind of room in all three stations, everybody who plays or sells something, all the people, a run from the ride in to the card, and every page of the menu. When one is off, what it looks like now is in tests/screenshots. `zig build update-baselines` keeps them as they are now. [tools/visual_baseline.py](tools/visual_baseline.py) does the same for every place a person can stand, before and after a change.
 
 ## Where things are
 
@@ -61,12 +61,12 @@ There isn't a loading screen. A trip opens in the car you are riding, or at the 
 - [map/nyc](map/nyc/README.md): the real subway, all 445 stations of it, built from public data. [Here is the picture](map/nyc/map.png)
 - [research](research/research.md): real subways, what makes them hard to walk, what to take from [Trackmania](research/trackmania.md), [how competitive walkers walk](research/competitive_walking.md), and [how dailies work](research/dailies.md)
 - `src`: the game. `run.h` is one run, `trip.h` is the goal and the clock, `splits.h` is how you are doing against your best run, `perfect.h` is how the computer finds the best run, `persona.h` is who is in the crowd, `crowd.h` is how they move, `player.h` is you, `rooms.h` draws the station, `footage.h` is the camera
-- `resources/rooms/union_sq.plan` and `times_sq.plan`: where people can walk, written by `tools/union_sq.py` and `tools/times_sq.py`
+- `resources/rooms/union_sq.plan`, `times_sq.plan` and `fulton_st.plan`: where people can walk, written by `tools/union_sq.py`, `tools/times_sq.py` and `tools/fulton_st.py`
 - `src/modes.h` is how you play, one small description for each mode in `src/more`, and where each one keeps its records
 - `src/loading.h` is the ride in: the plan, crowd, pieces and sounds arriving in the background, in the order you can see them
 - `src/menu.h` is the main menu and `src/menus` has one file for each look it can wear
 - `src/more`: one file for each idea that the game can do without. `src/more.h` says how they work, and each has a setting with its name, so `--set NAME=0` turns one off
-- `tools/things`: one file for each thing that stands or hangs somewhere, built by `tools/things.py`. `resources/things/union_sq` says where they go
+- `tools/things`: one file for each thing that stands or hangs somewhere, built by `tools/things.py`. `resources/things` says where they go in each station
 - `tools/build_assets.sh`: rebuilds the art
 
 It runs on [Afterhours](https://github.com/gabeochoa/afterhours). [CREDITS.md](CREDITS.md) lists what other people made.

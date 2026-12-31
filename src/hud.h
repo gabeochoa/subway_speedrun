@@ -314,6 +314,7 @@ struct Hud {
       float small = 30;
       while (wide(plain, then, small) + wide(bold, race, small) > Card::W - 96) small -= .5f;
       write(plain, then, 34, Card::TOP + 97 - small * .5f, small, SOFT), write(bold, race, Card::W - 34 - wide(bold, race, small), Card::TOP + 97 - small * .5f, small, CHALK);
+      if (plan.hard.people) write(bold, "Hard", 160, 162, 26, {0, 88, 168, 255});  // under whose card it is, clear of the time
       const std::string which = std::format("Seed {}", seed);
       const std::string keys = std::format("{}  again   {}  new trip   {}  type a seed", controls::prompt("again"), controls::prompt("new_trip"), controls::prompt("seed"));
       float fits = 34;
@@ -448,6 +449,7 @@ struct Hud {
       }
       box(x - 30, y - 34, bw + 60, 296, BOARD), box(x - 30, y - 24, bw + 60, 4, CHALK);
       write(plain, out_to ? "Be out by 7:05" : "Make it to the 7:05", x, y, 50, SOFT);
+      if (plan.hard.people) write(bold, "Hard", x + bw - wide(bold, "Hard", 32), y + 12, 32, SOFT);
       bullet(to, x + 74, y + 152, 66);
       write(bold, to.toward, x + 172, y + 152 - size * .54f, size, CHALK);
       // 7:05 means nothing until a clock appears, so the sign says how long there is.
