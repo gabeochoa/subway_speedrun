@@ -53,8 +53,7 @@ for path in sorted(glob.glob('resources/people/*.person')):
         if right is not None:
             arms = []
             for side, goal in ((-1, right),):
-                part = np.round(skin[:, 3] / 65535 * 128).astype(int)
-                m = (part & 48) == 32  # the scan itself tags the right arm, sleeve and all
+                m = (wears & 48) == 32  # the scan itself tags the right arm, sleeve and all
                 arms.append(m)
                 arms.append(m)
                 top = m & (P[:, 1] > 1.20); s = np.array([P[top, 0].mean() if top.sum() else side * .18, 1.42, 0.0])
