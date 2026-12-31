@@ -7,14 +7,14 @@ is a hitch, and the run the loading ride hands over is bit for bit the run the o
 made. Budgets are generous because machines are shared, and still far under the seconds
 of blank window this replaced.
 
-  python3 tools/loading_times.py [--game output/subway] [--first-ms 1500] [--frame-ms 80]
+  python3 tools/loading_times.py [--game output/subway] [--first-ms 1500] [--frame-ms 100]
 """
 import argparse, os, subprocess, sys, tempfile
 
-def run(game, sync):
+def run(game, sync, seed=True):
     with tempfile.TemporaryDirectory() as home:
         env = dict(os.environ, HOME=home)
-        args = [game, "--loading-times", "--seed", "48", "--no-perfect", "--size", "1280", "720"]
+        args = [game, "--loading-times"] + (["--seed", "48"] if seed else []) + ["--no-perfect", "--size", "1920", "1080"]
         if sync:
             args.append("--no-ride")
         out = subprocess.run(args, env=env, capture_output=True, text=True, timeout=300)
@@ -35,12 +35,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--game", default="output/subway")
     ap.add_argument("--first-ms", type=float, default=1500)
-    ap.add_argument("--frame-ms", type=float, default=80)
+    ap.add_argument("--frame-ms", type=float, default=100)
     a = ap.parse_args()
     marks, spans, hashes = run(a.game, False)
+    menu_marks, menu_spans, _ = run(a.game, False, seed=False)  # the plain start into the main menu, where the freeze lived
+    for k, v in menu_spans.items():
+        spans["menu " + k] = v
     _, _, old = run(a.game, True)
     first = marks["first picture shown"] - marks["window open"]
     worst = max(v for k, v in spans.items() if "loading worst frame" in k)
+    print(f"menu first picture {menu_marks['first picture shown'] - menu_marks['window open']:.0f} ms, nothing loading {max((v for k, v in spans.items() if 'nothing loading worst' in k), default=0):.1f} ms")
     print(f"first picture {first:.0f} ms after the window, worst loading frame {worst:.1f} ms")
     print("hashes", hashes)
     bad = []

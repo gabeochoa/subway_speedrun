@@ -54,20 +54,41 @@ public:
     View v;
     v.aspect = static_cast<float>(out.w) / static_cast<float>(out.h);
     v.cam.position = {0, 1.6f, 0}, v.cam.target = {0, 1.6f, -1}, v.cam.up = {0, 1, 0}, v.cam.fovy = 72, v.aim();
+    // The chains either station can ask for, warm hall or cold platform, so a hand-over
+    // or the other station never meets a program for the first time.
+    for (auto chain : {std::vector<Look>{{"dark_ceilings"}, {"hall_white_balance_warm"}}, {{"dark_ceilings"}, {"hall_white_balance_cold"}},
+                       {{"dark_ceilings"}, {"hall_white_balance_warm"}, {"ts_corridor_haze"}, {"ts_dark_floors"}},
+                       {{"dark_ceilings"}, {"hall_white_balance_cold"}, {"ts_corridor_haze"}, {"ts_dark_floors"}}})
+      looks = chain, make_looks(v);
     scene.begin();
     glClearColor(0, 0, 0, 1), glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     develop(v, v.vp, crowd, 0);
     glFinish();
     looks.clear(), cut = true;
   }
+  bool only_make = false;
+  // Make the programs for the looks this scene will use, without drawing them. The driver
+  // compiles a program when it is first drawn with, and on a busy machine that was most of
+  // a second inside the first picture; asking early lets it work while the station loads.
+  void make_looks(const View &v) {
+    only_make = true;
+    const std::vector<Look> chain = std::exchange(looks, {});
+    for (size_t i = 0; i < chain.size();) {
+      size_t j = i;
+      while (j < chain.size() && one_dot(chain[j].name)) j++;
+      if (j - i > 1) together(chain, i, j, v, 0), i = j;
+      else look(chain[i++], v, 0);
+    }
+    only_make = false;
+  }
   void develop(const View &v, const raylib::Matrix &before, const CrowdView &crowd, float time) {
     const bool was_phone = std::exchange(as_phone, std::exchange(phone, false) && on);
     if (as_phone) bend1 = .02f, bend2 = 0, zoom = .83f;  // a phone straightens its lines, and stretches whoever stands at the edge
     else if (was_phone) bend1 = .30f, bend2 = .10f, zoom = .74f;
-    scene.resolve();
+    { loading_times::Span timed("film resolve"); scene.resolve(); }
     glDisable(GL_DEPTH_TEST), glDepthMask(GL_FALSE), glDisable(GL_CULL_FACE);
     glBindVertexArray(nothing);
-    if (on) {
+    if (on) { loading_times::Span timed("film blur");
       blur.use(), blur.set("picture", 0);
       const float w = static_cast<float>(soft[0].w), h = static_cast<float>(soft[0].h);
       auto pass = [&](gpu::Target &to, GLuint from, float x, float y, float cut) {
@@ -79,6 +100,7 @@ public:
       pass(soft[1], scene.color, .25f / w, .25f / h, 1.1f), pass(soft[0], soft[1].color, 1.36f / w, 0, 0), pass(soft[1], soft[0].color, 0, 1.36f / h, 0);
     }
     if (as_phone) read_the_light(time);
+    auto main_timed = std::make_optional<loading_times::Span>("film main");
     out.begin();
     const gpu::Program &p = on ? film : plain;
     p.use(), common(p, v, time);
@@ -86,7 +108,9 @@ public:
     if (on) things_that_move(p, crowd.you);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     you_before = crowd.you;
-    if (on) blur_faces(v, crowd, time);
+    main_timed.reset();
+    { loading_times::Span timed("film faces"); if (on) blur_faces(v, crowd, time); }
+    auto looks_timed = std::make_optional<loading_times::Span>("film looks");
     const std::vector<Look> chain = std::exchange(looks, {});
     for (size_t i = 0; i < chain.size();) {  // neighbours that each read only the dot they write share one go over the picture
       size_t j = i;
@@ -95,6 +119,7 @@ public:
       else look(chain[i++], v, time);
     }
     if (as_phone) look("phone", v, time);
+    looks_timed.reset();
     cut = false;
     glBindVertexArray(0);
     glEnable(GL_DEPTH_TEST), glDepthMask(GL_TRUE);
@@ -144,6 +169,7 @@ private:
       for (size_t i = from; i < to; i++) body += "amount = amounts[" + std::to_string(i - from) + "]; stage_" + std::to_string(i - from) + "(c); c = floor(clamp(stage_result.rgb, 0.0, 1.0) * 255.0 + .5) / 255.0;\n";
       it->second = gpu::Program::over_the_picture(key, body + "result = vec4(c, 1); }\n");
     }
+    if (only_make) return;
     if (!spare.w) spare = gpu::Target(out.w, out.h, 1, false, GL_RGBA8);
     spare.begin();
     glBindVertexArray(nothing);
@@ -162,6 +188,7 @@ private:
     const std::string &name = one.name;
     auto [it, fresh] = more.try_emplace(name);
     if (fresh) it->second = gpu::Program("screen.vs", name + ".fs");
+    if (only_make) return;
     if (!spare.w) spare = gpu::Target(out.w, out.h, 1, false, GL_RGBA8);
     spare.begin();
     glBindVertexArray(nothing);

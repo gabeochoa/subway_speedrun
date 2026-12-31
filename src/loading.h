@@ -311,7 +311,7 @@ inline void discover(Game &g, const std::shared_ptr<Game::Loading::Pending> &p) 
   g.view.prepare(g.crowd, v, 0, 1, g.cores, g.gone, seen);
   g.place_trains(seen), g.run_escalators(), g.clocks->update(*g.floor, g.trip), hand_out_bags(g.view, g.station->rooms), let_the_rats_out(g, p->seed.number(), seen, g.station->rooms);
   g.sprites.face(v), Idea::each(&More::things, g, v, seen);
-  g.sprites.clear(), g.film.looks.clear(), g.view.ghosts.clear();
+  g.sprites.clear(), g.film.make_looks(v), g.view.ghosts.clear();
   l.drain_waiting(p->station);
   if (!p->station->light_piece.empty()) p->required.insert(p->station->light_piece);
   if (p->train >= 0) {
@@ -424,12 +424,12 @@ inline void Game::loading_tick(float dt) {
   std::erase_if(l.abandoned, [](const auto &p) { return p->stage >= 2; });
   auto p = l.pending;
   if (!p) return;
-  if (p->stage >= 1 && !p->discovered) loading_detail::discover(*this, p);
+  { loading_times::Span timed("tick discover"); if (p->stage >= 1 && !p->discovered) loading_detail::discover(*this, p); }
   if (p->discovered) l.drain_waiting(p->station);
   // Six milliseconds of uploads a picture, at sixty pictures a second. The car draw itself
   // is a few more, which leaves the picture comfortably inside its sixteen.
-  l.pump_pieces(2.5);
-  if (live_sounds) live_sounds->pump(1.5);
+  { loading_times::Span timed("tick pump pieces"); l.pump_pieces(2.5); }
+  { loading_times::Span timed("tick pump sounds"); if (live_sounds) live_sounds->pump(1.5); }
   const bool mine = l.scene && l.scene_station == p->station->name && l.scene_seed == p->seed && station == p->station && floor == p->plan.get();
   if (p->discovered && !mine && std::ranges::all_of(p->required, [&](const std::string &name) { return l.piece_done(p->station.get(), name); })) {
     p->station->rooms.first_pictures();
@@ -629,7 +629,7 @@ inline void Game::loading_draw() {
   view.sitters = l.riders;
   for (auto &s : view.sitters) if (s.rest >= CrowdView::SITTING && s.rest < CrowdView::PLAYING) s.idle = std::fmod(s.idle + l.time * .5f, 8.f);
   view.ghosts.clear();
-  view.prepare(crowd, v, 0, 1080.f / static_cast<float>(std::max(720, film.out.h)), cores, gone, seen);
+  { loading_times::Span timed("draw prepare people"); view.prepare(crowd, v, 0, 1080.f / static_cast<float>(std::max(720, film.out.h)), cores, gone, seen); }
   { loading_times::Span timed("draw trains"); place_trains(seen); }
   { loading_times::Span timed("draw clocks"); if (clocks) clocks->update(*floor, trip); }
   hand_out_bags(view, station->rooms);
@@ -645,13 +645,13 @@ inline void Game::loading_draw() {
   glClearColor(0, 0, 0, 1), glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
   { loading_times::Span timed("draw rooms"); station->rooms.draw(v, station->light, seen); }
   { loading_times::Span timed("draw people"); view.draw(v, station->light); }
-  station->rooms.draw_glass(v, station->light), sprites.draw(v);
+  { loading_times::Span timed("draw glass sprites"); station->rooms.draw_glass(v, station->light), sprites.draw(v); }
   station->rooms.only = nullptr;
   film.rolling.clear();
   gone_before = gone;
   { loading_times::Span timed("draw film"); film.develop(v, before, view, l.walk.time); }
   before = v.vp;
-  if (menu.open) draw_menu();
+  { loading_times::Span timed("draw menu"); if (menu.open) draw_menu(); }
   write_over();
 }
 
@@ -710,9 +710,9 @@ inline int loading_times_run(Game &g) {
         g.loading->walk.yaw = g.you.yaw + std::sin(std::min(t, 4.f) / 4 * PI_F) * 1.15f;
         g.loading->walk.pitch = std::sin(std::min(t, 4.f) / 4 * PI_F) * .08f;
       }
-      const double t0 = loading_times::now(); g.tick(1 / 60.f); const double t1 = loading_times::now(); g.draw(), glFinish(); const double t2 = loading_times::now(); if (sounds) g.sound(*sounds, 1 / 60.f);
+      const double t0 = loading_times::now(); g.tick(1 / 60.f); const double t1 = loading_times::now(); g.draw(); const double t15 = loading_times::now(); glFinish(); const double t2 = loading_times::now(); if (sounds) g.sound(*sounds, 1 / 60.f);
       const double took = loading_times::now() - frame;
-      if (took > 25) loading_times::keep(std::format("slow frame tick {:.1f} draw {:.1f} sound {:.1f} tunnel {}", t1 - t0, t2 - t1, loading_times::now() - t2, was_tunnel), frame, took);
+      if (took > 25) loading_times::keep(std::format("slow frame tick {:.1f} drawcpu {:.1f} gpufinish {:.1f} sound {:.1f} tunnel {}", t1 - t0, t15 - t1, t2 - t15, loading_times::now() - t2, was_tunnel), frame, took);
       if (first) {
         const double shown_at = loading_times::now();
         g.loading_audio(), sounds.emplace(false, true), g.live_sounds = &*sounds, raylib::SetMasterVolume(0);
@@ -760,6 +760,7 @@ inline int loading_times_run(Game &g) {
   hash();
   loading_times::mark("playable");
   if (!g.options.shot.empty() && !g.menu.open) frames([&] { return g.trip.clock > .8f; }, "coming in", 30);
+  { int settled = 0; frames([&] { return ++settled > 120; }, "nothing loading", 30); }  // the same picture with nothing arriving, for comparison
   if (g.menu.open) g.menu.hide(g);
   g.options.seed = Seed(g.station->name == "times_sq" ? "48" : "TIMESSQ"), g.options.room.clear();
   { loading_times::Span timed("other station asked"); g.people(g.options.people); }
