@@ -106,7 +106,7 @@ inline Idea idea{{
           }
           clip::keep(g);
         },
-    .keys = [](Game &g) { if (!clip::filming(g) && !g.mode().chains && afterhours::graphics::is_key_pressed(raylib::KEY_E) && g.trip.state >= Trip::MADE_IT) clip::make(g, "share"); },
+    .keys = [](Game &g) { if (!clip::filming(g) && !g.mode().chains && afterhours::graphics::is_key_pressed(raylib::KEY_E) && g.trip.state == Trip::MADE_IT) clip::make(g, "share"); },
     .things =
         [](Game &g, const View &, const Zones &) {
           if (!clip::filming(g, "share")) return;
@@ -120,7 +120,7 @@ inline Idea idea{{
         },
     .hud =
         [](Game &g, Hud &h, float, float) {
-          if (clip::filming(g) || g.mode().chains || g.trip.state < Trip::MADE_IT) return;
+          if (clip::filming(g) || g.mode().chains || g.trip.state != Trip::MADE_IT) return;
           const auto at = h.board(72);
           if (!at) return;
           const std::string words = clip::line().empty() ? "E  make a vertical clip" : clip::line();
