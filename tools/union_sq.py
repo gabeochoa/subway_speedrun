@@ -347,8 +347,9 @@ for n in FLAT:  # the dark band: one straight strip along every wall and fence, 
         if ln < .2: continue
         out = (-(b[1] - a[1]) / ln, (b[0] - a[0]) / ln); go = lambda k: (a[0] + (b[0] - a[0]) * k / ln, a[1] + (b[1] - a[1]) * k / ln); s = 0.
         for g, h, _ in [*sorted(openings(n, a, b), key=lambda o: o[0]), (ln, ln, None)]:
-            if g - s > .2:
-                c, d = go(s), go(g); Q_ = [c, d, (d[0] - out[0] * .62, d[1] - out[1] * .62), (c[0] - out[0] * .62, c[1] - out[1] * .62)]
+            for s_, g_ in cuts(s, g, 1.2) if g - s > .2 else ():
+                c, d = go(s_), go(g_); Q_ = [c, d, (d[0] - out[0] * .62, d[1] - out[1] * .62), (c[0] - out[0] * .62, c[1] - out[1] * .62)]
+                if any(st.x0 - .05 < q[0] < st.x1 + .05 and -.05 < q[1] < st.ln + .05 for st in STAIR.values() if n in (st.lower, st.upper) for q in (st.p.back(*v) for v in Q_)): continue   # the band does not run over the top step
                 PIECE[n].face(*((*q, HIGH[n](*q) + .007) for q in Q_[::-1]), 'floor_edge', [(q[0] / 4.5, q[1] / 4.5) for q in Q_[::-1]], 18)
             s = max(s, h)
 for n in ('z1', 'z2', 'z3'):   # a few steps between the walks and the mezzanine

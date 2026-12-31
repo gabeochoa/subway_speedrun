@@ -68,6 +68,7 @@ pub fn build(b: *std.Build) void {
     for ([_][]const u8{ "crowd_test", "daily_test", "floors_test", "trip_test", "controls_test" }) |name|
         checks.dependOn(&launch(b, program(b, cxx, raylib, name, b.fmt("tests/{s}.cpp", .{name}), null, &.{}), &.{}).step);
     checks.dependOn(&script(b, ".", "map/check_map.py").step);
+    checks.dependOn(&script(b, ".", "tools/check_stairs.py").step);
     checks.dependOn(&script(b, "map/nyc", "check.py").step);
 
     // The second game has one core and draws at another rate, and it has to end up with every person in the same place as the first.

@@ -11,15 +11,16 @@ def treads(p, x0, x1, d0, n, rise, h0=0., run=.30):
     five centimetres over the top, worn through the middle where everybody walks. Every other step is plain
     worn gray concrete with a dull edge. A straight flight has no flat landing in it, so its band goes on
     that step, where the landing edge reads from the platform under the hanging board."""
+    # One surface for each part of a step. Paint used to sit 4 mm over the riser and the
+    # tread, and the dull edge 4 mm over every other tread, which flickered both ways.
     w = x1 - x0
     for i in range(n):
-        d, z = d0 + i * run, h0 + i * rise
-        p.quad((x0, d, z), (w, 0, 0), (0, 0, rise), 'tread', ((0, 0), (w / 1.6, 0), (0, .12)), 30)
-        p.quad((x0, d, z + rise), (w, 0, 0), (0, run, 0), 'tread', ((0, .3), (w / 1.6, 0), (0, .2)), 30)
-        if i in (0, round(n / 3), n - 1):
-            p.quad((x0, d - .004, z), (w, 0, 0), (0, 0, rise), 'step_paint', ((0, 1), (1, 0), (0, -1)), 30)
-            p.quad((x0, d, z + rise + .004), (w, 0, 0), (0, .05, 0), 'step_paint', ((0, 1), (1, 0), (0, -1)), 30)
-        else: p.box(x0, x1, d - .012, d + .03, z + rise - .012, z + rise + .004, 'dark', 1, 'h-x+x-d+', 12)
+        d, z = d0 + i * run, h0 + i * rise; band = i in (0, round(n / 3), n - 1); nose = min(.05 if band else .03, run * .6)
+        if band: p.quad((x0, d - .004, z), (w, 0, 0), (0, 0, rise), 'step_paint', ((0, 1), (1, 0), (0, -1)), 30)
+        else: p.quad((x0, d, z), (w, 0, 0), (0, 0, rise), 'tread', ((0, 0), (w / 1.6, 0), (0, .12)), 30)
+        p.quad((x0, d + nose, z + rise), (w, 0, 0), (0, run - nose, 0), 'tread', ((0, .3 + .2 * nose / run), (w / 1.6, 0), (0, .2 * (run - nose) / run)), 30)
+        if band: p.quad((x0, d - .004, z + rise + .004), (w, 0, 0), (0, nose + .004, 0), 'step_paint', ((0, 1), (1, 0), (0, -1)), 30)
+        else: p.box(x0, x1, d - .012, d + nose, z + rise - .012, z + rise + .004, 'dark', 1, 'h-x+x-d+', 12)
 station_kit.treads = treads   # the kit's open stair too, so the 7, lower, shuttle and street flights in this station all read the same way
 A = sys.argv[sys.argv.index('--') + 1:]; TEX, OUT = os.path.abspath(A[0]), A[1]; SPP = int(A[2]) if len(A) > 2 else 0
 at = lambda p: S.place(*p)
@@ -628,8 +629,7 @@ for n, (p, ln, w) in FRAME.items():
             d_ = a if a < 0 else b; wall(p, *(((x, d_), (-x, d_)) if d_ < 0 else ((-x, d_), (x, d_))), clear + .16, 'dark', low=-1.15, den=6)
     for a, b in cuts(0, ln, .93 if n == 'shuttle' else 3.72):
         for e in (-x, x - .62):
-            q = tuple(p.put(e + .31, (a + b) / 2)[:2])
-            if n == 'shuttle' and any(st.x0 - .05 < c[0] < st.x1 + .05 and 0 < c[1] < st.ln for st in STAIR.values() if st.upper == n for c in [st.p.back(*q)]): continue
+            if n == 'shuttle' and any(st.x0 - .05 < c[0] < st.x1 + .05 and 0 < c[1] < st.ln for st in STAIR.values() if st.upper == n for c in (st.p.back(*p.put(e + u, v)[:2]) for u in (0., .31, .62) for v in (a, (a + b) / 2, b))): continue   # the yellow strip stops round a flight, not only at its middle
             p.quad((e, a, .004), (.62, 0, 0), (0, b - a, 0), 'tactile', ((0, a / 1.24), (1, 0), (0, (b - a) / 1.24)))
     for k, st in STAIR.items():
         if st.upper == n: PLAN.block(n, st.p.area(st.x0, st.x1, OPENING[k][0], max(OPENING[k][0], st.ln - .55)), 0.)
@@ -765,7 +765,7 @@ def escalator(name, st):
         PLAN.spot(f'steps {up:.2f} {ln:.2f} {way} @ {p.heading(0) % 360:.1f} {st.h0:.2f} {name}', name, q[0], q[1])
         v = p.spin((0, (1 if way == 'up' else -1) * .5 * ln / math.hypot(ln, up), 0))
         PLAN.mark('belt', name, st.p.area(a, b, .2, ln - .2), f'{v[0]:.2f} {v[1]:.2f}')
-        for d, z in ((-.85, 0.), (ln, up)): p.quad((a, d, z + .006), (b - a, 0, 0), (0, .85, 0), 'brushed', ((0, 0), (2, 0), (0, 1)), 24)   # comb plates
+        for d, z in ((-.85, 0.), (ln, up)): p.box(a, b, d, d + .85, z - .02, z + .012, 'brushed', .7, 'h-', 24)   # comb plates, solid plates rather than a sheet just over the floor
         # Inner decks beside the metre-wide steps, so the wider bank does not leave a dark gap at each skirt.
         for lo, hi in ((a, a + .18), (b - .18, b)): p.quad((lo, 0., .03), (hi - lo, 0, 0), (0, ln, up), 'brushed', ((0, 0), (.2, 0), (0, ln / 1.2)), 18)
         # the dark well under the steps, and the truss under that, so you never see through the bank

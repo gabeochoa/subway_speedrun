@@ -271,8 +271,8 @@ def escalator(rise=4.20):
         loft(m, secs, [(mat, r, 1.2)], us, closed=False, away=False)
     for j, (d0, d1, h) in enumerate(((-1.03, -.64, 0.), (RUN + .64, RUN + 1.03, RISE))):
         # comb plate at the steps, access cover in front of it. The picture has the comb at its top.
-        m.box(-.50, .50, d0, d1, h - .035, h + .008, 'esc_steel', r=ESC['skirt'], faces={'h+': ESC['landing'] if j == 0 else (0, ESC['landing'][3], 1, ESC['landing'][1])})
-        m.box(-.56, .56, (d0 - .035 if j == 0 else d1), (d0 if j == 0 else d1 + .035), h - .02, h + .004, 'esc_steel', r=ESC['deck'])
+        m.box(-.50, .50, d0, d1, h - .035, h + .014, 'esc_steel', r=ESC['skirt'], faces={'h+': ESC['landing'] if j == 0 else (0, ESC['landing'][3], 1, ESC['landing'][1])})
+        m.box(-.56, .56, (d0 - .035 if j == 0 else d1), (d0 if j == 0 else d1 + .035), h - .02, h + .010, 'esc_steel', r=ESC['deck'])
     for d, s, h in ((-.55, 1, 0.), (RUN + .55, -1, RISE)):
         top = section(d, s)[4][2]
         tube(m, (s * .735, d, top - .01), 'h', .042, .022, 'car_dark', 12)
