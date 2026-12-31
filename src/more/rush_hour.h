@@ -1,24 +1,12 @@
 #pragma once
 // Five thirty on a weekday. About three times as many people, none of them stopping to look
-// at anything, and the run doesn't count because the crowd is the whole point.
+// at anything, and the run doesn't count because the crowd is the whole point. The crowd
+// itself is the run's business (modifiers.h), so the computer solves this station and not
+// the ordinary one.
 static Idea rush_hour({.name = "rush_hour",
                        .about = "Three times as many people, all in a hurry",
-                       .start = [](Game &g) {
-                         g.by_hand = false;
-                         const int was = g.crowd.count();
-                         g.crowd.seed ^= 0x51ab3u;
-                         g.crowd.add(was * 2);
-                         g.crowd.seed ^= 0x51ab3u;
-                         for (size_t i = 0; i < g.crowd.x.size(); i++) {
-                           g.crowd.pace[i] = std::max(g.crowd.pace[i] * 1.18f, 1.55f), g.crowd.pause[i] = 0;
-                           if (g.crowd.who[i] == TOURIST || g.crowd.who[i] == VISITOR) g.crowd.who[i] = HURRIED;
-                         }
-                       },
-                       .step = [](Game &g) {
-                         g.by_hand = false;
-                         if (g.beat % 120) return;
-                         for (size_t i = 0; i < g.crowd.x.size(); i++) g.crowd.pace[i] = std::max(g.crowd.pace[i], 1.55f), g.crowd.pause[i] = 0;
-                       },
+                       .start = [](Game &g) { g.by_hand = false; },
+                       .step = [](Game &g) { g.by_hand = false; },
                        .hud = [](Game &g, Hud &h, float, float tall) {
                          const std::string words = std::format("Rush hour   {} people", g.crowd.count());
                          const float w = h.wide(h.bold, words, 30) + 40;

@@ -1,0 +1,396 @@
+# The computer promises a perfect run, and V plays that run, step for step.
+# This went wrong with crowd modifiers lit: the search stepped the ordinary
+# station while V played the rush-hour one, so it promised 17.95s and
+# arrived in 34.58s. Every modifier and mode gets a trip in each station,
+# plus the ways of starting one, because each of those takes the opening
+# somewhere different.
+# The crowd is 300 here so the whole set stays quick enough to run twice;
+# the first trips are the seed's own crowd.
+
+# In from the main menu, the way somebody actually starts, walking only.
+main_menu
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key DOWN
+key DOWN
+key RIGHT
+expect_text "Walking only"
+key ENTER
+key UP
+key ENTER
+type 48
+key ENTER
+expect_perfect_plays_back always
+
+# Again on the same trip, a little way in, and then a new trip nobody picked.
+key R
+until 3
+expect_perfect_plays_back always
+
+setting rush_hour 0
+setting three_in_the_morning 0
+setting train_unloading 0
+setting sudden_stop 0
+setting wall_of_three 0
+setting rain_at_night 0
+setting snow_storm 0
+setting noon 0
+mode one_trip
+key T
+type 48
+key ENTER
+key /
+type "people 300"
+key ENTER
+key ESC
+key N
+expect_perfect_plays_back if_found
+
+key T
+type 100
+key ENTER
+expect_perfect_plays_back always
+
+# union, in from the street
+key T
+type 62
+key ENTER
+expect_perfect_plays_back always
+
+# union, up to the street
+key T
+type 11
+key ENTER
+expect_perfect_plays_back always
+
+# times, train to train
+key T
+type 84
+key ENTER
+expect_perfect_plays_back always
+
+# times, in from the street
+key T
+type 20
+key ENTER
+expect_perfect_plays_back always
+
+# times, up to the street
+key T
+type 13
+key ENTER
+expect_perfect_plays_back always
+
+setting rush_hour 0
+setting three_in_the_morning 0
+setting train_unloading 0
+setting sudden_stop 0
+setting wall_of_three 0
+setting rain_at_night 0
+setting snow_storm 0
+setting noon 0
+mode one_trip
+setting rush_hour 1
+# rush_hour alone, union
+key T
+type 74
+key ENTER
+expect_perfect_plays_back always
+
+# rush_hour alone, times
+key T
+type 84
+key ENTER
+expect_perfect_plays_back always
+
+setting rush_hour 0
+setting three_in_the_morning 0
+setting train_unloading 0
+setting sudden_stop 0
+setting wall_of_three 0
+setting rain_at_night 0
+setting snow_storm 0
+setting noon 0
+mode one_trip
+setting three_in_the_morning 1
+# three_in_the_morning alone, union
+key T
+type 5
+key ENTER
+expect_perfect_plays_back always
+
+# three_in_the_morning alone, times
+key T
+type 50
+key ENTER
+expect_perfect_plays_back always
+
+setting rush_hour 0
+setting three_in_the_morning 0
+setting train_unloading 0
+setting sudden_stop 0
+setting wall_of_three 0
+setting rain_at_night 0
+setting snow_storm 0
+setting noon 0
+mode one_trip
+setting train_unloading 1
+# train_unloading alone, union
+key T
+type 6
+key ENTER
+expect_perfect_plays_back always
+
+# train_unloading alone, times
+key T
+type 63
+key ENTER
+expect_perfect_plays_back always
+
+setting rush_hour 0
+setting three_in_the_morning 0
+setting train_unloading 0
+setting sudden_stop 0
+setting wall_of_three 0
+setting rain_at_night 0
+setting snow_storm 0
+setting noon 0
+mode one_trip
+setting sudden_stop 1
+# sudden_stop alone, union
+key T
+type 89
+key ENTER
+expect_perfect_plays_back always
+
+# sudden_stop alone, times
+key T
+type 52
+key ENTER
+expect_perfect_plays_back always
+
+setting rush_hour 0
+setting three_in_the_morning 0
+setting train_unloading 0
+setting sudden_stop 0
+setting wall_of_three 0
+setting rain_at_night 0
+setting snow_storm 0
+setting noon 0
+mode one_trip
+setting wall_of_three 1
+# wall_of_three alone, union
+key T
+type 11
+key ENTER
+expect_perfect_plays_back always
+
+# wall_of_three alone, times
+key T
+type 77
+key ENTER
+expect_perfect_plays_back always
+
+setting rush_hour 0
+setting three_in_the_morning 0
+setting train_unloading 0
+setting sudden_stop 0
+setting wall_of_three 0
+setting rain_at_night 0
+setting snow_storm 0
+setting noon 0
+mode one_trip
+setting rain_at_night 1
+# rain_at_night alone, union
+key T
+type 28
+key ENTER
+expect_perfect_plays_back always
+
+# rain_at_night alone, times
+key T
+type 66
+key ENTER
+expect_perfect_plays_back always
+
+setting rush_hour 0
+setting three_in_the_morning 0
+setting train_unloading 0
+setting sudden_stop 0
+setting wall_of_three 0
+setting rain_at_night 0
+setting snow_storm 0
+setting noon 0
+mode one_trip
+setting snow_storm 1
+# snow_storm alone, union
+key T
+type 45
+key ENTER
+expect_perfect_plays_back always
+
+# snow_storm alone, times
+key T
+type 121
+key ENTER
+expect_perfect_plays_back always
+
+setting rush_hour 0
+setting three_in_the_morning 0
+setting train_unloading 0
+setting sudden_stop 0
+setting wall_of_three 0
+setting rain_at_night 0
+setting snow_storm 0
+setting noon 0
+mode one_trip
+setting noon 1
+# noon alone, union
+key T
+type 47
+key ENTER
+expect_perfect_plays_back always
+
+# noon alone, times
+key T
+type 143
+key ENTER
+expect_perfect_plays_back always
+
+setting rush_hour 0
+setting three_in_the_morning 0
+setting train_unloading 0
+setting sudden_stop 0
+setting wall_of_three 0
+setting rain_at_night 0
+setting snow_storm 0
+setting noon 0
+mode one_trip
+mode walk_only
+# walk_only, union
+key T
+type 16
+key ENTER
+expect_perfect_plays_back always
+
+# walk_only, times
+key T
+type 27
+key ENTER
+expect_perfect_plays_back always
+
+setting rush_hour 0
+setting three_in_the_morning 0
+setting train_unloading 0
+setting sudden_stop 0
+setting wall_of_three 0
+setting rain_at_night 0
+setting snow_storm 0
+setting noon 0
+mode one_trip
+mode no_signs
+# no_signs, union
+key T
+type 38
+key ENTER
+expect_perfect_plays_back always
+
+# no_signs, times
+key T
+type 161
+key ENTER
+expect_perfect_plays_back always
+
+setting rush_hour 0
+setting three_in_the_morning 0
+setting train_unloading 0
+setting sudden_stop 0
+setting wall_of_three 0
+setting rain_at_night 0
+setting snow_storm 0
+setting noon 0
+mode one_trip
+mode practice
+# practice, union
+key T
+type 51
+key ENTER
+expect_perfect_plays_back always
+
+# practice, times
+key T
+type 170
+key ENTER
+expect_perfect_plays_back always
+
+setting rush_hour 0
+setting three_in_the_morning 0
+setting train_unloading 0
+setting sudden_stop 0
+setting wall_of_three 0
+setting rain_at_night 0
+setting snow_storm 0
+setting noon 0
+mode one_trip
+mode walk_only+no_signs
+# walk_only+no_signs, union
+key T
+type 54
+key ENTER
+expect_perfect_plays_back always
+
+# walk_only+no_signs, times
+key T
+type 200
+key ENTER
+expect_perfect_plays_back always
+
+setting rush_hour 0
+setting three_in_the_morning 0
+setting train_unloading 0
+setting sudden_stop 0
+setting wall_of_three 0
+setting rain_at_night 0
+setting snow_storm 0
+setting noon 0
+mode one_trip
+setting train_unloading 1
+setting rush_hour 1
+setting snow_storm 1
+mode walk_only
+# walking only, a train emptying, rush hour and snow, times sq
+key T
+type 84
+key ENTER
+expect_perfect_plays_back always
+
+# the same, union sq
+key T
+type 48
+key ENTER
+expect_perfect_plays_back always
+
+setting rush_hour 0
+setting three_in_the_morning 0
+setting train_unloading 0
+setting sudden_stop 0
+setting wall_of_three 0
+setting rain_at_night 0
+setting snow_storm 0
+setting noon 0
+mode one_trip
+key T
+type 44
+key ENTER
+key RIGHT_BRACKET
+expect_perfect_plays_back always
+
+# Five trips in a row promises nothing, so there is nothing for V to get wrong.
+mode trip_after_trip
+key T
+type 48
+key ENTER
+expect_perfect_plays_back always
+mode one_trip

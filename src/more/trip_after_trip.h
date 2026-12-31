@@ -130,9 +130,10 @@ static modes::Checked check(const Run &start, const Tape &tape, const Seed &base
       s.carry = s.offset + r.trip.clock, s.leg++, s.between = false, s.seed = seed_for(base, s.leg, station, *r.floor);
       plan.by_the_seed(s.seed.name, s.seed.number());
       const std::vector<PersonKind> kinds = r.crowd.kinds;
+      const Run::Modifiers lit = r.modifiers;  // each stop is set out with the same modifiers the run started with
       r.begin(plan, kinds, s.seed.number(), modes::crowd_for(s.seed), {0, 0}, none);
       splits = {};
-      settle(s, r, splits);
+      settle(s, r, splits), r.set_out_modifiers(lit);
     }
     if (s.done && i + 1 != tape.steps.size()) return {};
   }

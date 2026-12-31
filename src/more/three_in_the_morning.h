@@ -1,23 +1,11 @@
 #pragma once
 // The station at three in the morning: nearly nobody around, the vent hum is the loudest thing
 // here, other trains are a long time coming, and a few people are asleep on the benches.
+// The run sends everybody home (modifiers.h), so the perfect run is solved in the empty
+// station too, instead of promising a crowded time nobody was playing for.
 static Idea three_in_the_morning({.name = "three_in_the_morning",
                                   .about = "Nearly nobody, loud vents, a long wait between trains",
-                                  .start = [](Game &g) {
-                                    g.by_hand = false;
-                                    Crowd &c = g.crowd;
-                                    for (size_t i = c.x.size(); i-- > 0;) {
-                                      if (i % 11 == 0) continue;
-                                      for (auto *v : c.floats()) v->erase(v->begin() + static_cast<long>(i));
-                                      for (auto *v : c.bytes()) v->erase(v->begin() + static_cast<long>(i));
-                                      c.group.erase(c.group.begin() + static_cast<long>(i)), c.dice.erase(c.dice.begin() + static_cast<long>(i)), c.escapes.erase(c.escapes.begin() + static_cast<long>(i));
-                                    }
-                                    for (size_t t = 0; t < g.trip.trains.size(); t++) {
-                                      if (static_cast<int>(t) == g.trip.came || static_cast<int>(t) == g.trip.boards) continue;
-                                      auto &visits = g.trip.trains[t].visits;
-                                      std::erase_if(visits, [k = 0](const Train::Visit &) mutable { return k++ % 3 != 0; });
-                                    }
-                                  },
+                                  .start = [](Game &g) { g.by_hand = false; },
                                   .step = [](Game &g) { g.by_hand = false; },
                                   .people = [](Game &g, std::vector<CrowdView::Seat> &sitters) {
                                     std::vector<CrowdView::Seat> few;

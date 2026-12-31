@@ -454,6 +454,7 @@ inline void Game::loading_tick(float dt) {
   fresh = true, over = false, splits = {}, hud.pages.now = 0, watching = nullptr, tape = {}, by_hand = true;
   mode_state.counted = counts();
   if (riding() && mode().began) mode().began(*this);
+  light_modifiers();
   opening = *this;
   // Standing riders who happen to be in front of you join when you look away. Everybody
   // seated was here from the first picture.

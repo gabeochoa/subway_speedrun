@@ -13,6 +13,17 @@ struct Run {
   std::array<float, 16> gone{};    // how far along the track each train is from its stop
   float behind = 0;                // time not yet stepped through
   unsigned beat = 0;               // steps you have taken
+  // The crowd modifiers lit for this trip, and what the ones that act while you walk are
+  // doing right now. They travel with the run, so a copy the computer is solving and a
+  // copy being played back meet the same people doing the same things. modifiers.h does it.
+  struct Modifiers {
+    bool rush_hour = false, three_in_the_morning = false, train_unloading = false, sudden_stop = false, wall_of_three = false;
+    float stop_next = 3, stop_until = -1;
+    uint32_t stop_who = 0;
+    std::array<uint32_t, 3> wall_who{};
+    float wall_until = -1, wall_heading = 0;
+  } modifiers;
+  void set_out_modifiers(Modifiers lit);  // once, when the trip is set out, before the opening is taken
 
   bool riding() const { return !floor->trains.empty(); }
   size_t here() const { return static_cast<size_t>(floor->cell(you.x, you.z)); }
@@ -22,7 +33,7 @@ struct Run {
   void begin(const FloorPlan &plan, const std::vector<PersonKind> &kinds, unsigned seed, int people, Spot start, Workers &cores) {
     loading_times::Span timed_all("trip begin");
     const bool alone = you.alone, hurry = you.can_hurry;
-    floor = &plan, you = Player{}, you.alone = alone, you.can_hurry = hurry, behind = 0, beat = 0;
+    floor = &plan, you = Player{}, you.alone = alone, you.can_hurry = hurry, behind = 0, beat = 0, modifiers = {};
     crowd.plan = floor, crowd.kinds = kinds;
     if (riding()) {
       { loading_times::Span timed("trip plan"); trip.plan(plan, seed); }
@@ -78,6 +89,7 @@ struct Run {
     }
     you.step(crowd, static_cast<float>(beat++ % 4 + 1) / 4);
     if (riding()) trip.step(Player::STEP, floor->door[here()] ? -1 : inside(), in_the_street());
+    step_modifiers();
   }
 
   // Facing out of a train's doors.
@@ -93,6 +105,7 @@ struct Run {
   }
 
 private:
+  void step_modifiers();
   // Once you are on, turn round and watch the doors close.
   void look_back() {
     if (inside() < 0) return;
@@ -100,3 +113,4 @@ private:
     you.pitch += (.05f - you.pitch) * Player::STEP * 1.6f;
   }
 };
+#include "modifiers.h"

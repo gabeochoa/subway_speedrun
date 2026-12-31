@@ -23,6 +23,7 @@
 //   run_for SECONDS      let it run this long from here, across trips if it has to
 //   until_over           let it run until the whole run is over, however many trips that is
 //   expect_stop N        the chain is on this stop
+//   expect_perfect_plays_back always|if_found   V plays exactly the run the computer promised, step for step
 //   expect_pace_under X  nobody in the station walks faster than this
 //   expect_record MODE SEED, expect_no_record MODE SEED   what is on that mode's shelf
 //   steam_name NAME       a made-up Steam on this computer, signed in as that name
@@ -357,6 +358,36 @@ static int play_scripts(Game &g, int argc, char **argv) {
         if (!m) return cmd.fail(std::format("there is no mode called {}", id));
         cmd.expect(std::filesystem::exists(modes::shelf(*m, Seed(seed).name)) == there, std::format("{} record for {} in {}", there ? "no" : "a", seed, id));
       });
+
+    register_command<std::string>(sm, "expect_perfect_plays_back", [&](PendingE2ECommand &cmd, std::string how) {
+      // The promise and the playback, compared at every fixed step. The expected run is the
+      // one the search steps, from opening, and the other one goes through watch() and the
+      // whole game tick, the way V does it in a window. A modifier the search never saw
+      // shows up here as a place that is not the promised place, long before the time is.
+      g.learn(true);
+      if (g.mode().chains) return cmd.expect(g.perfect.moves.empty() && g.trip.perfect == 0, "a chain was promised a perfect run");
+      if (how == "if_found" && g.perfect.moves.empty()) return cmd.expect(g.trip.perfect == 0, "a time was promised without a run");  // a trip nobody picked can be one the search gives up on
+      if (g.perfect.moves.empty()) return cmd.fail(std::format("no perfect run for {} in {}", g.options.seed.name, g.mode().id));
+      struct At { unsigned beat; float x, z, clock; };
+      std::vector<At> promised;
+      Run q = g.opening;
+      q.you.alone = true, q.you.moves = g.perfect.moves;
+      while (q.trip.clock < 400 && q.trip.state < Trip::MADE_IT) q.step(g.cores), promised.push_back({q.beat, q.you.x, q.you.z, q.trip.clock});
+      g.watch();
+      if (!g.watching) return cmd.fail("V would not play the perfect run");
+      g.stop = nullptr;
+      std::string first;
+      for (const At &at : promised) {
+        g.tick(Player::STEP);
+        if (first.empty() && (g.beat != at.beat || g.you.x != at.x || g.you.z != at.z || g.trip.clock != at.clock))
+          first = std::format("first different at step {} ({:.2f}s): promised {:.5f}, {:.5f}, played {:.5f}, {:.5f}", at.beat, at.clock, at.x, at.z, g.you.x, g.you.z);
+      }
+      while (g.trip.clock < 400 && g.trip.state < Trip::MADE_IT) g.tick(Player::STEP);  // and where it really ends up, if it wasn't there
+      halt();
+      std::printf("perfect %s %s %s: promised %.3fs, V played %.3fs (%s), %zu steps, crowd %d, stop %.0f, wall %.0f%s\n", g.options.seed.name.c_str(), g.station->name.c_str(), g.mode().id.c_str(), g.perfect.time, g.trip.time, g.trip.state == Trip::MADE_IT ? "made it" : "did not make it", promised.size(), g.crowd.count(), g.modifiers.stop_until, g.modifiers.wall_until, first.empty() ? "" : ("; " + first).c_str());
+      if (first.empty() && g.trip.state == Trip::MADE_IT && g.trip.time == g.perfect.time && q.trip.time == g.perfect.time) cmd.consume();
+      else cmd.fail(std::format("{} was promised {:.3f}s and V played {:.3f}s. {}", g.options.seed.name, g.perfect.time, g.trip.time, first));  // fail, not expect: playing it again would only promise the same thing
+    });
     register_command<std::string>(sm, "steam_name", [&](PendingE2ECommand &cmd, std::string name) {
       if (steam_configs().empty()) return cmd.fail("there is no Steam config folder on this system");
       const std::filesystem::path config = steam_configs().front();

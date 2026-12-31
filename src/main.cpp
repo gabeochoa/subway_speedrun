@@ -255,6 +255,15 @@ struct Game : Run {
   explicit Game(const Options &o);
   ~Game();
 
+  // The lit crowd modifiers go into the run itself, before the opening is taken, so the
+  // computer solves the station you are actually in. Today's trip never has them, the
+  // same rule the ideas follow.
+  void light_modifiers() {
+    if (daily::of_seed(options.seed.name)) return;
+    auto on = [](const char *name) { const Setting *s = Setting::find(name); return s && *s > 0; };
+    set_out_modifiers({.rush_hour = on("rush_hour"), .three_in_the_morning = on("three_in_the_morning"), .train_unloading = on("train_unloading"), .sudden_stop = on("sudden_stop"), .wall_of_three = on("wall_of_three")});
+  }
+
   // The computer plays the same trip in the background, to find out how good a run can be.
   void work_it_out() {
     if (!riding() || options.bench || !options.solve) return;
@@ -363,6 +372,7 @@ struct Game : Run {
     if (!next) watching = nullptr, tape = {}, by_hand = true;
     if (!next) mode_state.counted = counts();
     if (riding() && mode().began) mode().began(*this);
+    light_modifiers();
     opening = *this;
     if (next) {
       to_beat = mode_state.leg < static_cast<int>(mode_state.best.size()) ? mode_state.best[static_cast<size_t>(mode_state.leg)] : Splits{};
