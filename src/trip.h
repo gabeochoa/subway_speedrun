@@ -144,8 +144,10 @@ struct Trip {
   float needed(Medal m) const { return m == Bronze ? leaves - (came < 0 ? GO : 0.f) : perfect * (m == Top ? 1.04f : m == Gold ? 1.15f : 1.35f); }
 
   // Off a train the clock starts when the doors do. At the top of the stairs it starts when you are told to go.
-  float lasted() const { return clock - (came < 0 ? GO : 0.f); }
-  int countdown() const { return came >= 0 || state != RIDING || GO - clock > 3 ? 0 : static_cast<int>(std::ceil(GO - clock)); }
+  float starts() const { return came < 0 ? GO : 0.f; }
+  float lasted() const { return clock - starts(); }
+  // Either way somebody counts you in.
+  int countdown() const { return state != RIDING || lasted() >= 0 || lasted() < -3 ? 0 : static_cast<int>(std::ceil(-lasted())); }
 
   // The next time your train goes, once the first has.
   float next_leaves() const {

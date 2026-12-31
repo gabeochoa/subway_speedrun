@@ -156,8 +156,16 @@ struct Hud {
   }
 
   void bullet(const Service &s, float x, float y, float r) const { badge(bold, s, x * u, y * u, r * u); }
+  bool counted_apart = false;  // while the rest fades in, the count is drawn on its own, or Go would blink
+  void count_in(const Trip &trip, float w, float h) const {
+    if (const int n = trip.countdown()) count(std::to_string(n), "#EE352E", w, h, static_cast<float>(n) + trip.lasted());
+    if (trip.state <= Trip::WALKING && trip.lasted() >= 0 && trip.lasted() < .8f) count("Go", "#00933C", w, h, trip.lasted());
+  }
   // 3, 2 and 1 look like the trains with those numbers. Each one lands a little big.
-  void count(const std::string &what, const char *color, float w, float h, float since) const { bullet({what, color, "", "#FFFFFF", "", ""}, w / 2, h * .33f + 422, 116 + 26 * std::max(0.f, 1 - since * 6)); }
+  void count(const std::string &what, const char *color, float w, float h, float since) const {
+    if (afterhours::testing::test_input::detail::test_mode) afterhours::testing::VisibleTextRegistry::instance().register_text(what);
+    bullet({what, color, "", "#FFFFFF", "", ""}, w / 2, h * .33f + 422, 116 + 26 * std::max(0.f, 1 - since * 6));
+  }
 
   // Words with the letters of trains in them, "(NQRW) hall", the way the signs do it. Returns how wide that is.
   float label(const FloorPlan &plan, const std::string &s, float x, float y, float size, raylib::Color c, bool show = true) const {
@@ -423,8 +431,7 @@ struct Hud {
       box(w - 72 - sw, 36, sw + 36, 48, BOARD), write(plain, which, w - 54 - sw, 46, 28, SOFT);
       for (size_t i = 0; i < wording.circles.size(); i++) modifier_icon(wording.circles[i].first, (w - 92 - sw - static_cast<float>(wording.circles.size() - 1 - i) * 30) * u, 60 * u, 13 * u, wording.circles[i].second);
     }
-    if (part != 2) if (const int n = trip.countdown()) count(std::to_string(n), "#EE352E", w, h, static_cast<float>(n) - (Trip::GO - trip.clock));
-    if (trip.state == Trip::WALKING && trip.came < 0 && trip.lasted() < .8f) count("Go", "#00933C", w, h, trip.lasted());
+    if (part != 2 && !counted_apart) count_in(trip, w, h);
     if (trip.state == Trip::RIDING && part != 2) {
       float size = 92, room = w - 120;
       while (wide(bold, to.toward, size) + 190 > room) size -= 2;

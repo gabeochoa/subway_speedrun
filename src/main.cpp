@@ -535,7 +535,7 @@ struct Game : Run {
       if ((opened || shut) && how > (m.doors_open || m.doors_shut ? m.doors_how : 0)) m.doors_open |= opened, m.doors_shut |= shut, m.doors_how = how;
     }
     const int left = trip.countdown();
-    m.count = left > 0 && left != heard_count, m.go = heard_count == 1 && trip.state == Trip::WALKING, heard_count = left;
+    m.count = left > 0 && left != heard_count, m.go = heard_count == 1 && !left && trip.lasted() >= 0 && trip.lasted() < 1, heard_count = left;
     const bool ended = over || mode_state.between;
     m.made_it = ended && trip.state == Trip::MADE_IT && !heard_end, heard_end = ended;
     return m;
@@ -709,7 +709,9 @@ struct Game : Run {
         if (ui_done(.07f)) ui_kind = 0;
       } else if (ui_kind == 3 && trip.state == Trip::WALKING) {
         ui_step();
+        hud.counted_apart = true;
         faded(ui_alpha(), [&](const gpu::Target &t) { words(t, 0); });
+        hud.counted_apart = false, hud.over(film.out, [&](float wide, float tall) { hud.count_in(trip, wide, tall); });
         if (ui_done()) ui_kind = 0;
       } else ui_kind = 0, words(film.out, 0);
     }

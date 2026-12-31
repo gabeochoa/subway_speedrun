@@ -1,0 +1,19 @@
+# Somebody counts you in, off a train as well as off the street, and Go is said as the doors open.
+on_day 2026 12 27
+key T
+type 48
+key ENTER
+until -3.5
+expect_no_text "3"
+until -2.5
+expect_text "3"
+until -1.5
+expect_text "2"
+until -0.5
+expect_text "1"
+until 0.1
+expect_text "Go"
+until 0.5
+expect_text "Go"
+until 1.5
+expect_no_text "Go"
