@@ -15,7 +15,7 @@ python3 tools/textures_fulton_st.py "$TEX" "$WORK/fulton_st"
 env -u PYTHONPATH "$BLENDER" -b --python-exit-code 1 -t "$THREADS" --python tools/fulton_st.py -- "$TEX" "$WORK/fulton_st" "$SPP" "$@"
 cp "$WORK"/fulton_st/fs_*.room "$WORK/fulton_st/fulton_st.plan" "$WORK/fulton_st/fulton_st_boards.json" resources/rooms/
 pack() { "$WORK/pack_tex" "$TEX/$1.png" "resources/tex/$1.tex" "$2" "$3"; }
-for n in fs_ac_wall fs_william_wall fs_lex_wall fs_jz_wall fs_mezz_wall fs_hall_wall fs_william_hall_wall fs_jz_hall_wall fs_lex_hall_wall fs_center_wall fs_dey_wall fs_william_well_wall fs_underpass_wall fs_mouth_wall fs_jz_track_wall fs_jz_brick_wall fs_jz_passage_wall fs_corbin_wall fs_maiden_wall fs_marble_wall; do pack $n color 1024; pack ${n}_n normal 512; done
+for n in fs_ac_wall fs_william_wall fs_lex_wall fs_jz_wall fs_mezz_wall fs_hall_wall fs_william_hall_wall fs_jz_hall_wall fs_lex_hall_wall fs_center_wall fs_dey_wall fs_william_well_wall fs_underpass_wall fs_mouth_wall fs_jz_track_wall fs_jz_brick_wall fs_jz_passage_wall fs_corbin_wall fs_maiden_wall fs_marble_wall; do pack $n color 1024; pack ${n}_n normal 256; done
 for n in fs_floor fs_hall_floor wet_fs_slate fs_william_floor fs_underpass_floor fs_ac_floor fs_mezz_floor fs_soft_jz fs_soft_jz_gray fs_soft_dey fs_checked; do pack $n color 768; pack ${n}_n normal 384; done
 for n in fs_ceiling fs_dark_ceiling fs_ceiling_old fs_ceiling_new fs_william_ceiling fs_concourse_ceiling fs_underpass_ceiling fs_jz_ceiling; do pack $n color 512; pack ${n}_n normal 256; done
 for n in fs_blue fs_red fs_cream fs_charcoal; do pack $n color 512; pack ${n}_n normal 512; done

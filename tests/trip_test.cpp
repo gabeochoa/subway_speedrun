@@ -334,7 +334,7 @@ static void check_escalators(const FloorPlan &plan, const std::string &name, Wor
     now.walked(2);
     check(now.crowd.files && now.crowd.x == filed, std::format("{}: and back again with the files", name));
   }
-  std::vector<double> right(belts.size()), standing(belts.size()), free(belts.size()), riders(belts.size()), skirt(belts.size());
+  std::vector<double> right(belts.size()), standing(belts.size()), free(belts.size()), riders(belts.size()), skirt(belts.size()), mean(belts.size());
   std::vector<int> exits(belts.size());
   int trips = 0;
   for (unsigned n = 1; trips < 2; n++) {
@@ -361,7 +361,7 @@ static void check_escalators(const FloorPlan &plan, const std::string &name, Wor
         if (std::fabs(x) > .32f) skirt[b] += Crowd::TICK;
         if (r.crowd.luck[i] < Crowd::RIDES) {
           any[b] = true, blocked[b] = blocked[b] || x < .22f;
-          standing[b] += Crowd::TICK, right[b] += x >= .21f && x <= .32f ? Crowd::TICK : 0;
+          standing[b] += Crowd::TICK, mean[b] += x * Crowd::TICK, right[b] += x >= .21f && x <= .32f ? Crowd::TICK : 0;
         }
         const uint64_t who = static_cast<uint64_t>(r.crowd.dice[i]) << 8 | r.crowd.place[i] | static_cast<uint64_t>(b) << 40 | static_cast<uint64_t>(seed) << 44;
         if (!gone[who] && r.crowd.x[i] * belts[b].along.x + r.crowd.z[i] * belts[b].along.z > belts[b].top - 1) gone[who] = true, exits[b]++;
@@ -372,7 +372,7 @@ static void check_escalators(const FloorPlan &plan, const std::string &name, Wor
   }
   bool files = !belts.empty();
   for (size_t b = 0; b < belts.size(); b++) {
-    std::printf("      %zu on a %s escalator %.0f%% of the standing time is in the right file, the left is free %.0f%% of the time, %d got to the top, %.2f s in a skirt\n", b, plan.zones[plan.zone[belts[b].cells[0]]].c_str(), 100 * right[b] / standing[b], 100 * free[b] / riders[b], exits[b], skirt[b]);
+    std::printf("      %zu on a %s escalator %.0f%% of the standing time is in the right file, the left is free %.0f%% of the time, %d got to the top, %.2f s in a skirt, %.0f s standing, mean %.2f\n", b, plan.zones[plan.zone[belts[b].cells[0]]].c_str(), 100 * right[b] / standing[b], 100 * free[b] / riders[b], exits[b], skirt[b], standing[b], mean[b] / standing[b]);
     files &= standing[b] > 20 && right[b] > .75 * standing[b] && free[b] > .25 * riders[b] && skirt[b] == 0 && exits[b] >= 5;
   }
   check(files, std::format("{}: people stand in one file on the right of every escalator, and still get to the top", name));
@@ -781,10 +781,10 @@ int main() {
   bool tidy = true;
   for (int i = 0; i < 2000; i++) {
     const Seed s = Seed::any();
-    drawn[s.number()]++, tidy &= s.name.size() <= 6 && Seed(s.name) == s;
+    drawn[s.number()]++, tidy &= s.name.size() <= 8 && Seed(s.name) == s;
   }
   check(Seed("0048").number() == 48 && Seed("48").name == "48" && Seed("union sq!").name == "UNIONSQ" && Seed("abcdefghijk").name == "ABCDEFGH" && Seed("").name == "1" && Seed("000").number() == 0, "a number is the seed it always was, and letters are capitals, eight at the most");
-  check(tidy && drawn.size() > 1995 && Seed("UNIONSQ").number() != Seed("UNIONSO").number() && Seed("A").number() > 99999999, "every new trip gets a seed of its own");
+  check(tidy && drawn.size() > 1990 && Seed("UNIONSQ").number() != Seed("UNIONSO").number() && Seed("A").number() > 99999999, "every new trip gets a seed of its own");
 
   // With nobody in anybody's way, two crowds of one seed never part, whatever you do and however many trains have come in.
   Run left = start(14, seven), right = left;

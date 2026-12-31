@@ -597,7 +597,10 @@ private:
     }
 
     float nx = ux * .8f, nz = uz * .8f;
-    if (rides && files) nx = nz = 0;  // they picked a file on the way in, and the steps do the rest
+    if (rides && files) {
+      nx = nz = 0;  // they picked a file on the way in, and the steps do the rest
+      if (escalator && going.on && plan->hard.people) { const float over = std::clamp((belt_side(i) - going.off) * 2.f, -.4f, .4f); nx = going.right.x * over, nz = going.right.z * over; }
+    }
     else if (rides) {  // before the files: stand on the right, walk on the left. Not everybody knows that
       const float fast = exact::hypot(carry.x, carry.z) * (lefty ? -1.f : 1.f), rx = -carry.z / fast, rz = carry.x / fast, go = walkable(px + rx * .3f, pz + rz * .3f) ? .3f : 0.f;
       nx = rx * go, nz = rz * go;
@@ -636,6 +639,11 @@ private:
       nx = ux + ax * TICK, nz = uz + az * TICK;
       float v = std::sqrt(nx * nx + nz * nz), top = pace * 1.25f;
       if (v > top) nx *= top / v, nz *= top / v;
+      if (escalator && going.on && plan->hard.people) {
+        // A paired bank can put somebody on from the side of a landing, past where the queue forms. They still settle into their file on the first steps.
+        const float over = std::clamp((belt_side(i) - going.off) * 3.f, -.6f, .6f), across = nx * going.right.x + nz * going.right.z;
+        nx += going.right.x * (over - across), nz += going.right.z * (over - across);
+      }
       if (escalator && !step && going.run > -2 && !going.on) {
         // The last two metres, the file holds against the crowd at the foot too, or everybody who
         // lined up for it is nudged back to the middle of the comb before they step on.

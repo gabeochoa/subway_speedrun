@@ -754,7 +754,7 @@ private:
           const float run = at.x * along.x + at.z * along.z - foot;
           if (run > .05f) continue;
           const float off = at.x * right.x + at.z * right.z - centre;
-          if (std::fabs(off) > 2.5f) continue;
+          if (std::fabs(off) > .75f) continue;  // paired lanes share a landing; the first one found must not claim the other lane approach too
           belt_file[n] = file, belt_off[n] = off, belt_run[n] = run, belt_x[n] = static_cast<int8_t>(right.x * 127), belt_z[n] = static_cast<int8_t>(right.z * 127);
           back.push({n, shift, b.steps + 1});
         }
