@@ -1,4 +1,4 @@
-# Grime along the long passage and lower walls.
+# Grime along the long passage walls.
 thing ts_grime_a pa_passage -120.15 49.33 212
 thing ts_grime_a pa_passage -144.33 58.68 31
 thing ts_grime_a pa_passage -131.44 51.00 31
@@ -7,6 +7,3 @@ thing ts_grime_a pa_passage -104.80 35.60 29
 thing ts_grime_a pa_passage -91.66 28.37 29
 thing ts_grime_a pa_passage -78.51 28.67 209
 thing ts_grime_a pa_passage -91.66 35.88 209
-thing ts_grime_a lower -17.61 -14.47 28
-thing ts_grime_a lower -5.82 -1.55 208
-thing ts_grime_a lower -39.65 27.65 214
