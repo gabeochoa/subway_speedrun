@@ -498,7 +498,7 @@ def crossing(d):
             to=[('v<', ('bmt_up',)), ('v>', ('bmt_down',))]),
         F.beam(F.arrow('^', .165), F.exit_(.115), F.words(.085, 'Times Square'), F.circles(.12, '123S'),
             between=.07, to=[('^', ('shuttle', 'irt_down', 'irt_up'))])))
-crossing(19.5); crossing(37.25)   # a quarter metre south gives the north bridge front a clear main approach; beam_at already hangs it under the beam and plant
+crossing(20.8); crossing(38.85)   # a quarter metre south gives the north bridge front a clear main approach; beam_at already hangs it under the beam and plant
 # The south board is the one whose two faces were both read, in different walks, and it is the proof that a back
 # is not a mirror: the groups swap ends and the arrows change.  Westbound across the south walk, 41 St turns off
 # down the left and 42 St carries on to the right.  The circles stack so one board fits the bay without shrinking

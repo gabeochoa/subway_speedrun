@@ -156,7 +156,7 @@ LOOK = {'hall42_w': ('ts_42_floor', 'ts_main_wall', 'ts_ceiling_old', 'ts_cream'
     'upper_7ave': ('ts_hall_floor', 'ts_irt_hall', 'ts_ceiling_old', 'ts_cream'),
     'irt_40': ('ts_40_floor', 'ts_irt_40_wall', 'ts_40_ceiling', 'ts_cream'),
     'bmt_40': ('ts_40_floor', 'ts_bmt_40_wall', 'ts_40_ceiling', 'ts_cream'),
-    'lower': ('ts_lower_floor', 'ts_passage_wall', 'ts_ceiling_old', 'ts_green'),
+    'lower': ('ts_lower_floor', 'ts_passage_wall', 'ts_40_ceiling', 'ts_green'),
     'pa_ramp': ('ts_passage_floor', 'ts_pa_wall', 'ts_ceiling_old', 'ts_green'),
     'pa_passage': ('ts_passage_floor', 'ts_pa_wall', 'ts_ceiling_old', 'ts_green'),
     'bryant': ('ts_shuttle_floor', 'ts_bryant_wall', 'ts_dark_ceiling', 'ts_charcoal'),
@@ -171,10 +171,10 @@ TABLET = {'irt_down': 2, 'irt_up': 3, 'bmt_down': 0, 'bmt_up': 0, 'seven': 1, 's
 # Heights are from the footage: the old mezzanines are oppressively low, the rebuilt end breathes a little, and
 # the north entrance is the one tall room in the station.
 FACE = {'hall42_w': (2.80, -29, 'cream', .17, .34, 4.8, 'ts_cream'), 'hall42': (3.32, -29, 'round', .17, .30, 4.57, 'ts_gray'),
-    'north_ent': (3.62, -29, 'round', .17, .34, 5.6, 'ts_charcoal'), 'upper_bway': (2.86, -13, 'cream', .20, .42, 4.57, 'ts_cream'),
+    'north_ent': (3.62, -29, 'round', .17, .34, 5.6, 'ts_charcoal'), 'upper_bway': (2.86, -13, 'cream', .20, .52, 4.57, 'ts_cream'),
     'upper_41': (2.76, -29, 'cream', .15, .32, 4.8, 'ts_cream'), 'upper_7ave': (2.68, -29, 'cream', .17, .36, 4.57, 'ts_cream'),
     'lower': (2.62, -29, 'green', .18, .36, 4.57, 'ts_green'), 'pa_ramp': (2.78, -29, None, .15, .28, 4.57, 'ts_cream'),
-    'pa_passage': (2.72, -29, None, .15, .28, 4.57, 'ts_cream'), 'bryant': (3.00, -29, None, .15, .42, 4.57, 'ts_charcoal'),
+    'pa_passage': (2.72, -29, None, .15, .46, 4.57, 'ts_cream'), 'bryant': (3.00, -29, None, .15, .42, 4.57, 'ts_charcoal'),
     'irt_40': (2.96, -29, 'cream', .17, .34, 4.57, 'ts_white'), 'bmt_40': (2.84, -13, 'cream', .19, .38, 4.57, 'ts_white')}
 HALLS = [n for n in RING if n not in S.PLATFORMS and n != 'shuttle']
 MURAL = (at((3321, 1643)), at((3622, 1615)))   # the hall's south edge, over the openings to Broadway
@@ -1388,7 +1388,7 @@ panel('north_ent', (3693, 1145), (3772, 825), .06, 3.28, 'ts_42_mosaic_north', t
 panel('hall42', (4142, 1030), (4291, 1321), .06, 3.08, 'ts_42_mosaic_ne', trim=(.3, 10.1), uv=((.015, 1), (.472, 0), (0, -1)), frame=None)
 panel('hall42', (4142, 1030), (4291, 1321), .06, 3.08, 'ts_42_mosaic_ne', trim=(13.2, .2), uv=((.670, 1), (.320, 0), (0, -1)), frame=None)
 panel('hall42', (4291, 1321), (4455, 1535), .06, 3.08, 'ts_42_mosaic_east', trim=(.2, .4), frame=None)
-panel('bryant', (5750, 2468), (6273, 2752), .40, 2.05, 'ts_mosaic', 6, (1.5, 13.))
+panel('bryant', (5750, 2468), (6273, 2752), .18, 2.45, 'ts_mosaic', 1, (1.5, 13.), frame=None)
 def mural_openings():
     """Our own enamel mural where the walks put the art, over the openings to Broadway.
     A cream bulkhead carries it, cream riveted piers stand in the openings and nothing
@@ -1730,7 +1730,7 @@ on_floor = lambda n, q: (math.floor(q[0] / .25), math.floor(q[1] / .25)) in PLAN
 mouths = lambda n: [tuple(v) for st in STAIR.values() for v in ((st.f,) if st.lower == n else (st.t,) if st.upper == n else ())]
 placed = []
 for n, walls in HALL_WALLS.items():
-    if n in ('bryant', 'pa_ramp'): continue   # mosaic, and a ramp nobody puts a ticket machine on
+    if n in ('pa_ramp',): continue   # mosaic, and a ramp nobody puts a ticket machine on
     by_edge = {}
     for a, b, p, q in walls: by_edge.setdefault((a, b), []).append((math.dist(a, p), math.dist(a, q)))
     stretches = []
@@ -1739,17 +1739,17 @@ for n, walls in HALL_WALLS.items():
         for s, t in sorted(parts):
             if stretches and stretches[-1][:2] == (a, u) and s - stretches[-1][3] < .02: stretches[-1] = (a, u, stretches[-1][2], t)
             else: stretches.append((a, u, s, t))
-    kinds, k = (QUIET if n in ('pa_passage', 'lower') else KINDS), len(n)
+    kinds, k = (QUIET if n in ('pa_passage', 'lower', 'bryant') else KINDS), len(n)
     for a, u, s, t in stretches:
         inn = (u[1], -u[0])
         if wall_material(n, u) == 'ts_41_wall' and n in ('upper_41', 'upper_7ave', 'upper_bway'): continue   # glass carries niches, not posters or machines
-        for at_ in np.arange(s + 1.6, t - 1.2, 5.2 if kinds is KINDS else 8.5):
+        for at_ in np.arange(s + 1.6, t - 1.2, 3.6 if kinds is KINDS else 4.6):
             name = kinds[k % len(kinds)]; k += 1; w, off = WIDE[name]
             if at_ - w / 2 < s + .25 or at_ + w / 2 > t - .25:
                 if t - s < w + .5 or at_ > s + 2: continue
                 at_ = (s + t) / 2
             q = (a[0] + u[0] * at_, a[1] + u[1] * at_); front = (q[0] + inn[0] * (off + .8), q[1] + inn[1] * (off + .8))
-            if not on_floor(n, front) or (name in ('machine', 'newsstand', 'newspaper_rack') and not on_floor(n, (q[0] + inn[0] * (off + 2.6), q[1] + inn[1] * (off + 2.6)))) or (n == 'lower' and in_lower_block(*front, .25)) or near_stair(n, *q, .7) or near_fare(n, *q, 1.7) or any(math.dist(q, m) < 3.4 for m in mouths(n)) or any(math.dist(q, c) < r + w / 2 + .6 for z, c, r in PANELS if z == n) or any(math.dist(q, o) < 4.2 for o in placed): continue
+            if not on_floor(n, front) or (name in ('machine', 'newsstand', 'newspaper_rack') and not on_floor(n, (q[0] + inn[0] * (off + 2.6), q[1] + inn[1] * (off + 2.6)))) or (n == 'lower' and in_lower_block(*front, .25)) or near_stair(n, *q, .7) or near_fare(n, *q, 1.7) or any(math.dist(q, m) < 3.4 for m in mouths(n)) or any(math.dist(q, c) < r + w / 2 + .6 for z, c, r in PANELS if z == n) or any(math.dist(q, o) < 2.7 for o in placed): continue
             for o in (0., 1.05, -1.05) if name == 'machine' and s + .8 < at_ - 1.05 and at_ + 1.05 < t - .8 else (0.,):
                 c = (q[0] + u[0] * o, q[1] + u[1] * o); place = Place(room_of(n), c[0] + inn[0] * off, c[1] + inn[1] * off, HIGH[n](*c), math.atan2(inn[0], -inn[1])); prop(place, name, 0, 0, n)
                 if name in ('machine', 'newsstand', 'newspaper_rack'): PLAN.block(n, place.area(-w / 2, w / 2, -.35, .35), .05)
