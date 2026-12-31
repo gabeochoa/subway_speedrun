@@ -44,7 +44,7 @@ for path in sorted(glob.glob('resources/people/*.person')):
     r = open(f'resources/people/{name}.playing', 'rb').read(); _, c, n = struct.unpack('<3I', r[:12]); box = np.frombuffer(r, 'f4', 6, 12)
     q = np.frombuffer(r, 'u2', c * n * 4, 36 + n * 12).reshape(n, c, 4); Q = q[:10, :, :3] / 65535. * box[3:] + box[:3]
     moved = np.linalg.norm(Q - BASE, axis=2).max(0)
-    frames, facing, out_heads = [], [], []
+    frames, facing, out_heads, arm_mask = [], [], [], None
     for pose_i, source in enumerate(list(range(0, walk, 3)) + [walk]):
         P = (packed[source, :, :3] / 65535. * g[6:9] + g[3:6]).astype('f8'); N = unfold(packed[source, :, 3].astype('i8'))
         right, left, twist, lean = (-0.16, 1.00, 0.32), (0.16, 1.00, 0.32), 0.0, 0.0
@@ -71,7 +71,8 @@ for path in sorted(glob.glob('resources/people/*.person')):
                     p[seam] = (1 - k) * (e + (P[seam] - e0) @ R2.T) + k * (s2 + (P[seam] - s) @ R1.T)
                 hand = m & (BASE[:, 1] < .90)
                 if hand.sum(): p[hand, 1] = goal[1] + (p[hand, 1] - goal[1]) * .35  # palm up and flat under the box
-            rest = ~(arms[0] | arms[1])
+            arm_mask = arms[0] | arms[1]
+            rest = ~arm_mask
             weight = np.clip((P[:, 1] - .95) / .45, 0, 1) ** 1.5
             for mask in (rest,):
                 a = twist * weight[mask]; co, si = np.cos(a), np.sin(a)
@@ -80,8 +81,11 @@ for path in sorted(glob.glob('resources/people/*.person')):
                 x, z = N[mask, 0].copy(), N[mask, 2].copy(); nn[mask, 0] = x * co + z * si; nn[mask, 2] = -x * si + z * co
         p=np.nan_to_num(p,nan=0.0,posinf=0.0,neginf=0.0); nn=np.nan_to_num(nn,nan=0.0,posinf=0.0,neginf=0.0)
         frames.append(p); facing.append(nn); out_heads.append(heads[source])
-    A, B = np.stack(frames), np.stack(facing); lo, hi = A.reshape(-1, 3).min(0), A.reshape(-1, 3).max(0)
-    motion = np.empty(A.shape[:2] + (4,), 'u2'); motion[..., :3] = np.clip(np.floor((A - lo) / (hi - lo) * 65535 + .5), 0, 65535); motion[..., 3] = octahedral(B)
+    # Arms only, in the body's own quantization, so the game can lay them over the walk it
+    # already has. The whole body nine times over was 16 MB for two arms.
+    idx = np.where(arm_mask)[0].astype('u2')
+    A, B = np.stack(frames)[:, idx], np.stack(facing)[:, idx]
+    motion = np.empty(A.shape[:2] + (4,), 'u2'); motion[..., :3] = np.clip(np.floor((A - g[3:6]) / g[6:9] * 65535 + .5), 0, 65535); motion[..., 3] = octahedral(B)
     with open(f'resources/people/{name}.pizza', 'wb') as f:
-        f.write(struct.pack('<3I6f', 0x315a4950, count, len(frames), *lo, *(hi - lo))); f.write(np.stack(out_heads).astype('f4').tobytes()); f.write(motion.tobytes())
+        f.write(struct.pack('<3I', 0x325a4950, len(idx), len(frames))); f.write(np.stack(out_heads).astype('f4').tobytes()); f.write(idx.tobytes()); f.write(motion.tobytes())
     print('PIZZA', name, count, flush=True)

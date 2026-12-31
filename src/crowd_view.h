@@ -194,12 +194,20 @@ public:
       auto play_more = gpu::take<uint16_t>(played, static_cast<size_t>(points) * static_cast<size_t>(play_frames) * 4);
       m.head.insert(m.head.end(), play_heads.begin(), play_heads.end()), moves.back().data.insert(moves.back().data.end(), play_more.begin(), play_more.end());
       std::ifstream carried(std::filesystem::path(path).replace_extension(".pizza"), std::ios::binary);
-      gpu::take<uint32_t>(carried, 3);
-      auto pizza_box = gpu::take<float>(carried, 6);
-      pizza_lows.insert(pizza_lows.end(), &pizza_box[0], &pizza_box[0] + 3), pizza_sizes.insert(pizza_sizes.end(), &pizza_box[3], &pizza_box[3] + 3);
+      const auto pizza_head = gpu::take<uint32_t>(carried, 3);
+      pizza_lows.insert(pizza_lows.end(), &g[3], &g[3] + 3), pizza_sizes.insert(pizza_sizes.end(), &g[6], &g[6] + 3);
       auto pizza_heads = gpu::take<raylib::Vector3>(carried, static_cast<size_t>(pizza_frames));
-      auto pizza_more = gpu::take<uint16_t>(carried, static_cast<size_t>(points) * static_cast<size_t>(pizza_frames) * 4);
-      m.head.insert(m.head.end(), pizza_heads.begin(), pizza_heads.end()), moves.back().data.insert(moves.back().data.end(), pizza_more.begin(), pizza_more.end());
+      // Arms only on disk. Here they go over eight walk frames and standing, which the game already has.
+      const auto arm_points = gpu::take<uint16_t>(carried, pizza_head[1]);
+      const auto arms = gpu::take<uint16_t>(carried, static_cast<size_t>(pizza_head[1]) * static_cast<size_t>(pizza_frames) * 4);
+      m.head.insert(m.head.end(), pizza_heads.begin(), pizza_heads.end());
+      for (int f = 0; f < pizza_frames; f++) {
+        const size_t source = static_cast<size_t>(f < 8 ? f * 3 : walk_frames) * static_cast<size_t>(points) * 4;
+        auto frame = std::vector<uint16_t>(moves.back().data.begin() + static_cast<long>(source), moves.back().data.begin() + static_cast<long>(source + static_cast<size_t>(points) * 4));
+        for (size_t k = 0; k < arm_points.size(); k++)
+          std::copy_n(arms.begin() + static_cast<long>((static_cast<size_t>(f) * arm_points.size() + k) * 4), 4, frame.begin() + arm_points[k] * 4);
+        moves.back().data.insert(moves.back().data.end(), frame.begin(), frame.end());
+      }
       widest = std::max(widest, points);
       models.push_back(std::move(m));
     }
