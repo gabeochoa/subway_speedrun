@@ -146,7 +146,8 @@ class Rooms {
       if (m.ends_with("ceiling")) return look("ceiling_l");
       if (m == "ts_sign_faces") return {.95f, .006f, 0, 0, 0, 0, .5f};  // printed ink, not a screen: a board under a lamp does not outshine the tile beside it
       if (m == "ts_glass" || m == "ts_mural") return {.14f, .05f, m == "ts_glass" ? .9f : .50f, 0, 0};
-      return look(m == "ts_mosaic" ? "hall_wall" : m == "ts_poem" ? "notice" : m.substr(3));
+      if (m == "ts_poem") return {.7f, .02f, .38f, 0, 0};  // white beam plaques catch the tube light, or their words vanish
+      return look(m == "ts_mosaic" ? "hall_wall" : m.substr(3));
     }
     if (m == "wall_bway") return {.22f, .05f, 0, 0, 0, .7f};
     if (m.starts_with("wall_")) return {.28f, .045f, 0, .75f, 0, .7f};

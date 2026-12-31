@@ -246,9 +246,17 @@ for n, kinds in {'hall42_w': (0, 1, 4), 'hall42': (3, 0, 2), 'north_ent': (0,), 
 # 7 Avenue booth, books across the shuttle emergency exit, and news in the 40 St N Q R W hall.
 # And no shop at all in the rebuilt 42 St room: the walks have mosaic, glass and gates
 # on its walls, and the two invented ones stood at the mosaic and the shuttle approach.
-SHOPS = [q for q in SHOPS if q[0] != 'hall42' and (q[0], q[5]) not in (('north_ent', 0), ('hall42_w', 0), ('upper_41', 0), ('bmt_40', 0))]
+SHOPS = [q for q in SHOPS if q[0] not in ('hall42', 'upper_41', 'upper_7ave', 'upper_bway') and (q[0], q[5]) not in (('north_ent', 0), ('hall42_w', 0), ('upper_41', 0), ('bmt_40', 0))]
 print('shops', [(n, k, round(s1 - s0, 1)) for n, _, _, s0, s1, k in SHOPS], flush=True)
 
+def wall_material(n, u):
+    # Glass belongs to a wall, not a zone. The inward normal says which side this is:
+    # north at 41 St, east in the 7 Avenue arm, and west beside the Broadway wells.
+    inn = (u[1], -u[0])
+    if n == 'upper_41': return 'ts_41_wall' if inn[1] < -.3 else 'ts_irt_hall'
+    if n == 'upper_7ave': return 'ts_41_wall' if inn[0] < -.3 else 'ts_irt_hall'
+    if n == 'upper_bway': return 'ts_41_wall' if inn[0] > .3 else 'ts_bway_hall'
+    return LOOK[n][1]
 def wall_piece(n, room, a, u, s, t, lo, hi):
     """Hall wall from lo to hi, with the tile's own height and its place along the wall both kept. Over 3.02 m the
     tile would start again, so a tall hall gets a plain course up there instead."""
@@ -256,7 +264,7 @@ def wall_piece(n, room, a, u, s, t, lo, hi):
     if lo < 3.02 < hi: wall_piece(n, room, a, u, s, t, lo, 3.02); wall_piece(n, room, a, u, s, t, 3.02, hi); return
     p, q = along_wall(a, u, s), along_wall(a, u, t); first = len(room.q)
     upright(room, p, q, lambda x, d, n=n, lo=lo: HIGH[n](x, d) + lo, lambda x, d, n=n, hi=hi: HIGH[n](x, d) + hi,
-        LOOK[n][1] if lo < 3.02 else 'ts_cream', 28, HIGH[n])
+        wall_material(n, u) if lo < 3.02 else 'ts_cream', 28, HIGH[n])
     for i in range(first, len(room.q)): room.q[i][4][0][0] += s / BAY
 def shop(n, room, a, u, s0, s1, kind):
     """A real opening: the wall is cut, and behind it there is a recess with a counter and stock, or glass, or a
@@ -358,16 +366,24 @@ def draw_column(p, clear, zone, kind, wide, name=None, notice=None):
         zone and block(p, -wide - .02, wide + .02, -wide - .02, wide + .02, zone); return
     mat = 'ts_green' if kind == 'green' else 'ts_charcoal' if kind in ('charcoal', 'dark_steel') else 'ts_cream'
     column(p, 0, 0, clear, zone, m=mat, name=name, wide=wide, notice=notice)
+    if kind == 'bway':
+        # Broadway steel is blue below and cream above, unlike the green 1 2 3 columns.
+        for a, b in ((-.136, -.104), (.104, .136)): p.box(-wide - .004, wide + .004, a, b, 0, 1.42, 'ts_blue', 1, 'h+h-', 28)
+        p.box(-.015, .015, -.112, .112, 0, 1.42, 'ts_blue', 1, 'h+h-d+d-', 28)
+        p.box(-wide - .04, wide + .04, -.17, .17, 0, .11, 'ts_blue', 1, 'h-', 16)
     if kind == 'dark_steel':
         for way in (-1, 1):   # the Y under the girder, and a smaller knee brace across it
             p.rod((0, way * .10, clear - 1.02), (0, way * .92, clear - .24), .052, 'ts_charcoal', 6, 14)
             p.box(-.13, .13, way * .92 - .07, way * .92 + .07, clear - .34, clear - .10, 'ts_charcoal', .6, 'h+h-', 12)
             p.rod((way * .10, 0, clear - .80), (way * .62, 0, clear - .22), .040, 'ts_charcoal', 6, 12)
         p.box(-.20, .20, -.20, .20, clear - .38, clear - .30, 'ts_charcoal', .6, 'h+h-', 12)
-    if kind in ('cream', 'green', 'dark_steel'):
-        face = 'ts_rivets_dark' if kind == 'dark_steel' else 'ts_rivets_' + kind; up = clear - .30
-        p.quad((-wide, -.133, 0), (2 * wide, 0, 0), (0, 0, up), face, ((0, up / 2.6), (1, 0), (0, -up / 2.6)), 26)
-        p.quad((wide, .133, 0), (-2 * wide, 0, 0), (0, 0, up), face, ((0, up / 2.6), (1, 0), (0, -up / 2.6)), 26)
+    if kind in ('cream', 'green', 'dark_steel', 'bway'):
+        up = clear - .30
+        faces = ((0, 1.42, 'ts_rivets_blue'), (1.42, up, 'ts_rivets_cream')) if kind == 'bway' else ((0, up, 'ts_rivets_dark' if kind == 'dark_steel' else 'ts_rivets_' + kind),)
+        for lo, hi, face in faces:
+            off = .139 if kind == 'bway' and lo == 0 else .133
+            p.quad((-wide, -off, lo), (2 * wide, 0, 0), (0, 0, hi - lo), face, ((0, hi / 2.6), (1, 0), (0, -(hi - lo) / 2.6)), 26)
+            p.quad((wide, off, lo), (-2 * wide, 0, 0), (0, 0, hi - lo), face, ((0, hi / 2.6), (1, 0), (0, -(hi - lo) / 2.6)), 26)
 
 
 # ---- halls and passages. Surveyed rings on a level meet at zone cuts; drawn slabs keep only the new part,
@@ -516,7 +532,11 @@ def end_wall(n, p, x, d, clear):
         if n not in (st.lower, st.upper): continue
         a, b, c, e = local_box(p, st.p.area(st.x0, st.x1, 0, st.ln))
         if c - .1 < d < e + .1: spans = [q for s, t in spans for q in ((s, min(t, a)), (max(s, b), t)) if q[1] - q[0] > .05]
-    for a, b in spans: wall(p, *(((a, d), (b, d)) if d else ((b, d), (a, d))), clear + .16, LOOK[n][1])
+    for a, b in spans:
+        wall(p, *(((a, d), (b, d)) if d else ((b, d), (a, d))), clear + .16, 'iron')
+        if b - a > 2.0:   # a shut service door explains the end; a lit tile plug doesn't
+            c = (a + b) / 2; off = -.035 if d else .035
+            p.quad((c - .48, d + off, 0), (.96 if d else -.96, 0, 0) if d else (.96, 0, 0), (0, 0, 2.14), 'ts_charcoal', ((0, 1), (1.2, 0), (0, -2.68)), 20) if d else p.quad((c + .48, d + off, 0), (-.96, 0, 0), (0, 0, 2.14), 'ts_charcoal', ((0, 1), (1.2, 0), (0, -2.68)), 20)
 # ---- the shuttle. The walks show a steel arcade, not a centre row of posts: two rows of riveted black
 # columns on the old 4.57 m bays, plate girders over them, knee braces up into the ceiling, cream
 # panels between the steel, and lamps in every bay. The traced island is 8.6 m wide, narrower than the
@@ -723,6 +743,16 @@ for n, (p, ln, w) in FRAME.items():
             lip(p, sgn * x, sgn, max(a, 0) if n == 'shuttle' else a, min(b, ln + 2.8) if n == 'shuttle' else b, clear, low)
             inner or track_wall(p, far, sgn, a, b, clear + .16, LOOK[n][1], tab=TABLET[n], post=LOOK[n][3], low=low)
         [cap(p, lo, hi, q, way, clear + .16) for q, way in ((ln + 15, 1), (-15, -1))]
+        if n != 'shuttle':
+            # A dark bulkhead with one train-sized hole, 8 m past each end. The signal
+            # stands in front of it, and the lit track wall stops reading as a room.
+            c = sgn * (x + (1.63 if n.startswith('bmt') else 1.46))
+            for d, way in ((-8., -1), (ln + 8., 1)):
+                for a, b, lo_, hi_ in ((lo, c - 1.75, -1.15, clear + .16), (c + 1.75, hi, -1.15, clear + .16), (c - 1.75, c + 1.75, 2.92, clear + .16)):
+                    if b - a > .03 and hi_ - lo_ > .03:
+                        q = ((a, d, lo_), (b - a, 0, 0)) if way > 0 else ((b, d, lo_), (a - b, 0, 0))
+                        p.quad(q[0], q[1], (0, 0, hi_ - lo_), 'iron', ((a / 3, 1), ((b - a) / 3, 0), (0, -(hi_ - lo_) / 3)), 10)
+                for q in (c - 1.75, c + 1.75): p.box(q - .09, q + .09, d - .08, d + .08, -1.15, 3.0, 'ts_charcoal', 1, '', 12)
     if n == 'shuttle': plate(p, -x, x, ln + 2.8, ln + 15, -.02, 'dark', den=6); shuttle_ends(p, ln, x)
     else: end_wall(n, p, x, ln, clear); end_wall(n, p, x, 0., clear)
     if n == 'shuttle':
@@ -731,7 +761,7 @@ for n, (p, ln, w) in FRAME.items():
                 if not near_stair(n, *p.put(sgn * SHUTTLE_ROW, q)[:2], .85): shuttle_column(p, sgn, q, i)
     for i, q in enumerate(np.arange(5.7, ln - 3, 4.57) if n != 'shuttle' else []):
         # A column keeps clear of the whole flight, not just the hole in the roof over the top of it.
-        if not near_stair(n, *p.put(0, q)[:2], 2.2) and all(abs(q - t) > 1.1 for t in [*np.arange(28, ln, 48.), *np.arange(18, ln, 44.)]): draw_column(Place(p.room, *p.put(0, q)[:2], float(p.put(0, q)[2]), math.radians(p.heading(q))), clear, n, 'green', .15, i % 2, i % 4 if i % 6 == 2 else None)
+        if not near_stair(n, *p.put(0, q)[:2], 2.2) and all(abs(q - t) > 1.1 for t in [*np.arange(28, ln, 48.), *np.arange(18, ln, 44.)]): draw_column(Place(p.room, *p.put(0, q)[:2], float(p.put(0, q)[2]), math.radians(p.heading(q))), clear, n, 'bway' if n.startswith('bmt') else 'green', .15, i % 2, i % 4 if i % 6 == 2 else None)
     for i, q in enumerate(np.arange(16., ln - 8, 27.4)):
         # A bench in the middle of the platform here and there, a bin by it, and seats people can actually use.
         q = next((float(q + o) for o in (0, 3, -3, 6, -6, 9, -9) if 8 < q + o < ln - 8 and not near_stair(n, *p.put(0, q + o)[:2], 4.0)), None)
@@ -1214,7 +1244,8 @@ def street(n, st, out):
         if kind == 'plaza': continue
         for t, o, name in ((-13, -w / 4, 'car_taxi'), (-19, w / 4, 'car_suv'), (15, w / 4, 'car_dark2'), (21, -w / 4, 'car_red'), (12.5, -w / 4, 'car_white')):
             x, d = c[0] + u[0] * t + v[0] * o, c[1] + u[1] * t + v[1] * o
-            if -14 < x < 14 and -3 < d < ln + 12.5 and not (-15.5 < x < 15.5 and ln - 1 < d < ln + 5.2) and cars < 5:
+            crossing = any(r is not roads[roads.index((kind, c, u, v, w))] and r[0] != 'plaza' and abs((x - r[1][0]) * r[3][0] + (d - r[1][1]) * r[3][1]) < r[4] / 2 + 2.5 and abs((x - r[1][0]) * r[2][0] + (d - r[1][1]) * r[2][1]) < 30 for r in roads)
+            if not crossing and -14 < x < 14 and -3 < d < ln + 12.5 and not (-15.5 < x < 15.5 and ln - 1 < d < ln + 5.2) and cars < 5:
                 prop(q, name, x, d, out, math.degrees(math.atan2(u[0], u[1])) + (0 if o > 0 else 180)); cars += 1
     for x, d, turn in ((side * 4.6, ln + 4.6, 180), (-side * 6.5, ln + 4.2, 0)): prop(q, 'traffic_light', x, d, out, turn)
     def on_road(x, d):
@@ -1646,7 +1677,8 @@ def lamps_along(zone, a, b, every=4., offsets=(0.,)):
 lamps_along('pa_passage', (-80., 24.5), (-145., 62.), 4., (-1.1, 1.1)); lamps_along('pa_ramp', (-56., 14.5), (-77., 25.5), 3.5, (-1.5, 1.5)); lamps_along('bryant', (166., -13.5), (196., -29.5), 3.)
 for _q in ((-34.6, 24.6), (-31., 22.), (-37., 27.)):
     lamp(Place(room_of('upper_41'), *_q, HIGH['upper_41'](*_q), math.radians(-29)), 0, 0, CLEAR['upper_41'] - .22, CLEAR['upper_41'], True, 2.4)
-# Eight small signs over the long passage, read either way, hung from rods clear of everybody's head.
+# Eight poem boards over the passage. The real plaques sit flat on the beams, but every
+# beam here has pipe bundles across its free stretch, so a flat plaque loses its words.
 a, b = V(-82., 26.), V(-128., 52.5); u = (b - a) / np.linalg.norm(b - a); n = V(-u[1], u[0]); room = room_of('pa_passage')
 for i in range(8):
     c = a + (b - a) * (i + .5) / 8; z = HIGH['pa_passage'](*c) + 2.02
@@ -1710,6 +1742,7 @@ for n, walls in HALL_WALLS.items():
     kinds, k = (QUIET if n in ('pa_passage', 'lower') else KINDS), len(n)
     for a, u, s, t in stretches:
         inn = (u[1], -u[0])
+        if wall_material(n, u) == 'ts_41_wall' and n in ('upper_41', 'upper_7ave', 'upper_bway'): continue   # glass carries niches, not posters or machines
         for at_ in np.arange(s + 1.6, t - 1.2, 5.2 if kinds is KINDS else 8.5):
             name = kinds[k % len(kinds)]; k += 1; w, off = WIDE[name]
             if at_ - w / 2 < s + .25 or at_ + w / 2 > t - .25:
