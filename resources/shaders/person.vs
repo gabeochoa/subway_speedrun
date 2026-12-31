@@ -1,5 +1,5 @@
 layout(location = 0) in vec4 skin; layout(location = 1) in vec4 place; layout(location = 2) in vec4 act; layout(location = 3) in vec3 slide;
-uniform mat4 vp; uniform usampler2DArray motion; uniform vec3 low[56]; uniform vec3 size[56]; uniform vec3 sit_low[56]; uniform vec3 sit_size[56]; uniform vec3 play_low[56]; uniform vec3 play_size[56]; uniform vec3 pizza_low[56]; uniform vec3 pizza_size[56]; uniform vec3 clips; uniform float drop[56]; uniform int first_point, smooth_moves; uniform float longer, dyed;
+uniform mat4 vp; uniform usampler2DArray motion; uniform vec3 low[56]; uniform vec3 size[56]; uniform vec3 sit_low[56]; uniform vec3 sit_size[56]; uniform vec3 play_low[56]; uniform vec3 play_size[56]; uniform vec3 pizza_low[56]; uniform vec3 pizza_size[56]; uniform vec3 coffee_low[56]; uniform vec3 coffee_size[56]; uniform vec3 clips; uniform float drop[56]; uniform int first_point, smooth_moves; uniform float longer, dyed;
 uniform vec3 tones[56]; uniform vec4 plain[56];  // everybody's skin, and how light their top, trousers, shoes and hair were before they were dyed
 out vec2 uv; out vec3 P; out vec3 N; out vec3 E; out float shade; flat out vec4 who; flat out vec3 dye; flat out vec3 cloth; flat out vec3 tone;
 vec3 unfold(uint v) { vec2 f = vec2(float(v & 255u), float(v >> 8)) / 255.0 * 2.0 - 1.0; vec3 n = vec3(f, 1.0 - abs(f.x) - abs(f.y)); float t = max(-n.z, 0.0); n.xy += mix(vec2(t), vec2(-t), vec2(greaterThanEqual(n.xy, vec2(0.0)))); return n; }
@@ -38,7 +38,13 @@ void wear(int k, float luck) {
 void main() {
   int arms = int(skin.w * 128.0 + .5) & 48;  // 16 is the left one, which has no phone in it, and 32 the right one
   int k = int(act.w); float luck = fract(act.w), rest = smooth_moves == 1 ? smoothstep(0.0, 1.0, act.z) : step(.5, act.z); vec3 p = vec3(0), g = vec3(0), p2, g2;
-  if (act.z >= 19.5) {  // carrying: eight walk frames and standing, arms under the box in every one
+  if (act.z >= 20.5) {
+    pose(k, int(clips.x + clips.y + clips.z) + 27, 8.0, act.x / 3.0, p, g);
+    pose(k, int(clips.x + clips.y + clips.z) + 35, 1.0, 0.0, p2, g2);
+    float standing = smoothstep(0.0, 1.0, act.y); p = mix(p, p2, standing); g = mix(g, g2, standing);
+    p = (coffee_low[k] + p / 65535.0 * coffee_size[k]) * (.95 + .1 * luck);
+    p.y += slide.z * p.z * (1.0 - smoothstep(.2, 1.0, p.y));
+  } else   if (act.z >= 19.5) {  // carrying: eight walk frames and standing, arms under the box in every one
     pose(k, int(clips.x + clips.y + clips.z) + 18, 8.0, act.x / 3.0, p, g);
     pose(k, int(clips.x + clips.y + clips.z) + 26, 1.0, 0.0, p2, g2);
     float standing = smoothstep(0.0, 1.0, act.y); p = mix(p, p2, standing); g = mix(g, g2, standing);
