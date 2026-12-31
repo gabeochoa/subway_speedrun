@@ -33,12 +33,12 @@ struct LightGrid {
 struct Piece {
   enum Layer { SOLID, HOLES, DECALS, GLASS };  // in the order they are drawn
   struct Lump { size_t first; GLsizei count; raylib::Vector3 middle; float round; };  // some of a part, close together, and the ball it fits in
-  struct Part {
+  struct Part {  // Fulton Center slate is the floor itself, not a stain on one. As a decal it wrote no depth, so people below drew through it
     GLsizei count; size_t first; Surface look; GLuint color, bumps; std::string name;
     // What the shader has to know about it, worked out once.
-    Layer layer = name == "glass" ? GLASS : name.starts_with("decal_") || name.starts_with("wet_") ? DECALS : name.starts_with("frame_") ? HOLES : SOLID;
+    Layer layer = name == "glass" ? GLASS : name.starts_with("decal_") || (name.starts_with("wet_") && name != "wet_fs_slate") ? DECALS : name.starts_with("frame_") ? HOLES : SOLID;
     bool lamp = name == "lamp", yellow = name == "tactile", water = name.starts_with("wet_"), wall = name.contains("wall"), ceil = name == "ceiling_mezz" || name == "pipe_paint" || name == "ts_ceiling" || name == "ts_ceiling_old" || name == "ts_ceiling_new" || name == "ts_40_ceiling" || name == "ts_white" || name == "ts_rivets_cream" || name == "ts_cream" || name == "ts_gray" || name == "ts_dark_ceiling" || name == "ts_shuttle_ceiling", chrome = name.starts_with("steel_pan_");
-    int mezz = name == "ts_42_floor" ? 3 : name == "ts_bway_floor" || name == "ts_40_floor" ? 4 : name == "ts_lower_floor" ? 2 : name == "floor_mezz" || name == "floor_edge" || name == "floor_tile" || name == "floor_bway" || name == "ts_passage_floor" || name == "ts_floor" || name == "ts_hall_floor" || name == "ts_shuttle_floor" ? 1 : 0;  // 2 is a long tube row, whose lamp glow runs long and soft
+    int mezz = name == "ts_42_floor" ? 3 : name == "ts_bway_floor" || name == "ts_40_floor" ? 4 : name == "ts_lower_floor" ? 2 : name == "floor_mezz" || name == "floor_edge" || name == "floor_tile" || name == "floor_bway" || name == "ts_passage_floor" || name == "ts_floor" || name == "ts_hall_floor" || name == "ts_shuttle_floor" || (name.starts_with("fs_") && name.ends_with("floor")) ? 1 : 0;  // 2 is a long tube row, whose lamp glow runs long and soft
     float tinted = name == "band" || name == "cloth" ? 1.f : name == "enamel" ? .22f : 0.f;
     float rows = name == "car_sign" || name == "car_led" ? 18.f : name == "screens" ? 32.f : 1.f, next = name == "signs" ? 1 / 16.f : name == "screens" ? -1 / rows : rows > 1 ? 1 / rows : 0.f;
     std::vector<Lump> lumps;  // a hall is one piece, and most of it is behind you
@@ -139,14 +139,22 @@ class Rooms {
                                                       {"soft_", {.8f, .015f, 0, 0, 0}}, {"cloth_", {1.25f, 0, 0, 0, 0}},   // cotton: rough enough that the grazing highlight in room.fs is nothing at all
                                                        {"decal_", {.6f, .025f, 0, 0, 0}},  {"wet_", {.04f, .10f, 0, 0, 0}},   {"shiny_", {.12f, .06f, 0, 0, 0}}};
     if (const auto kind = KINDS.find(m.substr(0, m.find('_') + 1)); kind != KINDS.end()) return kind->second;
-    if (m.starts_with("ts_")) {  // Times Sq says it the other way round, hall_wall
+    if (m.starts_with("ts_") || m.starts_with("fs_")) {  // Times Sq and Fulton St say it the other way round, hall_wall
+      const std::string own = m.substr(3);
+      if (m == "fs_dey_wall") return {.78f, .014f, 0, .3f, .25f};  // matte metal panels; the tile wall surface put a bright reflection band across them at one height
       if (m.ends_with("_wall")) return look("wall_l");
       if (m == "ts_42_floor" || m == "ts_bway_floor" || m == "ts_40_floor") return {.82f, .018f, 0, .20f, 0, 1};
+      // Fulton's old floors are dark tile, however low you look along them. Metal was
+      // already nothing here; roughness at the cloth end kills the grazing room
+      // reflection that was lifting near-black paint over the walls beside it.
+      if (m.starts_with("fs_") && m.ends_with("floor")) return {1.25f, .005f, 0, .45f, 0, 1};
+      if (m == "fs_soft_dey") return {1.08f, .008f, 0, .45f, 0, 1};  // worn stone: the tubes lie on it softly in the middle distance, without turning it into a mirror
+      if (m == "fs_underpass_ceiling") return {.18f, .05f, 0, .2f, .35f, .3f};  // glossy paint between the coves, nearly black where no lamp hits it
       if (m.ends_with("floor")) return look("floor_mezz");
       if (m.ends_with("ceiling")) return look("ceiling_l");
-      if (m == "ts_sign_faces") return {.95f, .006f, 0, 0, 0, 0, .5f};  // printed ink, not a screen: a board under a lamp does not outshine the tile beside it
-      if (m == "ts_glass" || m == "ts_mural") return {.14f, .05f, m == "ts_glass" ? .9f : .50f, 0, 0};
-      return look(m == "ts_mosaic" ? "hall_wall" : m == "ts_poem" ? "notice" : m.substr(3));
+      if (own == "sign_faces") return {.95f, .006f, 0, 0, 0, 0, .5f};  // printed ink, not a screen: a board under a lamp does not outshine the tile beside it
+      if (own == "glass" || own == "mural") return {.14f, .05f, own == "glass" ? .9f : .50f, 0, 0};
+      return look(own == "mosaic" ? "hall_wall" : own == "poem" ? "notice" : own);
     }
     if (m == "wall_bway") return {.22f, .05f, 0, 0, 0, .7f};
     if (m.starts_with("wall_")) return {.28f, .045f, 0, .75f, 0, .7f};

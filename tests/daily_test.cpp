@@ -45,6 +45,29 @@ int main() {
   // 2027: the clocks go forward on March 14 and back on November 7, and no day is lost or lived twice.
   check(daily::in_new_york(utc(sys_days{2027y / March / 15}, 4)) == day(2027, 3, 15), "the short day still ends at midnight");
   check(daily::in_new_york(utc(sys_days{2027y / November / 8}, 4)) == day(2027, 11, 7) && daily::in_new_york(utc(sys_days{2027y / November / 8}, 5)) == day(2027, 11, 8), "and so does the long one");
+  {
+    // Every day before Fulton St joins the daily keeps the date as its seed, which covers
+    // every day that had happened when the station was added and the days right after.
+    // The letters are where those dates landed before there was a third station.
+    const std::string wanted = "ttutuutuuuuuutttt";
+    bool same = true;
+    for (size_t i = 0; i < wanted.size(); i++) {
+      const daily::Date date = daily::Date::first() + static_cast<int>(i);
+      same &= date.trip_seed() == date.seed() && Seed(date.trip_seed()).station() == (wanted[i] == 'u' ? "union_sq" : "times_sq") && daily::of_seed(date.trip_seed()) == date;
+    }
+    check(same && daily::Date::first() + 17 == day(2027, 1, 11), "every daily day before Jan 11, 2027 is the seed and the station it always was");
+    int fulton = 0, days = 0;
+    bool shaped = true, round_trip = true;
+    for (daily::Date date = day(2027, 1, 11); date < day(2027, 12, 11); date = date + 1) {
+      days++, fulton += Seed(date.trip_seed()).station() == "fulton_st";
+      shaped &= (Seed(date.trip_seed()).station() == "fulton_st") == date.trip_seed().starts_with("FULT");
+      round_trip &= daily::of_seed(date.trip_seed()) == date;
+      // The date still names the day in the book, and typing it is still the old typed trip.
+      shaped &= date.seed().size() == 8 && Seed(date.seed()).station() != "fulton_st";
+    }
+    check(days == 334 && fulton > 80 && fulton < 150 && shaped && round_trip, "from Jan 11 about a third of the days are at Fulton St, with FULT and the day number as the seed");
+    check(!daily::of_seed("FULT0003") && !daily::of_seed("FULT9999") && !daily::of_seed("FULTK7MP"), "a FULT name no day gave out is not a daily seed");
+  }
   check(!daily::of_seed("20260230") && !daily::of_seed("20261224") && !daily::of_seed("UNIONSQ") && daily::of_seed("20261227"), "only real days are daily seeds");
 
   {

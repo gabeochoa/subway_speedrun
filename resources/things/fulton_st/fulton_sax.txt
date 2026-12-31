@@ -1,0 +1,3 @@
+musician fulton_sax
+block mezz_west -105.62 -15.62 0.55
+block mezz_west -106.30 -15.20 0.45

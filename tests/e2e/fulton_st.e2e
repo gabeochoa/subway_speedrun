@@ -1,0 +1,86 @@
+# Only a seed that starts with FULT is at Fulton St, and the board says Hard.
+key T
+type fultk7mp
+key ENTER
+expect_text "Seed FULTK7MP"
+expect_text "Make it to the 7:05"
+expect_text "Hard"
+expect_text "Flatbush Av"
+keep at_fulton
+key T
+type FULTK7MP
+key ENTER
+expect_same at_fulton
+
+# The word alone is a trip there too, small letters and all. Anything shorter, and anything in
+# front of it, is one of the old seeds and stays where it always was.
+key T
+type fult
+key ENTER
+expect_text "Seed FULT"
+expect_text "Hard"
+key T
+type FUL
+key ENTER
+expect_text "Seed FUL"
+expect_no_text "Hard"
+key T
+type AFULT
+key ENTER
+expect_text "Seed AFULT"
+expect_no_text "Hard"
+
+# The menu offers it beside the other two, and Play there comes up with a FULT seed of its own.
+main_menu
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+expect_text "Any"
+key RIGHT
+key RIGHT
+key RIGHT
+expect_text "Fulton St"
+key UP
+key ENTER
+wait 2
+expect_text "Seed FULT"
+expect_text "Hard"
+until 3
+keep there
+key ESC
+expect_text "Continue"
+expect_text "Fulton St"
+key ENTER
+expect_same there
+
+# So does the terminal, by name, and a route there is a route through the trips the plan lists.
+key /
+type "station f"
+key TAB
+expect_terminal_input "station fulton-st "
+key ENTER
+expect_terminal_output_contains "Fulton St"
+type station
+key ENTER
+expect_terminal_output_contains "You are at Fulton St"
+type "route j-downtown 2-brooklyn"
+key ENTER
+expect_terminal_output_contains "off the J to Broad St"
+expect_terminal_output_contains "onto the 2 to Flatbush Av"
+key ESC
+expect_text "Hard"
+
+# And a whole hard trip, which the computer finishes. The card at the end says Hard, small.
+key T
+type FULTPCBB
+key ENTER
+expect_text "Hard"
+key P
+until_done
+expect_text "Seed FULTPCBB"
+expect_text "Hard"
+remember fulton_done
+key R
+until_done
+expect_same fulton_done

@@ -1,6 +1,6 @@
 // Subway Speedrun. Walk with W A S D and the mouse, hold shift to hurry, space to tap in at a turnstile.
 //   / type a command   R start again   N new trip   T type a seed   V watch the tool-assisted run   B watch the best human run   P let it walk by itself   [ ] fewer or more people   C camera effects   H one giant hall   Esc the main menu
-//   --room union_sq|times_sq|hall  --people N  --seed N  --size W H  --mute     without a room, the seed says which station
+//   --room union_sq|times_sq|fulton_st|hall  --people N  --seed N  --size W H  --mute     without a room, the seed says which station
 //   --bench                      how long a frame takes as the crowd grows
 //   --shot out.png --at 5        one picture
 //   --keys FILE                  a saved run plays instead of you
@@ -110,7 +110,7 @@ static Options read_options(int argc, char **argv) {
     auto real = [&](float low, float high) { return number_option<float>(a, next(), low, high); };
     if (a == "--room") {
       o.room = next();
-      if (o.room != "union_sq" && o.room != "times_sq" && o.room != "hall") bad_option("--room is union_sq, times_sq or hall, not '" + o.room + "'");
+      if (std::ranges::find(Seed::STATIONS, o.room) == Seed::STATIONS.end() && o.room != "hall") bad_option("--room is union_sq, times_sq, fulton_st or hall, not '" + o.room + "'");
     } else if (a == "--people") o.people = whole(0, 100000);
     else if (a == "--seed") o.seed = Seed(next()), o.seed_asked = true;
     else if (a == "--menu") o.menu = next();
@@ -362,7 +362,7 @@ struct Game : Run {
       screens.placed = station->rooms.piece("clock").placed;
       for (Placed &q : screens.placed) q.pick = static_cast<float>(clocks->row(station->plan->zones[static_cast<size_t>(q.own) - 1]));
     }
-    const int crowd_size = n > 0 ? options.people : modes::crowd_for(options.seed);
+    const int crowd_size = n > 0 ? options.people : modes::crowd_for(options.seed, *station->plan);
     if (watching) you.alone = false;
     if (!next) crowd.files = true;  // a new trip always walks the new way; the next leg of a watched chain keeps its tape's
     you.can_hurry = mode().can_hurry, crowd.pace_rule = mode().pace;

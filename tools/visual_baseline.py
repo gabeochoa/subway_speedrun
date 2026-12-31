@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Visual baseline capture and pixel-diff review tool, from Cartographer.
 
-For a change that should not be seen, or only where it is meant to be: every place a person can stand in both
+For a change that should not be seen, or only where it is meant to be: every place a person can stand in all three
 stations, on a grid, north, east, south and west.
 
 1. Capture a "before" with the game as it is:
@@ -27,7 +27,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
-STATIONS = {"union_sq": "48", "times_sq": "TIMESSQ"}  # and the seed each is looked at with
+STATIONS = {"union_sq": "48", "times_sq": "TIMESSQ", "fulton_st": "FULTK7MP"}  # and the seed each is looked at with
 PRESETS = {"quick": 16.0, "dense": 8.0, "ultra": 4.0}  # metres between two points
 SIZE = (960, 540)
 CHUNK = 40

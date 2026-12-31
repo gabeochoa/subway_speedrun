@@ -158,8 +158,10 @@ inline std::filesystem::path shelf(const Mode &m, const std::string &seed) {
 inline bool finished(const Mode &m, const std::string &seed) { return seed_finished(m.id + ":" + seed, shelf(m, seed)); }
 inline void note_finished(const Mode &m, const std::string &seed) { ::note_finished(m.id + ":" + seed); }
 
-// How packed it is depends on the trip, the same however a trip is reached.
-inline int crowd_for(const Seed &seed) { return 900 + static_cast<int>(seed.number() * 2654435761u >> 22) % 601; }
+// How packed it is depends on the trip, the same however a trip is reached, except where the
+// plan says it is always the evening rush. A chain replayed from its keys needs the same crowd
+// the live chain had, so both ask here rather than either one knowing about hard plans itself.
+inline int crowd_for(const Seed &seed, const FloorPlan &plan) { return plan.hard.people ? plan.hard.people : 900 + static_cast<int>(seed.number() * 2654435761u >> 22) % 601; }
 
 // The run you are in. The menu can pick another mode while a trip waits behind it, and that
 // trip still finishes in the mode it started in, so this is not the setting. The rest is what

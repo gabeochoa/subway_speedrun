@@ -140,7 +140,7 @@ struct Player {
   // How far somebody gets from there who only pushes that way for so many steps. For the tests: you yourself stay where you are.
   float shove(Crowd &c, float px, float pz, float wx, float wz, int times) const {
     Player other = *this;
-    other.x = px, other.z = pz, other.jammed = 0;
+    other.x = px, other.z = pz, other.jammed = 0, other.alone = false;  // somebody pushing, not the computer. Its rule against other people's trains is not a wall in the station
     for (int i = 0; i < times; i++) other.vx = wx, other.vz = wz, other.close.clear(), other.move(c, 0);
     return exact::hypot(other.x - px, other.z - pz);
   }
@@ -179,6 +179,59 @@ private:
 
   float was_left = 0, waited = 0;  // how far it was the last time we got anywhere, and how long ago that is
 
+  // The computer never steps into a train that is not its train. The distance to a seat cannot say where
+  // the doors are, because the plan counts the inside of a car twice and keeps people off the walls, so
+  // at some platforms a seat is still seven weighted metres away from the edge. What matters is real
+  // metres to the doorway, which the plan knows exactly: a door sill, a piece of floor past the edge, or
+  // the car itself.
+  int bound_for(const Crowd &c) const { return c.plan->goals[static_cast<size_t>(goal)].train; }
+  int riding(const Crowd &c) const {  // inside a car, not merely on a sill at the platform edge
+    const size_t at = static_cast<size_t>(c.plan->cell(x, z));
+    return c.plan->door[at] ? -1 : c.plan->car[c.plan->zone[at]];
+  }
+  bool yours(const Crowd &c, int train) const {  // open, at your track, and the letter you were told to catch
+    return train >= 0 && train == bound_for(c) && !c.doors.shut[static_cast<size_t>(train)] && (want < 0 || c.doors.showing[static_cast<size_t>(train)] == want);
+  }
+  int train_at(const Crowd &c, size_t at) const {
+    const FloorPlan &f = *c.plan;
+    if (f.onto[at][0]) return static_cast<int>(f.leads_into(at, c.doors)) - 1;
+    // A sill runs a little onto the platform, so crossing one is not boarding, and forbidding every
+    // sill traps the computer in the strip between a stair cheek and the edge. Its own train's sill
+    // is different: that is the doorway it is waiting at.
+    if (f.door[at]) return f.door[at] - 1 == bound_for(c) ? bound_for(c) : -1;
+    if (f.hop[at]) return -1;  // the strip that hops off a shared track. Nobody can reach it without already being on that train
+    return f.car[f.zone[at]];
+  }
+  // Floor the computer may use. It may leave the train it is standing in, and it may board its own.
+  bool fits(const Crowd &c, float px, float pz, int from) const {
+    // Only a hard plan needs this, where shared tracks put the wrong letter in your doorway. The older stations keep the walker they were tuned with, to the step, or old trips and their sounds move for no reason. A person can board anything either way.
+    if (!alone || !c.plan->hard.people) return true;
+    if (!c.walkable(px, pz)) return false;
+    const int train = train_at(c, static_cast<size_t>(c.plan->cell(px, pz)));
+    return train < 0 || train == from || yours(c, train);
+  }
+  // Real metres along the way to the doorway of the train it wants, or a big number when the doors are
+  // not the next thing on the way. Following the way itself is what keeps a door behind a wall, or on
+  // another sheet that happens to lie nearby, from counting.
+  float doors_ahead(const Crowd &c) const {
+    const FloorPlan &f = *c.plan;
+    const int bound = bound_for(c);
+    if (bound < 0 || riding(c) >= 0) return 1e9f;
+    float px = x, pz = z;
+    for (float gone = 0; gone < 2; gone += .125f) {
+      const size_t at = static_cast<size_t>(f.cell(px, pz));
+      if (f.door[at] == bound + 1 || f.car[f.zone[at]] == bound || f.onto[at][0] == bound + 1 || f.onto[at][1] == bound + 1) return gone;
+      const uint8_t to = f.way(static_cast<size_t>(goal) * f.tastes, at);
+      if (to == FloorPlan::STUCK) break;
+      const float a = static_cast<float>(to) / 254.f * 2 * PI_F;
+      px += exact::sin(a) * .125f, pz += exact::cos(a) * .125f;
+      if (const uint8_t k = f.hop[static_cast<size_t>(f.cell(px, pz))]) px += f.hops[k].x, pz += f.hops[k].z;  // over the edge of a sheet, never through a train
+    }
+    return 1e9f;
+  }
+  // At the doors with no train of its own to step into. A step and more back from the sill is where
+  // somebody waits: close enough to board when it comes, out of the way of the people getting off.
+  bool waiting(const Crowd &c) const { return !yours(c, bound_for(c)) && doors_ahead(c) < 1.4f; }
 
   std::vector<Spot> escape;  // a way out the plan found, when going the way it points stopped working
   float anchor_x = 1e9f, anchor_z = 1e9f, stood = 0, out_for = 0;
@@ -192,10 +245,15 @@ private:
     else stood += dt;
     if (stood > 1.5f) {
       const FloorPlan &f = *c.plan;
-      const int in = f.car[f.zone[static_cast<size_t>(f.cell(x, z))]], bound = f.goals[static_cast<size_t>(goal)].train;
+      const int in = riding(c);
+      // fits, not the car a zone belongs to. The strip past a platform edge belongs to the
+      // platform and still leads into a train, and your own track can have the wrong letter
+      // standing in it, so neither one is floor a way out may use. The train you are in and
+      // an open train of your own are, which is exactly what fits already says everywhere else.
+      const int car_here = f.car[f.zone[static_cast<size_t>(f.cell(x, z))]], bound = f.goals[static_cast<size_t>(goal)].train;
       escape = f.way_out(static_cast<size_t>(goal) * f.tastes, x, z, c.doors, [&](size_t cell, Spot at) {
         const int car = f.car[f.zone[cell]];
-        return c.walkable(at.x, at.z) && solid_clear(c, at.x, at.z) > .19f && (car < 0 || car == in || car == bound) && std::ranges::none_of(close, [&](const Near &n) { return exact::hypot(c.x[n.who] + n.x - at.x, c.z[n.who] + n.z - at.z) < .3f; });
+        return c.walkable(at.x, at.z) && fits(c, at.x, at.z, in) && (f.hard.people || car < 0 || car == car_here || car == bound) && solid_clear(c, at.x, at.z) > .19f && std::ranges::none_of(close, [&](const Near &n) { return exact::hypot(c.x[n.who] + n.x - at.x, c.z[n.who] + n.z - at.z) < .3f; });
       });
       out_for = 20, stood = -5;
     }
@@ -261,12 +319,12 @@ private:
     const uint8_t edge = f.twin_at(static_cast<size_t>(f.cell(x, z)), c.doors);
     size_t here = static_cast<size_t>(f.cell(x, z));
     if (f.trains.empty() && f.left(static_cast<size_t>(goal) * f.tastes, here) < 6) goal = (goal * 5 + 3) % static_cast<int>(f.goals.size());
-    if (const int bound = f.goals[static_cast<size_t>(goal)].train; bound >= 0) {
-      const float left = f.left(static_cast<size_t>(goal) * f.tastes, here);
-      const bool in = !c.doors.shut[static_cast<size_t>(bound)] && (want < 0 || c.doors.showing[static_cast<size_t>(bound)] == want);
-      if (left < .6f) return void((vx *= .9f, vz *= .9f));
-      if (left < 6 && !in && (f.car[f.zone[here]] < 0 || f.door[here])) {  // wait for it, but not in the way of everyone else's
-        const float a = static_cast<float>(f.way(static_cast<size_t>(goal) * f.tastes, here)) / 254.f * 2 * PI_F, back = left < 5.5f ? -1.f : 0.f;
+    if (bound_for(c) >= 0) {
+      if (f.left(static_cast<size_t>(goal) * f.tastes, here) < .6f) return void((vx *= .9f, vz *= .9f));  // arrived, inside it
+      const float left = f.left(static_cast<size_t>(goal) * f.tastes, here), doors = f.hard.people ? doors_ahead(c) : left - 4.6f;
+      const bool wait = f.hard.people ? doors < 1.4f && !yours(c, bound_for(c)) : left < 6 && (c.doors.shut[static_cast<size_t>(bound_for(c))] || (want >= 0 && c.doors.showing[static_cast<size_t>(bound_for(c))] != want)) && (f.car[f.zone[here]] < 0 || f.door[here]);
+      if (wait) {  // wait for it, but not in the doorway
+        const float a = static_cast<float>(f.way(static_cast<size_t>(goal) * f.tastes, here)) / 254.f * 2 * PI_F, back = (f.hard.people ? doors < 1.1f : left < 5.5f) ? -1.f : 0.f;
         waited = 0, settled();
         return void((vx += (exact::sin(a) * back - vx) * .1f, vz += (exact::cos(a) * back - vz) * .1f));
       }
@@ -292,7 +350,7 @@ private:
           float px = x + hx * t, pz = z + hz * t;
           if (edge && !c.walkable(px, pz)) px += f.hops[edge].x, pz += f.hops[edge].z;  // over the edge ahead
           const size_t there = static_cast<size_t>(f.cell(px, pz));
-          cost += !c.walkable(px, pz) ? 5.f : std::max(0.f, .55f - f.wall[there]) * 3 * snug + std::max(0.f, -f.right_side(there, exact::sin(to), exact::cos(to))) * .25f;
+          cost += !c.walkable(px, pz) || !fits(c, px, pz, riding(c)) ? 5.f : std::max(0.f, .55f - f.wall[there]) * 3 * snug + std::max(0.f, -f.right_side(there, exact::sin(to), exact::cos(to))) * .25f;
         }
         for (const Near &i : seen) {
           size_t j = i.who;
@@ -321,9 +379,9 @@ private:
   void decide(const Crowd &c, const Style &s) {
     const FloorPlan &f = *c.plan;
     const size_t route = static_cast<size_t>(goal) * f.tastes, here = static_cast<size_t>(f.cell(x, z));
-    const int bound = f.goals[static_cast<size_t>(goal)].train;
     push = 0;
-    if (bound >= 0 && f.car[f.zone[here]] != bound && f.left(route, here) < 4.7f && (c.doors.shut[static_cast<size_t>(bound)] || c.doors.showing[static_cast<size_t>(bound)] != want)) return settled();
+    const int bound = bound_for(c);
+    if (f.hard.people ? waiting(c) : bound >= 0 && f.car[f.zone[here]] != bound && f.left(route, here) < 4.7f && (c.doors.shut[static_cast<size_t>(bound)] || c.doors.showing[static_cast<size_t>(bound)] != want)) return settled();  // at the doors, and what is in is not its train
     keys.hurry = can_hurry && (f.steep[here] || !s.save_breath);
     const Spot *out = recovery(c, 4 * STEP);
     boxed = exact::hypot(vx, vz) < .6f ? boxed + 4 * STEP : 0.f;
@@ -357,8 +415,8 @@ private:
           const int steps = 1 + static_cast<int>(top * share * s.ahead / .2f);
           for (int i = 0; i < steps; i++) {
             const float nx = px + (ux + carry.x) * s.ahead / static_cast<float>(steps), nz = pz + (uz + carry.z) * s.ahead / static_cast<float>(steps);
-            if (fits(c, nx, pz, nx - px, 0, SIDEWAYS, 2)) px = nx;
-            if (fits(c, px, nz, 0, nz - pz, SIDEWAYS, 2)) pz = nz;
+            if (fits(c, nx, pz, nx - px, 0, SIDEWAYS, 2) && fits(c, nx, pz, riding(c))) px = nx;
+            if (fits(c, px, nz, 0, nz - pz, SIDEWAYS, 2) && fits(c, px, nz, riding(c))) pz = nz;
             if (const uint8_t e = f.hop_at(static_cast<size_t>(f.cell(px, pz)), c.doors)) px += f.hops[e].x, pz += f.hops[e].z;
           }
         }
@@ -379,7 +437,7 @@ private:
           for (float wide : {GIRTH, SIDEWAYS})
             for (const Spot turn : TURNED) {
               const float co = turn.x, si = turn.z, ux2 = (dx * co + dz * si) / step, uz2 = (dz * co - dx * si) / step, rx = ux2 * step * co, rz = uz2 * step * co;
-              if (free || !fits(c, px + rx, pz + rz, ux2, uz2, wide, 2)) continue;
+              if (free || !fits(c, px + rx, pz + rz, ux2, uz2, wide, 2) || !fits(c, px + rx, pz + rz, riding(c)) || (f.hard.people && !f.through_the_doors(px, pz, px + rx, pz + rz, c.doors))) continue;
               if (const float along = wx * ux2 + wz * uz2; si != 0) wx = ux2 * along, wz = uz2 * along;
               px += rx, pz += rz, free = true;
             }
@@ -442,7 +500,7 @@ private:
     for (float r = FloorPlan::CELL; r < 1.2f; r += FloorPlan::CELL)
       for (int k = 0; k < 8; k++) {
         float a = static_cast<float>(k) * PI_F / 4, dx = exact::sin(a), dz = exact::cos(a);
-        if (!c.walkable(x + dx * r, z + dz * r)) continue;
+        if (!c.walkable(x + dx * r, z + dz * r) || !fits(c, x + dx * r, z + dz * r, riding(c))) continue;
         x += dx * 2 * STEP, z += dz * 2 * STEP, nx = x, nz = z;
         return;
       }
@@ -450,6 +508,7 @@ private:
 
   void move(Crowd &c, float between) {
     const FloorPlan &f = *c.plan;
+    const int from = riding(c);  // the computer may leave this one. No other train but its own is floor to it
     const Spot carry = f.belts[f.belt[static_cast<size_t>(f.cell(x, z))]];
     float nx = x + (vx + carry.x) * STEP, nz = z + (vz + carry.z) * STEP;
     for (const Near &i : close) {
@@ -477,7 +536,7 @@ private:
       for (float wide : {GIRTH, SIDEWAYS})
         for (float turn : TURNS) {
           const float co = exact::cos(turn), si = exact::sin(turn), ux = (dx * co + dz * si) / step, uz = (dz * co - dx * si) / step, rx = ux * step * co, rz = uz * step * co;
-          if (free || !fits(c, x + rx, z + rz, ux, uz, wide) || !f.through_the_doors(x, z, x + rx, z + rz, c.doors)) continue;
+          if (free || !fits(c, x + rx, z + rz, ux, uz, wide) || !fits(c, x + rx, z + rz, from) || !fits(c, x + rx + ux * GIRTH, z + rz + uz * GIRTH, from) || !f.through_the_doors(x, z, x + rx, z + rz, c.doors)) continue;
           if (const float along = vx * ux + vz * uz; turn != 0) vx = ux * along, vz = uz * along;
           x += rx, z += rz, free = true;
         }
@@ -488,15 +547,17 @@ private:
         if (free || !squeeze) break;
         const float co = exact::cos(turn), si = exact::sin(turn), ux = (dx * co + dz * si) / step, uz = (dz * co - dx * si) / step, rx = ux * step * co * .5f, rz = uz * step * co * .5f;
         const bool gap = c.walkable(x + ux * .3f, z + uz * .3f) && fits(c, x + rx, z + rz, ux, uz, SQUEEZED);
+        if (!fits(c, x + rx, z + rz, from)) continue;  // a gap into somebody else's train is not a way out for the computer
         if (!f.through_the_doors(x, z, x + rx, z + rz, c.doors) || (!gap && !(c.walkable(x + rx, z + rz) && leads_away(c, x, z, ux, uz)))) continue;
         x += rx, z += rz, free = true;
       }
       if (!free) vx = vz = 0;
     }
-    const bool east = c.walkable(x + GIRTH, z), west = c.walkable(x - GIRTH, z), south = c.walkable(x, z + GIRTH), north = c.walkable(x, z - GIRTH);
+    const bool east = c.walkable(x + GIRTH, z) && fits(c, x + GIRTH, z, from), west = c.walkable(x - GIRTH, z) && fits(c, x - GIRTH, z, from), south = c.walkable(x, z + GIRTH) && fits(c, x, z + GIRTH, from), north = c.walkable(x, z - GIRTH) && fits(c, x, z - GIRTH, from);
     if (east != west && f.through_the_doors(x, z, x + (east ? .8f : -.8f) * STEP, z, c.doors)) x += (east ? .8f : -.8f) * STEP;  // brushing along a wall eases you off it
     if (south != north && f.through_the_doors(x, z, x, z + (south ? .8f : -.8f) * STEP, c.doors)) z += (south ? .8f : -.8f) * STEP;
-    if (uint8_t k = f.hop_at(static_cast<size_t>(f.cell(x, z)), c.doors)) x += f.hops[k].x, z += f.hops[k].z, last_x += f.hops[k].x, last_z += f.hops[k].z;
+    if (const size_t at = static_cast<size_t>(f.cell(x, z)); !alone || !f.hard.people || !f.onto[at][0] || train_at(c, at) == from || yours(c, train_at(c, at)))
+      if (uint8_t k = f.hop_at(at, c.doors)) x += f.hops[k].x, z += f.hops[k].z, last_x += f.hops[k].x, last_z += f.hops[k].z;
     steps += exact::hypot(vx, vz) * STEP / stride() * 2;
   }
 };

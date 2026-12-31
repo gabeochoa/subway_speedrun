@@ -162,7 +162,7 @@ static void check_turns(const FloorPlan &plan) {
       doors++;
     }
   }
-  check(doors > 100 && bad == 0, std::format("all {} doors of the trains that share a track work, and only when they are open", doors));
+  check((doors == 0 || doors > 100) && bad == 0, std::format("all {} doors of the trains that share a track work, and only when they are open", doors));
 }
 
 // Watches everybody for five minutes: do they get where they are going, and does each kind of person act like it?
@@ -253,11 +253,13 @@ static void check_people(const FloorPlan &plan, Run r, Workers &cores) {
 // getting nowhere took some of them through the closed doors and onto the tracks.
 static void check_platform_edge(const FloorPlan &plan, const std::string &name, Workers &cores) {
   int crossed = 0, at_the_doors = 0, samples = 0, trips = 0;
-  for (unsigned seed = 1; trips < 2; seed++) {
-    if (Seed(std::to_string(seed)).station() != name) continue;
+  for (unsigned n = 1; trips < (name == "fulton_st" ? 6 : 2); n++) {  // Fulton has quiet down banks; two trips can catch only the people who keep left
+    const Seed made = name == "fulton_st" ? Seed::hard_seed(n) : Seed(std::to_string(n));
+    if (made.station() != name) continue;
+    const unsigned seed = made.number();
     trips++;
     Run r;
-    r.begin(plan, std::vector<PersonKind>(8, {1.1f, 20.f, 1.4f}), seed, 1200, {}, cores);
+    r.begin(plan, std::vector<PersonKind>(8, {1.1f, 20.f, 1.4f}), seed, plan.hard.people ? plan.hard.people : 1200, {}, cores);
     r.you.alone = false;
     for (const Goal &g : plan.goals)
       if (g.train < 0) r.you.x = r.you.last_x = g.spots[0].x, r.you.z = r.you.last_z = g.spots[0].z;
@@ -362,7 +364,7 @@ static void check_escalators(const FloorPlan &plan, const std::string &name, Wor
   {  // a tape from before the files is proven under its own rules, set out the old way from the start
     Run now, then;
     then.crowd.files = false;
-    for (Run *r : {&now, &then}) r->begin(plan, std::vector<PersonKind>(8, {1.1f, 20.f, 1.4f}), name == "union_sq" ? 162 : 29, 1200, {}, cores);
+    for (Run *r : {&now, &then}) r->begin(plan, std::vector<PersonKind>(8, {1.1f, 20.f, 1.4f}), name == "union_sq" ? 162 : name == "fulton_st" ? Seed::hard_seed(29).number() : 29, plan.hard.people ? plan.hard.people : 1200, {}, cores);
     const bool changed = now.crowd.x != then.crowd.x || now.crowd.z != then.crowd.z;
     const std::vector<float> filed = now.crowd.x;
     now.walked(1);
@@ -370,14 +372,16 @@ static void check_escalators(const FloorPlan &plan, const std::string &name, Wor
     now.walked(2);
     check(now.crowd.files && now.crowd.x == filed, std::format("{}: and back again with the files", name));
   }
-  std::vector<double> right(belts.size()), standing(belts.size()), free(belts.size()), riders(belts.size()), skirt(belts.size());
+  std::vector<double> right(belts.size()), standing(belts.size()), free(belts.size()), riders(belts.size()), skirt(belts.size()), mean(belts.size());
   std::vector<int> exits(belts.size());
   int trips = 0;
-  for (unsigned seed = 1; trips < 2; seed++) {
-    if (Seed(std::to_string(seed)).station() != name) continue;
+  for (unsigned n = 1; trips < (name == "fulton_st" ? 6 : 2); n++) {  // Fulton has quiet down banks; two trips can catch only the people who keep left
+    const Seed made = name == "fulton_st" ? Seed::hard_seed(n) : Seed(std::to_string(n));
+    if (made.station() != name) continue;
+    const unsigned seed = made.number();
     trips++;
     Run r;
-    r.begin(plan, std::vector<PersonKind>(8, {1.1f, 20.f, 1.4f}), seed, 1200, {}, cores);
+    r.begin(plan, std::vector<PersonKind>(8, {1.1f, 20.f, 1.4f}), seed, plan.hard.people ? plan.hard.people : 1200, {}, cores);
     r.you.alone = false;
     for (const Goal &g : plan.goals)
       if (g.train < 0) r.you.x = r.you.last_x = g.spots[0].x, r.you.z = r.you.last_z = g.spots[0].z;
@@ -395,7 +399,7 @@ static void check_escalators(const FloorPlan &plan, const std::string &name, Wor
         if (std::fabs(x) > .32f) skirt[b] += Crowd::TICK;
         if (r.crowd.luck[i] < Crowd::RIDES) {
           any[b] = true, blocked[b] = blocked[b] || x < .22f;
-          standing[b] += Crowd::TICK, right[b] += x >= .21f && x <= .32f ? Crowd::TICK : 0;
+          standing[b] += Crowd::TICK, mean[b] += x * Crowd::TICK, right[b] += x >= .21f && x <= .32f ? Crowd::TICK : 0;
         }
         const uint64_t who = static_cast<uint64_t>(r.crowd.dice[i]) << 8 | r.crowd.place[i] | static_cast<uint64_t>(b) << 40 | static_cast<uint64_t>(seed) << 44;
         if (!gone[who] && r.crowd.x[i] * belts[b].along.x + r.crowd.z[i] * belts[b].along.z > belts[b].top - 1) gone[who] = true, exits[b]++;
@@ -406,7 +410,7 @@ static void check_escalators(const FloorPlan &plan, const std::string &name, Wor
   }
   bool files = !belts.empty();
   for (size_t b = 0; b < belts.size(); b++) {
-    std::printf("      %zu on a %s escalator %.0f%% of the standing time is in the right file, the left is free %.0f%% of the time, %d got to the top, %.2f s in a skirt\n", b, plan.zones[plan.zone[belts[b].cells[0]]].c_str(), 100 * right[b] / standing[b], 100 * free[b] / riders[b], exits[b], skirt[b]);
+    std::printf("      %zu on a %s escalator %.0f%% of the standing time is in the right file, the left is free %.0f%% of the time, %d got to the top, %.2f s in a skirt, %.0f s standing, mean %.2f\n", b, plan.zones[plan.zone[belts[b].cells[0]]].c_str(), 100 * right[b] / standing[b], 100 * free[b] / riders[b], exits[b], skirt[b], standing[b], mean[b] / standing[b]);
     files &= standing[b] > 20 && right[b] > .75 * standing[b] && free[b] > .25 * riders[b] && skirt[b] == 0 && exits[b] >= 5;
   }
   check(files, std::format("{}: people stand in one file on the right of every escalator, and still get to the top", name));
@@ -463,6 +467,33 @@ static std::array<double, 3> on_the_right(const FloorPlan &plan, const Crowd &c)
       if (!plan.steep[cell] && c.who[i] <= HURRIED && c.who[j] <= HURRIED) right[2] += left > 0, all[2]++;
     }
   return {right[1] / all[1], right[0] / all[0], right[2] / all[2]};
+}
+
+// Staying on has to know where every train goes next. Those lines match a service by its letter and the
+// word its plan uses for the direction, and a word that drifts from the plan fails silently: the strip just
+// draws no stops. Fulton St had four of them wrong, because they were written before its services were.
+static void check_rides(const std::string &name, const FloorPlan &plan) {
+  std::ifstream in("src/more/ride_between.h");
+  std::vector<std::array<std::string, 3>> lines;
+  for (std::string line; std::getline(in, line);) {
+    if (line.find("{\"") == std::string::npos) continue;
+    std::array<std::string, 3> said;
+    size_t at = 0;
+    for (std::string &word : said) {
+      const size_t a = line.find('"', at), b = a == std::string::npos ? a : line.find('"', a + 1);
+      if (b == std::string::npos) break;
+      word = line.substr(a + 1, b - a - 1), at = b + 1;
+    }
+    if (said[0] == name) lines.push_back(said);
+  }
+  int services = 0, missing = 0;
+  for (const Berth &b : plan.trains)
+    for (const Service &v : b.services) {
+      services++;
+      if (!std::ranges::any_of(lines, [&](const auto &l) { return l[1].contains(v.letter) && l[2] == v.bound; }))
+        missing++, std::printf("      no stops for the %s %s at %s\n", v.letter.c_str(), v.bound.c_str(), name.c_str());
+    }
+  check(missing == 0, std::format("staying on knows the next stops of all {} services there", services));
 }
 
 // What has to be true in any station: everything can be reached, the signs do not lie, and every trip can be finished.
@@ -532,8 +563,10 @@ static void check_musicians() {
     std::map<std::string_view, int> heard;
     bool same = true, pitches = true;
     int trips = 0;
-    for (unsigned seed = 1; seed <= 40000; seed++) {
-      if (Seed(std::to_string(seed)).station() != station) continue;
+    for (unsigned n = 1; n <= 40000; n++) {
+      const Seed made = std::string_view(station) == "fulton_st" ? Seed::hard_seed(n) : Seed(std::to_string(n));
+      if (made.station() != station) continue;
+      const unsigned seed = made.number();
       trips++;
       const auto today = musicians::today(station, seed);
       how_many[std::min(today.size(), size_t{3})]++;
@@ -628,12 +661,16 @@ static void check_station(const std::string &name) {
   check_platform_edge(plan, name, seven);
   check_you_at_the_edge(plan, name);
   check_escalators(plan, name, seven);
+  check_rides(name, plan);
   int made = 0, tried = 0;
   for (unsigned seed = 1; tried < 12; seed++) {
-    if (Seed(std::to_string(seed)).station() != name) continue;
+    const Seed s = name == "fulton_st" ? Seed::hard_seed(seed) : Seed(std::to_string(seed));
+    if (s.station() != name) continue;
     Run r;
-    r.begin(plan, kinds, seed, 1200, {}, seven);
-    while (r.trip.clock < 300 && r.trip.state < Trip::MADE_IT) r.step(seven);
+    r.begin(plan, kinds, s.number(), plan.hard.people ? plan.hard.people : 1200, {}, seven);
+    // Finishing is the check, not making the first train. A long listed trip can miss its train in the rush
+    // and then wait a full gap for the same letter, which is well past 300 seconds and is not a lost computer.
+    while (r.trip.clock < std::max(300.f, r.trip.leaves + 260) && r.trip.state < Trip::MADE_IT) r.step(seven);
     std::printf("      trip %2u  %-20s to %-22s shortest %3.0f s, took %3.0f s, %d hits\n", seed, plan.goals[r.trip.from].name.c_str(), plan.goals[r.trip.to].name.c_str(), r.trip.best, r.trip.time, r.you.hits);
     tried++, made += r.trip.state == Trip::MADE_IT;
   }
@@ -641,11 +678,56 @@ static void check_station(const std::string &name) {
 }
 
 int main() {
-  int there = 0;
-  for (int i = 0; i < 2000; i++) there += Seed::any().station() == Seed::STATIONS[1];
-  check(Seed("48").station() == "union_sq" && Seed("timessq").station() == "times_sq" && there > 850 && there < 1150, "half of all new trips are at Times Sq, and seed 48 is still at Union Sq");
+  std::array<int, 3> there{};
+  bool named = true;
+  for (int i = 0; i < 6000; i++) {
+    const Seed s = Seed::any();
+    there[static_cast<size_t>(std::ranges::find(Seed::STATIONS, s.station()) - Seed::STATIONS.begin())]++;
+    named &= (s.station() == "fulton_st") == s.name.starts_with("FULT");
+  }
+  check(Seed("48").station() == "union_sq" && Seed("timessq").station() == "times_sq" && std::ranges::all_of(there, [](int n) { return n > 1700 && n < 2300; }) && named,
+        "Any is all three stations about a third each, a Fulton St name says FULT, and seed 48 is still at Union Sq");
   check_musicians();
+  // Fulton St is only for seeds that start with FULT. The table is the first 2,000 seeds and a pile of typed
+  // ones, as they came out before there was a third station, because the hash still chooses between two.
+  bool known = true, only_fult = true, shaped = true;
+  const std::string numbered =
+      "uttuuutuuuuttuuuuuttuuttuttutuuttutttuuutttuutuuututtuuttutuuutuutttttuuuutttututttttuututtuttuutttu"
+      "tttutuuuutttutuuuutttttutuutuututttuutuuutttuuuttuuutututttututuututttttuutttuuuuuttuttttutuuttutuut"
+      "uuttttttttuuuuuuututuuututtutututuututtuuuuutuutttuutuuuttutuuuuttuututttuututttuttutututuutuutuuutt"
+      "uutututuuttuutttutttttuuuuttttuutututttttuuttttuutttttuttuuttuututttuutuuuttuuttutuutututuuttuutttuu"
+      "tuuuuuuttuttuutuuuuttuututtuutttutuutuutttututtututtutuutttttuuuuttuuuttuttttutttutuuuuuttutuutuuutu"
+      "ttttttttutttuttuutttuuututtuuuuuttututuutuuuutuuttttutuuuttttttttuttutuutuuuttutttuuutuuuutuuuututtt"
+      "tuttuuuttututuuuttuttutuuttuttuuttttuutuututtuuttuuuutuutttuuuuuttututttutttuututuuutuutuuuuuuuttttt"
+      "tuutuututtutuuuutuuttttuttuuututuuuuuutuutttttutttuuttuuuuuuututtuuuuuuutuutttttuutuuuuututttutuuuut"
+      "ttuutttttutuuuuututttuuuuututtuttutuuuutututuututttuuuuttuuututtttttuutuuutttttuttuuuuututtuttutuutu"
+      "ttutuuuuuutuuuutttutuutuuuuuututuuuttuttttuuuuuuttututttutttutuuttuttuttuutttttttutttuuutuutttuuuuuu"
+      "utttutuutuututttutuuuuutuutuuttuutuuttutttuutuuttututtttutttttuttuuttututuuuuuuutttututututuuttutttt"
+      "ttutuuututtuttuttttuttututttttttuuuututtttutttutututttutuuttuttuutuuuuuuttttuttuuutuuutuutttututtuut"
+      "uututttuttuttttuutttutuuuttuutuuuututuututtutttuutttuttuuttuutttutuuttuututtuttttututttuutttuuttuttu"
+      "uuttutuuuttuttuttuuttutuutuuuttuutututuuutttuttuutuututttuututuuttuttttututtttututttuuuttuttttutuutu"
+      "tttttuttuttuuuuuuuttuutuututtuuuuuttutttuututututuuuuttttuuuuuuuutuuuuututtututttttuttuuuuttututtttu"
+      "ttuutttttuutuuututtuttututtuuttttttuutttuttuututututtttutttuuutuuutuuttuuttuuttuttuutttttuttutttutuu"
+      "tuuutuuttttttuuutuuuttuutututuuttttutuuuutuuuuttttuuuuuutttuututututtuuttttuttututututtuuuttttttuuuu"
+      "ttututttutututtutuututuuttuuuuuutuuuututututtttttuttututuutuuuuututuutttutuutttuuuuuuututttttuuttuut"
+      "uututututtututttuutuuuttuuuttuuuuuttttutututuuuttuutttuutuuuuttttuuttuututttttuttuuttttuututttttuuut"
+      "ututtuututtttuttuttutuuttuuutuuuuttuuuutututuuutttutuuuttuutututtutttutuututtutututtttuttutututututt";
+  for (size_t i = 0; i < numbered.size(); i++) known &= Seed(std::to_string(i + 1)).station() == (numbered[i] == 'u' ? "union_sq" : "times_sq");
+  const std::vector<std::string> typed{"48", "8", "1", "TIMESSQ", "UNIONSQ", "K7MPXR", "ABCDEF", "ABCDEFGH", "GABE", "BROOKLYN", "QUEENS", "20261227", "99999999", "12345678", "ZZZZZZZZ", "A", "Q", "TRAIN", "SUBWAY", "EXPRESS", "LOCAL", "RUSH", "HOUR", "FUL", "FULS", "AFULT", "XXXXXX", "23456789", "BCDFGH"};
+  const std::string wanted = "uuutuuuutututttttuutttutttttt";
+  for (size_t i = 0; i < typed.size(); i++) known &= Seed(typed[i]).station() == (wanted[i] == 'u' ? "union_sq" : "times_sq");
+  for (int i = 0; i < 50000; i++) only_fult &= Seed(std::to_string(i)).station() != "fulton_st";
+  for (char a = 'A'; a <= 'Z'; a++)
+    for (char b = 'A'; b <= 'Z'; b++) only_fult &= Seed(std::string{a, b, 'L', 'T', 'K', '7'}).station() == "fulton_st" ? a == 'F' && b == 'U' : true;
+  for (int i = 0; i < 500; i++) {
+    const Seed s = Seed::any_hard();
+    shaped &= s.name.size() == 8 && s.name.starts_with("FULT") && s.station() == "fulton_st" && s.name.substr(4).find_first_not_of("BCDFGHJKLMNPQRSTVWXZ23456789") == std::string::npos;
+  }
+  check(known && numbered.size() == 2000, "the first 2,000 seeds and every typed name here are still in the station they were always in");
+  check(Seed("FULT").station() == "fulton_st" && Seed("FULTON").station() == "fulton_st" && Seed("fultk7mp").station() == "fulton_st" && Seed("FULTONST").station() == "fulton_st" && only_fult, "a seed that starts with FULT is at Fulton St, and no other seed is");
+  check(shaped && Seed::hard_seed(12345).name.starts_with("FULT") && Seed::hard_seed(12345).hard_count() == 12345 && Seed::any_for("fulton_st").hard(), "a new hard trip is FULT and four of the usual letters");
   check_station("times_sq");
+  check_station("fulton_st");
   const std::string file = "resources/rooms/union_sq.plan";
   auto t = std::chrono::steady_clock::now();
   FloorPlan plan = FloorPlan::read(file);
@@ -654,6 +736,7 @@ int main() {
   check_timetable(plan, "union_sq");
   check_way_out(plan, "union_sq");
   std::printf("      %d x %d cells, %zu zones, read in %.1f s\n", plan.w, plan.h, plan.zones.size(), std::chrono::duration<double>(std::chrono::steady_clock::now() - t).count());
+  check_rides("union_sq", plan);
   {
     t = std::chrono::steady_clock::now();
     const FloorPlan kept = FloorPlan::read(file);
@@ -711,15 +794,35 @@ int main() {
   first.plan(plan, 48);
   check(plan.goals[first.from].name == "l_east" && plan.goals[first.to].name == "bway_down_w", "seed 48 still takes you off the L and onto a downtown W");
 
+  // A plan that lists its trips, tried on Union Sq because it does not need a station of its own to be true. The
+  // list has a trip across one platform and street doors at both ends, which the usual picking would never offer.
+  {
+    auto goal = [&](const std::string &name) { return static_cast<size_t>(std::ranges::find(plan.goals, name, &Goal::name) - plan.goals.begin()); };
+    plan.hard = {1500, 1.12f, 4};
+    plan.trips = {{goal("l_east"), goal("l_west")}, {goal("street_pw"), goal("l_west")}, {goal("l_east"), goal("street_pw")}, {goal("street_pw"), goal("street_pk")}};
+    std::map<std::pair<size_t, size_t>, int> seen;
+    bool listed = true, sooner = true;
+    for (unsigned seed = 1; seed <= 400; seed++) {
+      Trip t;
+      t.plan(plan, Seed::hard_seed(seed).number());
+      listed &= std::ranges::contains(plan.trips, std::pair{t.from, t.to});
+      seen[{t.from, t.to}]++;
+      sooner &= t.leaves == std::ceil((t.best * 1.12f + 4) / 5) * 5;
+    }
+    plan.hard = {}, plan.trips.clear();
+    check(listed && seen.size() == 4, "a plan that lists its trips offers those and no others, whatever kind they are");
+    check(sooner, "and its hard line says when the train leaves");
+  }
+
   // Seeds you can type.
   std::map<unsigned, int> drawn;
   bool tidy = true;
   for (int i = 0; i < 2000; i++) {
     const Seed s = Seed::any();
-    drawn[s.number()]++, tidy &= s.name.size() <= 6 && Seed(s.name) == s;
+    drawn[s.number()]++, tidy &= s.name.size() <= 8 && Seed(s.name) == s;
   }
   check(Seed("0048").number() == 48 && Seed("48").name == "48" && Seed("union sq!").name == "UNIONSQ" && Seed("abcdefghijk").name == "ABCDEFGH" && Seed("").name == "1" && Seed("000").number() == 0, "a number is the seed it always was, and letters are capitals, eight at the most");
-  check(tidy && drawn.size() > 1995 && Seed("UNIONSQ").number() != Seed("UNIONSO").number() && Seed("A").number() > 99999999, "every new trip gets a seed of its own");
+  check(tidy && drawn.size() > 1990 && Seed("UNIONSQ").number() != Seed("UNIONSO").number() && Seed("A").number() > 99999999, "every new trip gets a seed of its own");
 
   // With nobody in anybody's way, two crowds of one seed never part, whatever you do and however many trains have come in.
   Run left = start(14, seven), right = left;

@@ -23,7 +23,9 @@ static Seed seed_for(const Seed &base, int leg, const std::string &station, cons
   if (leg == 0 && trains(base)) return base;
   const uint32_t drawn = Crowd::scramble(base.number() ^ Crowd::scramble(0x7a9e0000u + static_cast<uint32_t>(leg) * 2654435761u));
   for (unsigned k = 0;; k++) {
-    const Seed seed(std::to_string(10000000 + (drawn + k * 7919) % 90000000));
+    // No number is ever at Fulton St, so a chain there counts through the FULT seeds instead.
+    // The other stations draw exactly the numbers they always drew.
+    const Seed seed = station == Seed::STATIONS[2] ? Seed::hard_seed(drawn + k * 7919) : Seed(std::to_string(10000000 + (drawn + k * 7919) % 90000000));
     if (seed.station() == station && trains(seed)) return seed;
   }
 }
@@ -131,7 +133,7 @@ static modes::Checked check(const Run &start, const Tape &tape, const Seed &base
       plan.by_the_seed(s.seed.name, s.seed.number());
       const std::vector<PersonKind> kinds = r.crowd.kinds;
       const Run::Modifiers lit = r.modifiers;  // each stop is set out with the same modifiers the run started with
-      r.begin(plan, kinds, s.seed.number(), modes::crowd_for(s.seed), {0, 0}, none);
+      r.begin(plan, kinds, s.seed.number(), modes::crowd_for(s.seed, plan), {0, 0}, none);
       splits = {};
       settle(s, r, splits), r.set_out_modifiers(lit);
     }
