@@ -52,6 +52,9 @@ typedef int64_t GLsizeiptr;
 #ifndef GL_DEPTH_TEST
 #define GL_DEPTH_TEST 0x0B71
 #endif
+#ifndef GL_SCISSOR_TEST
+#define GL_SCISSOR_TEST 0x0C11
+#endif
 #ifndef GL_DRAW_FRAMEBUFFER
 #define GL_DRAW_FRAMEBUFFER 0x8CA9
 #endif
@@ -262,6 +265,8 @@ extern "C" void APIENTRY (*glad_glBlitFramebuffer)(GLint srcX0, GLint srcY0, GLi
 #define glBlitFramebuffer glad_glBlitFramebuffer
 extern "C" void APIENTRY (*glad_glBufferData)(GLenum target, GLsizeiptr size, const GLvoid *data, GLenum usage);
 #define glBufferData glad_glBufferData
+extern "C" void APIENTRY (*glad_glBufferSubData)(GLenum, GLintptr, GLsizeiptr, const GLvoid *);
+#define glBufferSubData glad_glBufferSubData
 extern "C" GLenum APIENTRY (*glad_glCheckFramebufferStatus)(GLenum target);
 #define glCheckFramebufferStatus glad_glCheckFramebufferStatus
 extern "C" void APIENTRY (*glad_glClear)(GLbitfield mask);
@@ -270,6 +275,8 @@ extern "C" void APIENTRY (*glad_glClearColor)(GLfloat red, GLfloat green, GLfloa
 #define glClearColor glad_glClearColor
 extern "C" void APIENTRY (*glad_glCompressedTexImage2D)(GLenum target, GLint level, GLenum internalformat, GLsizei width, GLsizei height, GLint border, GLsizei imageSize, const GLvoid *data);
 #define glCompressedTexImage2D glad_glCompressedTexImage2D
+extern "C" void APIENTRY (*glad_glCompressedTexSubImage2D)(GLenum, GLint, GLint, GLint, GLsizei, GLsizei, GLenum, GLsizei, const GLvoid *);
+#define glCompressedTexSubImage2D glad_glCompressedTexSubImage2D
 extern "C" void APIENTRY (*glad_glCompressedTexImage3D)(GLenum target, GLint level, GLenum internalformat, GLsizei width, GLsizei height, GLsizei depth, GLint border, GLsizei imageSize, const GLvoid *data);
 #define glCompressedTexImage3D glad_glCompressedTexImage3D
 extern "C" void APIENTRY (*glad_glCompressedTexSubImage3D)(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLint zoffset, GLsizei width, GLsizei height, GLsizei depth, GLenum format, GLsizei imageSize, const GLvoid *data);
@@ -338,6 +345,8 @@ extern "C" void APIENTRY (*glad_glUniform1i)(GLint location, GLint v0);
 #define glUniform1i glad_glUniform1i
 extern "C" void APIENTRY (*glad_glUniform2f)(GLint location, GLfloat v0, GLfloat v1);
 #define glUniform2f glad_glUniform2f
+extern "C" void APIENTRY (*glad_glUniform2fv)(GLint, GLsizei, const GLfloat *);
+#define glUniform2fv glad_glUniform2fv
 extern "C" void APIENTRY (*glad_glUniform3f)(GLint location, GLfloat v0, GLfloat v1, GLfloat v2);
 #define glUniform3f glad_glUniform3f
 extern "C" void APIENTRY (*glad_glUniform3fv)(GLint location, GLsizei count, const GLfloat *value);

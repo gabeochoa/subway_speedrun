@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """A shareable Subway Speedrun demo: an ad-hoc signed Mac app, or a Windows folder."""
-import argparse, datetime, plistlib, shutil, subprocess, sys
+import argparse, datetime, os, plistlib, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 # No program opens these: no room, plan, thing or line of code names them, and no
@@ -13,7 +13,7 @@ UNOPENED = {"resources/tex/poster_2.tex", "resources/tex/shiny_leak.tex", "resou
             "storefront", "ts_grime_b", "zebra")}
 README = """Subway Speedrun {ident}
 
-Needs an Apple Silicon Mac on macOS 26 or newer.
+Needs a Mac on macOS 13.3 or newer, Intel or Apple Silicon.
 
 Unzip and put Subway Speedrun.app anywhere. Double-click it. macOS may block
 it the first time because it is not signed for distribution: open System
@@ -23,7 +23,9 @@ Runs, settings, feedback and logs live in
 ~/Library/Application Support/Subway Speedrun. If something goes wrong,
 please send subway.log, and crash.log if it is there.
 
-Press + while playing to leave feedback with a picture of where you were.
+Press + while playing to say what you think. It is saved in the feedback folder
+in there, with a picture of where you were. Nothing is sent, so pass it on if
+you like.
 """
 WINDOWS = """Subway Speedrun {ident}
 
@@ -35,7 +37,9 @@ warn because it is not signed: click More info, then Run anyway.
 Runs, settings, feedback and logs live in %APPDATA%\\Subway Speedrun. If
 something goes wrong, please send subway.log, and crash.log if it is there.
 
-Press + while playing to leave feedback with a picture of where you were.
+Press + while playing to say what you think. It is saved in the feedback folder
+in there, with a picture of where you were. Nothing is sent, so pass it on if
+you like.
 """
 
 def resources(dest):
@@ -50,7 +54,7 @@ def fresh(p):
 
 def zip_it(stage, windows=False):
     out = stage.with_suffix(".zip"); out.unlink(missing_ok=True)
-    subprocess.run(["ditto", "-c", "-k", *(["--norsrc", "--noextattr", "--noacl"] if windows else []), "--keepParent", str(stage), str(out)], check=True)
+    subprocess.run(["ditto", "-c", "-k", "--zlibCompressionLevel", "9", *(["--norsrc", "--noextattr", "--noacl"] if windows else []), "--keepParent", str(stage), str(out)], check=True)
     print(f"zip: {out} ({out.stat().st_size / 1048576:.1f} MB)")
 
 def main():
@@ -67,9 +71,19 @@ def main():
         (contents / "MacOS").mkdir(parents=True); shutil.copy2(a.exe, contents / "MacOS/Subway Speedrun")
         resources(contents / "Resources/resources"); (contents / "Resources/build_id.txt").write_text(ident + "\n")
         with open(contents / "Info.plist", "wb") as f:
-            plistlib.dump({"CFBundleName": "Subway Speedrun", "CFBundleDisplayName": "Subway Speedrun", "CFBundleExecutable": "Subway Speedrun", "CFBundleIdentifier": "com.gabeochoa.subway-speedrun", "CFBundlePackageType": "APPL", "CFBundleShortVersionString": "0.0.1", "CFBundleVersion": "0.0.1", "LSMinimumSystemVersion": "26.0", "NSHighResolutionCapable": True}, f)
-        subprocess.run(["codesign", "--force", "--deep", "--sign", "-", str(app)], check=True)
-        subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
+            plistlib.dump({"CFBundleName": "Subway Speedrun", "CFBundleDisplayName": "Subway Speedrun", "CFBundleExecutable": "Subway Speedrun", "CFBundleIdentifier": "com.gabeochoa.subway-speedrun", "CFBundlePackageType": "APPL", "CFBundleShortVersionString": "0.0.1", "CFBundleVersion": "0.0.1", "LSMinimumSystemVersion": "13.3", "NSHighResolutionCapable": True}, f)
+        identity = os.environ.get("CODESIGN_IDENTITY", "")
+        profile = os.environ.get("NOTARY_PROFILE", "")
+        if profile and not identity: sys.exit("NOTARY_PROFILE needs CODESIGN_IDENTITY")
+        args = ["--options", "runtime", "--timestamp", "--sign", identity] if identity else ["--sign", "-"]
+        subprocess.run(["codesign", "--force", *args, str(app)], check=True)
+        subprocess.run(["codesign", "--verify", "--deep", "--strict", "--all-architectures", str(app)], check=True)
+        if profile:
+            with tempfile.TemporaryDirectory() as tmp:
+                z = Path(tmp) / "notary.zip"
+                subprocess.run(["ditto", "-c", "-k", "--keepParent", str(app), str(z)], check=True)
+                subprocess.run(["xcrun", "notarytool", "submit", str(z), "--keychain-profile", profile, "--wait"], check=True)
+            subprocess.run(["xcrun", "stapler", "staple", str(app)], check=True)
         (stage / "README.txt").write_text(README.format(ident=ident))
         print(f"app: {app}")
         if not a.no_zip: zip_it(stage)

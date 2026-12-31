@@ -120,6 +120,12 @@ struct Commands {
     return {trip()};
   }
 
+  static std::optional<float> number(Args a, size_t i) {  // std::from_chars for floats needs macOS 26, and the demo runs on 13.3
+    if (i >= a.size()) return std::nullopt;
+    char *end = nullptr; errno = 0;
+    const float v = std::strtof(a[i].c_str(), &end);
+    return errno || end != a[i].data() + a[i].size() || !std::isfinite(v) ? std::nullopt : std::optional<float>(v);
+  }
   Result where() const {
     const size_t z = g.floor->zone[g.here()];
     const Spot s = g.floor->shift[z];
@@ -131,11 +137,11 @@ struct Commands {
     const size_t z = static_cast<size_t>(std::ranges::find(zones, a[0]) - zones.begin());
     Standing to{{0, 0}, g.you.yaw, 0};
     if (a.size() > 2) {
-      const auto x = a.get<float>(1), d = a.get<float>(2);
+      const auto x = number(a, 1), d = number(a, 2);
       if (!x || !d) return {"Those have to be numbers: go hall -14 34 70 0", false};
       to.at = {*x - g.floor->shift[z].x, -*d - g.floor->shift[z].z};
-      if (const auto yaw = a.get<float>(3)) to.yaw = PI_F - *yaw * DEG2RAD;
-      if (const auto pitch = a.get<float>(4)) to.pitch = *pitch;
+      if (const auto yaw = number(a, 3)) to.yaw = PI_F - *yaw * DEG2RAD;
+      if (const auto pitch = number(a, 4)) to.pitch = *pitch;
       if (!g.floor->walkable(to.at.x, to.at.z) || g.floor->zone[static_cast<size_t>(g.floor->cell(to.at.x, to.at.z))] != z) return {"There is no floor there", false};
     } else {  // the roomiest place in it
       float room = -1;
@@ -155,7 +161,7 @@ struct Commands {
     return {std::format("{} people, and whoever the trains bring", g.options.people > 0 ? g.options.people : g.crowd.count())};
   }
   Result speed(Args a) {
-    const auto n = a.get<float>(0);
+    const auto n = number(a, 0);
     if (n) g.speed = std::clamp(*n, 0.f, 10.f), g.by_hand &= g.speed == 1;
     return {std::format("Time goes {} times as fast as it should{}", g.speed, g.speed == 1 ? "" : ", so this run does not count")};
   }
@@ -181,7 +187,7 @@ struct Commands {
     Setting *s = Setting::find(a[0]);
     if (!s) return {std::format("Nothing is called {}. Press Tab after set to see them all", a[0]), false};
     if (a.size() > 1) {
-      const auto v = a.get<float>(1);
+      const auto v = number(a, 1);
       if (!v && a[1] != "on" && a[1] != "off") return {"Say a number, on or off", false};
       s->set(v ? *v : a[1] == "on" ? std::max(1.f, s->usual) : 0.f);
       Setting::save(settings_file());

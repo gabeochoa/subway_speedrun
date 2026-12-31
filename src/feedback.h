@@ -20,7 +20,7 @@ struct Feedback {
     namespace graphics = afterhours::graphics;
     return graphics::is_key_pressed(raylib::KEY_EQUAL) || graphics::is_key_pressed(raylib::KEY_KP_ADD);
   }
-  bool showing() const { return open || (!kept.empty() && std::chrono::steady_clock::now() - when < std::chrono::seconds(3)); }
+  bool showing() const { return open || (!kept.empty() && std::chrono::steady_clock::now() - when < std::chrono::seconds(4)); }
   void show(std::vector<uint8_t> seen) {
     open = true, text.clear(), at = 0, picture = std::move(seen);
     while (afterhours::testing::platform_input::get_char_pressed() > 0) {}  // the + itself
@@ -76,9 +76,9 @@ struct Feedback {
     static constexpr float SIZE = 36, STEP = 46;
     if (!open) {
       if (!showing()) return;
-      const std::string thanks = "Saved";
-      const float wide = h.wide(h.plain, thanks, 30) + 48;
-      return h.box((w - wide) / 2, tall - 92, wide, 58, Hud::BOARD), h.write(h.plain, thanks, (w - wide) / 2 + 24, tall - 79, 30, Hud::CHALK);
+      const std::string thanks = "Saved on this computer. + again to say more";
+      const float wide = std::min(w - 40, h.wide(h.plain, thanks, 26) + 48);
+      return h.box((w - wide) / 2, tall - 92, wide, 58, Hud::BOARD), h.write(h.plain, thanks, (w - wide) / 2 + 24, tall - 77, 26, Hud::CHALK);
     }
     const float wide = std::min(w - 80, 1240.f), x = (w - wide) / 2;
     std::vector<std::pair<size_t, size_t>> rows{{0, 0}};  // where each line starts, and how long it is

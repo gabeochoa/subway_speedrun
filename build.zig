@@ -94,7 +94,14 @@ pub fn build(b: *std.Build) void {
     station.step.dependOn(&hall.step);
     b.step("bench", "How fast it is as the crowd grows").dependOn(&station.step);
 
-    const demo_game = program(b, cxx, raylib, "subway-demo", "src/main.cpp", list.dirname(), &.{ "-DSUBWAY_DEMO", "-mmacosx-version-min=26.0" });
+    // The demo is universal from macOS 13.3, against the raylib in vendor, because a Homebrew raylib is
+    // one chip and its minimum follows the Mac that brewed it.
+    const lipo = b.addSystemCommand(&.{ "lipo", "-create" });
+    lipo.setName("join the Mac demo");
+    for ([_][]const u8{ "arm64", "x86_64" }) |arch|
+        lipo.addFileArg(program(b, cxx, "vendor/raylib/macos_install", b.fmt("subway-demo-{s}", .{arch}), "src/main.cpp", list.dirname(), &.{ "-DSUBWAY_DEMO", "-mmacosx-version-min=13.3", "-arch", arch }));
+    lipo.addArg("-output");
+    const demo_game = lipo.addOutputFileArg("subway-demo");
     const demo_bin = b.addUpdateSourceFiles();
     demo_bin.addCopyFileToSource(demo_game, "output/demo/subway-demo");
     b.step("demo-mac-bin", "The Mac demo program").dependOn(&demo_bin.step);
@@ -170,7 +177,7 @@ fn program(b: *std.Build, cxx: []const []const u8, raylib: ?[]const u8, name: []
 
     const link = b.addSystemCommand(cxx);
     link.setName(b.fmt("link {s}", .{name}));
-    for (extra) |flag| if (std.mem.startsWith(u8, flag, "-mmacosx-version-min=")) link.addArg(flag);
+    for (extra, 0..) |flag, i| if (std.mem.startsWith(u8, flag, "-mmacosx-version-min=") or std.mem.eql(u8, flag, "-arch") or (i > 0 and std.mem.eql(u8, extra[i - 1], "-arch"))) link.addArg(flag);
     link.addFileArg(object);
     if (raylib) |p| link.addFileArg(.{ .cwd_relative = b.fmt("{s}/lib/libraylib.a", .{p}) }) else link.addArg("-lraylib");
     if (builtin.os.tag == .macos) {

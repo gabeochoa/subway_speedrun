@@ -93,7 +93,7 @@ public:
         Other &e = others[name];
         e.kind = kind;
         if (film) e.wave = std::move(waves[k].second), e.ok = !e.wave.empty();
-        else if (e.music = afterhours::LoadMusicStream(files[k].c_str()), e.ok = raylib::IsMusicValid(e.music); e.ok) e.music.looping = true, afterhours::SetMusicVolume(e.music, 0);
+        else if (e.music = afterhours::LoadMusicStream(files[k].string().c_str()), e.ok = raylib::IsMusicValid(e.music); e.ok) e.music.looping = true, afterhours::SetMusicVolume(e.music, 0);
       }
     }
   }
