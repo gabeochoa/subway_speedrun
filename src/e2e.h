@@ -248,11 +248,14 @@ static int play_scripts(Game &g, int argc, char **argv) {
       };
       (void)0;
       const int punches = g.you.punches;
-      if (kind == "same") { approach(people[0]), approach(people[0]), approach(people[0]); }
+      if (kind.starts_with("same")) {
+        if (kind.size() > 4) { size_t i = find(people[0].first, people[0].second); g.crowd.kind[i] = static_cast<uint8_t>(std::stoi(kind.substr(4)) % 100), g.crowd.luck[i] = std::stoi(kind.substr(4)) >= 100 ? 0.f : g.crowd.luck[i]; }
+        approach(people[0]), approach(people[0]), approach(people[0]);
+      }
       else if (kind == "different") { for (auto &p : people) approach(p); }
       else if (kind == "lean") approach(people[0], true);
       else return cmd.fail("punch_test same, different or lean");
-      const bool want = kind == "same";
+      const bool want = kind.starts_with("same");
       if ((g.you.punches > punches) != want) return cmd.fail(std::format("{} gave {} punches and {} hits", kind, g.you.punches - punches, g.you.hits));
       cmd.consume();
       halt();

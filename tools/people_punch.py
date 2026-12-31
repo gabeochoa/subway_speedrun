@@ -10,12 +10,12 @@ import numpy as np
 # right wrist, left wrist, shoulder twist (radians, right shoulder back is negative), lean
 POSES = [
     ((-0.30, 1.02, 0.14), (0.30, 0.98, 0.08), 0.00, 0.00),    # annoyed: hands up, square on
-    ((-0.27, 1.18, 0.20), (0.24, 1.12, 0.18), -0.10, 0.01),   # ready
-    ((-0.40, 1.34, -0.16), (0.26, 1.02, 0.14), -0.38, -0.02), # wound up
-    ((-0.12, 1.42, 0.34), (0.25, 1.00, 0.12), 0.05, 0.04),    # swinging
-    ((0.02, 1.45, 0.70), (0.18, 1.08, 0.12), 0.34, 0.09),     # contact, arm straight
-    ((0.05, 1.42, 0.64), (0.19, 1.08, 0.13), 0.30, 0.08),     # follow through
-    ((-0.22, 1.10, 0.22), (0.24, 1.02, 0.12), 0.08, 0.03),    # recovering
+    ((-0.26, 1.28, 0.16), (0.20, 1.24, 0.26), -0.18, 0.01),   # ready, guard up
+    ((-0.25, 1.50, 0.02), (0.17, 1.34, 0.32), -0.46, -0.02),  # wound up: fist at the cheek, shoulder back, left hand in front
+    ((-0.10, 1.44, 0.38), (0.20, 1.24, 0.24), 0.02, 0.05),    # swinging
+    ((0.00, 1.40, 0.72), (0.22, 1.14, 0.16), 0.36, 0.11),     # contact, fist in the middle and a little high
+    ((0.00, 1.40, 0.72), (0.22, 1.14, 0.16), 0.36, 0.11),     # it stays there
+    ((-0.26, 0.92, 0.10), (0.27, 0.94, 0.06), 0.04, 0.01),    # the arm drops
     (None, None, 0.00, 0.00),                                  # standing again
 ]
 
@@ -57,7 +57,7 @@ for path in sorted(glob.glob('resources/people/*.person')):
     q = np.frombuffer(r, 'u2', c * n * 4, 36 + n * 12).reshape(n, c, 4); Q = q[:10, :, :3] / 65535. * box[3:] + box[:3]
     moved = np.linalg.norm(Q - P, axis=2).max(0)
     frames, facing, out_heads = [], [], []
-    for right, left, twist, lean in POSES:
+    for pose_i, (right, left, twist, lean) in enumerate(POSES):
         p, nn = P.copy(), N.copy()
         if right is not None:
             arms = []
@@ -79,6 +79,15 @@ for path in sorted(glob.glob('resources/people/*.person')):
                     k = ((P[seam, 1] - 1.00) / .14)[:, None]
                     R1, R2 = rotation(e0 - s, e - s2), rotation(w0 - e0, goal - e)
                     p[seam] = (1 - k) * (e + (P[seam] - e0) @ R2.T) + k * (s2 + (P[seam] - s) @ R1.T)
+                if side < 0 and 1 <= pose_i <= 6:
+                    # a closed fist, not a wave: fingers roll in around the knuckle line in
+                    # three steps towards the palm, and the whole hand shortens into them
+                    hand = m & (P[:, 1] < .90)
+                    if hand.sum():
+                        knuckle = goal + (goal - e) / max(np.linalg.norm(goal - e), 1e-9) * .055
+                        depth = np.clip((.90 - P[hand, 1]) / .16, 0, 1)[:, None]
+                        steps = np.floor(depth * 3) / 3
+                        p[hand] = knuckle + (p[hand] - knuckle) * (1 - .82 * steps - .10 * depth)
             rest = ~(arms[0] | arms[1])
             weight = np.clip((P[:, 1] - .95) / .45, 0, 1) ** 1.5
             for mask in (rest,):

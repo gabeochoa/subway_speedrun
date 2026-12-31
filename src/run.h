@@ -98,7 +98,7 @@ struct Run {
       if (trip.state >= Trip::MADE_IT) look_back();
     }
     if (beat % 4 == 0) {
-      crowd.player = {you.x, you.z, you.vx, you.vz, true};
+      crowd.player = {you.x, you.z, you.vx, you.vz, true, you.yaw};
       crowd.step(cores);
       you.notice(crowd, 5.5f);
     }

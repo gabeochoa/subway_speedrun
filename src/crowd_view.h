@@ -364,14 +364,14 @@ public:
         if (c.annoyed[i] > 0) punch_frame = 0;
         else if (c.swing[i] > 0) {
           const float t = c.swing[i] + between * Crowd::TICK;
-          const float when[] = {0, Crowd::WINDUP, .40f, Crowd::CONTACT, .58f, .78f, Crowd::SWING_END};
+          const float when[] = {0, Crowd::WINDUP, .40f, Crowd::CONTACT, .53f, .85f, Crowd::SWING_END};  // contact holds for a few pictures, then the arm drops
           int k = 0;
           while (k < 5 && t > when[k + 1]) k++;
           punch_frame = 1 + k + std::clamp((t - when[k]) / (when[k + 1] - when[k]), 0.f, 1.f);
           if (k == 1) punch_frame = 2 + (punch_frame - 2) * (punch_frame - 2);  // the fist accelerates
         }
         Seat s{px, on.y + real.up, pz, c.last_yaw[i] + turn * between + real.turn,
-               (p - std::floor(p)) * static_cast<float>(walk_frames), punch_frame >= 0 ? punch_frame : pizza ? c.rest[i] : busy ? eyes_down(idle) : (idle - std::floor(idle)) * static_cast<float>(idle_frames), punch_frame >= 0 ? PUNCH : pizza ? CARRYING : busy ? BUSY + c.rest[i] : c.rest[i], static_cast<float>(bucket[i] % models.size()) + c.luck[i] * .99f, real.x, real.z, on.slope};  // the body pick() settled on, where the timing above is still the kind's
+               punch_frame >= 0 ? (c.swing[i] > 0 ? std::clamp((std::hypot(c.player.x + std::sin(c.player.yaw) * .33f - px, c.player.z + std::cos(c.player.yaw) * .33f - pz) - .20f) / .72f, .35f, 1.25f) : 1.f) : (p - std::floor(p)) * static_cast<float>(walk_frames), punch_frame >= 0 ? punch_frame : pizza ? c.rest[i] : busy ? eyes_down(idle) : (idle - std::floor(idle)) * static_cast<float>(idle_frames), punch_frame >= 0 ? PUNCH : pizza ? CARRYING : busy ? BUSY + c.rest[i] : c.rest[i], static_cast<float>(bucket[i] % models.size()) + c.luck[i] * .99f, real.x, real.z, on.slope};  // the body pick() settled on, where the timing above is still the kind's
         int to = at[bucket[i]]++;
         out[to] = s;
         if (to < near_end) near_seats[static_cast<size_t>(to)] = s;

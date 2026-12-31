@@ -39,7 +39,7 @@ void main() {
   int arms = int(skin.w * 128.0 + .5) & 48;  // 16 is the left one, which has no phone in it, and 32 the right one
   int k = int(act.w); float luck = fract(act.w), rest = smooth_moves == 1 ? smoothstep(0.0, 1.0, act.z) : step(.5, act.z); vec3 p = vec3(0), g = vec3(0), p2, g2;
   if (act.z >= 21.5) {
-    pose(k, int(clips.x + clips.y + clips.z) + 27, 8.0, min(act.y, 7.0), p, g); p = (punch_low[k] + p / 65535.0 * punch_size[k]) * (.95 + .1 * luck);
+    pose(k, int(clips.x + clips.y + clips.z) + 27, 8.0, min(act.y, 7.0), p, g); p = (punch_low[k] + p / 65535.0 * punch_size[k]) * (.95 + .1 * luck); if (p.z > .12) p.z = .12 + (p.z - .12) * act.x;
   } else   if (act.z >= 19.5) {  // carrying: eight walk frames and standing, arms under the box in every one
     pose(k, int(clips.x + clips.y + clips.z) + 18, 8.0, act.x / 3.0, p, g);
     pose(k, int(clips.x + clips.y + clips.z) + 26, 1.0, 0.0, p2, g2);

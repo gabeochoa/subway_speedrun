@@ -33,7 +33,7 @@ struct Crowd {
   std::vector<float> lost;   // seconds until they notice they have it wrong
   std::vector<float> stuck;  // seconds they have been trying to walk and getting nowhere
   std::vector<float> packed; // how crowded it is around them: 0 with room to spare, 1 in a crush
-  std::vector<float> anchor_x, anchor_z, stood, out_for, apart, swing, annoyed;  // how long you have been apart, how far into a swing, and how long the stare lasts  // where they last got anywhere, how long ago, and how long a way out is good for
+  std::vector<float> anchor_x, anchor_z, stood, out_for, apart, swing, annoyed, reach;  // how long you have been apart, how far into a swing, and how long the stare lasts  // where they last got anywhere, how long ago, and how long a way out is good for
   std::vector<std::vector<Spot>> escapes;  // a way out the plan found for them, when the compass stopped working
   std::vector<uint8_t> kind, who;       // which body, and which persona
   std::vector<uint8_t> from, goal;      // where they came in, and where they are trying to get to
@@ -51,11 +51,11 @@ struct Crowd {
   std::function<float(float)> pace_rule;  // a mode can say how fast the station goes, whoever comes in
 
   bool files = true;  // people line up for an escalator; off under the rules before 2, when they shuffled over on the steps
-  struct Body { float x = 0, z = 0, vx = 0, vz = 0; bool here = false; } player;
+  struct Body { float x = 0, z = 0, vx = 0, vz = 0; bool here = false; float yaw = 0; } player;
   bool punches = true;              // off when an older tape is being proven under the rules it was pressed in
   float punch_x = 0, punch_z = 0;   // a fist that landed, as a push away from whoever threw it. The player takes it next step
   bool punch_swung = false;
-  static constexpr float WINDUP = .34f, CONTACT = .46f, SWING_END = 1.0f;
+  static constexpr float WINDUP = .34f, CONTACT = .46f, SWING_END = 1.15f;
 
   int count() const { return static_cast<int>(x.size()); }
   bool walkable(float px, float pz) const { return plan->walkable(px, pz, doors); }
@@ -75,7 +75,7 @@ struct Crowd {
   }
   float time() const { return static_cast<float>(steps) * TICK; }
 
-  std::array<std::vector<float> *, 24> floats() { return {&apart, &swing, &annoyed, &anchor_x, &anchor_z, &stood, &out_for, &stuck, &packed, &x, &z, &vx, &vz, &yaw, &phase, &last_x, &last_z, &last_yaw, &last_phase, &pace, &luck, &pause, &rest, &lost}; }
+  std::array<std::vector<float> *, 25> floats() { return {&apart, &swing, &annoyed, &reach, &anchor_x, &anchor_z, &stood, &out_for, &stuck, &packed, &x, &z, &vx, &vz, &yaw, &phase, &last_x, &last_z, &last_yaw, &last_phase, &pace, &luck, &pause, &rest, &lost}; }
   std::array<std::vector<uint8_t> *, 14> bytes() { return {&bumps, &proper, &minds, &kind, &who, &from, &goal, &heading, &part, &choices, &taste, &keeps_left, &looks, &place}; }
 
   void clear() {
@@ -167,6 +167,10 @@ struct Crowd {
         if (swing[i] > 0) {
           const float was = swing[i];
           swing[i] += TICK;
+          if (swing[i] < CONTACT && d > .72f) {  // they step in with the hit, on the floor there is
+            const float nx = x[i] + dx / d * 1.15f * TICK, nz = z[i] + dz / d * 1.15f * TICK;
+            if (walkable(nx, nz)) x[i] = nx, z[i] = nz;
+          }
           if (was < CONTACT && swing[i] >= CONTACT && d < 1.08f && can_reach(i, player.x, player.z))
             punch_x = dx / std::max(d, .05f), punch_z = dz / std::max(d, .05f), punch_swung = true;
           if (swing[i] >= SWING_END) swing[i] = 0, bumps[i] = 4, pause[i] = std::min(pause[i], .15f), looks[i] = AHEAD;
@@ -193,6 +197,10 @@ struct Crowd {
     apart[i] = 0;
     if (++bumps[i] == 2) annoyed[i] = 1.6f, pause[i] = std::max(pause[i], 1.6f);
     else if (bumps[i] >= 3) swing[i] = TICK, annoyed[i] = 0, pause[i] = SWING_END + .1f, vx[i] = vz[i] = 0;
+      // Aim at the eye itself, a hand's length in front of the player, and shorten the baked
+      // reach so the fist ends about 28 cm short of it rather than behind the camera.
+      const float ex = player.x + exact::sin(player.yaw) * .33f, ez = player.z + exact::cos(player.yaw) * .33f;
+      reach[i] = std::clamp((exact::hypot(ex - x[i], ez - z[i]) + .18f - .38f) / .72f, .30f, 1.2f);
   }
 
 private:
