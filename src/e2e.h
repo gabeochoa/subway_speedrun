@@ -261,6 +261,80 @@ static int play_scripts(Game &g, int argc, char **argv) {
       cmd.consume();
       halt();
     });
+    // Put the camera round somebody carrying a coffee, only where it can really see the cup:
+    // walkable floor in the same zone, and no wall or body on the line to it.
+    register_command<int, float, float>(sm, "coffee_shot", [&](PendingE2ECommand &cmd, int which, float angle, float rest) {
+      auto clear = [&](size_t i, float yaw, float at, float &cx, float &cz) {
+        cx = g.crowd.x[i] + std::sin(yaw + at) * 1.7f, cz = g.crowd.z[i] + std::cos(yaw + at) * 1.7f;
+        const size_t c = static_cast<size_t>(g.floor->cell(g.crowd.x[i], g.crowd.z[i]));
+        if (!g.crowd.walkable(cx, cz) || g.floor->zone[static_cast<size_t>(g.floor->cell(cx, cz))] != g.floor->zone[c]) return false;
+        const float cup_x = g.crowd.x[i] + std::sin(yaw) * .29f, cup_z = g.crowd.z[i] + std::cos(yaw) * .29f;
+        for (float k = .1f; k < 1; k += .1f) if (!g.crowd.walkable(cx + (cup_x - cx) * k, cz + (cup_z - cz) * k)) return false;
+        for (size_t j = 0; j < g.crowd.x.size(); j++) {
+          if (j == i) continue;
+          const float dx = cup_x - cx, dz = cup_z - cz, t = std::clamp(((g.crowd.x[j] - cx) * dx + (g.crowd.z[j] - cz) * dz) / (dx * dx + dz * dz), 0.f, 1.f);
+          if (std::hypot(g.crowd.x[j] - cx - dx * t, g.crowd.z[j] - cz - dz * t) < .42f) return false;
+        }
+        return true;
+      };
+      int seen = -1;
+      for (size_t i = 0; i < g.crowd.x.size(); i++) {
+        const float who = static_cast<float>(g.view.body(g.crowd.kind[i], Crowd::scramble(g.crowd.dice[i] + 977 * (g.crowd.place[i] + 1u)))) + g.crowd.luck[i] * .99f;
+        const size_t c = static_cast<size_t>(g.floor->cell(g.crowd.x[i], g.crowd.z[i]));
+        if (!CrowdView::carries_coffee(who) || g.floor->car[g.floor->zone[c]] >= 0 || g.floor->wall[c] < 1.2f) continue;
+        float yaw = 99, cx = 0, cz = 0, sx = 0, sz = 0;
+        for (int k = 0; k < 16 && yaw > 90; k++) {
+          const float y = static_cast<float>(k) * PI_F / 8;
+          if (clear(i, y, 0, cx, cz) && clear(i, y, 1.57f, sx, sz)) yaw = y;
+        }
+        if (yaw > 90 || ++seen != which) continue;
+        clear(i, yaw, angle, cx, cz);
+        g.crowd.who[i] = 0, g.crowd.pause[i] = rest > .5f ? 30.f : 0.f, g.crowd.rest[i] = rest, g.crowd.yaw[i] = g.crowd.last_yaw[i] = yaw, g.crowd.phase[i] = g.crowd.last_phase[i] = .3f;
+        g.you.x = g.you.last_x = cx, g.you.z = g.you.last_z = cz;
+        g.you.yaw = std::atan2(g.crowd.x[i] - cx, g.crowd.z[i] - cz), g.you.pitch = .12f, g.you.alone = false, g.fresh = true;
+        std::printf("coffee carrier %zu body %.2f zone %s, clear line checked\n", i, who, g.floor->zones[g.floor->zone[c]].c_str());
+        break;
+      }
+      if (seen != which) return cmd.fail("no coffee carrier with a clear front and side");
+      cmd.consume();
+    });
+    // Put the camera round somebody carrying a coffee, only where it can really see the cup:
+    // walkable floor in the same zone, and no wall or body on the line to it.
+    register_command<int, float, float>(sm, "pizza_check", [&](PendingE2ECommand &cmd, int which, float angle, float rest) {
+      auto clear = [&](size_t i, float yaw, float at, float &cx, float &cz) {
+        cx = g.crowd.x[i] + std::sin(yaw + at) * 1.3f, cz = g.crowd.z[i] + std::cos(yaw + at) * 1.3f;
+        const size_t c = static_cast<size_t>(g.floor->cell(g.crowd.x[i], g.crowd.z[i]));
+        if (!g.crowd.walkable(cx, cz) || g.floor->zone[static_cast<size_t>(g.floor->cell(cx, cz))] != g.floor->zone[c]) return false;
+        const float cup_x = g.crowd.x[i] + std::sin(yaw) * .29f, cup_z = g.crowd.z[i] + std::cos(yaw) * .29f;
+        for (float k = .1f; k < 1; k += .1f) if (!g.crowd.walkable(cx + (cup_x - cx) * k, cz + (cup_z - cz) * k)) return false;
+        for (size_t j = 0; j < g.crowd.x.size(); j++) {
+          if (j == i) continue;
+          const float dx = cup_x - cx, dz = cup_z - cz, t = std::clamp(((g.crowd.x[j] - cx) * dx + (g.crowd.z[j] - cz) * dz) / (dx * dx + dz * dz), 0.f, 1.f);
+          if (std::hypot(g.crowd.x[j] - cx - dx * t, g.crowd.z[j] - cz - dz * t) < .42f) return false;
+        }
+        return true;
+      };
+      int seen = -1;
+      for (size_t i = 0; i < g.crowd.x.size(); i++) {
+        const float who = static_cast<float>(g.view.body(g.crowd.kind[i], Crowd::scramble(g.crowd.dice[i] + 977 * (g.crowd.place[i] + 1u)))) + g.crowd.luck[i] * .99f;
+        const size_t c = static_cast<size_t>(g.floor->cell(g.crowd.x[i], g.crowd.z[i]));
+        if (!CrowdView::carries_pizza(who) || g.floor->car[g.floor->zone[c]] >= 0 || g.floor->wall[c] < 1.2f || g.floor->steep[c]) continue;
+        float yaw = 99, cx = 0, cz = 0, sx = 0, sz = 0;
+        for (int k = 0; k < 16 && yaw > 90; k++) {
+          const float y = static_cast<float>(k) * PI_F / 8;
+          if (clear(i, y, 0, cx, cz) && clear(i, y, 1.57f, sx, sz)) yaw = y;
+        }
+        if (yaw > 90 || ++seen != which) continue;
+        clear(i, yaw, angle, cx, cz);
+        g.crowd.who[i] = 0, g.crowd.pause[i] = rest > .5f ? 30.f : 0.f, g.crowd.rest[i] = rest, g.crowd.yaw[i] = g.crowd.last_yaw[i] = yaw, g.crowd.phase[i] = g.crowd.last_phase[i] = .3f;
+        g.you.x = g.you.last_x = cx, g.you.z = g.you.last_z = cz;
+        g.you.yaw = std::atan2(g.crowd.x[i] - cx, g.crowd.z[i] - cz), g.you.pitch = .12f, g.you.alone = false, g.fresh = true;
+        std::printf("pizza carrier %zu body %.2f zone %s, clear line checked\n", i, who, g.floor->zones[g.floor->zone[c]].c_str());
+        break;
+      }
+      if (seen != which) return cmd.fail("no pizza carrier with a clear front and side");
+      cmd.consume();
+    });
     terminal_commands::register_terminal_commands(sm, g.terminal.console, [&g] { return g.terminal.open; });
     register_command<std::string>(sm, "expect_feedback", [&](PendingE2ECommand &cmd, std::string has) {
       std::ifstream f(g.feedback.kept);
