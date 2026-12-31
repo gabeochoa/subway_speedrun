@@ -33,14 +33,14 @@ struct Crowd {
   std::vector<float> lost;   // seconds until they notice they have it wrong
   std::vector<float> stuck;  // seconds they have been trying to walk and getting nowhere
   std::vector<float> packed; // how crowded it is around them: 0 with room to spare, 1 in a crush
-  std::vector<float> anchor_x, anchor_z, stood, out_for, apart, swing, annoyed, reach;  // how long you have been apart, how far into a swing, and how long the stare lasts  // where they last got anywhere, how long ago, and how long a way out is good for
+  std::vector<float> anchor_x, anchor_z, stood, out_for, apart, swing, annoyed, reach, anger;  // how long you have been apart, how far into a swing, and how long the stare lasts  // where they last got anywhere, how long ago, and how long a way out is good for
   std::vector<std::vector<Spot>> escapes;  // a way out the plan found for them, when the compass stopped working
   std::vector<uint8_t> kind, who;       // which body, and which persona
   std::vector<uint8_t> from, goal;      // where they came in, and where they are trying to get to
   std::vector<uint8_t> heading;         // where they are really going, which is somewhere else when they have it wrong
   std::vector<uint8_t> part, choices;   // the part of the station they are in, and how often the way has split so far
   std::vector<uint8_t> taste, proper;   // the way they like to go, and the one they take when it is busy
-  std::vector<uint8_t> keeps_left, minds, looks, place, bumps;  // bumps: how many times you have walked into them this trip, 4 when they have had their say  // minds: 1 while it is too busy to do as they like. place: which of the friends they are
+  std::vector<uint8_t> keeps_left, minds, looks, place, bumps, temper;  // bumps: how many times you have walked into them this trip, 4 when they have had their say  // minds: 1 while it is too busy to do as they like. place: which of the friends they are
   std::vector<int> group;  // people who came together share a number, 0 is nobody
   std::vector<uint32_t> dice;  // friends share these too
   const FloorPlan *plan = nullptr;
@@ -54,7 +54,7 @@ struct Crowd {
   struct Body { float x = 0, z = 0, vx = 0, vz = 0; bool here = false; float yaw = 0; } player;
   bool punches = true;              // off when an older tape is being proven under the rules it was pressed in
   float punch_x = 0, punch_z = 0;   // a fist that landed, as a push away from whoever threw it. The player takes it next step
-  bool punch_swung = false;
+  bool punch_swung = false, shoved = false, tempers = true; int force_temper = -1;  // rules 4: punch, shove or follow
   static constexpr float WINDUP = .34f, CONTACT = .46f, SWING_END = 1.15f;
 
   int count() const { return static_cast<int>(x.size()); }
@@ -75,8 +75,8 @@ struct Crowd {
   }
   float time() const { return static_cast<float>(steps) * TICK; }
 
-  std::array<std::vector<float> *, 25> floats() { return {&apart, &swing, &annoyed, &reach, &anchor_x, &anchor_z, &stood, &out_for, &stuck, &packed, &x, &z, &vx, &vz, &yaw, &phase, &last_x, &last_z, &last_yaw, &last_phase, &pace, &luck, &pause, &rest, &lost}; }
-  std::array<std::vector<uint8_t> *, 14> bytes() { return {&bumps, &proper, &minds, &kind, &who, &from, &goal, &heading, &part, &choices, &taste, &keeps_left, &looks, &place}; }
+  std::array<std::vector<float> *, 26> floats() { return {&anger, &apart, &swing, &annoyed, &reach, &anchor_x, &anchor_z, &stood, &out_for, &stuck, &packed, &x, &z, &vx, &vz, &yaw, &phase, &last_x, &last_z, &last_yaw, &last_phase, &pace, &luck, &pause, &rest, &lost}; }
+  std::array<std::vector<uint8_t> *, 15> bytes() { return {&temper, &bumps, &proper, &minds, &kind, &who, &from, &goal, &heading, &part, &choices, &taste, &keeps_left, &looks, &place}; }
 
   void clear() {
     for (auto *v : floats()) v->clear();
@@ -172,8 +172,21 @@ struct Crowd {
             if (walkable(nx, nz)) x[i] = nx, z[i] = nz;
           }
           if (was < CONTACT && swing[i] >= CONTACT && d < 1.08f && can_reach(i, player.x, player.z))
-            punch_x = dx / std::max(d, .05f), punch_z = dz / std::max(d, .05f), punch_swung = true;
-          if (swing[i] >= SWING_END) swing[i] = 0, bumps[i] = 4, pause[i] = std::min(pause[i], .15f), looks[i] = AHEAD;
+            punch_x = dx / std::max(d, .05f), punch_z = dz / std::max(d, .05f), punch_swung = temper[i] != 1, shoved = temper[i] == 1;
+          if (swing[i] >= SWING_END) swing[i] = 0, bumps[i] = temper[i] == 2 && anger[i] > 0 ? 3 : 4, pause[i] = std::min(pause[i], .15f), looks[i] = AHEAD;
+        }
+        if (anger[i] > 0 && swing[i] == 0) {
+          anger[i] -= TICK;
+          const size_t a = static_cast<size_t>(plan->cell(x[i], z[i])), b = static_cast<size_t>(plan->cell(player.x, player.z));
+          const bool stop = anger[i] <= 0 || plan->zone[a] != plan->zone[b] || plan->car[plan->zone[a]] >= 0 || plan->car[plan->zone[b]] >= 0 || plan->lane[a] || plan->lane[b] || plan->steep[b];
+          if (stop) anger[i] = 0, bumps[i] = 4, pause[i] = 1.2f, looks[i] = AHEAD;
+          else if (d < .85f && temper[i] == 2) temper[i] = 1, swing[i] = TICK, pause[i] = SWING_END + .1f;  // caught up: one shove, then done
+          else if (d > .8f) {
+            const float nx = x[i] + dx / d * 2.05f * TICK, nz = z[i] + dz / d * 2.05f * TICK;
+            const size_t c = static_cast<size_t>(plan->cell(nx, nz));
+            if (walkable(nx, nz) && plan->zone[c] == plan->zone[a] && !plan->lane[c] && !plan->steep[c] && plan->wall[c] > .35f) x[i] = nx, z[i] = nz;
+            yaw[i] = exact::atan2(dx, dz), pause[i] = .2f, looks[i] = AT_YOU, phase[i] += TICK * 1.4f;
+          }
         }
       }
       if (plan->goals[goal[i]].train < 0 && plan->left(route(i, goal[i]), static_cast<size_t>(plan->cell(x[i], z[i]))) < 1.5f) leave(i);
@@ -196,7 +209,14 @@ struct Crowd {
     if (!yours || !punches || bumps[i] >= 4 || swing[i] > 0 || (bumps[i] && apart[i] < .7f) || !can_reach(i, player.x, player.z)) return;
     apart[i] = 0;
     if (++bumps[i] == 2) annoyed[i] = 1.6f, pause[i] = std::max(pause[i], 1.6f);
-    else if (bumps[i] >= 3) swing[i] = TICK, annoyed[i] = 0, pause[i] = SWING_END + .1f, vx[i] = vz[i] = 0;
+    else if (bumps[i] >= 3) {
+        temper[i] = force_temper >= 0 ? static_cast<uint8_t>(force_temper) : tempers ? static_cast<uint8_t>(scramble(dice[i] ^ 0xA6E7u) % 3) : 0;
+        int following = 0; for (float v : anger) following += v > 0;
+        if (temper[i] == 2 && following >= 2) temper[i] = 1;
+        annoyed[i] = 0, vx[i] = vz[i] = 0;
+        if (temper[i] == 2) anger[i] = 8 + share(dice[i], 61) * 4, pause[i] = .2f;
+        else swing[i] = TICK, pause[i] = SWING_END + .1f;
+      }
       // Aim at the eye itself, a hand's length in front of the player, and shorten the baked
       // reach so the fist ends about 28 cm short of it rather than behind the camera.
       const float ex = player.x + exact::sin(player.yaw) * .33f, ez = player.z + exact::cos(player.yaw) * .33f;
@@ -264,7 +284,7 @@ private:
       if (kind[i] = static_cast<uint8_t>(mine.next() % kinds.size()); kinds[kind[i]].clothes & p.wears) break;
     keeps_left[i] = share(lot, 3) < p.wrong_side, taste[i] = static_cast<uint8_t>(plan->taste(share(lot, 4), keeps_left[i])), proper[i] = static_cast<uint8_t>(plan->taste(share(lot, 4), false)), minds[i] = 0;
     from[i] = start, goal[i] = heading[i] = end < 0 ? pick(scramble(lot), start) : static_cast<uint8_t>(end);
-    bumps[i] = 0, apart[i] = 9, swing[i] = annoyed[i] = 0;
+    bumps[i] = 0, apart[i] = 9, swing[i] = annoyed[i] = anger[i] = 0, temper[i] = 0;
     pause[i] = lost[i] = stuck[i] = packed[i] = stood[i] = out_for[i] = 0, anchor_x[i] = anchor_z[i] = 1e9f, escapes[i].clear(), looks[i] = AHEAD, part[i] = 255, choices[i] = 0, vx[i] = vz[i] = 0;
   }
 

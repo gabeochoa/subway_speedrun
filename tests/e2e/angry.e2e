@@ -1,0 +1,12 @@
+key T
+type 48
+key ENTER
+key /
+type "people 80"
+key ENTER
+key ESC
+until 2
+punch_test shove
+punch_test follow
+punch_test gives_up
+punch_test no_train

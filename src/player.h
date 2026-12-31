@@ -61,6 +61,7 @@ struct Player {
       hit_side = c.punch_x * exact::cos(yaw) - c.punch_z * exact::sin(yaw) > 0 ? 1.f : -1.f;
       vx = c.punch_x * 2.4f, vz = c.punch_z * 2.4f;
     }
+    if (c.shoved) c.shoved = false, punches++, since_hit = std::min(since_hit, .55f), vx = c.punch_x * 1.8f, vz = c.punch_z * 1.8f;
     shaken = std::max(0.f, shaken - STEP / 6);
     last_x = x, last_z = z, last_steps = steps;
     if (held) vx = vz = 0;

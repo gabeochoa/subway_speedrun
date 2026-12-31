@@ -249,15 +249,23 @@ static int play_scripts(Game &g, int argc, char **argv) {
       };
       (void)0;
       const int punches = g.you.punches;
-      if (kind.starts_with("same")) {
+      if (kind == "shove" || kind == "follow" || kind == "gives_up" || kind == "no_train") {
+        g.crowd.force_temper = kind == "shove" ? 1 : 2;
+        approach(people[0]), approach(people[0]), approach(people[0]);
+        if (kind == "gives_up") { size_t i=find(people[0].first,people[0].second); g.crowd.anger[i]=.2f; for(int n=0;n<120;n++) frame(); if(g.crowd.anger[find(people[0].first,people[0].second)]>0) return cmd.fail("follower did not give up"); }
+        if (kind == "no_train") { g.you.x += 1000; for(int n=0;n<60;n++) frame(); if(g.crowd.anger[find(people[0].first,people[0].second)]>0) return cmd.fail("follower followed across zones"); }
+        if (kind == "follow") for(int n=0;n<420;n++) { size_t i=find(people[0].first,people[0].second); g.you.yaw=std::atan2(g.crowd.x[i]-g.you.x,g.crowd.z[i]-g.you.z); g.you.keys={-.55f,0,false,false}; frame(); }
+        g.crowd.force_temper=-1;
+      } else if (kind.starts_with("same")) { g.crowd.force_temper=0;
         if (kind.size() > 4) { size_t i = find(people[0].first, people[0].second); g.crowd.kind[i] = static_cast<uint8_t>(std::stoi(kind.substr(4)) % 100), g.crowd.luck[i] = std::stoi(kind.substr(4)) >= 100 ? 0.f : g.crowd.luck[i]; }
         approach(people[0]), approach(people[0]), approach(people[0]);
       }
       else if (kind == "different") { for (auto &p : people) approach(p); }
       else if (kind == "lean") approach(people[0], true);
       else return cmd.fail("punch_test same, different or lean");
-      const bool want = kind.starts_with("same");
-      if ((g.you.punches > punches) != want) return cmd.fail(std::format("{} gave {} punches and {} hits", kind, g.you.punches - punches, g.you.hits));
+      g.crowd.force_temper=-1;
+      const bool want = kind.starts_with("same") || kind == "shove" || kind == "follow";
+      if (kind != "gives_up" && kind != "no_train" && kind != "follow" && (g.you.punches > punches) != want) return cmd.fail(std::format("{} gave {} punches and {} hits", kind, g.you.punches - punches, g.you.hits));
       cmd.consume();
       halt();
     });
