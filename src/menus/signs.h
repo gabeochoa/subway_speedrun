@@ -122,7 +122,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
         c.text(ch.label, label_x, y + row / 2 - size * .58f, size, row_ink, true, -.5f);
         if (!ch.station.empty()) c.text(ch.station, label_x + c.wide(ch.label, size, true, -.5f) + 18, y + row / 2 - 16, 30, ink::on_row(soft, close_by), false);
         const Ink readable = ink::on_row(soft, close_by);
-        const bool slider = ch.kind == Choice::SettingRow && (ch.id.ends_with("_volume") || ch.id == "setting:volume" || ch.id == "setting:look_speed");
+        const bool slider = ch.kind == Choice::SettingRow && (ch.id.ends_with("_volume") || ch.id == "setting:volume" || ch.id == "setting:look_speed" || ch.id == "setting:fov");
         if (slider) {
           const Setting &one = *Setting::all()[static_cast<size_t>(ch.index)];
           const float sx = x + 420, sw = 300, knob = 28, v = (static_cast<float>(one) - one.low) / (one.high - one.low), kx = sx + v * (sw - knob);

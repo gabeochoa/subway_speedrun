@@ -638,6 +638,7 @@ struct Game : Run {
     Zones seen = floor->sees[floor->zone[here()]];
     View v = you.eyes(static_cast<float>(film.out.w) / static_cast<float>(film.out.h), part, *floor, real.at, real.up, real.turn, menu::steps_in_camera_setting);
     view.whole = false;
+    if (!menu.open) v.cam.fovy += menu::fov_setting - 86, v.aim();  // on top of the camera's own, so a tall picture stays wide
     { AFTERHOURS_PROFILE_ZONE("ideas about the camera"); Idea::each(&More::camera, *this, v, seen); }
     if (menu.open && menu.look().camera) menu.look().camera(*this, menu, v, seen);
     menu.view = v, menu.have_view = menu.open;
