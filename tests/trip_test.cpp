@@ -657,14 +657,18 @@ int main() {
     r.you.alone = false, r.you.yaw = static_cast<float>(plan.way(r.trip.to * plan.tastes, r.here())) / 254.f * 2 * PI_F, r.you.keys = {1, 0, false, true};
     down.write(r.you), r.step(seven);
   };
-  bool early = false, off_train = false;
+  bool early = false;
+  std::vector<int> off_train;
   while (stairs.trip.state == Trip::RIDING) {
     if (const int n = stairs.trip.countdown(); n && (counted.empty() || n != counted.back())) counted.push_back(n);
     early |= stairs.you.x != top.x || stairs.you.z != top.z, walk(stairs);
   }
   const float at_go = stairs.trip.lasted();
-  while (doors.trip.state == Trip::RIDING) off_train |= doors.trip.countdown() > 0, doors.step(seven);
-  check(stairs.trip.came < 0 && counted == std::vector{3, 2, 1} && !early && !off_train && at_go >= 0 && at_go < 2 * Player::STEP, "at the top of the stairs it counts you down, and the clock starts on go");
+  while (doors.trip.state == Trip::RIDING) {
+    if (const int n = doors.trip.countdown(); n && (off_train.empty() || n != off_train.back())) off_train.push_back(n);
+    doors.step(seven);
+  }
+  check(stairs.trip.came < 0 && counted == std::vector{3, 2, 1} && off_train == counted && !early && at_go >= 0 && at_go < 2 * Player::STEP, "on the train and at the top of the stairs it counts you down, and the clock starts on go");
   while (stairs.trip.clock < 300 && stairs.trip.state < Trip::MADE_IT) walk(stairs);
   const Run top_again = start(1, none);
   down.time = stairs.trip.time;
