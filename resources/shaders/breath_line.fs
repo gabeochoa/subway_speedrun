@@ -2,8 +2,8 @@ in vec2 uv; uniform sampler2D picture; uniform float aspect, time; uniform vec2 
 // The edges closing in while you run out of breath. On the picture only, before the clock,
 // the train or the splits are written, so the writing stays as white as ever.
 void main() {
-  float e = amount.x, breathe = amount.y;
-  float dark = clamp((70.0 + 45.0 * e + 20.0 * breathe) * e / 255.0, 0.0, 135.0 / 255.0);
+  float e = amount.x;
+  float dark = clamp((70.0 + 45.0 * e) * e / 255.0, 0.0, 135.0 / 255.0);
   float across = (180.0 + 230.0 * e) / (1080.0 * aspect), down = (130.0 + 160.0 * e) / 1080.0;
   float side = dark * clamp(1.0 - min(uv.x, 1.0 - uv.x) / across, 0.0, 1.0);
   float ends = dark * clamp(1.0 - min(uv.y, 1.0 - uv.y) / down, 0.0, 1.0);

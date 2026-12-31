@@ -68,7 +68,7 @@ public:
     for (int i = 0; i < 12; i++) steps[i] = one(std::format("step{}", i));
     for (int i = 0; i < 3; i++) bumps[i] = one(std::format("bump{}", i));
     brake = one("brake"), chime = one("chime"), open_doors = one("doors_open"), shut_doors = one("doors_shut");
-    breath = one("breath"), ring = one("ring"), beep = one("beep"), refused = one("refused");
+    ring = one("ring"), beep = one("beep"), refused = one("refused");
     clunk = one("clunk"), made_it = one("made_it");
     loading_times::mark("sounds core done");
     // Everything else in the folder too, before the first picture. A busker or a breath used to be decoded on the
@@ -142,8 +142,7 @@ public:
     };
     // your steps, breath and bumps, and the corridor echo of your steps
     static constexpr const char *YOU[] = {
-        "breath", "breath_cycle0", "breath_cycle1", "breath_cycle2", "breath_cycle3", "breath_cycle4", "breath_cycle5", "breath_cycle6",
-        "breath_cycle7", "breath_deep", "bump0", "bump1", "bump2", "corridor_echo0", "corridor_echo1", "corridor_echo2", "ring", "step0", "step1",
+        "bump0", "bump1", "bump2", "corridor_echo0", "corridor_echo1", "corridor_echo2", "ring", "step0", "step1",
         "step10", "step11", "step2", "step3", "step4", "step5", "step6", "step7", "step8", "step9",
     };
     // the station itself, and what the game says: vents, the station roar, escalators, drips, rats, street traffic, rain, the menu and the end card
@@ -229,9 +228,7 @@ public:
       last_bump = pick;
       fire(bumps[pick], .75f * m.mine * rnd(.9f, 1.05f), rnd(.94f, 1.06f));
       fire(ring, .04f + .07f * shaken);
-      breath_in = .14f;  // the breath comes after the thud, not with it
     }
-    if (breath_in > 0 && (breath_in -= dt) <= 0) fire(breath, .6f * m.mine * rnd(.9f, 1.1f), rnd(.95f, 1.05f));
     if (m.braking) fire(brake, .32f * m.braking_how * (1 - .45f * in) * duck * m.trains);
     if (m.chime) fire(chime, .72f * m.chime_how * duck * m.trains);
     if (m.doors_open) fire(open_doors, .70f * m.doors_how * duck * m.trains);
@@ -314,14 +311,14 @@ private:
   Loop loops[5];
   std::map<std::string, Other> others;
   std::map<std::string, Clip> clips;
-  Clip steps[12], bumps[3], brake, chime, open_doors, shut_doors, breath, ring, beep, refused, clunk, made_it;
+  Clip steps[12], bumps[3], brake, chime, open_doors, shut_doors, ring, beep, refused, clunk, made_it;
   std::vector<raylib::Sound> made;
   std::vector<Voice> voices;  // on film, what is still sounding
   bool film;
   float owed = 0;
   std::mt19937 rng{7};
   bool ready = false;
-  float pitch = .84f, steps_seen = -1, breath_in = 0;
+  float pitch = .84f, steps_seen = -1;
   int last_step = -1, last_bump = -1;
 
   struct Job { std::string name, path; int loop = -1; };
@@ -336,7 +333,7 @@ private:
   Clip *core_clip(const std::string &name) {
     for (int i = 0; i < 12; i++) if (name == std::format("step{}", i)) return &steps[i];
     for (int i = 0; i < 3; i++) if (name == std::format("bump{}", i)) return &bumps[i];
-    for (auto [called, clip] : {std::pair{"brake", &brake}, {"chime", &chime}, {"doors_open", &open_doors}, {"doors_shut", &shut_doors}, {"breath", &breath}, {"ring", &ring}, {"beep", &beep}, {"refused", &refused}, {"clunk", &clunk}, {"made_it", &made_it}})
+    for (auto [called, clip] : {std::pair{"brake", &brake}, {"chime", &chime}, {"doors_open", &open_doors}, {"doors_shut", &shut_doors}, {"ring", &ring}, {"beep", &beep}, {"refused", &refused}, {"clunk", &clunk}, {"made_it", &made_it}})
       if (name == called) return clip;
     return nullptr;
   }

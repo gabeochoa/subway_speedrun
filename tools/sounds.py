@@ -234,9 +234,6 @@ def one_shots():
         knock = mix((0, tone(.12, 214 * pitch, decay=.03, attack=.001) * .35),
                     (0, band(noise(.05), 400, 3500) * np.exp(-t_of(secs(.05)) / .01)[:, None] * .5))
         save(f'bump{i}.wav', peak(mix((0, body), (0, rustle * cloth * .55), (.004, knock)), .86))
-    breath = band(noise(.55), 380, 2600) + band(noise(.55), 2600, 7000) * .25
-    t = t_of(len(breath))
-    save('breath.wav', peak(breath * (np.sin(np.pi * t / .55) ** 1.4)[:, None], .5))
     save('ring.wav', peak(mix((0, tone(1.6, 2630, 2610, decay=.42, attack=.003)),
                                (0, tone(1.6, 157, decay=.5, attack=.005) * .4)), .55))
 
