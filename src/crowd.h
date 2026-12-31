@@ -50,6 +50,7 @@ struct Crowd {
   float keep_right = .20f, friends = .22f;
   std::function<float(float)> pace_rule;  // a mode can say how fast the station goes, whoever comes in
 
+  bool files = true;  // people line up for an escalator; off under the rules before 2, when they shuffled over on the steps
   struct Body { float x = 0, z = 0, vx = 0, vz = 0; bool here = false; } player;
 
   int count() const { return static_cast<int>(x.size()); }
@@ -276,6 +277,49 @@ private:
     return walkable(px, pz) && !plan->door[c] && !plan->hop[c] && !plan->onto[c][0] && !(player.here && exact::hypot(px - player.x, pz - player.z) < 1.1f);
   }
 
+  // An escalator ahead, and where its two files run. The steps are a metre across in both stations, so
+  // a file is halfway to that: a body clears the skirt and the file beside it.
+  struct Belt {
+    Spot along, right;
+    float off = 0, run = 0;  // this person, from the middle of the steps to the right, and along from the foot
+    bool on = false;
+  };
+  bool belt_lane(size_t route, float px, float pz, Belt &found) const {
+    if (!files) return false;
+    const size_t c = static_cast<size_t>(plan->cell(px, pz));
+    if (!plan->belt_file[c]) return false;
+    const Spot right{static_cast<float>(plan->belt_x[c]) / 127, static_cast<float>(plan->belt_z[c]) / 127}, along{right.z, -right.x};
+    if (!plan->belt[c]) {
+      // The floor before the comb is also a way past it, so only line up if the route really gets on.
+      Spot at{px, pz};
+      bool gets_on = false;
+      for (int k = 0; k <= 16 && !gets_on; k++) {
+        const size_t there = static_cast<size_t>(plan->cell(at.x, at.z));
+        gets_on = plan->belt[there] && plan->belt_file[there] == plan->belt_file[c];
+        const uint8_t w = plan->way(route, there);
+        if (w == FloorPlan::STUCK) return false;
+        const float a = static_cast<float>(w) / 254.f * 2 * PI_F;
+        at.x += exact::sin(a) * .25f, at.z += exact::cos(a) * .25f;
+        if (!walkable(at.x, at.z)) return false;
+        if (const uint8_t hop = plan->hop_at(static_cast<size_t>(plan->cell(at.x, at.z)), doors)) at.x += plan->hops[hop].x, at.z += plan->hops[hop].z;
+      }
+      if (!gets_on) return false;
+    }
+    found = {along, right, plan->belt_off[c] + (px - plan->x0 - (static_cast<float>(c % static_cast<size_t>(plan->w)) + .5f) * FloorPlan::CELL) * right.x +
+                                 (pz - plan->z0 - (static_cast<float>(c / static_cast<size_t>(plan->w)) + .5f) * FloorPlan::CELL) * right.z,
+             plan->belt_run[c] + (px - plan->x0 - (static_cast<float>(c % static_cast<size_t>(plan->w)) + .5f) * FloorPlan::CELL) * along.x +
+                                 (pz - plan->z0 - (static_cast<float>(c / static_cast<size_t>(plan->w)) + .5f) * FloorPlan::CELL) * along.z,
+             static_cast<bool>(plan->belt[c])};
+    return true;
+  }
+  // Which file: the right to stand, the left to walk. About one rider in ten keeps left everywhere
+  // else too, and now and then one of a pair stands beside a friend rather than behind them.
+  float belt_side(size_t i) const {
+    if (luck[i] >= RIDES) return -.25f;
+    const bool beside = group[i] && place[i] && share(dice[i], 42) < .2f;
+    return keeps_left[i] != beside ? -.25f : .25f;
+  }
+
   // Finds them a place to stand near here.
   void settle(size_t i, Spot at, float reach) {
     x[i] = at.x, z[i] = at.z;
@@ -288,6 +332,10 @@ private:
       break;
     }
     part[i] = zone;
+    if (Belt b; plan->belt[static_cast<size_t>(plan->cell(x[i], z[i]))] && belt_lane(route(i, goal[i]), x[i], z[i], b)) {  // already halfway up: already in a file
+      const float px = x[i] + b.right.x * (belt_side(i) - b.off), pz = z[i] + b.right.z * (belt_side(i) - b.off);
+      if (walkable(px, pz)) x[i] = px, z[i] = pz;
+    }
     if (const uint8_t w = plan->way(route(i, goal[i]), static_cast<size_t>(plan->cell(x[i], z[i]))); w != FloorPlan::STUCK) yaw[i] = static_cast<float>(w) / 254 * 2 * PI_F;
   }
 
@@ -296,6 +344,7 @@ private:
     const uint8_t w = plan->way(route(i, goal[i]), static_cast<size_t>(plan->cell(at.x, at.z)));
     yaw[i] = w == FloorPlan::STUCK ? 0 : static_cast<float>(w) / 254 * 2 * PI_F;
     settle(i, at, .2f);
+    if (files && plan->belt[static_cast<size_t>(plan->cell(x[i], z[i]))]) return;
     for (float side : {1.f, -1.f}) {
       const float s = side * ABREAST * static_cast<float>(along), px = at.x + exact::cos(yaw[i]) * s, pz = at.z - exact::sin(yaw[i]) * s;
       if (!fits(px, pz)) continue;
@@ -458,6 +507,8 @@ private:
     float wish_x = 0, wish_z = 0, pace = this->pace[i] * (plan->steep[spot] ? FloorPlan::STAIRS : 1.f);
     const uint8_t w = plan->way(taste, spot);
     float a = static_cast<float>(w) / 254.f * 2 * PI_F;
+    Belt going;
+    const bool escalator = riding < 0 && belt_lane(taste, px, pz, going);
     // How far back from the platform edge they are, which is a different question from how far their route
     // still has to go. That route ends at a seat in their own car and counts the car double and their taste in
     // corridors on top, so it still reads ten or fifteen at the lip of the platform, with no way to tell the
@@ -546,13 +597,14 @@ private:
     }
 
     float nx = ux * .8f, nz = uz * .8f;
-    if (rides) {  // stand on the right, walk on the left. Not everybody knows that
+    if (rides && files) nx = nz = 0;  // they picked a file on the way in, and the steps do the rest
+    else if (rides) {  // before the files: stand on the right, walk on the left. Not everybody knows that
       const float fast = exact::hypot(carry.x, carry.z) * (lefty ? -1.f : 1.f), rx = -carry.z / fast, rz = carry.x / fast, go = walkable(px + rx * .3f, pz + rz * .3f) ? .3f : 0.f;
       nx = rx * go, nz = rz * go;
     }
     if (!still) {
       wish_x *= 1 / (1 + ahead * (step ? .35f : 1.1f)), wish_z *= 1 / (1 + ahead * (step ? .35f : 1.1f));
-      if (const Company &all = friends_at[static_cast<size_t>(group[i])]; group[i] && all.count > 1 && stuck[i] < 1 && !step && !plan->lane[spot]) {  // single file on stairs and in the gates, or friends hold each other across the channels
+      if (const Company &all = friends_at[static_cast<size_t>(group[i])]; group[i] && all.count > 1 && stuck[i] < 1 && !step && !escalator && !plan->lane[spot]) {  // single file on stairs and in the gates, or friends hold each other across the channels
         // Side by side with friends. Whoever gets ahead waits, and whoever falls behind hurries.
         const Spot s = plan->shift[plan->zone[spot]];
         const float dx = (all.x - px - s.x) / (all.count - 1) - px - s.x, dz = (all.z - pz - s.z) / (all.count - 1) - pz - s.z, front = dx * hx + dz * hz, across = dx * hz - dz * hx;
@@ -573,10 +625,23 @@ private:
         const float step_back = std::min(pace, (stand_back - back) * 2.5f) * (1 - .4f * rules);
         wish_x += out.x * step_back, wish_z += out.z * step_back;
       }
+      if (escalator && !step) {
+        // Everybody lines up before the comb, so nobody has to slide across the steps: stand on the
+        // right, walk on the left, one behind the other. People behind are how a queue forms, so the
+        // way in stays two files wide and the foot stays clear.
+        const float over = std::clamp((belt_side(i) - going.off) * 5.f, -.9f, .9f), across = wish_x * going.right.x + wish_z * going.right.z;  // the compass itself arrives left of the middle at some of them
+        wish_x += going.right.x * (over - across), wish_z += going.right.z * (over - across);
+      }
       float ax = (wish_x - ux) * 3.2f + fx * 3.4f, az = (wish_z - uz) * 3.2f + fz * 3.4f;
       nx = ux + ax * TICK, nz = uz + az * TICK;
       float v = std::sqrt(nx * nx + nz * nz), top = pace * 1.25f;
       if (v > top) nx *= top / v, nz *= top / v;
+      if (escalator && !step && going.run > -2 && !going.on) {
+        // The last two metres, the file holds against the crowd at the foot too, or everybody who
+        // lined up for it is nudged back to the middle of the comb before they step on.
+        const float over = std::clamp((belt_side(i) - going.off) * 5.f, -.9f, .9f), across = nx * going.right.x + nz * going.right.z;
+        nx += going.right.x * (over - across), nz += going.right.z * (over - across);
+      }
     }
     float gap = plan->wall[spot], off_x = 0, off_z = 0;
     if (gap < .75f) {
@@ -592,6 +657,14 @@ private:
       // between its sides without ever getting through it, and the bouncing read as walking, so stuck never rose
       // far enough to switch the nudge off.
       off_x = ox - back * hx, off_z = oz - back * hz;
+    }
+    if (escalator && going.run > -2) {
+      // A shove, a wall, or somebody squeezing past can move a person along their file, not out of it.
+      // Left whole, they were back in the middle within a few seconds however they stepped on.
+      const float wall = off_x * going.along.x + off_z * going.along.z;
+      off_x = going.along.x * wall, off_z = going.along.z * wall;
+      const float along = tx * going.along.x + tz * going.along.z;
+      tx = going.along.x * along, tz = going.along.z * along;
     }
     float qx = px + (nx + carry.x + off_x) * TICK + std::clamp(tx, -.08f, .08f) * .5f, qz = pz + (nz + carry.z + off_z) * TICK + std::clamp(tz, -.08f, .08f) * .5f;
     if (const float over = (qz - pz) * hx - (qx - px) * hz; !still && !step && !lefty && over < 0 && wrong_half(static_cast<size_t>(plan->cell(qx, qz)), hx, hz) && !wrong_half(spot, hx, hz))
@@ -620,6 +693,10 @@ private:
         else qx = px, qz = pz, nx = nz = 0;
       }
     }
+    if (Belt there; plan->belt[static_cast<size_t>(plan->cell(qx, qz))] && belt_lane(taste, qx, qz, there)) {  // a body in a file cannot also be in a skirt or the inner deck beside the steps at Times Sq
+      const float held = std::clamp(there.off, -.27f, .27f);
+      if (held != there.off && walkable(qx + there.right.x * (held - there.off), qz + there.right.z * (held - there.off))) qx += there.right.x * (held - there.off), qz += there.right.z * (held - there.off);
+    }
     x[i] = qx, z[i] = qz, next_vx[i] = nx, next_vz[i] = nz;
     float went = exact::hypot(qx - px - carry.x * TICK, qz - pz - carry.z * TICK), want = last_yaw[i], quick = 7.f;
     stuck[i] = std::clamp(stuck[i] + (!still && went < .25f * pace * TICK ? TICK : -.5f * TICK), 0.f, 2.f);
@@ -632,6 +709,11 @@ private:
     if (phase[i] >= 1) phase[i] -= 1;
     if (uint8_t k = plan->hop_at(static_cast<size_t>(plan->cell(qx, qz)), doors)) {  // over the edge, onto the next sheet
       x[i] += plan->hops[k].x, z[i] += plan->hops[k].z, last_x[i] += plan->hops[k].x, last_z[i] += plan->hops[k].z;
+      if (Belt over; plan->belt[static_cast<size_t>(plan->cell(x[i], z[i]))] && belt_lane(taste, x[i], z[i], over)) {
+        const float held = std::clamp(over.off, -.27f, .27f);
+        if (held != over.off && walkable(x[i] + over.right.x * (held - over.off), z[i] + over.right.z * (held - over.off)))
+          x[i] += over.right.x * (held - over.off), z[i] += over.right.z * (held - over.off), last_x[i] += over.right.x * (held - over.off), last_z[i] += over.right.z * (held - over.off);
+      }
     }
   }
 };

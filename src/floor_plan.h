@@ -164,6 +164,9 @@ struct FloorPlan {
   std::vector<float> edge;                // metres back from the nearest platform edge. 2.6 anywhere else, and under .62 is the yellow strip
   std::vector<int8_t> edge_train;         // which train that edge belongs to, the first of two that share a track, or -1
   std::vector<int8_t> edge_x, edge_z;     // and which way the platform is from there, -127 to 127
+  std::vector<uint8_t> belt_file;         // on an escalator or in the four metres before it: which one, counting from 1
+  std::vector<float> belt_off, belt_run;  // metres to the right of its middle, and along it from the foot
+  std::vector<int8_t> belt_x, belt_z;     // and which way is right when you ride it, -127 to 127
   std::vector<int8_t> side_x, side_z;     // where this is between the walls, -127 to 127, going along x and along z
   std::vector<Hop> hops{1};               // hop and twin point in here, 0 is nowhere
   std::vector<Spot> sides{1};             // from the middle of some stairs towards one side of them
@@ -477,7 +480,7 @@ struct FloorPlan {
     { loading_times::Span timed("plan wall spread"); if (!blocked.empty()) wall = spread(blocked, true); }
     for (float &v : wall) v = std::min(v, 2.f);
     carry_heights();
-    { loading_times::Span timed("plan slits sides splits leaps edges"); find_slits(), find_sides(), find_splits(), find_leaps(), find_edges(); }
+    { loading_times::Span timed("plan slits sides splits leaps edges"); find_slits(), find_sides(), find_splits(), find_leaps(), find_edges(), find_files(); }
     floors.clear();   // a floor that changes with the seed is found again, not laid over the last one
     slot.assign(open.size(), -1);
     for (int i = 0; i < w * h; i++)
@@ -691,6 +694,66 @@ private:
           edge[c] = back, edge_train[c] = static_cast<int8_t>(t);
           edge_x[c] = static_cast<int8_t>(out.x * 127), edge_z[c] = static_cast<int8_t>(out.z * 127);
         }
+    }
+  }
+
+  // Where the files for an escalator run, on it and for four metres before the comb, over the sheet
+  // edge at its foot. The compass knows the way to a car, not which side of the steps to stand on, and
+  // at Union Sq it arrives a third of a metre to the left of the middle. Asking a rider to slide over
+  // after that is too late. The track of the belt gives the line, the middle of its cells across gives
+  // the middle of the steps, and walking back from the foot says who is lining up for it.
+  void find_files() {
+    belt_file.assign(open.size(), 0), belt_off.assign(open.size(), 0), belt_run.assign(open.size(), 0), belt_x.assign(open.size(), 0), belt_z.assign(open.size(), 0);
+    std::unordered_map<size_t, std::vector<size_t>> into;
+    for (size_t i = 0; i < open.size(); i++)
+      if (hop[i]) into[static_cast<size_t>(static_cast<int>(i) + hops[hop[i]].cells)].push_back(i);
+    auto middle = [&](size_t c) { return Spot{x0 + (static_cast<float>(c % static_cast<size_t>(w)) + .5f) * CELL, z0 + (static_cast<float>(c / static_cast<size_t>(w)) + .5f) * CELL}; };
+    uint8_t file = 0;
+    for (size_t start = 0; start < open.size(); start++) {
+      if (!belt[start] || belt_file[start]) continue;
+      file++;
+      const Spot carry = belts[belt[start]], along = [&] { const float l = exact::hypot(carry.x, carry.z); return Spot{carry.x / l, carry.z / l}; }(), right{-along.z, along.x};
+      std::vector<size_t> steps;
+      std::queue<size_t> q;
+      q.push(start), belt_file[start] = file;
+      while (!q.empty()) {
+        const size_t c = q.front();
+        q.pop(), steps.push_back(c);
+        for (int dz = -1; dz <= 1; dz++)
+          for (int dx = -1; dx <= 1; dx++) {
+            const size_t n = static_cast<size_t>(at(static_cast<int>(c % static_cast<size_t>(w)) + dx, static_cast<int>(c / static_cast<size_t>(w)) + dz));
+            if (belt[n] && !belt_file[n] && belts[belt[n]].x * carry.x + belts[belt[n]].z * carry.z > 0) belt_file[n] = file, q.push(n);
+          }
+      }
+      float foot = 1e9f, side_lo = 1e9f, side_hi = -1e9f;
+      for (size_t c : steps) foot = std::min(foot, middle(c).x * along.x + middle(c).z * along.z), side_lo = std::min(side_lo, middle(c).x * right.x + middle(c).z * right.z), side_hi = std::max(side_hi, middle(c).x * right.x + middle(c).z * right.z);
+      const float centre = (side_lo + side_hi) / 2;  // the foot's own cells are a staircase on a diagonal, and their middle is not the escalator's
+      for (size_t c : steps) {
+        belt_off[c] = middle(c).x * right.x + middle(c).z * right.z - centre, belt_run[c] = middle(c).x * along.x + middle(c).z * along.z - foot;
+        belt_x[c] = static_cast<int8_t>(right.x * 127), belt_z[c] = static_cast<int8_t>(right.z * 127);
+      }
+      struct Back { size_t at; Spot shift; int steps; };
+      std::queue<Back> back;
+      for (size_t c : steps)
+        if (belt_run[c] < .3f) back.push({c, {0, 0}, 0});
+      while (!back.empty()) {
+        const Back b = back.front();
+        back.pop();
+        if (b.steps >= 16) continue;
+        std::vector<std::pair<size_t, Spot>> next;
+        for (size_t n : {b.at + 1, b.at - 1, b.at + static_cast<size_t>(w), b.at - static_cast<size_t>(w)}) next.push_back({n, b.shift});
+        for (size_t n : into[b.at]) next.push_back({n, {b.shift.x + hops[hop[n]].x, b.shift.z + hops[hop[n]].z}});
+        for (auto [n, shift] : next) {
+          if (n >= open.size() || !open[n] || belt[n] || belt_file[n]) continue;
+          const Spot m = middle(n), at{m.x + shift.x, m.z + shift.z};
+          const float run = at.x * along.x + at.z * along.z - foot;
+          if (run > .05f) continue;
+          const float off = at.x * right.x + at.z * right.z - centre;
+          if (std::fabs(off) > 2.5f) continue;
+          belt_file[n] = file, belt_off[n] = off, belt_run[n] = run, belt_x[n] = static_cast<int8_t>(right.x * 127), belt_z[n] = static_cast<int8_t>(right.z * 127);
+          back.push({n, shift, b.steps + 1});
+        }
+      }
     }
   }
 

@@ -13,6 +13,7 @@
 #include "tape.h"
 #include <chrono>
 #include <deque>
+#include <queue>
 #include <map>
 #include <set>
 
@@ -289,6 +290,79 @@ static void check_you_at_the_edge(const FloorPlan &plan, const std::string &name
   check(tries > 500 && through == 0, std::format("{}: holding forward at the edge never puts you on the tracks", name));
 }
 
+// Stand on the right, walk on the left. Just pushing riders right once they were on the steps left the
+// one-metre escalator at Union Sq full of people at 21 cm, too close to the middle for anybody to pass,
+// and at Times Sq it pushed them past the metre of steps and onto the inner deck. A file is a body clear
+// of the skirt and clear of the file beside it.
+static void check_escalators(const FloorPlan &plan, const std::string &name, Workers &cores) {
+  struct Belt { Spot along, right; std::vector<size_t> cells; float foot = 1e9f, top = -1e9f; };
+  std::vector<Belt> belts;
+  std::vector<int> at(plan.cells(), -1);
+  std::vector<float> off(plan.cells());
+  auto middle = [&](size_t c) { return Spot{plan.x0 + (static_cast<float>(c % static_cast<size_t>(plan.w)) + .5f) * FloorPlan::CELL, plan.z0 + (static_cast<float>(c / static_cast<size_t>(plan.w)) + .5f) * FloorPlan::CELL}; };
+  for (size_t start = 0; start < plan.cells(); start++) {
+    if (!plan.belt[start] || at[start] >= 0) continue;
+    const Spot carry = plan.belts[plan.belt[start]], along{carry.x / std::hypot(carry.x, carry.z), carry.z / std::hypot(carry.x, carry.z)};
+    Belt belt{along, {-along.z, along.x}};
+    std::queue<size_t> q;
+    q.push(start), at[start] = static_cast<int>(belts.size());
+    float lo = 1e9f, hi = -1e9f;
+    while (!q.empty()) {
+      const size_t c = q.front();
+      q.pop(), belt.cells.push_back(c);
+      belt.foot = std::min(belt.foot, middle(c).x * along.x + middle(c).z * along.z), belt.top = std::max(belt.top, middle(c).x * along.x + middle(c).z * along.z);
+      lo = std::min(lo, middle(c).x * belt.right.x + middle(c).z * belt.right.z), hi = std::max(hi, middle(c).x * belt.right.x + middle(c).z * belt.right.z);
+      for (int dz = -1; dz <= 1; dz++)
+        for (int dx = -1; dx <= 1; dx++) {
+          const size_t n = static_cast<size_t>(plan.at(static_cast<int>(c % static_cast<size_t>(plan.w)) + dx, static_cast<int>(c / static_cast<size_t>(plan.w)) + dz));
+          if (plan.belt[n] && at[n] < 0 && plan.belts[plan.belt[n]].x * carry.x + plan.belts[plan.belt[n]].z * carry.z > 0) at[n] = static_cast<int>(belts.size()), q.push(n);
+        }
+    }
+    for (size_t c : belt.cells) off[c] = middle(c).x * belt.right.x + middle(c).z * belt.right.z - (lo + hi) / 2;
+    belts.push_back(std::move(belt));
+  }
+  std::vector<double> right(belts.size()), standing(belts.size()), free(belts.size()), riders(belts.size()), skirt(belts.size());
+  std::vector<int> exits(belts.size());
+  int trips = 0;
+  for (unsigned seed = 1; trips < 2; seed++) {
+    if (Seed(std::to_string(seed)).station() != name) continue;
+    trips++;
+    Run r;
+    r.begin(plan, std::vector<PersonKind>(8, {1.1f, 20.f, 1.4f}), seed, 1200, {}, cores);
+    r.you.alone = false;
+    for (const Goal &g : plan.goals)
+      if (g.train < 0) r.you.x = r.you.last_x = g.spots[0].x, r.you.z = r.you.last_z = g.spots[0].z;
+    std::map<uint64_t, bool> gone;
+    while (r.trip.clock < 90) {
+      r.trip.state = Trip::WALKING;
+      r.tick(Crowd::TICK, cores);
+      if (r.trip.clock < 0) continue;
+      std::vector<bool> blocked(belts.size()), any(belts.size());
+      for (size_t i = 0; i < r.crowd.x.size(); i++) {
+        const size_t cell = static_cast<size_t>(plan.cell(r.crowd.x[i], r.crowd.z[i]));
+        const int b = at[cell];
+        if (b < 0) continue;
+        const float x = off[cell] + (r.crowd.x[i] - middle(cell).x) * belts[b].right.x + (r.crowd.z[i] - middle(cell).z) * belts[b].right.z;
+        if (std::fabs(x) > .32f) skirt[b] += Crowd::TICK;
+        if (r.crowd.luck[i] < Crowd::RIDES) {
+          any[b] = true, blocked[b] = blocked[b] || x < .22f;
+          standing[b] += Crowd::TICK, right[b] += x >= .21f && x <= .32f ? Crowd::TICK : 0;
+        }
+        const uint64_t who = static_cast<uint64_t>(r.crowd.dice[i]) << 8 | r.crowd.place[i] | static_cast<uint64_t>(b) << 40 | static_cast<uint64_t>(seed) << 44;
+        if (!gone[who] && r.crowd.x[i] * belts[b].along.x + r.crowd.z[i] * belts[b].along.z > belts[b].top - 1) gone[who] = true, exits[b]++;
+      }
+      for (size_t b = 0; b < belts.size(); b++)
+        if (any[b]) riders[b] += Crowd::TICK, free[b] += blocked[b] ? 0 : Crowd::TICK;
+    }
+  }
+  bool files = !belts.empty();
+  for (size_t b = 0; b < belts.size(); b++) {
+    std::printf("      %zu on a %s escalator %.0f%% of the standing time is in the right file, the left is free %.0f%% of the time, %d got to the top, %.2f s in a skirt\n", b, plan.zones[plan.zone[belts[b].cells[0]]].c_str(), 100 * right[b] / standing[b], 100 * free[b] / riders[b], exits[b], skirt[b]);
+    files &= standing[b] > 20 && right[b] > .75 * standing[b] && free[b] > .25 * riders[b] && skirt[b] == 0 && exits[b] >= 5;
+  }
+  check(files, std::format("{}: people stand in one file on the right of every escalator, and still get to the top", name));
+}
+
 // The computer plays each trip as well as it can. That has to work, never wait for a train, and be the same every time.
 static void check_perfect(auto start, Workers &cores) {
   int made = 0, waited = 0, top = 0, medals[5]{};
@@ -504,6 +578,7 @@ static void check_station(const std::string &name) {
   check_turns(plan);
   check_platform_edge(plan, name, seven);
   check_you_at_the_edge(plan, name);
+  check_escalators(plan, name, seven);
   int made = 0, tried = 0;
   for (unsigned seed = 1; tried < 12; seed++) {
     if (Seed(std::to_string(seed)).station() != name) continue;
@@ -581,6 +656,7 @@ int main() {
   check_turns(plan);
   check_platform_edge(plan, "union_sq", seven);
   check_you_at_the_edge(plan, "union_sq");
+  check_escalators(plan, "union_sq", seven);
 
   Trip first;
   first.plan(plan, 48);
