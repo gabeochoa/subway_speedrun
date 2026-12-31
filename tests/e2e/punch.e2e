@@ -1,0 +1,16 @@
+# The same person three times earns a swing. Three people, or leaning on one, does not.
+key T
+type 48
+key ENTER
+key /
+type "people 80"
+key ENTER
+key ESC
+until 2
+punch_test same
+key R
+until 2
+punch_test different
+key R
+until 2
+punch_test lean

@@ -59,6 +59,7 @@ struct Run {
   // How people walked when a tape was pressed (Tape::WALKING). The files at the escalators are in
   // where everybody is set out and in the warm-up, so that one needs setting out again, not just a flag.
   bool walked(uint32_t rules) {
+    crowd.punches = rules >= 3;
     if (crowd.files == (rules >= 2)) return false;
     crowd.files = rules >= 2;
     const Modifiers lit{.rush_hour = modifiers.rush_hour, .three_in_the_morning = modifiers.three_in_the_morning, .train_unloading = modifiers.train_unloading, .sudden_stop = modifiers.sudden_stop, .wall_of_three = modifiers.wall_of_three};

@@ -195,6 +195,67 @@ static int play_scripts(Game &g, int argc, char **argv) {
         break;
       }
       cmd.consume();
+    // Walk into people on purpose, through the real simulation: the same person three times
+    // with real separation between, three different people, or leaning on somebody.
+    register_command<std::string>(sm, "punch_test", [&](PendingE2ECommand &cmd, std::string kind) {
+      g.stop = {};
+      auto frame = [&] {
+        g.tick(1 / 60.f);
+        g.sound(sounds, 1 / 60.f);
+        if (!reel) sounds.hush();
+        if (reel) g.draw(), reel.add(g.read(), sounds.mixed(1 / 60.f));
+      };
+      auto find = [&](uint32_t dice, uint8_t place) {
+        for (size_t i = 0; i < g.crowd.x.size(); i++) if (g.crowd.dice[i] == dice && g.crowd.place[i] == place) return i;
+        return size_t{0};
+      };
+      std::vector<std::pair<uint32_t, uint8_t>> people;
+      for (size_t i = 0; i < g.crowd.x.size() && people.size() < 3; i++) {
+        const size_t c = static_cast<size_t>(g.floor->cell(g.crowd.x[i], g.crowd.z[i]));
+        int near = 0;
+        for (size_t j = 0; j < g.crowd.x.size(); j++) near += j != i && std::hypot(g.crowd.x[j] - g.crowd.x[i], g.crowd.z[j] - g.crowd.z[i]) < 3.5f;
+        if (!near && g.crowd.who[i] != PHONE && g.floor->wall[c] > 1.2f && !g.floor->steep[c] && g.floor->car[g.floor->zone[c]] < 0 && !g.floor->zones[g.floor->zone[c]].starts_with("up_") && !g.floor->zones[g.floor->zone[c]].starts_with("out_") && !g.crowd.bumps[i])
+          if (std::ranges::none_of(people, [&](auto &p) { const size_t j = find(p.first, p.second); return std::hypot(g.crowd.x[j] - g.crowd.x[i], g.crowd.z[j] - g.crowd.z[i]) < 8; })) people.push_back({g.crowd.dice[i], g.crowd.place[i]});
+      }
+      if (people.size() < 3) return cmd.fail("nowhere open enough to bump anybody");
+      auto approach = [&](std::pair<uint32_t, uint8_t> who, bool lean = false) {
+        size_t i = find(who.first, who.second);
+        g.crowd.pause[i] = 30, g.crowd.vx[i] = g.crowd.vz[i] = 0;
+        bool placed = false;
+        for (int k = 0; k < 96 && !placed; k++) {
+          const float a = static_cast<float>(k % 32) * PI_F / 16, far = 2.4f - static_cast<float>(k / 32) * .5f, px = g.crowd.x[i] - std::sin(a) * far, pz = g.crowd.z[i] - std::cos(a) * far;
+          if (g.crowd.walkable(px, pz) && g.crowd.can_reach(i, px, pz) && g.floor->zone[static_cast<size_t>(g.floor->cell(px, pz))] == g.floor->zone[static_cast<size_t>(g.floor->cell(g.crowd.x[i], g.crowd.z[i]))])
+            g.you.x = g.you.last_x = px, g.you.z = g.you.last_z = pz, g.you.yaw = a, placed = true;
+        }
+        g.you.alone = false, g.you.pitch = .16f, g.you.vx = g.you.vz = 0, g.you.since_hit = 9, g.fresh = true;
+        const int hits = g.crowd.bumps[i];
+        for (int n = 0; n < 360 && g.crowd.bumps[find(who.first, who.second)] == hits; n++) {
+          i = find(who.first, who.second), g.crowd.pause[i] = std::max(g.crowd.pause[i], 2.f);
+          g.crowd.player = {g.you.x, g.you.z, g.you.vx, g.you.vz, true};
+          g.you.yaw = std::atan2(g.crowd.x[i] - g.you.x, g.crowd.z[i] - g.you.z);
+          g.you.keys = {1, 0, true, false};
+          frame();
+        }
+        if (lean) for (int n = 0; n < 180; n++) { i = find(who.first, who.second), g.you.yaw = std::atan2(g.crowd.x[i] - g.you.x, g.crowd.z[i] - g.you.z), g.you.keys = {1, 0, true, false}, frame(); }
+        else for (int n = 0; n < 130; n++) {  // back off and let the separation become real, still looking at them
+          i = find(who.first, who.second);
+          g.you.yaw = std::atan2(g.crowd.x[i] - g.you.x, g.crowd.z[i] - g.you.z);
+          const float d = std::hypot(g.crowd.x[i] - g.you.x, g.crowd.z[i] - g.you.z);
+          g.you.keys = {d < 1.6f ? -1.f : 0.f, 0, false, false};
+          if (g.crowd.swing[i] > 0 && n > 8) g.you.keys = {0, 0, false, false};  // stay in reach for the swing itself
+          frame();
+        }
+      };
+      (void)0;
+      const int punches = g.you.punches;
+      if (kind == "same") { approach(people[0]), approach(people[0]), approach(people[0]); }
+      else if (kind == "different") { for (auto &p : people) approach(p); }
+      else if (kind == "lean") approach(people[0], true);
+      else return cmd.fail("punch_test same, different or lean");
+      const bool want = kind == "same";
+      if ((g.you.punches > punches) != want) return cmd.fail(std::format("{} gave {} punches and {} hits", kind, g.you.punches - punches, g.you.hits));
+      cmd.consume();
+      halt();
     });
     terminal_commands::register_terminal_commands(sm, g.terminal.console, [&g] { return g.terminal.open; });
     register_command<std::string>(sm, "expect_feedback", [&](PendingE2ECommand &cmd, std::string has) {
