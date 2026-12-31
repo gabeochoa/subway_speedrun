@@ -38,7 +38,7 @@ for path in sorted(glob.glob('resources/people/*.person')):
     name = os.path.basename(path)[:-7]
     raw = open(path, 'rb').read(); _, count, order, walk, idle, lods = struct.unpack('<6I', raw[:24]); g = np.frombuffer(raw, 'f4', 9, 24)
     heads = np.frombuffer(raw, 'f4', (walk + idle) * 3, 60 + lods * 12).reshape(-1, 3)
-    skin = np.frombuffer(raw, 'u2', count * 4, 60 + lods * 12 + (walk + idle) * 12).reshape(count, 4)
+    worn = open(f'resources/people/{name}.clothes', 'rb').read(); wears = np.frombuffer(worn, 'u1', count, 36).astype(int)
     at = 60 + lods * 12 + (walk + idle) * 12 + count * 8 + order * 2
     packed = np.frombuffer(raw, 'u2', count * (walk + idle) * 4, at).reshape(walk + idle, count, 4)
     BASE = (packed[walk, :, :3] / 65535. * g[6:9] + g[3:6]).astype('f8')
