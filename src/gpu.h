@@ -210,6 +210,11 @@ struct Target {
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) log_error("render target {}x{} is incomplete", w, h);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
   }
+  void drop() {
+    if (draw != read) glDeleteFramebuffers(1, &draw);
+    glDeleteFramebuffers(1, &read), glDeleteTextures(1, &color), glDeleteTextures(1, &depth), glDeleteRenderbuffers(1, &ms_color), glDeleteRenderbuffers(1, &ms_depth);
+    *this = {};
+  }
   void begin() const {
     glBindFramebuffer(GL_FRAMEBUFFER, draw);
     glViewport(0, 0, w, h);

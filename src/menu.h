@@ -70,6 +70,7 @@ inline Setting fullscreen_setting{"fullscreen", "Full screen", 0};
 inline Setting vsync_setting{"vsync", "V-sync", 1};
 inline Setting frame_limit_setting{"frame_limit", "Frame rate limit", 240, 60, 1000};
 inline Setting fov_setting{"fov", "Field of view", 86, 70, 110};
+inline Setting sharpness_setting{"sharpness", "Picture sharpness", 2, 0, 2};  // Low, Medium, High
 inline Setting steps_in_camera_setting{"steps_in_camera", "How much the camera moves with your steps", 1, 0, 2};
 inline constexpr std::array<std::pair<float, const char *>, 4> STEP_AMOUNTS{{{0.f, "None"}, {.5f, "A little"}, {1.f, "Normal"}, {2.f, "More"}}};
 inline std::string station_short(const std::string &id) { return id == "times_sq" ? "Times Sq" : id == "union_sq" ? "Union Sq" : id == "fulton_st" ? "Fulton St" : id; }
@@ -328,6 +329,7 @@ struct Menu {
       setting_row(vsync_setting, "V-sync", "");
       setting_row(frame_limit_setting, "Frame rate limit", "");
       setting_row(fov_setting, "FOV", "");
+      setting_row(sharpness_setting, "Picture sharpness", "");
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == Settings) {
       // A short list of big rows. Each opens a small page, apart from Next trip, which is one value.
@@ -410,6 +412,7 @@ struct Menu {
   }
   static std::string amount(const Setting &s) {
     if (&s == &frame_limit_setting) return s > 240 ? "No limit" : std::format("{}", static_cast<int>(s));
+    if (&s == &sharpness_setting) return std::array{"Low", "Medium", "High"}[static_cast<size_t>(std::clamp(static_cast<int>(s), 0, 2))];
     if (&s == &steps_in_camera_setting) return STEP_AMOUNTS[static_cast<size_t>(step_amount(static_cast<float>(s)))].second;
     if (&s == &volume_setting || &s == &look_speed_setting || s.name.ends_with("_volume")) return std::format("{}%", std::lround(static_cast<float>(s) * 100));
     return switch_only(s) ? (s > 0 ? "On" : "Off") : std::format("{:.2g}", static_cast<float>(s));
@@ -789,7 +792,8 @@ template <class G> void Menu::keys(G &g, float dt) {
     else if (c.kind == Choice::SettingRow) {
       Setting &s = *Setting::all()[static_cast<size_t>(c.index)];
       if ((s.name == "best_ghost" || s.name == "friends_ghost") && (g.mode().chains || !modes::finished(g.mode(), g.options.seed.name))) return noises.push_back({Noise::Denied, at});
-      if (&s == &frame_limit_setting) { static constexpr float LIMITS[] = {60, 120, 144, 240, 1000}; int now = 3; for (int i = 0; i < 5; i++) if (LIMITS[i] == s) now = i; s.set(LIMITS[picking ? (now + 1) % 5 : std::clamp(now + by, 0, 4)]); }
+      if (&s == &sharpness_setting) s.set(static_cast<float>(picking ? (static_cast<int>(s) + 1) % 3 : std::clamp(static_cast<int>(s) + by, 0, 2)));
+      else if (&s == &frame_limit_setting) { static constexpr float LIMITS[] = {60, 120, 144, 240, 1000}; int now = 3; for (int i = 0; i < 5; i++) if (LIMITS[i] == s) now = i; s.set(LIMITS[picking ? (now + 1) % 5 : std::clamp(now + by, 0, 4)]); }
       else if (&s == &steps_in_camera_setting) {
         const int now = step_amount(static_cast<float>(s)), next = picking ? (now + 1) % 4 : std::clamp(now + by, 0, 3);
         s.set(STEP_AMOUNTS[static_cast<size_t>(next)].first);

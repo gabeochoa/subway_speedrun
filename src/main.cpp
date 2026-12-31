@@ -621,6 +621,7 @@ struct Game : Run {
   Clock::time_point station_at{};
   double station_ms = 0;
   void draw() {
+    if ((window || options.scripted) && options.scale == Options{}.scale) film.sharp(std::array{.5f, .85f, 1.25f}[static_cast<size_t>(std::clamp(static_cast<int>(menu::sharpness_setting), 0, 2))], options.samples);
     if (in_tunnel) return loading_draw();
     // While you move through the menu, a slow station behind it doesn't get to hold the highlight: its last
     // finished picture stands in. The moment you rest, the station goes on.
