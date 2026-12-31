@@ -32,6 +32,19 @@ struct Date {
     const year_month_day at{day};
     return std::format("{}{:02}{:02}", int(at.year()), unsigned(at.month()), unsigned(at.day()));
   }
+  // The trip a day hands out. Fulton St joins the daily on Jan 11, 2027 and not before, so
+  // every day up to then keeps the date as its seed and the trip it always had. From that day
+  // a hash of the day number gives about a third of the days to Fulton St, and those days
+  // carry FULT and the day number as their seed instead of the date: the station is in the
+  // name, the way an ordinary Fulton St seed has it. The other days keep the date, which
+  // still hashes between the first two stations. Typing the date of a Fulton St day still
+  // gives the old typed trip for that number, because a typed seed never moves; it just is
+  // not that day's daily. The book keeps naming every day by its date, so old results and
+  // streaks read exactly as they did.
+  std::string trip_seed() const {
+    if (day < sys_days{2027y / January / 11} || Crowd::scramble(static_cast<uint32_t>(number()) * 2654435761u + 0xf017u) % 3 != 2) return seed();
+    return std::format("FULT{:04}", number());
+  }
   std::string said(bool year = false) const {
     static constexpr const char *DAYS[] = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
     static constexpr const char *MONTHS[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
@@ -77,11 +90,16 @@ inline bool started_in_time(Date day, std::time_t started) { return started >= m
 // The day a seed is, if it is one. A year ahead as well, so looking at a day that has not
 // happened yet is seen for what it is and spends that day's one try.
 inline std::optional<Date> of_seed(const std::string &seed) {
-  if (seed.size() != 8 || seed.find_first_not_of("0123456789") != std::string::npos) return {};
-  const year_month_day at{year(std::stoi(seed.substr(0, 4))) / month(static_cast<unsigned>(std::stoi(seed.substr(4, 2)))) / day(static_cast<unsigned>(std::stoi(seed.substr(6, 2))))};
-  if (!at.ok()) return {};
-  const Date date{sys_days{at}};
-  return date >= Date::first() && date <= today() + 366 ? std::optional<Date>(date) : std::nullopt;
+  if (seed.size() != 8) return {};
+  std::optional<Date> date;
+  if (seed.starts_with("FULT") && seed.substr(4).find_first_not_of("0123456789") == std::string::npos) date = Date::first() + (std::stoi(seed.substr(4)) - 1);
+  else if (seed.find_first_not_of("0123456789") == std::string::npos) {
+    const year_month_day at{year(std::stoi(seed.substr(0, 4))) / month(static_cast<unsigned>(std::stoi(seed.substr(4, 2)))) / day(static_cast<unsigned>(std::stoi(seed.substr(6, 2))))};
+    if (at.ok()) date = Date{sys_days{at}};
+  }
+  // Only the seed a day really hands out is that day. A date typed for a Fulton St day is an
+  // ordinary old seed, and so is a FULT name with a day number that day never gave out.
+  return date && *date >= Date::first() && *date <= today() + 366 && date->trip_seed() == seed ? date : std::nullopt;
 }
 
 // One day of it. The try that counted is kept apart from practice, and an old day played later

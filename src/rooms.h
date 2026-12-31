@@ -139,13 +139,21 @@ class Rooms {
                                                       {"soft_", {.8f, .015f, 0, 0, 0}}, {"cloth_", {1.25f, 0, 0, 0, 0}},   // cotton: rough enough that the grazing highlight in room.fs is nothing at all
                                                        {"decal_", {.6f, .025f, 0, 0, 0}},  {"wet_", {.04f, .10f, 0, 0, 0}},   {"shiny_", {.12f, .06f, 0, 0, 0}}};
     if (const auto kind = KINDS.find(m.substr(0, m.find('_') + 1)); kind != KINDS.end()) return kind->second;
-    if (m.starts_with("ts_")) {  // Times Sq says it the other way round, hall_wall
+    if (m.starts_with("ts_") || m.starts_with("fs_")) {  // Times Sq and Fulton St say it the other way round, hall_wall
+      const std::string own = m.substr(3);
+      if (m == "fs_dey_wall") return {.78f, .014f, 0, .3f, .25f};  // matte metal panels; the tile wall surface put a bright reflection band across them at one height
       if (m.ends_with("_wall")) return look("wall_l");
+      // Fulton's old floors are dark tile, however low you look along them. Metal was
+      // already nothing here; roughness at the cloth end kills the grazing room
+      // reflection that was lifting near-black paint over the walls beside it.
+      if (m.starts_with("fs_") && m.ends_with("floor")) return {1.25f, .005f, 0, .45f, 0, 1};
+      if (m == "fs_soft_dey") return {1.08f, .008f, 0, .45f, 0, 1};  // worn stone: the tubes lie on it softly in the middle distance, without turning it into a mirror
+      if (m == "fs_underpass_ceiling") return {.18f, .05f, 0, .2f, .35f, .3f};  // glossy paint between the coves, nearly black where no lamp hits it
       if (m.ends_with("floor")) return look("floor_mezz");
       if (m.ends_with("ceiling")) return look("ceiling_l");
-      if (m == "ts_sign_faces") return {.95f, .006f, 0, 0, 0, 0, .5f};  // printed ink, not a screen: a board under a lamp does not outshine the tile beside it
-      if (m == "ts_glass" || m == "ts_mural") return {.14f, .05f, m == "ts_glass" ? .9f : .12f, 0, 0};
-      return look(m == "ts_mosaic" ? "hall_wall" : m == "ts_poem" ? "notice" : m.substr(3));
+      if (own == "sign_faces") return {.95f, .006f, 0, 0, 0, 0, .5f};  // printed ink, not a screen: a board under a lamp does not outshine the tile beside it
+      if (own == "glass" || own == "mural") return {.14f, .05f, own == "glass" ? .9f : .12f, 0, 0};
+      return look(own == "mosaic" ? "hall_wall" : own == "poem" ? "notice" : own);
     }
     if (m == "wall_bway") return {.22f, .05f, 0, 0, 0, .7f};
     if (m.starts_with("wall_")) return {.28f, .045f, 0, .75f, 0, .7f};

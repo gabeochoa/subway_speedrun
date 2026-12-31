@@ -8,6 +8,7 @@ static Idea screens_that_change({
         [](Game &g, const View &, const Zones &) {
           static constexpr const char *FACES[] = {"screens_that_change", "change_screen_1", "change_screen_2",
                                                   "change_screen_3", "change_screen_4", "change_screen_5"};
+          if (!g.riding() || g.station->name != "union_sq") return;
           const float t = std::fmod(g.crowd.time(), 18.f);
           const int face = static_cast<int>(t / 6.f) * 2 + (std::fmod(t, 6.f) > 5.4f ? 1 : 0);
           const Game::Place at = g.place("strip", -27.10f, 67.30f);

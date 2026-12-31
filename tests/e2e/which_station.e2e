@@ -21,7 +21,7 @@ key ENTER
 until 14
 expect_same a_while
 
-# Any trip in the other one, by name.
+# Any trip in any of them, by name.
 key /
 type "station union"
 key TAB
@@ -34,9 +34,15 @@ expect_terminal_output_contains "Times Sq-42 St"
 type "route s-grand-central 7-queens"
 key ENTER
 expect_terminal_output_contains "off the S to Grand Central, onto the 7 to Flushing-Main St"
+type "station fulton-st"
+key ENTER
+expect_terminal_output_contains "Fulton St"
+type station
+key ENTER
+expect_terminal_output_contains "You are at Fulton St"
 type "station grand-central"
 key ENTER
 expect_terminal_output_contains "There is no grand-central yet"
-type "station either"
+type "station any"
 key ENTER
 key ESC

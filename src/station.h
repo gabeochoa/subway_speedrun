@@ -47,7 +47,10 @@ struct Station {
           const Spot shift = p.shift[p.zone[c]];
           const float x = p.x0 + (static_cast<float>(c % static_cast<size_t>(p.w)) + .5f) * FloorPlan::CELL + shift.x;
           const float z = p.z0 + (static_cast<float>(c / static_cast<size_t>(p.w)) + .5f) * FloorPlan::CELL + shift.z;
-          for (float d = 0; d <= e.shape.run; d += 1) { const raylib::Vector3 q = to_world(e.at, 0, d); if (std::hypot(x - q.x, z - q.z) < 1.1f) p.belt[c] = 0; }
+          // Close along the lane, and no wider than it. A metre between samples at 1.1 m
+          // cleared strips of the lane beside a paired escalator while its steps kept
+          // moving, and it left a few carried cells at the ends of the long one.
+          for (float d = 0; d <= e.shape.run; d += .25f) { const raylib::Vector3 q = to_world(e.at, 0, d); if (std::hypot(x - q.x, z - q.z) < .8f) p.belt[c] = 0; }
         }
       }
     }
@@ -200,7 +203,7 @@ inline void lay_out(Station &station) {
   Station *s = &station;
   const std::string &name = s->name;
   const std::string file = "resources/rooms/" + name + ".plan";
-  s->rooms.own = name == "times_sq" ? "ts_" : "";
+  s->rooms.own = name == "times_sq" ? "ts_" : name == "fulton_st" ? "fs_" : "";  // Union Sq came first, so its own pictures have no letters in front
   Shine plain;
   plain.x0 = -1000, plain.x1 = 1000;
   std::map<std::string, int> shine_of;  // most pieces have lamps of their own. The stairs to the street share the highest ones

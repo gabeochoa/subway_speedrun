@@ -79,7 +79,7 @@ inline Idea idea{{
           h.write(h.bold, "The way you went", x + 22, y + 20, 36, Hud::CHALK);
           h.box(x + 22, y + 72, 30, 6, Hud::CHALK), h.write(h.plain, "you", x + 62, y + 60, 26, Hud::SOFT);
           if (!perfect.empty()) h.box(x + 140, y + 72, 30, 6, {246, 190, 40, 255}), h.write(h.plain, "perfect run", x + 180, y + 60, 26, Hud::SOFT);
-          const char *NAME[] = {laid_for.starts_with("Times") ? "Lower" : "L", "Platforms", "Mezzanine", "Street"};
+          const char *NAME[] = {g.station->name == "fulton_st" ? "A C" : laid_for.starts_with("Times") ? "Lower" : "L", "Platforms", "Mezzanine", "Street"};
           float top = y + 92;
           for (int lay : layers) {
             float ax = 1e9, az = 1e9, bx = -1e9, bz = -1e9;

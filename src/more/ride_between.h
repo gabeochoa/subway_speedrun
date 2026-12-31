@@ -1,5 +1,5 @@
 #pragma once
-// You made it, so stay on. Enter shuts the doors, the tunnel goes by, and at the other station the next trip starts from this
+// You made it, so stay on. Enter shuts the doors, the tunnel goes by, and at the next station the next trip starts from this
 // very train. Everything you have caught without getting off is on the board while you ride.
 
 namespace ride_between {
@@ -31,7 +31,7 @@ static const std::vector<Line> &lines() {
       {"union_sq", "L", "West Side", {"6 Av", "8 Av"}},
       {"union_sq", "L", "Brooklyn", {"3 Av", "1 Av"}},
       {"union_sq", "45", "Uptown", {"Grand Central-42 St"}},
-      {"union_sq", "45", "Downtown", {"Brooklyn Bridge"}},
+      {"union_sq", "45", "Downtown", {"Brooklyn Bridge", "Fulton St"}},
       {"union_sq", "6", "Uptown", {"23 St", "28 St"}},
       {"union_sq", "6", "Downtown", {"Astor Pl", "Bleecker St"}},
       {"times_sq", "NQ", "Downtown", {"34 St-Herald Sq", "14 St-Union Sq"}},
@@ -41,10 +41,19 @@ static const std::vector<Line> &lines() {
       {"times_sq", "1", "Uptown", {"50 St", "59 St-Columbus Circle"}},
       {"times_sq", "1", "Downtown", {"34 St-Penn Station", "28 St"}},
       {"times_sq", "23", "Uptown", {"72 St"}},
-      {"times_sq", "23", "Downtown", {"34 St-Penn Station", "14 St"}},
+      {"times_sq", "23", "Downtown", {"34 St-Penn Station", "14 St", "Chambers St", "Park Place", "Fulton St"}},
       {"times_sq", "7", "Queens", {"5 Av", "Grand Central-42 St"}},
       {"times_sq", "7", "Hudson Yards", {"34 St-Hudson Yards"}},
       {"times_sq", "S", "Grand Central", {"Grand Central-42 St"}},
+      {"fulton_st", "A", "Uptown", {"Chambers St", "Canal St"}},
+      {"fulton_st", "C", "Uptown", {"Chambers St", "Canal St", "Spring St"}},
+      {"fulton_st", "AC", "Brooklyn", {"High St", "Jay St"}},
+      {"fulton_st", "JZ", "Brooklyn & Queens", {"Chambers St", "Bowery"}},
+      {"fulton_st", "JZ", "Downtown", {"Broad St"}},
+      {"fulton_st", "45", "Uptown", {"Brooklyn Bridge", "14 St-Union Sq"}},
+      {"fulton_st", "45", "Downtown", {"Wall St", "Bowling Green"}},
+      {"fulton_st", "23", "Uptown", {"Park Place", "Chambers St", "14 St", "34 St-Penn Station", "Times Sq-42 St"}},
+      {"fulton_st", "23", "Brooklyn", {"Wall St", "Clark St"}},
   };
   return all;
 }
@@ -56,10 +65,9 @@ static bool can_ride(const Game &g) { return g.riding() && !g.mode().chains && g
 // A trip that starts on a train at that station, and on the same one if it goes there.
 static Seed find(const std::string &station, const std::string &letter, const std::string &bound) {
   const FloorPlan plan = FloorPlan::read("resources/rooms/" + station + ".plan");
-  Seed spare = Seed::any();
+  Seed spare = Seed::any_for(station);
   for (int i = 0; i < 3000; i++) {
-    const Seed s = Seed::any();
-    if (s.station() != station) continue;
+    const Seed s = Seed::any_for(station);
     Trip t;
     t.plan(plan, s.number());
     if (t.came < 0) continue;
@@ -82,10 +90,20 @@ static void turn_to(Part p) { ride.part = p, ride.since = 0; }
 
 static void set_off(Game &g) {
   const Service &on = mine(g);
-  const std::string here = g.station->name, there = !g.options.room.empty() ? here : std::string(Seed::STATIONS[here == Seed::STATIONS[0]]);
+  const std::string here = g.station->name;
   const auto line = std::ranges::find_if(lines(), [&](const Line &l) { return l.station == here && l.letters.find(on.letter) != std::string_view::npos && l.bound == on.bound; });
-  const std::string stops_at = there == "times_sq" ? "Times Sq-42 St" : "14 St-Union Sq";
-  ride.stops = {here == "times_sq" ? "Times Sq-42 St" : "14 St-Union Sq"};
+  auto called = [](const std::string &station) { return station == "times_sq" ? "Times Sq-42 St" : station == "fulton_st" ? "Fulton St" : "14 St-Union Sq"; };
+  // A train that really stops at another station in the game takes you there: the 4 5 between
+  // Union Sq and Fulton St, the 2 3 between Times Sq and Fulton St, the broadway trains as
+  // before. One that stops at none of them hands you the next station the old way, with
+  // Fulton St handing you back to Union Sq.
+  std::string there = here == Seed::STATIONS[0] ? std::string(Seed::STATIONS[1]) : std::string(Seed::STATIONS[0]);
+  if (line != lines().end())
+    for (const char *station : Seed::STATIONS)
+      if (station != here && std::ranges::contains(line->stops, called(station))) there = station;
+  if (!g.options.room.empty()) there = here;
+  const std::string stops_at = called(there);
+  ride.stops = {called(here)};
   if (line != lines().end()) ride.stops.insert(ride.stops.end(), line->stops.begin(), line->stops.end());
   ride.goes_there = here != there && ride.stops.back() == stops_at;
   if (!ride.goes_there) ride.stops.push_back(stops_at);

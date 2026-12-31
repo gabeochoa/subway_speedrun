@@ -140,7 +140,7 @@ static constexpr Spot SPOTS[] = {
 static Idea light_pools({.name = "light_pools",
                          .about = "Light pools on the 4 5 6 islands, and dark tracks beside them", .part = true,
                          .things = [](Game &g, const View &, const Zones &seen) {
-                           if (!g.riding()) return;
+                           if (!g.riding() || g.station->name != "union_sq") return;  // Union Sq coordinates, and Fulton St has a lex_down of its own
                            for (const pools::Spot &s : pools::SPOTS) {
                              const Game::Place at = g.place(s.zone, s.cx, s.cd);
                              if (!seen[at.zone]) continue;

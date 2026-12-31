@@ -1,5 +1,5 @@
 #pragma once
-// One of the long banks stands still today, picked by the seed, at Union Sq or at Times Sq.
+// One of the long banks stands still today, picked by the seed, at whichever station you are in.
 // Its steps stay where they stopped and people walk up it like stairs.
 
 namespace dead_escalator {
