@@ -224,7 +224,7 @@ static int play_scripts(Game &g, int argc, char **argv) {
         }
         if (yaw > 90 || ++seen != which) continue;
         clear(i, yaw, angle, cx, cz);
-        g.crowd.pause[i] = rest > .5f ? 30.f : 0.f, g.crowd.rest[i] = rest, g.crowd.yaw[i] = g.crowd.last_yaw[i] = yaw, g.crowd.phase[i] = g.crowd.last_phase[i] = .3f;
+        g.crowd.who[i] = 0, g.crowd.pause[i] = rest > .5f ? 30.f : 0.f, g.crowd.rest[i] = rest, g.crowd.yaw[i] = g.crowd.last_yaw[i] = yaw, g.crowd.phase[i] = g.crowd.last_phase[i] = .3f;
         g.you.x = g.you.last_x = cx, g.you.z = g.you.last_z = cz;
         g.you.yaw = std::atan2(g.crowd.x[i] - cx, g.crowd.z[i] - cz), g.you.pitch = .12f, g.you.alone = false, g.fresh = true;
         std::printf("coffee carrier %zu body %.2f zone %s, clear line checked\n", i, who, g.floor->zones[g.floor->zone[c]].c_str());
