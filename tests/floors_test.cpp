@@ -90,10 +90,6 @@ int main() {
   {
     std::ofstream f("output/two_floors.plan");
     f << R"(
-hard 1500 1.12 4
-trip low high
-trip high low
-trip low high
 zone down 0 0
 zone up -40 0
 zone stairs -80 0
@@ -150,7 +146,9 @@ goal high 1 spot 50 28
   check(plan.left(high, cell(5, 5)) < 60 && plan.left(low, cell(45, 25)) < 70, "both floors can reach each other");
   check(std::fabs(plan.left(high, cell(85, 17.1f)) - plan.left(high, cell(45, 17.4f))) < 1, "distance carries on across an edge");
   check(plan.left(low, cell(54, 18)) > plan.left(low, cell(114, 17)) - 60 && plan.left(high, cell(114, 13)) < 25, "the escalator goes up");
-  check(plan.hard.people == 1500 && plan.hard.times == 1.12f && plan.hard.extra == 4 && plan.trips == std::vector<std::pair<size_t, size_t>>{{0, 1}, {1, 0}}, "the head of the plan can say how hard it is and which trips it offers, each of them once");
+  { std::ofstream f("output/two_floors.plan", std::ios::app); f << "hard 1500 1.12 4\ntrip low high\ntrip high low\ntrip low high\n"; }
+  { const FloorPlan plan = FloorPlan::read("output/two_floors.plan");
+  check(plan.hard.people == 1500 && plan.hard.times == 1.12f && plan.hard.extra == 4 && plan.trips == std::vector<std::pair<size_t, size_t>>{{0, 1}, {1, 0}}, "the head of the plan can say how hard it is and which trips it offers, each of them once"); }
   {
     std::ofstream f("output/two_floors.plan", std::ios::app);
     f << "trip low moon\n";
