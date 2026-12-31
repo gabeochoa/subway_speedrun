@@ -4,7 +4,7 @@
 namespace corridor_echo {
 inline float steps = -1;
 inline int played = 0;
-inline Idea idea{{.name = "corridor_echo", .about = "echo in the corridors", .part = true, .start = [](Game &) { steps = -1; }, .sound = [](Game &g, Sounds &s, float) {
+inline Idea idea{{.name = "corridor_echo", .about = "echo in the corridors", .part = true, .start = [](Game &) { steps = -1; played = 0; }, .sound = [](Game &g, Sounds &s, float) {
   const float was = std::exchange(steps, g.you.steps);
   if (was < 0 || std::floor(g.you.steps) <= std::floor(was) || g.you.steps - was > .5f || g.inside() >= 0) return;
   const std::string &zone = g.floor->zones[g.floor->zone[g.here()]];
