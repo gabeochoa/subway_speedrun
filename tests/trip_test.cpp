@@ -442,10 +442,11 @@ static void check_perfect(auto start, Workers &cores) {
         }
     ratio += p.time / r.trip.best / 12;
   }
-  std::printf("      a perfect run takes %.0f%% of the time a good walk would with nobody in the way\n", 100 * ratio);
+  std::printf("      a perfect run takes %.1f%% of the time a good walk would with nobody in the way\n", 100 * ratio);
   std::printf("      one ordinary good run at each: %d top, %d gold, %d silver, %d bronze, %d nothing\n", medals[Trip::Top], medals[Trip::Gold], medals[Trip::Silver], medals[Trip::Bronze], medals[Trip::NoMedal]);
   check(made == 12 && top == 12, "the computer finds a perfect run for every trip, and it plays back exactly");
   check(waited == 0, "your train is there before a perfect run is");
+  check(ratio < .70f, std::format("and the search is faster than the narrow one it replaced ({:.1f}% of a good walk)", 100 * ratio));
   check(cut <= .02f, std::format("a perfect run never puts more than two centimetres of the body inside anything solid ({:.1f} cm at the worst)", cut * 100));
   check(tight < .005f * walking, std::format("nobody cuts a corner through what is in the way ({:.2f}% of the time nearer than 12 cm)", 100 * tight / walking));
   const Run r = start(5, cores);
