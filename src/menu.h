@@ -124,9 +124,16 @@ inline void modifier_toggle(const std::vector<Modifier> &every, size_t at) {
   modifier_set(every[at], lighting);
 }
 inline std::string modifier_instead(const std::vector<Modifier> &every, const Modifier &m) {
-  std::string out;
-  for (const Modifier &o : every) if (modifiers_clash(m, o)) out += (out.empty() ? "Instead of " : " and ") + o.label;
-  return out.empty() ? out : out + ".";
+  std::vector<std::string> names;
+  for (const Modifier &o : every) if (modifiers_clash(m, o)) names.push_back(o.label == "Walking only" ? "Walk only" : o.label);
+  if (names.empty()) return "";
+  std::string out = "Instead of ";
+  for (size_t i = 0; i < names.size(); i++) out += (i ? i + 1 == names.size() ? " and " : ", " : "") + names[i];
+  return out + ".";
+}
+inline void reconcile_modifiers() {
+  const auto every = all_modifiers();
+  for (size_t i = 0; i < every.size(); i++) if (modifier_on(every[i])) for (size_t j = i + 1; j < every.size(); j++) if (modifiers_clash(every[i], every[j])) modifier_set(every[j], false);
 }
 
 struct Canvas;

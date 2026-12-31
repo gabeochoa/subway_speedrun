@@ -1040,7 +1040,7 @@ int main(int argc, char **argv) {
   o.ride = !o.no_ride && (o.loading_times || !quiet) && !o.scripted && o.room != "hall" && !o.perfect && !o.best && o.keys.empty() && !o.bench;
   controls::file = settings_file().parent_path() / "controls.txt";  // a script has a home of its own, so what it changes stays there
   if (!quiet) controls::load(controls::file);
-  if (!quiet) Setting::load(settings_file());  // a test or a picture is the same for everybody
+  if (!quiet) Setting::load(settings_file()), menu::reconcile_modifiers();  // a test or a picture is the same for everybody
   for (const std::string &s : o.set) {
     const size_t is = s.find('=');
     Setting *it = Setting::find(s.substr(0, is));

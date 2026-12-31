@@ -137,3 +137,4 @@ type "set volume 1"
 key ENTER
 key ESC
 
+expect_modifier_pairs

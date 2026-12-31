@@ -298,6 +298,22 @@ static int play_scripts(Game &g, int argc, char **argv) {
       if (!wrong.empty()) return cmd.fail(wrong);  // mixing it all again next frame would not change a sample
       cmd.consume();
     });
+    register_command(sm, "expect_modifier_pairs", [&](PendingE2ECommand &cmd) {
+      using namespace menu;
+      const auto every = all_modifiers();
+      bool ok = every.size() == 11;
+      for (size_t a = 0; a < every.size(); a++) for (size_t b = 0; b < every.size(); b++) if (a != b) {
+        for (const Modifier &m : every) modifier_set(m, false);
+        modifier_toggle(every, a), modifier_toggle(every, b);
+        ok &= modifier_on(every[b]) && modifier_on(every[a]) == !modifiers_clash(every[a], every[b]);
+      }
+      for (const Modifier &m : every) modifier_set(m, false);
+      Setting::find("noon")->set(1), Setting::find("rain_at_night")->set(1);
+      reconcile_modifiers();
+      ok &= *Setting::find("noon") > 0 && *Setting::find("rain_at_night") == 0;
+      for (const Modifier &m : every) modifier_set(m, false);
+      cmd.expect(ok, "a modifier pair doesn't follow the one clash rule");
+    });
     register_command(sm, "every_setting_once", [&](PendingE2ECommand &cmd) {
       // The settings a player wants are each on one menu page, and the station's switches are on none of them.
       using namespace menu;

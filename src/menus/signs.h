@@ -96,7 +96,7 @@ const Worn signs{Look{.name = "signs", .title = "Station signs", .number = 0, .s
           c.text("Weather", x + 360, y + 66, 30, soft, false);
           c.rounded(x + 28, y + 104, 285, 82, 41, {38, 38, 42, 255});
           c.rounded(x + 352, y + 104, 193, 82, 41, {38, 38, 42, 255});
-          c.text("The rest", x + 36, y + 202, 30, soft, false);
+          c.text("Any of these", x + 36, y + 202, 30, soft, false);
           for (size_t k = 0; k < every.size(); k++) {
             const float cx = k < 3 ? x + 76 + k * 92 : k < 5 ? x + 400 + (k - 3) * 92 : x + 76 + (k - 5) * 92, cy = y + (k < 5 ? 145 : 276);
             Hud::modifier_icon(every[k].id, cx * c.u, c.Y(cy), 32 * c.u, every[k].color, modifier_on(every[k]));
