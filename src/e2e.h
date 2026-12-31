@@ -195,6 +195,7 @@ static int play_scripts(Game &g, int argc, char **argv) {
         break;
       }
       cmd.consume();
+    });
     // Walk into people on purpose, through the real simulation: the same person three times
     // with real separation between, three different people, or leaning on somebody.
     register_command<std::string>(sm, "punch_test", [&](PendingE2ECommand &cmd, std::string kind) {
