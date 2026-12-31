@@ -25,7 +25,7 @@ static Idea rolling_suitcases(
            const float now = g.crowd.time(), dt = last < 0 ? 0.f : std::clamp(now - last, 0.f, .1f);
            last = now;
            for (const CrowdView::Seat &s : g.view.close_up()) {
-             if ((s.rest > 1 && s.rest < CrowdView::BUSY) || s.rest >= CrowdView::PLAYING) continue;
+             if ((s.rest > 1 && s.rest < CrowdView::BUSY) || s.rest >= CrowdView::PLAYING) continue;  // carrying is past this too, so full hands stay full of pizza
              const uint32_t dice = Crowd::scramble(std::bit_cast<uint32_t>(s.who));
              if (Crowd::share(dice, 0) < .67f || Crowd::share(dice, 41) > .07f || s.rest >= CrowdView::BUSY || Crowd::share(dice, 43) <= .20f || Crowd::share(dice, 45) <= .16f || Crowd::share(dice, 48) <= .06f || Crowd::share(dice, 44) <= .42f || Crowd::share(dice, 57) <= .06f || Crowd::share(dice, 46) <= .22f || Crowd::share(dice, 58) <= .18f) continue;  // one thing per person: no bag, phone, cup, guitar, pizza, shopping, board, umbrella or mat
              const size_t colour = Crowd::scramble(dice + 7) % 4;

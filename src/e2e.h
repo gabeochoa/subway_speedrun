@@ -172,6 +172,30 @@ static int play_scripts(Game &g, int argc, char **argv) {
       if (at.empty()) return cmd.fail(std::format("no part of the station is called {}", zone));
       at[0].take(g.you), cmd.consume();
     });
+    // Put the camera round somebody carrying a pizza, for looking at the pose.
+    register_command<int, float, float>(sm, "pizza_shot", [&](PendingE2ECommand &cmd, int which, float angle, float rest) {
+      int seen = -1;
+      for (size_t i = 0; i < g.crowd.x.size(); i++) {
+        const float who = static_cast<float>(g.view.body(g.crowd.kind[i], Crowd::scramble(g.crowd.dice[i] + 977 * (g.crowd.place[i] + 1u)))) + g.crowd.luck[i] * .99f;
+        const size_t c = static_cast<size_t>(g.floor->cell(g.crowd.x[i], g.crowd.z[i]));
+        if (!CrowdView::carries_pizza(who) || g.floor->car[g.floor->zone[c]] >= 0 || g.floor->wall[c] < 1.2f || ++seen != which) continue;
+        if (rest < 0) {  // on the stairs, mid-step
+          for (size_t k = 0; k < g.floor->cells(); k++) if (g.floor->steep[k] && g.floor->open[k] && g.floor->wall[k] > 1.4f && g.floor->zones[g.floor->zone[k]] == "main") {
+            g.crowd.x[i] = g.crowd.last_x[i] = g.floor->x0 + (static_cast<float>(k % static_cast<size_t>(g.floor->w)) + .5f) * FloorPlan::CELL;
+            g.crowd.z[i] = g.crowd.last_z[i] = g.floor->z0 + (static_cast<float>(k / static_cast<size_t>(g.floor->w)) + .5f) * FloorPlan::CELL;
+            break;
+          }
+          rest = 0;
+        }
+        g.crowd.pause[i] = rest > .5f ? 30.f : 0.f, g.crowd.rest[i] = rest, g.crowd.yaw[i] = g.crowd.last_yaw[i] = .6f, g.crowd.phase[i] = g.crowd.last_phase[i] = .3f;
+        const float a = .6f + angle;
+        g.you.x = g.you.last_x = g.crowd.x[i] + std::sin(a) * 2.2f, g.you.z = g.you.last_z = g.crowd.z[i] + std::cos(a) * 2.2f;
+        g.you.yaw = std::atan2(g.crowd.x[i] - g.you.x, g.crowd.z[i] - g.you.z), g.you.pitch = .12f, g.you.alone = false, g.fresh = true;
+        std::printf("pizza carrier %zu body %.2f zone %s\n", i, who, g.floor->zones[g.floor->zone[static_cast<size_t>(g.floor->cell(g.crowd.x[i], g.crowd.z[i]))]].c_str());
+        break;
+      }
+      cmd.consume();
+    });
     terminal_commands::register_terminal_commands(sm, g.terminal.console, [&g] { return g.terminal.open; });
     register_command<std::string>(sm, "expect_feedback", [&](PendingE2ECommand &cmd, std::string has) {
       std::ifstream f(g.feedback.kept);

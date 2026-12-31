@@ -17,13 +17,13 @@ inline void hand_out_bags(const CrowdView &view, Rooms &rooms) {
       p.sx = s.sx, p.floor = s.y, p.sz = s.sz;
       what.placed.push_back(p);
     };
-    if (const auto h = view.phone(s)) place(phones, *h, {1, 1, 1});
+    if (!CrowdView::carries_pizza(s)) if (const auto h = view.phone(s)) place(phones, *h, {1, 1, 1});
     if (view.by_name(s) || (s.rest > 1 && s.rest < CrowdView::BUSY) || s.rest >= CrowdView::PLAYING) continue;  // whatever they had is on the floor or in their lap
     const uint32_t dice = Crowd::scramble(std::bit_cast<uint32_t>(s.who));
     float pick = Crowd::share(dice, 0);
     for (const Kind &k : BAGS) {
       if ((pick -= k.share) > 0) continue;
-      place(rooms.piece(k.name), view.hold(s, k.in_hand), DYES[Crowd::scramble(dice) % std::size(DYES)]);
+      if (!(k.in_hand && CrowdView::carries_pizza(s))) place(rooms.piece(k.name), view.hold(s, k.in_hand), DYES[Crowd::scramble(dice) % std::size(DYES)]);
       break;
     }
   }

@@ -49,6 +49,7 @@ public:
   static constexpr int LODS = 5;
   static constexpr float SITTING = 2, SITTING_WITH_PHONE = 2.5f, BUSY = 3;  // for rest. BUSY and up: the legs walk or stand, the rest of them is on the phone
   // Playing an instrument (tools/people_playing.py). idle runs 0 to 2, there and back, so a piece puts the hands in time with its music.
+  static constexpr float CARRYING = 20;  // a pizza box with both hands (tools/people_pizza.py)
   static constexpr float PLAYING = 10, BOWING = 10, KEYS = 11, SQUEEZING = 12, STRUMMING = 13, FLUTE = 14, BOWING_SITTING = 15, DRUMMING = 16, STRUMMING_SITTING = 17, SAW = 18;
   static constexpr float FAR_EDGE[LODS] = {4.f, 9.f, 18.f, 34.f, 1e9f};
   std::vector<PersonKind> kinds;  // the kinds a seed draws, in people.txt order. There are more bodies than kinds
@@ -77,6 +78,12 @@ public:
   // Somebody a piece asked for by name, in a uniform, rather than somebody the crowd drew. What they
   // carry is the piece's business, so the bags and skateboards of the crowd leave them alone.
   bool by_name(const Seat &s) const { return asked_for[static_cast<size_t>(s.who)]; }
+  // Exactly who carried a pizza before their arms knew how: no bag in that hand, and the same dice.
+  static bool carries_pizza(float who) {
+    const uint32_t dice = Crowd::scramble(std::bit_cast<uint32_t>(who));
+    return !(Crowd::share(dice, 0) >= .46f && Crowd::share(dice, 0) < .67f) && Crowd::share(dice, 48) <= .06f;
+  }
+  static bool carries_pizza(const Seat &s) { return s.rest >= CARRYING; }
   struct Hold { raylib::Vector3 at; float twist; };  // where a bag goes on a body, and how far that part of it has turned
   std::vector<Seat> sitters;  // whoever has a seat. They stay in it, so they are not part of the crowd
   // Somebody who is not there: a run being walked again. Never in the crowd, so nobody sees them,
@@ -114,8 +121,8 @@ private:
   struct StandIn { size_t body; float share; };
   std::vector<std::vector<StandIn>> stand_ins;  // the other bodies a kind can be seen in
   std::vector<char> asked_for;
-  std::vector<float> lows, sizes, sit_lows, sit_sizes, play_lows, play_sizes, drops, tones, plain;  // tones: skin. plain: how light their top, trousers, shoes and hair are
-  int walk_frames = 24, idle_frames = 24, sit_frames = 8, play_frames = 18;
+  std::vector<float> lows, sizes, sit_lows, sit_sizes, play_lows, play_sizes, pizza_lows, pizza_sizes, drops, tones, plain;  // tones: skin. plain: how light their top, trousers, shoes and hair are
+  int walk_frames = 24, idle_frames = 24, sit_frames = 8, play_frames = 18, pizza_frames = 9;
   GLuint vao = 0, seats = 0, ghost_seats = 0, motion = 0, photos = 0, blob_vao = 0;
   gpu::Program solid, hair, blob, ghost_program;
   std::vector<uint16_t> bucket;
@@ -186,6 +193,13 @@ public:
       auto play_heads = gpu::take<raylib::Vector3>(played, static_cast<size_t>(play_frames));
       auto play_more = gpu::take<uint16_t>(played, static_cast<size_t>(points) * static_cast<size_t>(play_frames) * 4);
       m.head.insert(m.head.end(), play_heads.begin(), play_heads.end()), moves.back().data.insert(moves.back().data.end(), play_more.begin(), play_more.end());
+      std::ifstream carried(std::filesystem::path(path).replace_extension(".pizza"), std::ios::binary);
+      gpu::take<uint32_t>(carried, 3);
+      auto pizza_box = gpu::take<float>(carried, 6);
+      pizza_lows.insert(pizza_lows.end(), &pizza_box[0], &pizza_box[0] + 3), pizza_sizes.insert(pizza_sizes.end(), &pizza_box[3], &pizza_box[3] + 3);
+      auto pizza_heads = gpu::take<raylib::Vector3>(carried, static_cast<size_t>(pizza_frames));
+      auto pizza_more = gpu::take<uint16_t>(carried, static_cast<size_t>(points) * static_cast<size_t>(pizza_frames) * 4);
+      m.head.insert(m.head.end(), pizza_heads.begin(), pizza_heads.end()), moves.back().data.insert(moves.back().data.end(), pizza_more.begin(), pizza_more.end());
       widest = std::max(widest, points);
       models.push_back(std::move(m));
     }
@@ -204,7 +218,7 @@ public:
       if (mine.walk_time != theirs.walk_time || mine.idle_time != theirs.idle_time || mine.stride != theirs.stride || mine.clothes != theirs.clothes) log_error("{} does not move like {}", listed[at].name, listed[at].stands_for);
       stand_ins[kind].push_back({at, listed[at].share});
     }
-    int layers = static_cast<int>(models.size()), frames = walk_frames + idle_frames + sit_frames + play_frames;
+    int layers = static_cast<int>(models.size()), frames = walk_frames + idle_frames + sit_frames + play_frames + pizza_frames;
     glGenTextures(1, &motion);
     glBindTexture(GL_TEXTURE_2D_ARRAY, motion);
     glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA16UI, widest, frames, layers, 0, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, nullptr);
@@ -328,8 +342,10 @@ public:
         const Really real = really(static_cast<size_t>(f.cell(c.x[i], c.z[i])), px, pz);
         const bool busy = c.who[i] == PHONE && kinds[c.kind[i]].clothes & HAS_PHONE;
         const Footing on = footing(f, px, pz, c.last_yaw[i] + turn * between);
+        const float who = static_cast<float>(bucket[i] % models.size()) + c.luck[i] * .99f;
+        const bool pizza = carries_pizza(who) && !asked_for[static_cast<size_t>(who)];
         Seat s{px, on.y + real.up, pz, c.last_yaw[i] + turn * between + real.turn,
-               (p - std::floor(p)) * static_cast<float>(walk_frames), busy ? eyes_down(idle) : (idle - std::floor(idle)) * static_cast<float>(idle_frames), busy ? BUSY + c.rest[i] : c.rest[i], static_cast<float>(bucket[i] % models.size()) + c.luck[i] * .99f, real.x, real.z, on.slope};  // the body pick() settled on, where the timing above is still the kind's
+               (p - std::floor(p)) * static_cast<float>(walk_frames), pizza ? c.rest[i] : busy ? eyes_down(idle) : (idle - std::floor(idle)) * static_cast<float>(idle_frames), pizza ? CARRYING : busy ? BUSY + c.rest[i] : c.rest[i], who, real.x, real.z, on.slope};  // the body pick() settled on, where the timing above is still the kind's
         int to = at[bucket[i]]++;
         out[to] = s;
         if (to < near_end) near_seats[static_cast<size_t>(to)] = s;
@@ -480,7 +496,7 @@ public:
       if (d > limit) return;
       if ((std::sin(s.yaw) * -dx + std::cos(s.yaw) * -dz) < -.66f * d) return;  // the back of a head has no face
       float luck = s.who - std::floor(s.who);
-      const float frame = s.rest >= PLAYING ? static_cast<float>(walk_frames + idle_frames + sit_frames) + (s.rest - PLAYING) * 2 + s.idle
+      const float frame = s.rest >= CARRYING ? static_cast<float>(walk_frames + idle_frames + sit_frames + play_frames) + (s.idle > .5f ? 8 : s.walk / 3) : s.rest >= PLAYING ? static_cast<float>(walk_frames + idle_frames + sit_frames) + (s.rest - PLAYING) * 2 + s.idle
                           : s.rest == SITTING ? static_cast<float>(walk_frames + idle_frames) + s.idle : s.rest > .5f ? static_cast<float>(walk_frames) + s.idle : s.walk;
       const auto &heads = models[static_cast<size_t>(s.who)].head;
       const auto &h = heads[static_cast<size_t>(frame) % heads.size()];
@@ -547,6 +563,7 @@ private:
     dressed.push_back(p.shader.id);
     glUniform3fv(p.at("low"), static_cast<GLsizei>(kinds_n), lows.data()), glUniform3fv(p.at("size"), static_cast<GLsizei>(kinds_n), sizes.data());
     glUniform3fv(p.at("sit_low"), static_cast<GLsizei>(kinds_n), sit_lows.data()), glUniform3fv(p.at("sit_size"), static_cast<GLsizei>(kinds_n), sit_sizes.data());
+    glUniform3fv(p.at("pizza_low"), static_cast<GLsizei>(kinds_n), pizza_lows.data()), glUniform3fv(p.at("pizza_size"), static_cast<GLsizei>(kinds_n), pizza_sizes.data());
     glUniform3fv(p.at("play_low"), static_cast<GLsizei>(kinds_n), play_lows.data()), glUniform3fv(p.at("play_size"), static_cast<GLsizei>(kinds_n), play_sizes.data());
     glUniform3fv(p.at("tones"), static_cast<GLsizei>(kinds_n), tones.data()), glUniform1fv(p.at("drop"), static_cast<GLsizei>(kinds_n), drops.data()), glUniform4fv(p.at("plain"), static_cast<GLsizei>(kinds_n), plain.data());
     p.set("clips", static_cast<float>(walk_frames), static_cast<float>(idle_frames), static_cast<float>(sit_frames));
