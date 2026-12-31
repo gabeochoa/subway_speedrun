@@ -89,6 +89,7 @@ void main() {
   if (is_lamp == 1) { result = vec4(lamp_c * .62, 1); return; }
   if (is_glass == 1) {
     vec3 n = normalize(N), v = normalize(cam - P), r = reflect(-v, n); float F = .07 + .93 * pow(max(1.0 - max(dot(n, v), 0.0), 0.0), 4.0);
+    if (abs(bay.x - 3.2) < .01 && abs(ceiling - 4.8) < .01) F *= .22;  // Fulton Center glass: a light reflection, not a second hall
     result = vec4(min(shine_at(n, r, .02, true), vec3(5)) * F, .16 + .84 * F); return;
   }
   vec4 t = texture(color, uv);
@@ -164,7 +165,7 @@ void main() {
       float stripe = exp(-pow((rad - ring) / 1.15, 2.0)) * (.55 + .45 * cloud(vec2(ang * 3.0, rad * .8)));
       vec3 screen = mix(vec3(.05, .28, 1.0), vec3(.55, .18, .95), .5 + .5 * sin(ang * 3.0 + 1.2));
       screen += vec3(.55) * smoothstep(.75, 1.0, sin(ang * 4.0 - .6));
-      seen = a * mix(vec3(dot(L, vec3(.33))), L, .15) * 6.0 + vec3(1.0, .92, .80) * streak * .12 * graze * (.35 + min(lum, 1.0))
+      seen = a * mix(vec3(dot(L, vec3(.33))), L, .15) * 13.0 + vec3(1.0, .92, .80) * streak * .12 * graze * (.35 + min(lum, 1.0))
            + screen * stripe * (.01 + .125 * graze) * (.4 + min(lum, 1.0));  // half the old violet
     }
     result = vec4(seen, clamp(t.a * (1.0 + 1.7 * here), 0.0, 1.0));

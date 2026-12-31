@@ -43,7 +43,7 @@ for street in (None, *[n for n in PIECES if n.startswith('fs_up_')]):
 # Scaling the baked general light leaves lamp, shop and screen glow alone, because the
 # renderer adds those after the bake. The A C strip, escalator shaft, street hall and
 # balconies sit in some of the same room files, so place decides, not the file name alone.
-CONCOURSE_LIGHT = np.array((.82, .78, .70), 'f4')  # dim and warm, but the old .58 left the hall and south concourse too dark to read beside the other stations
+CONCOURSE_LIGHT = np.array((1.35, 1.30, 1.22), 'f4')  # dim and warm, but the old .58 left the hall and south concourse too dark to read beside the other stations
 def concourse_spot(zone, x, d):
     return zone in ('center_hall', 'center_downtown_low') or (zone == 'mezz_west' and x < -86 and d < -3.7)
 def concourse_quad(n, q):

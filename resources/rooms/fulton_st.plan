@@ -1,5 +1,5 @@
 # Written by the station tools. Metres, x east and d uptown, every floor on its own sheet.
-hard 1500 1.35 6
+hard 1150 1.35 6
 trip lex_down_downtown william_uptown
 trip lex_down_downtown william_brooklyn
 trip lex_up_uptown william_uptown

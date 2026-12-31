@@ -33,12 +33,12 @@ struct LightGrid {
 struct Piece {
   enum Layer { SOLID, HOLES, DECALS, GLASS };  // in the order they are drawn
   struct Lump { size_t first; GLsizei count; raylib::Vector3 middle; float round; };  // some of a part, close together, and the ball it fits in
-  struct Part {
+  struct Part {  // Fulton Center slate is the floor itself, not a stain on one. As a decal it wrote no depth, so people below drew through it
     GLsizei count; size_t first; Surface look; GLuint color, bumps; std::string name;
     // What the shader has to know about it, worked out once.
-    Layer layer = name == "glass" ? GLASS : name.starts_with("decal_") || name.starts_with("wet_") ? DECALS : name.starts_with("frame_") ? HOLES : SOLID;
+    Layer layer = name == "glass" ? GLASS : name.starts_with("decal_") || (name.starts_with("wet_") && name != "wet_fs_slate") ? DECALS : name.starts_with("frame_") ? HOLES : SOLID;
     bool lamp = name == "lamp", yellow = name == "tactile", water = name.starts_with("wet_"), wall = name.contains("wall"), ceil = name == "ceiling_mezz" || name == "pipe_paint" || name == "ts_ceiling" || name == "ts_ceiling_old" || name == "ts_ceiling_new" || name == "ts_cream" || name == "ts_gray" || name == "ts_dark_ceiling" || name == "ts_shuttle_ceiling", chrome = name.starts_with("steel_pan_");
-    int mezz = name == "ts_lower_floor" ? 2 : name == "floor_mezz" || name == "floor_edge" || name == "floor_tile" || name == "floor_bway" || name == "ts_passage_floor" || name == "ts_floor" || name == "ts_hall_floor" || name == "ts_shuttle_floor" ? 1 : 0;  // 2 is the lower rooms, whose lamp glow runs long and soft
+    int mezz = name == "ts_lower_floor" ? 2 : name == "floor_mezz" || name == "floor_edge" || name == "floor_tile" || name == "floor_bway" || name == "ts_passage_floor" || name == "ts_floor" || name == "ts_hall_floor" || name == "ts_shuttle_floor" || (name.starts_with("fs_") && name.ends_with("floor")) ? 1 : 0;  // 2 is the lower rooms, whose lamp glow runs long and soft
     float tinted = name == "band" || name == "cloth" ? 1.f : name == "enamel" ? .22f : 0.f;
     float rows = name == "car_sign" || name == "car_led" ? 18.f : name == "screens" ? 32.f : 1.f, next = name == "signs" ? 1 / 16.f : name == "screens" ? -1 / rows : rows > 1 ? 1 / rows : 0.f;
     std::vector<Lump> lumps;  // a hall is one piece, and most of it is behind you

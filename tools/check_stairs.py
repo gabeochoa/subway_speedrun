@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# No step in either station may have a second surface on it. The builders used to put the
+# No step in any station may have a second surface on it. The builders used to put the
 # nosing, the dull edge and the yellow bands 4 mm over a tread or a riser they had already
 # drawn, and the pair flickered as you walked. This reads the built rooms, because that is
 # what the game draws, and looks for faces that face the same way, lie within 5 mm of one
@@ -100,7 +100,7 @@ def check(station, extra=()):
     return bad
 
 failed = 0
-for station, extra in (("union_sq", ()), ("times_sq", ()), (None, ("escalator_step",))):
+for station, extra in (("union_sq", ()), ("times_sq", ()), ("fulton_st", ()), (None, ("escalator_step",))):
     bad = check(station, extra); station = station or "escalator step"
     print(f"{station}: {len(bad)} overlapping faces on a step, {sum(x[1] for x in bad):.2f} m2")
     for dist, ar, a, b in sorted(bad, key=lambda x: -x[1])[:12]: print(f"  {dist * 1000:.1f} mm apart, {ar:.3f} m2, {a} on {b}")

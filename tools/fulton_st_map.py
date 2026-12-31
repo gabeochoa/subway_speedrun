@@ -446,7 +446,7 @@ SIGNS += [
 # catches the first train about four times in five. One wrong staircase spends more than eight seconds, while perfect
 # runs at a median .76 times the shortest show there is plenty to get back by running. The usual clock elsewhere is
 # 1.5 plus eight, and the old 1.48 here left a median seventeen seconds, which was not hard enough.
-HARD = (1500, 1.35, 6)
+HARD = (1150, 1.35, 6)  # 1500 made a 15 second queue on a stair with no way past; a speedrun player needs a lane
 # The trips that make New Yorkers swear, and every one of them crosses at least two real levels. A Broad St J to a
 # Jamaica J is in here on purpose: those platforms are one over the other and the only way between them is down to
 # the A C, along it, and back up the other half of the mezzanine. The 4 5 to Jamaica trips are not here, because

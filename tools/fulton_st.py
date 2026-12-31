@@ -75,14 +75,15 @@ def draw_profile(p, st, mesh=False):
             for i in range(n):
                 d, z = a + i * run, h0 + i * rise
                 p.quad((st.x0, d, z), (w, 0, 0), (0, 0, rise), 'dark', ((0, 0), (w / 1.6, 0), (0, .12)), 30)
-                p.quad((st.x0, d, z + rise), (w, 0, 0), (0, run, 0), 'fs_charcoal', ((0, .3), (w / 1.6, 0), (0, .2)), 30)
+                nose = .14 if i in (0, n - 1) else .032
+                p.quad((st.x0, d + nose, z + rise), (w, 0, 0), (0, run - nose, 0), 'fs_charcoal', ((0, .3), (w / 1.6, 0), (0, .2)), 30)
                 p.box(st.x0, st.x1, d - .012, d + (.14 if i in (0, n - 1) else .032), z + rise - .012, z + rise + .004, 'step_paint' if i in (0, n - 1) else 'stair', 1, 'h-x+x-d+', 12)
         elif n:
             treads(p, st.x0, st.x1, a, n, (h1 - h0) / n, h0=h0, run=(b - a) / n)
             if mesh:
                 for i in range(n): p.quad((st.x0 + .06, a + i * (b - a) / n - .006, h0 + i * (h1 - h0) / n + .015), (st.x1 - st.x0 - .12, 0, 0), (0, 0, (h1 - h0) / n - .03), 'frame_mesh', ((0, 0), ((st.x1 - st.x0) / .8, 0), (0, .2)), 18)
         elif b - a > .02:
-            p.quad((st.x0, a, h0 + .004), (st.x1 - st.x0, 0, 0), (0, b - a, 0), 'fs_charcoal' if st.name == 'mezz_jz_south' else 'tread', ((0, .3), ((st.x1 - st.x0) / 1.6, 0), (0, (b - a) / 1.6)), 26)
+            p.quad((st.x0, a + (.10 if 0 < a and b < st.ln else 0), h0 + .004), (st.x1 - st.x0, 0, 0), (0, b - a - (.10 if 0 < a and b < st.ln else 0), 0), 'fs_charcoal' if st.name == 'mezz_jz_south' else 'tread', ((0, .3), ((st.x1 - st.x0) / 1.6, 0), (0, (b - a) / 1.6)), 26)
             if 0 < a and b < st.ln: p.box(st.x0, st.x1, a - .015, a + .10, h0 - .01, h0 + .012, 'step_paint', 1, 'h-x+x-d+', 10)
 def rails_profile(p, st, a=0., b=None):
     b = st.ln if b is None else b
@@ -96,7 +97,7 @@ PIECE_OF = {'ac': 'fs_ac', 'william': 'fs_william', 'lex_down': 'fs_lex', 'lex_u
 for n in RING: PIECE_OF.setdefault(n, 'fs_' + n)
 for n, st in STAIR.items(): PIECE_OF[n] = 'fs_' + st.upper if n in EXIT else PIECE_OF[st.lower]
 for n in EXIT: PIECE_OF[STAIR[n].upper] = 'fs_' + STAIR[n].upper
-ROOMS = {n: Room(.32) for n in sorted(set(PIECE_OF.values()))}
+ROOMS = {n: Room(.20) for n in sorted(set(PIECE_OF.values()))}
 room_of = lambda n: ROOMS[PIECE_OF[n]]
 def clear_of(n):
     if n in getattr(S, 'CLEAR', {}): return S.CLEAR[n]
@@ -333,6 +334,7 @@ for n in HALLS:
     n in CENTER_HALLS or slab(room, [ring, *earlier, *LID_HOLES[n]], lambda i: i[0] and not any(i[1:]), lambda x, d, n=n: HIGH[n](x, d) + CLEAR[n], LOOK[n][2], 0., True, 26)
     n in CENTER_HALLS or n in HAND_HALLS or overhead(n, room, ring, clear, earlier + LID_HOLES[n] + ([[(-143., -45.), (-86., -45.), (-86., -3.4), (-143., -3.4)]] if n == 'mezz_west' else []))   # the glass hall has its own structure, not a grid of pipes
     PLAN.floor(n, ring, HIGH[n], holes=FLOOR_HOLES[n])
+    slab(room, [ring, *FLOOR_HOLES[n]], lambda i: i[0] and not any(i[1:]), lambda x, d, n=n: HIGH[n](x, d) - .012, LOOK[n][0], 0.)  # a floor under the floor, 12 mm down: slab seams and stair cuts left strips with nothing drawn, and the level below showed through them
     for a, b, s, t in WALLS[n]:
         ln = math.dist(a, b); u = ((b[0] - a[0]) / ln, (b[1] - a[1]) / ln); q = (a[0] + u[0] * (s + t) / 2, a[1] + u[1] * (s + t) / 2)
         if n == 'center_street' and (q[1] > 17.5 or q[0] < -148.5): continue   # the glass front
@@ -533,7 +535,7 @@ def jz_track_wall(p, far, sgn, ln, clear):
         p.quad((x, float(s), 1.92), (0, float(e - s), 0), (0, 0, .34), 'fs_jz_signs', ((0, 10 / 16), (1, 0), (0, -1 / 16)), 36)
     for d in np.arange(9., ln, 13.7):
         p.box(*sorted((far - sgn * .02, far - sgn * .16)), float(d) - .45, float(d) + .45, -.75, .80, 'dark', .7, 'h+h-', 10)
-        p.box(*sorted((far - sgn * .16, far - sgn * .32)), float(d) + 3.2, float(d) + 3.9, 1.10, 1.82, 'fs_charcoal', .5, '', 10)
+        p.box(*sorted((far - sgn * .16, far - sgn * .32)), float(d) + 3.2, float(d) + 3.9, 1.10, 1.82, 'steel', .5, '', 10)
 JZ_COLUMNS = {}
 TIGHT = {}
 for n, (p, ln, w, track) in FRAME.items():
@@ -763,7 +765,7 @@ def escalator(name, st):
         PLAN.spot(f'steps {up:.2f} {ln:.2f} {way} @ {p.heading(0) % 360:.1f} {st.h0:.2f} {name}', name, q[0], q[1])
         v = p.spin((0, (1 if way == 'up' else -1) * .5 * ln / math.hypot(ln, up), 0))
         PLAN.mark('belt', name, st.p.area(a, b, .2, ln - .2), f'{v[0]:.2f} {v[1]:.2f}')
-        for d, z in ((-.85, 0.), (ln, up)): p.quad((a, d, z + .006), (b - a, 0, 0), (0, .85, 0), 'brushed', ((0, 0), (2, 0), (0, 1)), 24)
+        for d, z in ((-.85, 0.), (ln, up)): p.box(a, b, d, d + .85, z - .02, z + .012, 'brushed', .7, 'h-', 24)
         if name == 'downtown_esc':
             for d, z in ((-.10, 0.), (ln + .02, up)):
                 p.quad((a + .04, d, z + .012), (b - a - .08, 0, 0), (0, .12, 0), 'step_paint', ((0, 0), (3, 0), (0, .3)), 24)
@@ -805,7 +807,7 @@ def open_flight(name, st):
     x0, x1, ln, k = st.x0, st.x1, st.ln, st.k; a, b = x0 - .12, x1 + .12; at = lambda x, d: tuple(p.put(x, d)[:2])
     ceil, above, floor = st.h0 + CLEAR[st.lower], st.h1, st.h0
     mouth = OPENING[name][0]; d1 = min(ln - .02, max(mouth, at_height(st, CLEAR[st.lower] - .12))) if k > 0 else ln
-    steel = 'fs_charcoal' if name.startswith(('underpass', 'ac_')) else 'iron' if name.startswith(('east_stair', 'william')) else LOOK[st.lower][3] if LOOK[st.lower][3] != 'brushed' else 'fs_blue'
+    steel = 'brushed' if name.startswith('ac_') else 'fs_charcoal' if name.startswith('underpass') else 'iron' if name.startswith(('east_stair', 'william')) else LOOK[st.lower][3] if LOOK[st.lower][3] != 'brushed' else 'fs_blue'
     closed = name == 'ac_west4'
     cheek = 'fs_underpass_wall' if name.startswith('underpass') else 'fs_stair_tile' if name == 'mezz_jz_south' or closed else 'frame_mesh'   # the Broad St bank and the stair under Nassau rise in white tile; the other platform stairs stay open mesh
     draw_profile(p, st, (name.startswith(('east_stair', 'william', 'center_', 'ac_')) or name == 'mezz_jz_north') and not closed)
@@ -963,7 +965,7 @@ def street(n, st, out):
     # rooms over it, and the road only starts beyond it. This is for every exit the
     # generic street draws, Nassau St and Maiden Lane included, not a local patch.
     walk = (st.x0 - 2.6, st.x1 + 2.6, mouth_ - 2.6, ln + 4.8); apron = q.area(*walk)
-    plate(q, -X, X, -5.5, FRONT + .3, -.17, 'dark', holes=[(st.x0, st.x1, mouth_, ln)], den=5)
+    plate(q, -X, X, -5.5, FRONT + .3, -.23, 'dark', holes=[(st.x0, st.x1, mouth_, ln)], den=5)
     slab(room, [base, hole, apron, *asphalt], lambda i: i[0] and not i[1] and (i[2] or not any(i[3:])), lambda x, d: S.STREET, 'sidewalk', math.atan2(q.s, q.c), den=9)
     slab(room, [base, hole, apron, *asphalt], lambda i: i[0] and not i[1] and not i[2] and any(i[3:]), lambda x, d: S.STREET - .14, 'road', den=5)
     # A curb only where the street really is beyond the concrete. Drawing the whole
@@ -1418,7 +1420,6 @@ def center_hall_detail():
             annulus(street_r, c, 1.75, 3.65, h, 'tread', a0=a, a1=b, n=2, den=20)
             q = [(*arc(1.75, a), h - (z1 - z0) / n), (*arc(3.65, a), h - (z1 - z0) / n), (*arc(3.65, a), h), (*arc(1.75, a), h)]
             street_r.face(*q, 'frame_mesh', [(0, 0), (2, 0), (2, .2), (0, .2)], 14)
-            annulus(street_r, c, 3.45, 3.65, h + .006, 'step_paint' if i in (0, n - 1) else 'dark', a0=a, a1=a + .025, n=1, den=8)
         annulus(street_r, c, 1.75, 3.65, (z0 + z1) / 2 + .004, 'tread', a0=a0 + total * .433, a1=a0 + total * .567, n=6, den=20)
         for i in range(36):
             a, b = a0 + total * i / 36, a0 + total * (i + 1) / 36
