@@ -524,18 +524,15 @@ def jz_track_wall(p, far, sgn, ln, clear):
     wall(p, *along(-3, ln + 3), clear + .16, 'fs_jz_track_wall', low=0, den=26)
     wall(p, *along(-3, ln + 3), 0, 'fs_stair_tile', low=-1.15, den=10)
     for a, b in ((-15, -3), (ln + 3, ln + 15)): wall(p, *along(a, b), clear + .16, 'dark', low=-1.15, den=8)
-    for d in np.arange(-3., ln + 3.1, 3.05):
+    for d in np.arange(-3., ln + 3.1, 1.52):
         w = far - sgn * .13; p.box(min(far, w), max(far, w), float(d) - .045, float(d) + .045, -1.15, clear + .16, 'iron', 1, 'h+h-', 14)
         p.box(*sorted((far - sgn * .13, far - sgn * .20)), float(d) - .10, float(d) + .10, clear - .18, clear + .02, 'iron', .8, 'h+h-', 10)
     for d in np.arange(6., ln, 12.2):
         x = far - sgn * .035; s, e = (d - .24, d + .24) if sgn < 0 else (d + .24, d - .24)
         p.quad((x, float(s), 2.02), (0, float(e - s), 0), (0, 0, .38), 'fs_jz_signs', ((0, 15 / 16), (1, 0), (0, -1 / 16)), 36)
-    for d in np.arange(18., ln, 36.6):
-        x = far - sgn * .035; s, e = (d - .85, d + .85) if sgn < 0 else (d + .85, d - .85)
-        p.quad((x, float(s), 1.92), (0, float(e - s), 0), (0, 0, .34), 'fs_jz_signs', ((0, 10 / 16), (1, 0), (0, -1 / 16)), 36)
-    for d in np.arange(9., ln, 13.7):
-        p.box(*sorted((far - sgn * .02, far - sgn * .16)), float(d) - .45, float(d) + .45, -.75, .80, 'dark', .7, 'h+h-', 10)
-        p.box(*sorted((far - sgn * .16, far - sgn * .32)), float(d) + 3.2, float(d) + 3.9, 1.10, 1.82, 'steel', .5, '', 10)
+    for d in np.arange(10., ln, 18.3):
+        x = far - sgn * .035; s, e = (d - 1.35, d + 1.35) if sgn < 0 else (d + .85, d - .85)
+        p.quad((x, float(s), 1.92), (0, float(e - s), 0), (0, 0, .52), 'fs_jz_signs', ((0, 10 / 16), (1, 0), (0, -1 / 16)), 36)
 JZ_COLUMNS = {}
 TIGHT = {}
 for n, (p, ln, w, track) in FRAME.items():
@@ -597,15 +594,14 @@ for n, (p, ln, w, track) in FRAME.items():
         # Beams and long fluorescents across the platform, not a black lid. The tubes run
         # across in pairs, dark I-beams carry them at the column bays, and pipes gather
         # over the platform edge where the darkness over the track begins.
-        for d in np.arange(3.8, ln, 7.62):
+        for d in np.arange(1., ln, 1.52):
             if over(-x, x, d - .2, d + .2, lid_holes): continue
-            p.box(-x, x, float(d) - .11, float(d) + .11, clear - .30, clear - .24, 'iron', 1.2, 'h+x+x-', 10)
-            p.box(-x, x, float(d) - .025, float(d) + .025, clear - .24, clear, 'iron', 1.2, 'h+h-x+x-', 10)
+            p.box(-x, x, float(d) - .14, float(d) + .14, clear - .40, clear, 'fs_cream', 1.2, 'h+x+x-', 12)
         for d in np.arange(1.9, ln - 1, 3.81):
             if over(-x + .3, x - .3, d - .25, d + .25, lid_holes): continue
             for o in (-.14, .14):
-                p.box(-x + .35, x - .35, float(d) + o - .055, float(d) + o + .055, clear - .20, clear - .13, 'steel', 1, 'h+', 10)
-                p.box(-x + .45, x - .45, float(d) + o - .038, float(d) + o + .038, clear - .245, clear - .20, 'lamp', 1, 'h+', 8)
+                p.box(-x + .35, x - .35, float(d) + o - .06, float(d) + o + .06, clear - .16, clear - .11, 'fs_charcoal', 1, 'h+', 10)
+                p.box(-x + .45, x - .45, float(d) + o - .025, float(d) + o + .025, clear - .19, clear - .16, 'lamp', 1, 'h+', 8)
             for q in (-x + .8, x - .8): p.tube((q, float(d), clear - .13), 'h', .009, .13, 'steel', 4, 8)
         edge = track * (x - .25)
         for o, r, m in ((0., .055, 'iron'), (-track * .18, .038, 'fs_charcoal'), (-track * .32, .026, 'steel'), (-track * .62, .030, 'fs_cream')):
@@ -682,7 +678,7 @@ for n, (p, ln, w, track) in FRAME.items():
         p.box(5.47, 5.53, -14, ln + 14, clear - .34, clear + .10, 'iron', 1.2, 'h+h-d+d-', 10)
     for sgn in edges if not across(n, p, edges[0]) else ():
         far = sgn * (x + 4.0); inn = far - sgn * .16
-        for z, r, m in (((2.08, .022, 'steel'), (1.98, .016, 'fs_charcoal'), (1.02, .018, 'step_paint')) if n == 'ac' else ((2.72, .030, 'steel'), (2.60, .020, 'fs_charcoal'), (1.02, .018, 'steel'))): p.tube((inn, -12, z), 'd', r, ln + 24, m, 6, 8)
+        for z, r, m in (((2.08, .022, 'steel'), (1.98, .016, 'fs_charcoal'), (1.02, .018, 'step_paint')) if n == 'ac' else ((2.72, .030, 'steel'), (2.60, .020, 'fs_charcoal')) if n.startswith('jz') else ((2.72, .030, 'steel'), (2.60, .020, 'fs_charcoal'), (1.02, .018, 'steel'))): p.tube((inn, -12, z), 'd', r, ln + 24, m, 6, 8)
         if n == 'william':   # dark niches and signal boxes in the track wall
             for q in np.arange(9., ln, 13.7):
                 p.box(*sorted((far - sgn * .02, far - sgn * .14)), float(q) - .42, float(q) + .42, -.7, .85, 'dark', .7, 'h+h-', 10)
@@ -2232,8 +2228,8 @@ def broad_detail():
     room = room_of('jz_south_passage')
     pp, pln = curved(room, [S.nassau(s, 5.8) for s in range(-96, -48, 8)] + [S.nassau(-49, 5.8)], z)
     first = len(room.q)
-    for d in np.arange(2., pln, 3.81):
-        pp.box(-2.2, 2.2, float(d) - .10, float(d) + .10, 2.65 - .28, 2.65 - .22, 'iron', 1.2, 'h+x+x-', 10)
+    for d in np.arange(1., pln, 1.52):
+        pp.box(-2.2, 2.2, float(d) - .13, float(d) + .13, 2.65 - .38, 2.65, 'fs_cream', 1.2, 'h+x+x-', 12)
         for o in (-.13, .13):
             pp.box(-1.85, 1.85, float(d) + 1.9 + o - .05, float(d) + 1.9 + o + .05, 2.65 - .19, 2.65 - .12, 'steel', 1, 'h+', 10)
             pp.box(-1.75, 1.75, float(d) + 1.9 + o - .035, float(d) + 1.9 + o + .035, 2.65 - .235, 2.65 - .19, 'lamp', 1, 'h+', 8)
@@ -2246,13 +2242,6 @@ def broad_detail():
     for a, b in ((-2.2, -1.5), (1.5, 2.2)): plate(pp, a, b, 0, pln, .006, 'fs_soft_jz_gray', den=26)
     for sg in (-1, 1):   # a narrow gray base in shallow segments, following the floor bay by bay
         for a, b in cuts(0, pln, 3.81): pp.box(*sorted((sg * 2.2, sg * 2.165)), a + .015, b - .015, 0, .085, 'stair', .8, 'h-', 12)
-    for i, d in enumerate(np.arange(6., pln - 4, 7.2)):
-        for sg in (-1, 1):
-            r = float(d + (0 if sg < 0 else 3.6))
-            if r > pln - 3: continue
-            wall_quad(pp, sg * 2.165, r, .78, 2.4, 1.34, 'fs_glow_ads', (((i * 2 + (sg > 0) * 3) % 6 / 6, 1), (1 / 6, 0), (0, -1)))
-            pp.box(*sorted((sg * 2.2, sg * 2.15)), r - 1.26, r + 1.26, .72, .78, 'iron', .7, 'h+h-', 8)
-            pp.box(*sorted((sg * 2.2, sg * 2.15)), r - 1.26, r + 1.26, 2.12, 2.18, 'iron', .7, 'h+h-', 8)
     # A black iron gate closed in the east wall near the platform, and the red warning
     # sign across from it where the track gives out
     for d in np.arange(pln - 7.5, pln - 2.5, .14): pp.tube((2.12, float(d), .08), 'h', .014, 2.05, 'iron', 5, 8)

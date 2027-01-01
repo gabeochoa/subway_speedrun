@@ -62,9 +62,9 @@ def warning(im, lo=0., hi=.28):
     d.rectangle((*px(0, hi + .015), *px(ACROSS, hi)), fill=(30, 30, 30))
 def baseboard(im, c=(52, 54, 56), top=.16):
     d = ImageDraw.Draw(im); d.rectangle((*px(0, top), *px(ACROSS, 0)), fill=c); d.rectangle((*px(0, top + .008), *px(ACROSS, top)), fill=tuple(int(v * .55) for v in c))
-def wall(name, tw, th, base, seed, dress, grime=.35, half=True):
+def wall(name, tw, th, base, seed, dress, grime=.35, half=True, line=.0016, tone=.016):
     if not want(name): return
-    X, Z, c, g, t = tiles(tw, th, base, seed, half); im = Image.fromarray((np.clip(c, 0, 1) * 255).astype('u1')); dress(im, g); normal(name, blur(g, 1.1) + t * .010 * g, 1.6); save(name, age(np.asarray(im).astype('f4') / 255, g, X, Z, seed, grime))
+    X, Z, c, g, t = tiles(tw, th, base, seed, half, line, tone); im = Image.fromarray((np.clip(c, 0, 1) * 255).astype('u1')); dress(im, g); normal(name, blur(g, 1.1) + t * .010 * g, 1.6); save(name, age(np.asarray(im).astype('f4') / 255, g, X, Z, seed, grime))
 def key(d, w, y, h, ink, count=18):
     """A Greek key. Each spiral overlaps the next, which is what makes it a key and not a row of boxes."""
     step = w / count; u = step / .70; pts = [(0, .78), (.78, .78), (.78, .08), (.08, .08), (.08, .60), (.60, .60), (.60, .26), (.26, .26), (.26, .43), (.43, .43)]
@@ -146,13 +146,13 @@ def dress_jz(im, g):
     # White square tile, then the dark teal and gold mosaic a player actually navigates by:
     # a Greek key over a band of diamonds and F plaques, with a thin gold line under it.
     def band_(d, w, h):
-        d.rectangle((0, 0, w, h), fill=I8(rgb(.07, .20, .22)))
-        d.rectangle((0, 0, w, h * .30), fill=I8(rgb(.66, .53, .24))); key(d, w, 8, h * .30 - 14, I8(rgb(.08, .22, .24)), 18)
-        d.rectangle((0, h * .30, w, h * .35), fill=I8(BROWN)); d.rectangle((0, h * .94, w, h), fill=I8(rgb(.66, .53, .24)))
-        diamonds(d, w, h * .65, h * .50, (GOLD, rgb(.10, .34, .36), CREAM), 6)
-        for cx in (w * .25, w * .75): frame_f(d, cx, h * .65, h * .58, h * .52, rgb(.06, .16, .18))
-    picture(im, 0, 1.90, ACROSS, .72, band_); keep(g, 1.88, 2.64); baseboard(im, (116, 112, 104), .08); keep(g, 0, .10)
-wall('fs_jz_wall', .15, .15, rgb(.84, .84, .80), 41, dress_jz, .30, False)
+        d.rectangle((0, 0, w, h), fill=I8(CREAM))
+        key(d, w, 6, h * .30, I8(rgb(.45, .32, .12)), 22)
+        d.rectangle((0, h * .34, w, h * .38), fill=I8(BROWN))
+        d.rectangle((w*.12, h*.42, w*.88, h*.98), fill=I8(rgb(.42,.28,.14))); d.rectangle((w*.14, h*.45, w*.86, h*.95), fill=I8(rgb(.07,.25,.27)))
+        d.text((w/2,h*.70),'FULTON ST',font=ImageFont.truetype(TIMES,int(h*.42)),fill=I8(CREAM),anchor='mm')
+    picture(im, 0, 1.78, ACROSS, .86, band_); keep(g, 1.76, 2.66); baseboard(im, (116, 112, 104), .08); keep(g, 0, .10)
+wall('fs_jz_wall', .10, .10, rgb(.90, .88, .80), 41, dress_jz, .22, False, .0012, .006)
 def dress_jz_track(im, g):
     # Across the track the band goes away. White tile sits in black steel bays the builder
     # draws, with one gold Greek key high up and darkness at the foot of the wall.
@@ -160,8 +160,8 @@ def dress_jz_track(im, g):
         d.rectangle((0, 0, w, h), fill=I8(rgb(.62, .50, .23))); key(d, w, 8, h - 16, I8(rgb(.09, .22, .24)), 18)
         d.rectangle((0, h - 8, w, h), fill=I8(BROWN))
     picture(im, 0, 2.52, ACROSS, .30, key_); keep(g, 2.50, 2.84)
-    d = ImageDraw.Draw(im); d.rectangle((*px(0, .12), *px(ACROSS, 0)), fill=(34, 32, 30)); keep(g, 0, .14)
-wall('fs_jz_track_wall', .15, .15, rgb(.82, .82, .78), 43, dress_jz_track, .38, False)
+    pass
+wall('fs_jz_track_wall', .10, .10, rgb(.89, .87, .79), 43, dress_jz_track, .25, False, .0012, .006)
 def dress_jz_brick(im, g):
     # Cream glazed brick at the John St end of the long passage. It is plainer and warmer
     # than the white platform tile, which is how the end of the walk announces itself.
@@ -198,7 +198,7 @@ def dress_jz_hall(im, g):
         d.rectangle((0, 0, w, h), fill=I8(BROWN)); d.rectangle((0, 6, w, h * .36), fill=I8(rgb(.62, .50, .22)))
         key(d, w, 10, h * .36 - 14, I8(SLATE), 18); d.rectangle((0, h * .38, w, h - 6), fill=I8(SLATE)); diamonds(d, w, h * .69, h * .50, (GOLD, TEAL, CREAM), 6)
     picture(im, 0, 2.22, ACROSS, .52, band_); keep(g, 2.20, 2.76); baseboard(im, (116, 112, 104), .08); keep(g, 0, .10)
-wall('fs_jz_hall_wall', .15, .15, rgb(.87, .86, .83), 67, dress_jz_hall, .24, False)
+wall('fs_jz_hall_wall', .10, .10, rgb(.87, .86, .83), 67, dress_jz_hall, .18, False, .0012, .006)
 def brick_pier(im, cx, wide=.72):
     d = ImageDraw.Draw(im); r = np.random.default_rng(79); a, b = px(cx - wide / 2, 3.05); e, f = px(cx + wide / 2, 0); d.rectangle((a, b, e, f), fill=(112, 96, 84))
     for j in range(42):
@@ -292,8 +292,9 @@ wall('fs_stair_tile', .15, .15, rgb(.87, .86, .83), 97, dress_stair, .17, False)
 # The long Broad St passage keeps its white tile nearly to the floor. Borrowing the stair
 # sheet put an 18 cm near-black base along both walls, where the walks show a narrow gray
 # one. The builder adds the shallow segmented base itself, so this is only its shadow line.
-def dress_jz_passage(im, g): baseboard(im, (116, 112, 104), .07); keep(g, 0, .09)
-wall('fs_jz_passage_wall', .15, .15, rgb(.87, .86, .83), 99, dress_jz_passage, .10, False)
+def dress_jz_passage(im, g):
+    dress_jz_track(im,g)
+wall('fs_jz_passage_wall', .10, .10, rgb(.87, .86, .83), 99, dress_jz_passage, .14, False, .0012, .006)
 # The underpass is plain long tile and nothing else. No colour band, no advertisements and
 # no name tablet: the red pipe and the slope are how a player knows where they are.
 def dress_underpass(im, g): baseboard(im, (34, 36, 38), .18); keep(g, 0, .20)
@@ -422,7 +423,7 @@ ceiling('fs_william_ceiling', rgb(.72, .69, .62), 128)   # pale cream in every w
 ceiling('fs_ceiling_new', rgb(.80, .81, .82), 131, 1.5, True)
 ceiling('fs_concourse_ceiling', rgb(.23, .215, .195), 132, 1.5, True)   # the concourse exception: dark warm panels, with the lamp lines doing the work
 ceiling('fs_underpass_ceiling', rgb(.16, .165, .175), 133, 1.5, False)   # glossy dark paint, nearly black between the coves
-ceiling('fs_jz_ceiling', rgb(.60, .56, .49), 134, 1.5, False)   # pale taupe over the J platforms; the darkness belongs over the tracks
+ceiling('fs_jz_ceiling', rgb(.78, .72, .60), 134, 1.5, False)   # pale taupe over the J platforms; the darkness belongs over the tracks
 if want('fs_center_ceiling'):
     # The mirror cone at five past seven in December. There is no daylight to throw, so this is dark glass
     # in a diamond grid with the hall's own lights glinting off a few of the mirrors. A pale sunny grid
