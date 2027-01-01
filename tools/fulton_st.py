@@ -596,12 +596,12 @@ for n, (p, ln, w, track) in FRAME.items():
         # over the platform edge where the darkness over the track begins.
         for d in np.arange(1., ln, 1.52):
             if over(-x, x, d - .2, d + .2, lid_holes): continue
-            p.box(-x, x, float(d) - .14, float(d) + .14, clear - .40, clear, 'fs_cream', 1.2, 'h+x+x-', 12)
+            p.box(-x, x, float(d) - .14, float(d) + .14, clear - .40, clear, 'fs_jz_ceiling', 1.2, 'h+x+x-', 12)
         for d in np.arange(1.9, ln - 1, 3.81):
             if over(-x + .3, x - .3, d - .25, d + .25, lid_holes): continue
             for o in (-.14, .14):
-                p.box(-x + .35, x - .35, float(d) + o - .06, float(d) + o + .06, clear - .16, clear - .11, 'fs_charcoal', 1, 'h+', 10)
-                p.tube((-x + .45, float(d) + o, clear - .18), 'x', .018, 2*x - .9, 'lamp', 7, 8)
+                p.box(-x + .35, x - .35, float(d) + o - .06, float(d) + o + .06, clear - .28, clear - .23, 'fs_charcoal', 1, 'h+', 10)
+                p.tube((-x + .45, float(d) + o, clear - .30), 'x', .018, 2*x - .9, 'lamp', 7, 8)
             for q in (-x + .8, x - .8): p.tube((q, float(d), clear - .13), 'h', .009, .13, 'steel', 4, 8)
         edge = track * (x - .25)
         for o, r, m in ((0., .055, 'iron'), (-track * .18, .038, 'fs_charcoal'), (-track * .32, .026, 'steel'), (-track * .62, .030, 'fs_cream')):
