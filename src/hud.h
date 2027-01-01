@@ -501,7 +501,7 @@ struct Hud {
         write(bold, words, wx + 86, 78 - told * .54f, told, CHALK);
       }
       if (at_gate) {
-        const std::string tap = controls::prompt("tap") + " to tap";
+        const std::string tap = controls::prompt("tap") + "  tap at the reader";
         float pw = wide(bold, tap, 40);
         box((w - pw) / 2 - 24, h - 150, pw + 48, 68, BOARD), write(bold, tap, (w - pw) / 2, h - 136, 40, CHALK);
       }
