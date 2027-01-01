@@ -17,7 +17,7 @@ for n in ts_irt_wall ts_bmt_wall ts_seven_wall ts_shuttle_wall ts_hall_wall ts_p
 for n in ts_floor ts_hall_floor ts_passage_floor ts_shuttle_floor ts_lower_floor ts_42_floor ts_bway_floor ts_40_floor; do pack $n color 1536; pack ${n}_n normal 768; done
 for n in ts_ceiling ts_dark_ceiling ts_shuttle_ceiling ts_ceiling_old ts_ceiling_new ts_40_ceiling ts_shutter; do pack $n color 1024; pack ${n}_n normal 512; done
 for n in ts_green ts_blue ts_gray ts_cream ts_white ts_slate ts_step ts_charcoal ts_rivets_cream ts_rivets_green ts_rivets_blue ts_rivets_dark ts_block; do pack $n color 512; pack ${n}_n normal 512; done
-pack ts_mural color 3072; pack ts_42_mosaic_east color 3072; pack ts_42_mosaic_ne color 3072; pack ts_42_mosaic_north color 3072; pack ts_glass color 1024; pack ts_mosaic color 1536; pack ts_poem color 1024
+pack ts_mural color 3072; pack ts_42_mosaic_east color 3072; pack ts_42_mosaic_ne color 3072; pack ts_42_mosaic_north color 3072; pack ts_glass color 1024; pack ts_mosaic color 4096; pack ts_poem color 1024
 pack ts_tower color 2048; pack ts_far_tower color 1024; pack ts_far_walk color 512; pack ts_far_road color 512; pack ts_far_plaza color 512; pack ts_haze color 1024; pack ts_screen color 2048; pack ts_shopfront color 1024; pack ts_plaza color 1024; pack ts_plaza_n normal 512
 pack ts_shop color 2048; pack ts_shop_sign color 2048; pack ts_mosaics color 2048
 pack ts_signs color 2048; pack ts_sign_faces color 4096; pack ts_tablets color 768; pack ts_plates color 256; pack ts_notice color 1024; pack ts_car_sign color 768

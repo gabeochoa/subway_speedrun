@@ -612,21 +612,17 @@ if want('ts_glass'):
         im.paste(t, (int(cx - w / 2), int(cy - h / 2)))
     flat_normal('ts_glass'); save('ts_glass', np.asarray(im).astype('f4') / 255)
 if want('ts_mosaic'):
-    # Large irregular colour fields on white tile, for the Bryant Park passage and the shuttle hall.
-    W2, H2 = 1536, 928; im = Image.new('RGB', (W2, H2), (216, 214, 204)); d = ImageDraw.Draw(im); r = np.random.default_rng(31)
-    for j in range(0, H2, 32):
-        for i in range(0, W2, 32): c = np.array([222, 220, 210]) * r.normal(1, .035); d.rectangle((i + 1, j + 1, i + 31, j + 31), fill=tuple(int(v) for v in c))
+    # Five furry figures in plain cream, drawn as hair-like glass strokes. No tile grid:
+    # mosaic joints are millimetres wide and vanish at the distance a player stands.
+    W2, H2 = 4096, 2475; im = Image.new('RGB', (W2, H2), (224, 220, 208)); d = ImageDraw.Draw(im)
     pals = ((210,60,50),(240,180,40),(20,120,110),(30,80,170),(130,50,160),(240,110,40),(20,150,80))
     r=np.random.default_rng(31)
-    for k,(cx,cy) in enumerate(((190,470),(500,390),(820,520),(1140,380),(1430,500))):
-        for i in range(4200):
-            a=r.uniform(0,6.283); q=r.uniform(.08,1)**.65; x=cx+math.cos(a)*q*250; y=cy+math.sin(a)*q*330
-            c=pals[(k+(i//840))%len(pals)]; ln=r.uniform(28,76)
-            d.line((x,y,x+math.cos(a)*ln,y+math.sin(a)*ln),fill=c,width=int(r.uniform(7,14)))
-    im = im.resize((W2 // 8, H2 // 8), Image.BOX).resize((W2, H2), Image.NEAREST); d = ImageDraw.Draw(im)
-    for x in range(0, W2, 8): d.line((x, 0, x, H2), fill=(150, 146, 136), width=1)
-    for y in range(0, H2, 8): d.line((0, y, W2, y), fill=(150, 146, 136), width=1)
-    flat_normal('ts_mosaic'); save('ts_mosaic', np.asarray(im).astype('f4') / 255 * (.92 + .08 * noise(H2, W2, [(240, 1), (50, .6)], 33))[..., None])
+    for k,(cx,cy) in enumerate(((460,1250),(1250,1040),(2050,1360),(2880,1020),(3720,1300))):
+        for i in range(70000):
+            a=r.uniform(0,6.283); q=math.sqrt(r.uniform(0,1))*(1+.18*math.sin(a*5+k*2)); x=cx+math.cos(a)*q*330; y=cy+math.sin(a)*q*820
+            c=pals[(k+(i//14000))%len(pals)]; ln=r.uniform(14,24)
+            d.line((x,y,x+math.cos(a)*ln,y+math.sin(a)*ln),fill=c,width=3)
+    flat_normal('ts_mosaic'); save('ts_mosaic', np.asarray(im).astype('f4') / 255 * (.96 + .04 * noise(H2, W2, [(240, 1), (50, .6)], 33))[..., None])
 if want('ts_42_mosaic_east', 'ts_42_mosaic_ne', 'ts_42_mosaic_north'):
     # The rebuilt room's art, all of it ours: musicians, a dancer, a courier, a dog and the rest,
     # each in a pale arch between flat city blocks, cut into uneven tesserae. No figure, pose or

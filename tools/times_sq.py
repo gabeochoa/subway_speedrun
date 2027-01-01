@@ -253,9 +253,9 @@ def wall_material(n, u):
     # Glass belongs to a wall, not a zone. The inward normal says which side this is:
     # north at 41 St, east in the 7 Avenue arm, and west beside the Broadway wells.
     inn = (u[1], -u[0])
-    if n == 'upper_41': return 'ts_41_wall' if inn[1] < -.3 else 'ts_irt_hall'
-    if n == 'upper_7ave': return 'ts_41_wall' if inn[0] < -.3 else 'ts_irt_hall'
-    if n == 'upper_bway': return 'ts_41_wall' if inn[0] > .3 else 'ts_bway_hall'
+    if n == 'upper_41': return 'ts_41_wall'   # the whole 41 St hall is glass, corner included
+    if n == 'upper_7ave': return 'ts_41_wall' if inn[0] < -.05 else 'ts_irt_hall'
+    if n == 'upper_bway': return 'ts_41_wall' if inn[0] > .05 else 'ts_bway_hall'
     return LOOK[n][1]
 def wall_piece(n, room, a, u, s, t, lo, hi):
     """Hall wall from lo to hi, with the tile's own height and its place along the wall both kept. Over 3.02 m the
