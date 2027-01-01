@@ -154,6 +154,7 @@ class Rooms {
       if (m.ends_with("ceiling")) return look("ceiling_l");
       if (own == "sign_faces") return {.95f, .006f, 0, 0, 0, 0, .5f};  // printed ink, not a screen: a board under a lamp does not outshine the tile beside it
       if (own == "glass" || own == "mural") return {.14f, .05f, own == "glass" ? .9f : .50f, 0, 0};
+      if (own == "poem") return {.7f, .02f, .38f, 0, 0};
       return look(own == "mosaic" ? "hall_wall" : own == "poem" ? "notice" : own);
     }
     if (m == "wall_bway") return {.22f, .05f, 0, 0, 0, .7f};

@@ -86,9 +86,9 @@ def lift(n, r, a, k):
     for i, q in enumerate(r.q):
         if n.startswith('ts_up_') and q[3].rstrip('*') in ('sidewalk', 'road', 'ts_plaza', 'ts_far_walk', 'ts_far_road', 'ts_far_plaza', 'dark', 'stair', 'ts_cream', 'step_paint'):
             x, y, w, h = r.rect[i]; a[y:y + h, x:x + w] = np.sqrt(a[y:y + h, x:x + w] ** 2 + (np.array((.62, .72, .92), 'f4') * .17) ** 2)
-        if q[3].rstrip('*').endswith('_wall'): x, y, w, h = r.rect[i]; a[y:y + h, x:x + w] = np.sqrt(a[y:y + h, x:x + w] ** 2 + .06 ** 2)
+        if q[3].rstrip('*').endswith('_wall'): x, y, w, h = r.rect[i]; a[y:y + h, x:x + w] = np.sqrt(a[y:y + h, x:x + w] ** 2 + .025 ** 2)
         if n == 'ts_40' and q[3].rstrip('*') in ('ts_bmt_40_wall', 'ts_irt_40_wall', 'ts_cream', 'ts_rivets_cream', 'ts_white', 'ts_40_ceiling'):
-            x, y, w, h = r.rect[i]; a[y:y + h, x:x + w] = np.sqrt(a[y:y + h, x:x + w] ** 2 + (np.array((.94, .98, 1.04), 'f4') * .28) ** 2)   # white tile and paint throw the tubes back at each other
+            x, y, w, h = r.rect[i]; a[y:y + h, x:x + w] = np.sqrt(a[y:y + h, x:x + w] ** 2 + (np.array((.94, .98, 1.04), 'f4') * .12) ** 2)   # white tile and paint throw the tubes back at each other
         if 'ceiling' in q[3] or i in hangs: x, y, w, h = r.rect[i]; a[y:y + h, x:x + w] += np.array((1, .95, .89), 'f4') * k * (1 if 'ceiling' in q[3] else .9)
     return a
-for i, (n, (r, _)) in enumerate(PIECES.items()): only(n if n.startswith('ts_up_') else None); bake(sc, objs[n][0], SPP); LIT[n] = lift(n, r, finish(r, objs[n][1]), {'ts_upper': .18, 'ts_irt': .17, 'ts_bmt': .17, 'ts_40': .17, 'ts_seven': .18, 'ts_lower': .18, 'ts_shuttle': .14}.get(n, .07)); write(f'{OUT}/{n}.room', r, LIT[n], grid if n == 'ts_up_42_bway' else None)   # the grid rides a small piece, so no room file gets huge
+for i, (n, (r, _)) in enumerate(PIECES.items()): only(n if n.startswith('ts_up_') else None); bake(sc, objs[n][0], SPP); LIT[n] = lift(n, r, finish(r, objs[n][1]), {'ts_upper': .09, 'ts_irt': .12, 'ts_bmt': .12, 'ts_40': .10, 'ts_seven': .20, 'ts_lower': .22, 'ts_shuttle': .07}.get(n, .07)); write(f'{OUT}/{n}.room', r, LIT[n], grid if n == 'ts_up_42_bway' else None)   # the grid rides a small piece, so no room file gets huge

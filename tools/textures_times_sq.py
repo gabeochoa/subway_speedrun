@@ -85,7 +85,7 @@ def frieze(colors, lo=2.16, hi=2.60):
     return paint
 # The 1 2 3 keep the old IRT work: white brick tile, a teal and purple frieze, and a T in every bay.
 def dress_irt(im, g): band(im, g, 2.16, 2.60, frieze((TEAL, DEEPTEAL, PURPLE))); picture(im, 2.25 - .24, 2.13, .48, .50, tee); warning(im)
-wall('ts_irt_wall', .1524, .0762, rgb(.83, .81, .75), 11, dress_irt, .42)
+wall('ts_irt_wall', .1524, .0762, rgb(.78, .75, .68), 11, dress_irt, .62)
 TEALS = ((18, 82, 82), (28, 112, 104), (16, 66, 92), (42, 128, 110))
 def checker_base(im, top=.24, colors=TEALS, q=.15):
     d = ImageDraw.Draw(im); r = np.random.default_rng(19); d.rectangle((*px(0, top), *px(ACROSS, 0)), fill=(34, 36, 34))
@@ -112,7 +112,7 @@ def rosettes(lo, hi, ground=TEAL, petal=CREAM, heart=rgb(.58, .16, .12)):
     return paint
 # Broadway keeps its teal work over the track: rosettes in a mosaic frieze and a 42 in every bay.
 def dress_bmt(im, g): band(im, g, 2.18, 2.62, rosettes(2.18, 2.62)); picture(im, 2.25 - .30, 2.10, .60, .55, number('42', DEEPTEAL)); warning(im)
-wall('ts_bmt_wall', .15, .15, rgb(.86, .86, .83), 23, dress_bmt, .30, False)
+wall('ts_bmt_wall', .15, .15, rgb(.79, .79, .75), 23, dress_bmt, .52, False)
 # The 7 is low, white and green, and it has been down there a long time.
 def dress_seven(im, g): band(im, g, 2.24, 2.56, frieze((GREEN, DEEPTEAL, CREAM), 2.24, 2.56)); picture(im, 2.25 - .26, 2.20, .52, .40, number('42', GREEN)); warning(im)
 wall('ts_seven_wall', .15, .075, rgb(.80, .80, .76), 31, dress_seven, .55)
@@ -176,7 +176,7 @@ def dress_bway_hall(im, g): band(im, g, 2.28, 2.66, rosettes(2.28, 2.66)); strip
 wall('ts_bway_hall', .15, .075, rgb(.86, .86, .83), 71, dress_bway_hall, .30)
 def dress_41(im, g):
     # 41 St is the glass-block hall: pale green blocks in dark frames over a teal base, with a white tile course on top
-    d = ImageDraw.Draw(im); r = np.random.default_rng(73); lo, hi = .24, 2.30; d.rectangle((*px(0, hi), *px(ACROSS, lo)), fill=(52, 58, 58))
+    d = ImageDraw.Draw(im); r = np.random.default_rng(73); lo, hi = .24, 2.82; d.rectangle((*px(0, hi), *px(ACROSS, lo)), fill=(52, 58, 58))
     for i in range(30):
         for j in range(14):
             z = lo + j * (hi - lo) / 14; c = np.array([116, 122, 104], 'f4') * r.normal(1, .055); a, b = px(i * .15, z + (hi - lo) / 14); e, f = px((i + 1) * .15, z)
@@ -184,7 +184,7 @@ def dress_41(im, g):
             d.rectangle((a + 15, b + 13, e - 15, f - 13), outline=tuple(int(v * .86) for v in c), width=3)
     for i in range(4):
         a, _ = px(i * 1.5, 3); d.rectangle((a - 7, px(0, hi)[1], a + 7, px(0, lo)[1]), fill=(38, 42, 44))
-    d.rectangle((*px(0, hi + .05), *px(ACROSS, hi)), fill=(38, 42, 44)); stripes(im, (2.42, 2.54, (16, 92, 82))); checker_base(im)
+    d.rectangle((*px(0, hi + .05), *px(ACROSS, hi)), fill=(38, 42, 44)); baseboard(im, (52, 54, 52), .24)
     y = np.mgrid[0:H, 0:W][0]; g[(y > px(0, hi)[1]) & (y < px(0, lo)[1])] = 1
 wall('ts_41_wall', .15, .075, rgb(.85, .85, .82), 73, dress_41, .20)
 def dress_irt_hall(im, g): band(im, g, 2.18, 2.56, frieze((TEAL, DEEPTEAL, PURPLE), 2.18, 2.56)); checker_base(im, .22)
@@ -201,10 +201,10 @@ wall('ts_pa_wall', .30, .07625, rgb(.88, .88, .85), 83, dress_passage, .18, **LO
 def dress_bryant(im, g):
     # white square tile with thin colored lines let into it, a few to a bay and never quite evenly spaced
     d = ImageDraw.Draw(im); cols = ((196, 42, 44), (30, 110, 160), (240, 180, 36), (28, 140, 96), (128, 58, 150), (232, 106, 40))
-    for i, x in enumerate((.32, .39, 1.18, 1.88, 1.95, 2.02, 2.72, 3.44, 3.51, 4.16)):
-        a, _ = px(x, 3); d.rectangle((a - 6, px(0, 2.82)[1], a + 6, px(0, .22)[1]), fill=cols[i % len(cols)])
+    for i, x in enumerate((.12,.32,.39,.61,.88,1.18,1.42,1.88,1.95,2.02,2.31,2.72,3.05,3.44,3.51,3.82,4.16,4.38)):
+        a, _ = px(x, 3); d.rectangle((a - 3, px(0, 2.82)[1], a + 3, px(0, .22)[1]), fill=cols[i % len(cols)])
     baseboard(im, (36, 38, 42), .22)
-wall('ts_bryant_wall', .15, .15, rgb(.88, .88, .86), 89, dress_bryant, .15, False)
+wall('ts_bryant_wall', .075, .075, rgb(.84, .84, .81), 89, dress_bryant, .30, False)
 
 # ---- floors, 4.5 m each way, and ceilings, 3 m each way
 def floor(name, base, seed, tile=.30, speck=.05, gum=90, vary=.075, joint=.40, even=False):
@@ -215,20 +215,20 @@ def floor(name, base, seed, tile=.30, speck=.05, gum=90, vary=.075, joint=.40, e
     for _ in range(gum): a, b = r.random(2) * S; s = r.uniform(3, 8); d.ellipse((a - s, b - s * .7, a + s, b + s * .7), fill=(24, 22, 20, int(r.uniform(60, 165))))
     for _ in range(7): a, b = r.random(2) * S; d.line([(a + i * r.uniform(16, 55), b + r.normal(0, 24)) for i in range(6)], fill=(40, 38, 34, 110), width=2)
     normal(name, blur(g, 1.2) * .9 + n2 * .22 + t[tid] * .05, 1.1); save(name, np.asarray(im).astype('f4') / 255)
-floor('ts_floor', rgb(.145, .138, .126), 71, .30, .035, 70, vary=.008, joint=.78)
-floor('ts_hall_floor', rgb(.240, .210, .172), 83, .35, speck=.10, gum=40, vary=.008, joint=.82)
+floor('ts_floor', rgb(.105, .100, .092), 71, .30, .045, 180, vary=.055, joint=.62)
+floor('ts_hall_floor', rgb(.150, .132, .108), 83, .30, speck=.10, gum=140, vary=.060, joint=.64)
 # About twice the old lower floor in linear light, against the walks' floor over wall: dark
 # gray square tile that still gives the lamps something to shine in, not a black slab.
-floor('ts_lower_floor', rgb(.194, .186, .176), 71, .30, .028, 55, vary=.030, joint=.58)
-floor('ts_passage_floor', rgb(.190, .170, .150), 97, .15, .070, 90)
+floor('ts_lower_floor', rgb(.135, .130, .122), 71, .30, .040, 160, vary=.060, joint=.62)
+floor('ts_passage_floor', rgb(.125, .110, .096), 97, .15, .080, 200, vary=.07, joint=.60)
 # The rebuilt room's floor, measured against the walks: even large warm gray tiles,
 # thin joints and almost no tile-to-tile change, so the polish in the shader does the
 # work. Under the mural the cream room begins, in light beige gray small tiles, and
 # 40 St is light gray small tile again, not the brown hall floor.
-floor('ts_42_floor', rgb(.202, .190, .159), 111, .45, .018, 25, vary=.012, joint=.72, even=True)
-floor('ts_bway_floor', rgb(.485, .465, .420), 113, .15, .016, 35, vary=.015, joint=.76, even=True)
-floor('ts_40_floor', rgb(.445, .438, .420), 127, .15, .014, 35, vary=.015, joint=.78, even=True)
-floor('ts_shuttle_floor', rgb(.375, .330, .270), 103, .30, .015, 20, vary=0.0, joint=.84)
+floor('ts_42_floor', rgb(.145, .136, .116), 111, .45, .028, 110, vary=.04, joint=.66)
+floor('ts_bway_floor', rgb(.250, .238, .212), 113, .15, .030, 120, vary=.05, joint=.66)
+floor('ts_40_floor', rgb(.260, .254, .240), 127, .15, .030, 120, vary=.05, joint=.68)
+floor('ts_shuttle_floor', rgb(.190, .170, .142), 103, .30, .035, 120, vary=.045, joint=.66)
 def ceiling(name, base, seed, panel=None, tint=None):
     if not want(name): return
     S = 1024; y, x = np.mgrid[0:S, 0:S].astype('f4'); n1 = noise(S, S, [(560, 1), (200, .6), (64, .3)], seed); n2 = noise(S, S, [(34, 1), (11, .8), (4, .5)], seed + 1); c = base[None, None] * (.88 + .13 * n1 + .02 * n2)[..., None]
@@ -245,13 +245,13 @@ def ceiling(name, base, seed, panel=None, tint=None):
     else:
         for q in (0, S // 2): d = np.minimum(np.abs(y - q), S - np.abs(y - q)); c *= (1 - .22 * np.exp(-(d / 2.2) ** 2))[..., None]
     normal(name, h, .8); save(name, c)
-ceiling('ts_ceiling', rgb(.66, .625, .555), 91)
-ceiling('ts_dark_ceiling', rgb(.46, .47, .47), 97, .75)   # dark concrete, not a black lid: the 7 and the lower mezzanine still show their panels
+ceiling('ts_ceiling', rgb(.36, .34, .30), 91)
+ceiling('ts_dark_ceiling', rgb(.25, .26, .26), 97, .75)   # dark concrete, not a black lid: the 7 and the lower mezzanine still show their panels
 # The shuttle hall's low ceiling is blue and purple panels, which is how you know where you are before you see a sign.
-ceiling('ts_shuttle_ceiling', rgb(.78, .74, .65), 101, .75)  # cream panels in the walks, not a black lid
-ceiling('ts_ceiling_old', rgb(.58, .55, .49), 107)          # weathered cream concrete, for the old mezzanines
+ceiling('ts_shuttle_ceiling', rgb(.48, .46, .41), 101, .75)  # cream panels in the walks, not a black lid
+ceiling('ts_ceiling_old', rgb(.30, .285, .25), 107)          # weathered cream concrete, for the old mezzanines
 ceiling('ts_ceiling_new', rgb(.68, .69, .70), 109, 1.5)    # big clean gray panels, for the rebuilt end
-ceiling('ts_40_ceiling', rgb(.88, .882, .878), 139)          # 40 St's white paint, near neutral in the walk, not brown concrete
+ceiling('ts_40_ceiling', rgb(.68, .67, .64), 139)          # 40 St's white paint, near neutral in the walk, not brown concrete
 
 # ---- painted steel for the columns, and the escalator steps
 def steel(name, base, seed, chips=.5):
@@ -259,6 +259,7 @@ def steel(name, base, seed, chips=.5):
     S = 512; n1 = noise(S, S, [(180, 1), (56, .8), (18, .5)], seed); runs = noise(6, S, [(36, 1), (10, .7)], seed + 1)[:1].repeat(S, 0); chip = np.clip(noise(S, S, [(52, 1), (15, .8)], seed + 2) * 3.2 - 2.58, 0, 1)
     c = base[None, None] * ((.84 + .20 * n1 + .07 * runs))[..., None]; c = c * (1 - chip[..., None] * chips * rgb(.3, .35, .3)); normal(name, n1 * 1.6 + runs * .6 + chip, 1.0); save(name, c)
 steel('ts_green', rgb(.075, .20, .13), 201)
+steel('ts_blue', rgb(.07, .15, .30), 203)
 steel('ts_gray', rgb(.30, .31, .33), 207, .3)
 steel('ts_cream', rgb(.87, .845, .79), 213, .35)
 steel('ts_white', rgb(.90, .895, .87), 215, .22)
@@ -272,7 +273,7 @@ def rivet_face(name, base, seed):
         for cy in range(42, H2, 84):
             y, x = np.mgrid[0:H2, 0:W2]; q = np.exp(-(((x - cx) / 15.) ** 2 + ((y - cy) / 15.) ** 2)); h = h + q * 3; c = c * (1 + q[..., None] * .22 - np.exp(-(((x - cx - 8) / 15.) ** 2 + ((y - cy - 8) / 15.) ** 2))[..., None] * .22)
     normal(name, h, 1.2); save(name, c)
-rivet_face('ts_rivets_cream', rgb(.87, .845, .79), 227); rivet_face('ts_rivets_green', rgb(.075, .20, .13), 229); rivet_face('ts_rivets_dark', rgb(.20, .22, .25), 231)
+rivet_face('ts_rivets_cream', rgb(.87, .845, .79), 227); rivet_face('ts_rivets_green', rgb(.075, .20, .13), 229); rivet_face('ts_rivets_dark', rgb(.20, .22, .25), 231); rivet_face('ts_rivets_blue', rgb(.07, .15, .30), 235)
 if want('ts_block'):
     S = 512; im = Image.new('RGB', (S, S), (52, 58, 58)); d = ImageDraw.Draw(im); r = np.random.default_rng(233)
     for i in range(4):
@@ -611,21 +612,17 @@ if want('ts_glass'):
         im.paste(t, (int(cx - w / 2), int(cy - h / 2)))
     flat_normal('ts_glass'); save('ts_glass', np.asarray(im).astype('f4') / 255)
 if want('ts_mosaic'):
-    # Round mosaic medallions on white tile, for the Bryant Park passage and the shuttle hall.
-    W2, H2 = 1536, 928; im = Image.new('RGB', (W2, H2), (216, 214, 204)); d = ImageDraw.Draw(im); r = np.random.default_rng(31)
-    for j in range(0, H2, 32):
-        for i in range(0, W2, 32): c = np.array([222, 220, 210]) * r.normal(1, .035); d.rectangle((i + 1, j + 1, i + 31, j + 31), fill=tuple(int(v) for v in c))
-    pals = [((16, 70, 110), (240, 180, 50), (210, 60, 70), (30, 140, 130)), ((110, 40, 130), (250, 210, 90), (30, 100, 160), (230, 110, 60)), ((18, 92, 76), (236, 120, 60), (250, 224, 170), (40, 60, 140))]
-    for k, (cx, cy, rr) in enumerate(((256, 330, 230), (768, 600, 260), (1280, 320, 230), (512, 760, 130), (1080, 790, 120), (0, 760, 110), (1536, 760, 110))):
-        p = pals[k % 3]
-        for s, c in ((1, p[0]), (.84, p[1]), (.70, p[2]), (.54, p[3]), (.36, p[1])): d.ellipse((cx - rr * s, cy - rr * s, cx + rr * s, cy + rr * s), fill=c)
-        for a in range(0, 360, 15):
-            x1, y1 = cx + rr * .38 * math.cos(math.radians(a)), cy + rr * .38 * math.sin(math.radians(a)); x2, y2 = cx + rr * .82 * math.cos(math.radians(a + 7)), cy + rr * .82 * math.sin(math.radians(a + 7)); d.line((x1, y1, x2, y2), fill=p[(a // 15) % 4], width=max(6, rr // 14))
-        d.ellipse((cx - rr * .20, cy - rr * .20, cx + rr * .20, cy + rr * .20), fill=p[0]); d.ellipse((cx - rr * .09, cy - rr * .09, cx + rr * .09, cy + rr * .09), fill=(250, 240, 210))
-    im = im.resize((W2 // 8, H2 // 8), Image.BOX).resize((W2, H2), Image.NEAREST); d = ImageDraw.Draw(im)
-    for x in range(0, W2, 8): d.line((x, 0, x, H2), fill=(150, 146, 136), width=1)
-    for y in range(0, H2, 8): d.line((0, y, W2, y), fill=(150, 146, 136), width=1)
-    flat_normal('ts_mosaic'); save('ts_mosaic', np.asarray(im).astype('f4') / 255 * (.92 + .08 * noise(H2, W2, [(240, 1), (50, .6)], 33))[..., None])
+    # Five furry figures in plain cream, drawn as hair-like glass strokes. No tile grid:
+    # mosaic joints are millimetres wide and vanish at the distance a player stands.
+    W2, H2 = 4096, 2475; im = Image.new('RGB', (W2, H2), (224, 220, 208)); d = ImageDraw.Draw(im)
+    pals = ((210,60,50),(240,180,40),(20,120,110),(30,80,170),(130,50,160),(240,110,40),(20,150,80))
+    r=np.random.default_rng(31)
+    for k,(cx,cy) in enumerate(((460,1250),(1250,1040),(2050,1360),(2880,1020),(3720,1300))):
+        for i in range(70000):
+            a=r.uniform(0,6.283); q=math.sqrt(r.uniform(0,1))*(1+.18*math.sin(a*5+k*2)); x=cx+math.cos(a)*q*330; y=cy+math.sin(a)*q*820
+            c=pals[(k+(i//14000))%len(pals)]; ln=r.uniform(14,24)
+            d.line((x,y,x+math.cos(a)*ln,y+math.sin(a)*ln),fill=c,width=3)
+    flat_normal('ts_mosaic'); save('ts_mosaic', np.asarray(im).astype('f4') / 255 * (.96 + .04 * noise(H2, W2, [(240, 1), (50, .6)], 33))[..., None])
 if want('ts_42_mosaic_east', 'ts_42_mosaic_ne', 'ts_42_mosaic_north'):
     # The rebuilt room's art, all of it ours: musicians, a dancer, a courier, a dog and the rest,
     # each in a pale arch between flat city blocks, cut into uneven tesserae. No figure, pose or
@@ -880,7 +877,7 @@ if want('ts_poem'):
     lines = ('The doors were open.', 'I ran the long way.', 'Everybody knew the turn.', 'My coffee stayed warm.', 'The ramp took my breath.', 'A train sighed below.', 'I made the last car.', 'Morning, again.')
     S = Image.new('RGB', (1024, 1024), (20, 20, 22)); d = ImageDraw.Draw(S)
     for i, t in enumerate(lines):
-        y = 128 * i; d.rectangle((0, y, 1024, y + 128), fill=(236, 234, 226)); d.rectangle((0, y, 1024, y + 7), fill=(24, 24, 26)); d.rectangle((0, y + 121, 1024, y + 128), fill=(24, 24, 26)); s = 58
+        y = 128 * i; d.rectangle((0, y, 1024, y + 128), fill=(236, 234, 226)); d.rectangle((0, y, 1024, y + 7), fill=(24, 24, 26)); d.rectangle((0, y + 121, 1024, y + 128), fill=(24, 24, 26)); s = 78
         while font(s, 0).getlength(t.upper()) > 920: s -= 2
         d.text((512, y + 66), t.upper(), font=font(s, 0), fill=(26, 26, 30), anchor='mm')
     flat_normal('ts_poem'); save('ts_poem', np.asarray(S).astype('f4') / 255)
