@@ -471,6 +471,15 @@ static int play_scripts(Game &g, int argc, char **argv) {
         return -1;
       };
       if (g.trip.boards < 0) return cmd.fail("this trip has no train to board");
+      if (g.trip.on == g.trip.came && g.trip.state == Trip::WALKING) {  // off the first train, or the trip ends before the other one comes
+        const Service &mine = g.floor->trains[static_cast<size_t>(g.trip.boards)].services[static_cast<size_t>(g.trip.want)];
+        for (size_t t = 0; t < g.floor->trains.size(); t++)
+          if (const Berth &b = g.floor->trains[t]; std::ranges::any_of(b.services, [&](const Service &s) { return s.letter != mine.letter && s.toward == mine.toward && s.bound == mine.bound; })) {
+            const Spot d = b.doors[b.doors.size() / 2];
+            g.you.x = g.you.last_x = d.x + b.out(d).x * 1.6f, g.you.z = g.you.last_z = d.z + b.out(d).z * 1.6f, g.you.vx = g.you.vz = 0;
+            break;
+          }
+      }
       run_until(cmd, [open] { return open() >= 0; }, "no other line to the same place came", [open] { return open() >= 0; });
       if (!cmd.is_consumed()) return;
       if (const int t = open(); t >= 0) {
@@ -479,7 +488,9 @@ static int play_scripts(Game &g, int argc, char **argv) {
         g.you.x = g.you.last_x = d.x - b.out(d).x * .95f, g.you.z = g.you.last_z = d.z - b.out(d).z * .95f, g.you.vx = g.you.vz = 0;
       }
     });
-    register_command(sm, "expect_any_train, [&](PendingE2ECommand &cmd) {
+    register_command(sm, "expect_made", [&](PendingE2ECommand &cmd) { cmd.expect(g.trip.state == Trip::MADE_IT, std::format("the trip was not made: it ended as {}", static_cast<int>(g.trip.state))); });
+    register_command(sm, "expect_lost", [&](PendingE2ECommand &cmd) { cmd.expect(g.trip.state == Trip::WRONG_TRAIN && g.trip.on != g.trip.came, "getting on the other line was not the wrong train"); });
+    register_command(sm, "expect_any_train", [&](PendingE2ECommand &cmd) {
       // The rule itself, against the cases next to it: with the modifier the other line to
       // the same place counts, without it nothing extra does, and a track whose other letter
       // goes somewhere else never joins.

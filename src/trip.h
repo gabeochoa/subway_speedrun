@@ -215,7 +215,8 @@ struct Trip {
     if (on_train < 0) return;
     const Train &train = trains[static_cast<size_t>(on_train)];
     if (const Train::Visit *v = train.visit(clock)) on_service = v->service;
-    if (std::ranges::contains(same_train, on_train) || std::ranges::contains(also_counts, std::pair(on_train, on_service)) || (on_train == boards && on_service == want)) state = MADE_IT, time = lasted();
+    if (std::ranges::contains(also_counts, std::pair(on_train, on_service))) boards = on_train, want = on_service;  // the one you took is yours now: the card, the splits and staying on all mean this train
+    if (std::ranges::contains(same_train, on_train) || (on_train == boards && on_service == want)) state = MADE_IT, time = lasted();
     else if (clock > 3 && train.doors(clock) < .3f) state = WRONG_TRAIN, time = lasted();
   }
 
