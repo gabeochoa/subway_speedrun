@@ -1,4 +1,4 @@
-# A coffee in the hand, lid on and sleeve round it. The origin is the hand, so the cup sits in the grip rather than hanging from it.
+# A coffee in the hand, lid on and sleeve round it, the size of a real twelve ounce one. The origin is the hand, so the cup sits in the grip rather than hanging from it.
 def lathe(m, cx, cd, profile, mat, r, n=24, flip=False, rot=0.):
     secs = [[(cx + math.cos(2 * math.pi * j / n + rot) * rad, cd + math.sin(2 * math.pi * j / n + rot) * rad, h) for rad, h in profile] for j in range(n + 1)]
     lo, hi = profile[0][1], profile[-1][1]
@@ -43,11 +43,11 @@ FLOOR = False
 def cup(q):
     def build(m):
         x = (q % 2) / 2; y = (q // 2) / 2; r = (x, y, x + .5, y + .5)
-        lathe(m, 0, 0, [(.029, -.075), (.033, -.068), (.041, .055), (.044, .072)], 'flat_coffee_cup', r, 20)
-        lathe(m, 0, 0, [(.038, -.035), (.043, .028)], 'soft_coffee_sleeve', (0, 0, 1, 1), 20)      # cardboard sleeve
-        lathe(m, 0, 0, [(.046, .068), (.047, .080), (.041, .088), (.040, .096)], 'flat_coffee_lid', (0, 0, 1, 1), 20)
-        disc(m, (0, 0, .096), .040, 'flat_coffee_lid', (0, 0, 1, 1), 20)
-        m.box(-.016, .020, -.036, -.012, .096, .108, 'flat_coffee_lid', r=(0, 0, .3, .3))           # the drinking lip
+        lathe(m, 0, 0, [(.027, -.056), (.0285, -.052), (.0375, .040), (.039, .046)], 'flat_coffee_cup', r, 20)
+        lathe(m, 0, 0, [(.0325, -.028), (.0385, .020)], 'soft_coffee_sleeve', (0, 0, 1, 1), 20)      # cardboard sleeve
+        lathe(m, 0, 0, [(.0415, .043), (.0425, .052), (.037, .057), (.036, .062)], 'flat_coffee_lid', (0, 0, 1, 1), 20)
+        disc(m, (0, 0, .062), .036, 'flat_coffee_lid', (0, 0, 1, 1), 20)
+        m.box(-.012, .012, -.031, -.016, .062, .068, 'flat_coffee_lid', r=(0, 0, .3, .3))           # the drinking lip
     return build
 def build(m): cup(0)(m)
 PIECES = {'coffee_cup_navy': cup(1), 'coffee_cup_kraft': cup(2)}
