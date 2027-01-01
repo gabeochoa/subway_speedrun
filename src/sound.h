@@ -130,7 +130,7 @@ public:
         "crowd_packed", "guitar_and_harmonica_close", "guitar_and_harmonica_far", "hare_krishna_close", "hare_krishna_far", "harmony_close",
         "harmony_far", "lip_sync_singer_close", "lip_sync_singer_far", "musical_saw_close", "musical_saw_far", "nearby_boots0", "nearby_boots1",
         "nearby_heels0", "nearby_heels1", "nearby_sneakers0", "nearby_sneakers1", "pan_flute_close", "pan_flute_far", "people_pass0", "people_pass1",
-        "people_pass2", "people_pass3", "people_pass4", "people_pass5", "preacher_close", "preacher_far", "sax_tune", "steel_pan_close",
+        "people_pass2", "people_pass3", "people_pass4", "people_pass5", "angry0", "angry1", "angry2", "angry3", "angry_short0", "angry_short1", "angry_short2", "angry_short3", "preacher_close", "preacher_far", "sax_tune", "steel_pan_close",
         "steel_pan_far", "suitcase_wheels", "turnstile_others0", "turnstile_others1", "turnstile_others2",
     };
     // all rolling and braking, chimes, doors, squeal, the wind ahead of a train, trains on other levels, the shuttle and the 7
