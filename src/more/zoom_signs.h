@@ -23,6 +23,7 @@ static Idea zoom_signs_idea{{
           const bool holding = testing::platform_input::is_mouse_button_down(raylib::MOUSE_BUTTON_RIGHT);
           amount = std::clamp(amount + (holding ? dt * 3.2f : -dt * 4.5f), 0.f, 1.f);
           was_yaw = g.you.yaw, was_pitch = g.you.pitch;
+          Hud::fade = 1 - .85f * amount;
         },
     .camera =
         [](Game &, View &v, Zones &) {
