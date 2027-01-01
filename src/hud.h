@@ -299,7 +299,7 @@ struct Hud {
       then = "You are out on the street";
       if (!out) {
         const Service &wrong = plan.trains[static_cast<size_t>(std::max(0, trip.on))].services[static_cast<size_t>(trip.on_service)];
-        then = !out_to && wrong.toward == plan.trains[static_cast<size_t>(trip.boards)].services[static_cast<size_t>(trip.want)].toward ? std::format("That was the {}. You needed the {}.", wrong.letter, plan.trains[static_cast<size_t>(trip.boards)].services[static_cast<size_t>(trip.want)].letter) : std::format("That was the {} to {}", wrong.letter, wrong.toward);
+        then = std::format("That was the {} to {}", wrong.letter, wrong.toward);
       }
     }
     if (!wording.big.empty()) say = {wording.big, watching ? watching : wording.kind, watching ? COLOR[Trip::Top] : COLOR[0], wording.good}, then = wording.then, race = watching ? "" : wording.race;
@@ -465,12 +465,7 @@ struct Hud {
       // it for the whole trip. Whitehall St is on no hanging sign until its own platform;
       // Downtown is on every sign that leads there. A missed train still names itself,
       // because "next one" at the wrong platform sounds like a reason to wait there.
-      const std::string way = out_to || to.bound == to.toward ? "" : to.bound + " ", late = out_to ? "Late, keep going" : "Missed it, next " + way + to.letter + " in " + left(until) + "   " + controls::prompt("again") + "  try again", soon = out_to ? "Be out in " + left(until) : (way.empty() ? "" : to.bound + ", ") + "7:05 in " + left(until);
-      // The countdown is to the departure. Once the train stands there with its doors open, say that,
-      // or people watch it leave believing it hasn't come yet.
-      bool here = false;
-      if (!out_to) for (const auto &v : trip.trains[static_cast<size_t>(trip.boards)].visits) here |= v.service == trip.want && trip.clock >= v.due && trip.clock < v.leaves;
-      const std::string status = here ? "Here now, leaves in " + left(until) : trip.missed ? late : soon;
+      const std::string way = out_to || to.bound == to.toward ? "" : to.bound + " ", late = out_to ? "Late, keep going" : "Missed it, next " + way + to.letter + " in " + left(until), soon = out_to ? "Be out in " + left(until) : (way.empty() ? "" : to.bound + ", ") + "7:05 in " + left(until), status = trip.missed ? late : soon;
       float size = 46;
       while (size > 30 && wide(bold, to.toward, size) + 166 > w - 72) size -= 2;
       const float bw = std::max(wide(bold, to.toward, size) + 118, 119 + wide(plain, status, 30));
@@ -492,7 +487,7 @@ struct Hud {
         // thing that mentioned it. The train you came in on gets two seconds first.
         const auto &services = plan.trains[static_cast<size_t>(trip.on)].services;
         const Service &wrong = services[static_cast<size_t>(std::clamp(trip.on_service, 0, static_cast<int>(services.size()) - 1))];
-        const std::string words = !out_to && wrong.toward == to.toward ? "That is the " + wrong.letter + ". You need the " + to.letter + "." : "to " + wrong.toward + ". Wrong train, get off.";
+        const std::string words = "to " + wrong.toward + ". Wrong train, get off.";
         float told = 36;
         while (told > 22 && wide(bold, words, told) + 120 > w - 72) told -= 2;
         const float ww = wide(bold, words, told) + 118, wx = (w - ww) / 2;
@@ -501,7 +496,7 @@ struct Hud {
         write(bold, words, wx + 86, 78 - told * .54f, told, CHALK);
       }
       if (at_gate) {
-        const std::string tap = controls::prompt("tap") + "  tap at the reader";
+        const std::string tap = controls::prompt("tap") + " to tap";
         float pw = wide(bold, tap, 40);
         box((w - pw) / 2 - 24, h - 150, pw + 48, 68, BOARD), write(bold, tap, (w - pw) / 2, h - 136, 40, CHALK);
       }
