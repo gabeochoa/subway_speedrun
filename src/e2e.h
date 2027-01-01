@@ -575,6 +575,7 @@ static int play_scripts(Game &g, int argc, char **argv) {
       your_name() = read_your_name();
       cmd.consume();
     });
+    register_command(sm, "new_player", [&](PendingE2ECommand &cmd) { std::error_code failed; std::filesystem::remove(Tape::shelf("any").parent_path().parent_path() / "first_trip.txt", failed), g.menu.newcomer = true, cmd.consume(); });  // Play is for somebody who has never played
     register_command<std::string>(sm, "never_finished", [&](PendingE2ECommand &cmd, std::string seed) {
       std::error_code failed;
       for (const modes::Mode *m : modes::all()) std::filesystem::remove(modes::shelf(*m, Seed(seed).name), failed), std::filesystem::remove(modes::shelf(*m, Seed(seed).name).replace_extension(".history"), failed), finished_seeds().erase(m->id + ":" + Seed(seed).name);

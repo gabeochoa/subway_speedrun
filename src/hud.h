@@ -126,10 +126,10 @@ struct Hud {
   }
   mutable std::vector<raylib::Rectangle> taken;  // the boards on the screen last picture, so nothing else lies on them
   mutable bool on_screen = false;
-  static inline float fade = 1;  // while somebody reads a sign, the boxes get out of the way
+  static inline float fade = 1;  // while somebody reads a sign, everything written gets out of the way
+  bool at_gate = false;          // the way to pay is being said, in the one place a hint has
   void box(float x, float y, float w, float h, raylib::Color c) const {
     if (on_screen && c.r == BOARD.r && c.g == BOARD.g && c.b == BOARD.b && w > 80 && h > 35) taken.push_back({x, y, w, h});
-    c.a = static_cast<unsigned char>(c.a * fade);
     raylib::DrawRectangleV({x * u, y * u}, {w * u, h * u}, c);
   }
 

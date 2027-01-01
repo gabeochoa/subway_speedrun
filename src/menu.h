@@ -241,13 +241,13 @@ struct Menu {
 
   const struct Look &look() const;
 
+  bool newcomer = false;  // a script asked for somebody who has never played
   template <class G> void show(G &g, bool pause) {
     if (open) return;
     if (pause && g.options.first_trip) {  // finished it or left it: either way Play is ordinary from now on
       const auto marker = Tape::shelf("any").parent_path().parent_path() / "first_trip.txt";
       std::error_code failed; std::filesystem::create_directories(marker.parent_path(), failed);
-      std::ofstream(marker) << "done\n";
-      g.options.first_trip = false;
+      std::ofstream(marker) << "done\n";  // the trip itself keeps its 90 seconds, so Continue and R are still that trip
     }
     wanted = g.options.menu;
     held = pause ? std::optional<Run>(static_cast<Run &>(g)) : std::nullopt;
@@ -738,7 +738,8 @@ template <class G> void Menu::keys(G &g, float dt) {
       if (choices[i].id == keep) at = static_cast<int>(i);
     pos = ring = ring_to = static_cast<float>(at), vel = ring_vel = 0;
   };
-  auto start = [&](const std::string &seed) {
+  auto start = [&](const std::string &seed, bool first = false) {
+    g.options.first_trip = first;
     noises.push_back({Noise::Start, at});
     if (!g.mode_state.pending) g.mode_state.own = false;
     if (g.station && g.riding() && Seed(seed).station() != g.station->name) {
@@ -842,15 +843,14 @@ template <class G> void Menu::keys(G &g, float dt) {
     if (c.kind == Choice::StartSeed) return typed.empty() ? noises.push_back({Noise::Denied, at}) : start(typed);
     if (c.kind == Choice::TripRow) return modes::pick(*modes::by_id(trips_page.trips[static_cast<size_t>(c.index)].mode)), start(c.seed);
     if (c.kind == Choice::Quit) return noises.push_back({Noise::Back, at}), void(g.quit = true);
-    if (c.kind == Choice::GoPlay && g.window) {
+    if (c.kind == Choice::GoPlay && (g.window || newcomer)) {
       // Somebody who has never finished a trip gets one fixed easy one first: off the L to the Q
       // at Union Sq, with time for a wrong turn. After it, Play is as it always was.
       const auto home = Tape::shelf("any").parent_path().parent_path();
       std::error_code failed;
       bool played = std::filesystem::exists(home / "first_trip.txt");
-      for (const auto &e : std::filesystem::recursive_directory_iterator(home, failed)) played |= e.path().extension() == ".run" || e.path().extension() == ".history";
-      if (!played) { g.options.first_trip = true; return start("6"); }
-      g.options.first_trip = false;
+      if (!newcomer) for (const auto &e : std::filesystem::recursive_directory_iterator(home, failed)) played |= e.path().extension() == ".run" || e.path().extension() == ".history";
+      if (!played) return start("6", true);
     }
     noises.push_back({c.kind == Choice::Back ? Noise::Back : Noise::Pick, at});
     if (c.kind == Choice::GoTrips) trips_return = page;

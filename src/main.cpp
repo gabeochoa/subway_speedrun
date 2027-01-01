@@ -717,7 +717,8 @@ struct Game : Run {
       if (ui_pending == 2 && trip.state == Trip::RIDING) ui_pending = 0, ui_begin(2);
       auto words = [&](const gpu::Target &t, int part) {
         hud.part = part;
-        hud.draw(t, trip, *floor, shown_seed(), before_best, best.proven ? best.time : 0.f, !you.paid && !you.alone && std::ranges::any_of(floor->gates, [&](const FloorPlan::Gate &q) { return std::fabs(q.aside(you.x, you.z)) < 1.1f && std::fabs(q.past(you.x, you.z)) < 4.3f; }), watching, splits, to_beat, [&](float w, float h) { Idea::each(&More::hud, *this, hud, w, h); });
+        hud.at_gate = !you.paid && !you.alone && std::ranges::any_of(floor->gates, [&](const FloorPlan::Gate &q) { return std::fabs(q.aside(you.x, you.z)) < 1.1f && q.past(you.x, you.z) > -.16f && q.past(you.x, you.z) < 4.3f; });
+        hud.draw(t, trip, *floor, shown_seed(), before_best, best.proven ? best.time : 0.f, hud.at_gate, watching, splits, to_beat, [&](float w, float h) { Idea::each(&More::hud, *this, hud, w, h); });
         hud.part = 0;
       };
       if (ui_kind == 2 && trip.state == Trip::RIDING) {
@@ -731,7 +732,8 @@ struct Game : Run {
         faded(ui_alpha(), [&](const gpu::Target &t) { words(t, 0); });
         hud.counted_apart = false, hud.over(film.out, [&](float wide, float tall) { hud.count_in(trip, wide, tall); });
         if (ui_done()) ui_kind = 0;
-      } else ui_kind = 0, words(film.out, 0);
+      } else if (ui_kind = 0; Hud::fade < 1) faded(Hud::fade, [&](const gpu::Target &t) { words(t, 0); });
+      else words(film.out, 0);
     }
     write_over();
   }

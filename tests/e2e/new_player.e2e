@@ -1,0 +1,14 @@
+# Somebody who has never played gets one easy trip first: off the L to the Q, with 90 seconds.
+# It waits behind the menu like any trip, and after it Play is the ordinary page.
+new_player
+main_menu
+key ENTER
+expect_text "Coney Island"
+expect_text "Seed 6"
+expect_text "Downtown, 1:30 to make it"
+until 1
+main_menu
+expect_text "Continue"
+key DOWN
+key ENTER
+expect_text "Plan a trip"
