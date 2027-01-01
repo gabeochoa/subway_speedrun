@@ -74,6 +74,9 @@ struct Hud {
       for (int k = 0; k < 3; k++) { const float a = k * 1.047f, cx = std::cos(a) * .68f, cy = std::sin(a) * .68f; line(-cx, -cy, cx, cy, .14f); }
     } else if (id == "noon") {
       dot(0, 0, .34f, ink); for (int k = 0; k < 8; k++) { const float a = k * .785f; line(std::cos(a) * .48f, std::sin(a) * .48f, std::cos(a) * .75f, std::sin(a) * .75f, .14f); }
+    } else if (id == "any_train_there") {
+      dot(-.34f, 0, .40f, ink), dot(.34f, 0, .40f, ink);  // two bullets, either one will do
+      dot(-.34f, 0, .16f, back), dot(.34f, 0, .16f, back);
     } else if (id == "lamps_out") {
       raylib::DrawTriangle({x + .05f * r, y - .12f * r}, {x + .78f * r, y - .58f * r}, {x + .78f * r, y + .42f * r}, ink);
       raylib::DrawRectangleV({x - .62f * r, y - .18f * r}, {.62f * r, .30f * r}, ink);
