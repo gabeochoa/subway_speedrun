@@ -257,7 +257,7 @@ struct Menu {
     seed_here = g.options.seed.name, mode_here = &g.mode();
     choices.clear();
     if (page == Main) {
-      if (held) choices.push_back({Choice::Continue, "continue", "Continue", "", Hud::timer(std::max(0.f, g.mode_state.mode().chains ? g.mode_state.clock(held->trip) : held->trip.lasted()))});
+      if (held && held->trip.state < Trip::MADE_IT) choices.push_back({Choice::Continue, "continue", "Continue", "", Hud::timer(std::max(0.f, g.mode_state.mode().chains ? g.mode_state.clock(held->trip) : held->trip.lasted()))});
       choices.push_back({Choice::GoPlay, "play", "Play", "", ""});
       choices.push_back({Choice::GoTrips, "trips", "Your trips", "", ""});
       choices.push_back({Choice::GoSettings, "settings", "Settings", "", ""});
@@ -288,7 +288,7 @@ struct Menu {
       }
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == SeedPage) {
-      choices.push_back({Choice::StartSeed, "start", "Start the trip", "", typed});
+      choices.push_back({Choice::StartSeed, "start", typed.empty() ? "Start the trip" : "Start at " + station_short(Seed(typed).station()), "", typed});  // a seed keeps its own station, so the row says which
       choices.push_back({Choice::Back, "back", "Back", "", ""});
     } else if (page == YourTrips) {
       load_trips(g);
