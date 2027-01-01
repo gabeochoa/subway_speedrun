@@ -129,7 +129,7 @@ private:
   std::vector<std::vector<StandIn>> stand_ins;  // the other bodies a kind can be seen in
   std::vector<char> asked_for;
   std::vector<float> lows, sizes, sit_lows, sit_sizes, play_lows, play_sizes, pizza_lows, pizza_sizes, punch_lows, punch_sizes, coffee_lows, coffee_sizes, drops, tones, plain;
-  int walk_frames = 24, idle_frames = 24, sit_frames = 8, play_frames = 18, pizza_frames = 9, punch_frames = 8, coffee_frames = 9;
+  int walk_frames = 24, idle_frames = 24, sit_frames = 8, play_frames = 18, pizza_frames = 9, punch_frames = 22, coffee_frames = 9;
   GLuint vao = 0, seats = 0, ghost_seats = 0, motion = 0, photos = 0, blob_vao = 0;
   gpu::Program solid, hair, blob, ghost_program;
   std::vector<uint16_t> bucket;
@@ -388,8 +388,10 @@ public:
           int k = 0;
           while (k < 5 && t > when[k + 1]) k++;
           punch_frame = 1 + k + std::clamp((t - when[k]) / (when[k + 1] - when[k]), 0.f, 1.f);
-          if (k == 1) punch_frame = 2 + (punch_frame - 2) * (punch_frame - 2);  // the fist accelerates
+          if (k == 1) punch_frame = 2 + (punch_frame - 2) * (punch_frame - 2);
+          if (c.temper[i] == 1) punch_frame = 8 + std::clamp(punch_frame - 1, 0.f, 5.f);
         }
+        if (c.anger[i] > 0 && c.swing[i] == 0) punch_frame = 14 + std::fmod(c.phase[i] * 8, 8.f);
         Seat s{px, on.y + real.up, pz, c.last_yaw[i] + turn * between + real.turn,
                punch_frame >= 0 ? (c.swing[i] > 0 ? std::clamp((std::hypot(c.player.x + std::sin(c.player.yaw) * .33f - px, c.player.z + std::cos(c.player.yaw) * .33f - pz) - .20f) / .72f, .35f, 1.25f) : 1.f) : (p - std::floor(p)) * static_cast<float>(walk_frames), punch_frame >= 0 ? punch_frame : pizza || coffee ? c.rest[i] : busy ? eyes_down(idle) : (idle - std::floor(idle)) * static_cast<float>(idle_frames), punch_frame >= 0 ? PUNCH : pizza ? CARRYING : coffee ? COFFEE : busy ? BUSY + c.rest[i] : c.rest[i], static_cast<float>(bucket[i] % models.size()) + c.luck[i] * .99f, real.x, real.z, on.slope};  // the body pick() settled on, where the timing above is still the kind's
         int to = at[bucket[i]]++;

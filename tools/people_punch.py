@@ -17,7 +17,16 @@ POSES = [
     ((0.00, 1.40, 0.72), (0.22, 1.14, 0.16), 0.36, 0.11),     # it stays there
     ((-0.26, 0.92, 0.10), (0.27, 0.94, 0.06), 0.04, 0.01),    # the arm drops
     (None, None, 0.00, 0.00),                                  # standing again
+    # shove, both hands
+    ((-0.26,1.22,0.12),(0.26,1.22,0.12),0,-0.03),
+    ((-0.20,1.30,0.38),(0.20,1.30,0.38),0,0.05),
+    ((-0.14,1.38,0.78),(0.14,1.38,0.78),0,0.14),
+    ((-0.14,1.38,0.78),(0.14,1.38,0.78),0,0.14),
+    ((-0.27,0.95,0.08),(0.27,0.95,0.08),0,0.01),
+    (None,None,0,0),
 ]
+# following and yelling, laid over walking
+FOLLOW=[((-.30,1.62,.20),None,0,.03),((-.34,1.50,.28),None,0,.03)]*4
 
 def octahedral(n):
     n = n / (np.abs(n).sum(-1, keepdims=True) + 1e-9); x, y = n[..., 0].copy(), n[..., 1].copy(); under = n[..., 2] < 0
@@ -57,11 +66,14 @@ for path in sorted(glob.glob('resources/people/*.person')):
     q = np.frombuffer(r, 'u2', c * n * 4, 36 + n * 12).reshape(n, c, 4); Q = q[:10, :, :3] / 65535. * box[3:] + box[:3]
     moved = np.linalg.norm(Q - P, axis=2).max(0)
     frames, facing, out_heads = [], [], []
-    for pose_i, (right, left, twist, lean) in enumerate(POSES):
+    all_poses=POSES+FOLLOW
+    for pose_i, (right, left, twist, lean) in enumerate(all_poses):
+        if pose_i>=len(POSES):
+            src=(pose_i-len(POSES))*3; P=(packed[src,:,:3]/65535.*g[6:9]+g[3:6]).astype('f8'); N=unfold(packed[src,:,3].astype('i8'))
         p, nn = P.copy(), N.copy()
         if right is not None:
             arms = []
-            for side, goal in ((-1, right), (1, left)):
+            for side, goal in (((-1, right), (1, left)) if left is not None else ((-1, right),)):
                 m = (moved > .08) & (P[:, 0] * side > .10) & (P[:, 1] > .65) & (P[:, 1] < 1.55)
                 arms.append(m)
                 top = m & (P[:, 1] > 1.20); s = np.array([P[top, 0].mean() if top.sum() else side * .18, 1.42, 0.0])
@@ -88,7 +100,7 @@ for path in sorted(glob.glob('resources/people/*.person')):
                         depth = np.clip((.90 - P[hand, 1]) / .16, 0, 1)[:, None]
                         steps = np.floor(depth * 3) / 3
                         p[hand] = knuckle + (p[hand] - knuckle) * (1 - .82 * steps - .10 * depth)
-            rest = ~(arms[0] | arms[1])
+            rest = ~arms[0] if len(arms)==1 else ~(arms[0] | arms[1])
             weight = np.clip((P[:, 1] - .95) / .45, 0, 1) ** 1.5
             for mask in (rest,):
                 a = twist * weight[mask]; co, si = np.cos(a), np.sin(a)
