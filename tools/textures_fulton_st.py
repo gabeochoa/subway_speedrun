@@ -293,7 +293,9 @@ wall('fs_stair_tile', .15, .15, rgb(.87, .86, .83), 97, dress_stair, .17, False)
 # sheet put an 18 cm near-black base along both walls, where the walks show a narrow gray
 # one. The builder adds the shallow segmented base itself, so this is only its shadow line.
 def dress_jz_passage(im, g):
-    dress_jz_track(im,g)
+    def k(d,w,h):
+        d.rectangle((0,0,w,h),fill=I8(CREAM)); key(d,w,6,h-12,I8(rgb(.45,.32,.12)),22)
+    picture(im,0,2.05,ACROSS,.32,k); keep(g,2.03,2.39)
 wall('fs_jz_passage_wall', .10, .10, rgb(.87, .86, .83), 99, dress_jz_passage, .14, False, .0012, .006)
 # The underpass is plain long tile and nothing else. No colour band, no advertisements and
 # no name tablet: the red pipe and the slope are how a player knows where they are.

@@ -601,7 +601,7 @@ for n, (p, ln, w, track) in FRAME.items():
             if over(-x + .3, x - .3, d - .25, d + .25, lid_holes): continue
             for o in (-.14, .14):
                 p.box(-x + .35, x - .35, float(d) + o - .06, float(d) + o + .06, clear - .16, clear - .11, 'fs_charcoal', 1, 'h+', 10)
-                p.box(-x + .45, x - .45, float(d) + o - .025, float(d) + o + .025, clear - .19, clear - .16, 'lamp', 1, 'h+', 8)
+                p.tube((-x + .45, float(d) + o, clear - .18), 'x', .018, 2*x - .9, 'lamp', 7, 8)
             for q in (-x + .8, x - .8): p.tube((q, float(d), clear - .13), 'h', .009, .13, 'steel', 4, 8)
         edge = track * (x - .25)
         for o, r, m in ((0., .055, 'iron'), (-track * .18, .038, 'fs_charcoal'), (-track * .32, .026, 'steel'), (-track * .62, .030, 'fs_cream')):
@@ -2231,8 +2231,8 @@ def broad_detail():
     for d in np.arange(1., pln, 1.52):
         pp.box(-2.2, 2.2, float(d) - .13, float(d) + .13, 2.65 - .38, 2.65, 'fs_cream', 1.2, 'h+x+x-', 12)
         for o in (-.13, .13):
-            pp.box(-1.85, 1.85, float(d) + 1.9 + o - .05, float(d) + 1.9 + o + .05, 2.65 - .19, 2.65 - .12, 'steel', 1, 'h+', 10)
-            pp.box(-1.75, 1.75, float(d) + 1.9 + o - .035, float(d) + 1.9 + o + .035, 2.65 - .235, 2.65 - .19, 'lamp', 1, 'h+', 8)
+            pp.box(-1.85, 1.85, float(d) + .76 + o - .05, float(d) + .76 + o + .05, 2.65 - .19, 2.65 - .12, 'fs_charcoal', 1, 'h+', 10)
+            pp.tube((-1.75, float(d) + .76 + o, 2.65 - .22), 'x', .018, 3.5, 'lamp', 7, 8)
     for o, r, m in ((1.92, .045, 'iron'), (1.76, .028, 'fs_charcoal'), (-1.92, .038, 'fs_charcoal')):
         for a, b in cuts(0, pln, 4.5): pp.tube((o, a, 2.65 - .16 - r), 'd', r, b - a, m, 7, 8)
     OVERHEAD.append((room, first, len(room.q)))
@@ -2242,6 +2242,11 @@ def broad_detail():
     for a, b in ((-2.2, -1.5), (1.5, 2.2)): plate(pp, a, b, 0, pln, .006, 'fs_soft_jz_gray', den=26)
     for sg in (-1, 1):   # a narrow gray base in shallow segments, following the floor bay by bay
         for a, b in cuts(0, pln, 3.81): pp.box(*sorted((sg * 2.2, sg * 2.165)), a + .015, b - .015, 0, .085, 'stair', .8, 'h-', 12)
+    for sg in (-1,1):
+        pp.box(sg*2.2-.08,sg*2.2+.08,2.8,3.0,0,2.65,'iron',.8,'h+h-',12)
+    pp.box(-2.2,2.2,2.8,3.0,2.35,2.65,'iron',.8,'h+h-',12)
+    for i,d in enumerate(np.arange(7.,pln-6,9.)):
+        sg=-1 if i%2 else 1; wall_quad(pp,sg*2.165,float(d),1.15,.8,.95,'fs_notice',((i%4/4,1),(.25,0),(0,-1)))
     # A black iron gate closed in the east wall near the platform, and the red warning
     # sign across from it where the track gives out
     for d in np.arange(pln - 7.5, pln - 2.5, .14): pp.tube((2.12, float(d), .08), 'h', .014, 2.05, 'iron', 5, 8)
