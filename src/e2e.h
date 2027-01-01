@@ -461,6 +461,23 @@ static int play_scripts(Game &g, int argc, char **argv) {
       if (!wrong.empty()) return cmd.fail(wrong);  // mixing it all again next frame would not change a sample
       cmd.consume();
     });
+    register_command(sm, "expect_any_train", [&](PendingE2ECommand &cmd) {
+      // The rule itself, against the cases next to it: with the modifier the other line to
+      // the same place counts, without it nothing extra does, and a track whose other letter
+      // goes somewhere else never joins.
+      bool ok = true;
+      for (const char *seed : {"6", "48", "1", "4", "5"}) {
+        Trip t; t.any_train = true; t.plan(*g.floor, Seed(seed).number());
+        Trip plain; plain.plan(*g.floor, Seed(seed).number());
+        ok &= plain.also_counts.empty();
+        if (t.boards >= 0) {
+          const Service &mine = g.floor->trains[static_cast<size_t>(t.boards)].services[static_cast<size_t>(t.want)];
+          for (const auto &[tr, q] : t.also_counts) ok &= g.floor->trains[static_cast<size_t>(tr)].services[static_cast<size_t>(q)].toward == mine.toward;
+          ok &= std::ranges::contains(t.also_counts, std::pair(t.boards, t.want));
+        }
+      }
+      cmd.expect(ok, "any train there counts a train that doesn't go there, or counts one without the modifier");
+    });
     register_command(sm, "expect_modifier_pairs", [&](PendingE2ECommand &cmd) {
       using namespace menu;
       const auto every = all_modifiers();
