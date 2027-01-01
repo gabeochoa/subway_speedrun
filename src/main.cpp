@@ -371,6 +371,7 @@ struct Game : Run {
     you.can_hurry = mode().can_hurry, crowd.pace_rule = mode().pace;
     if (options.seed.name != "6") options.first_trip = false;
     trip.first = options.first_trip;
+    trip.any_train = [] { const Setting *s = Setting::find("any_train_there"); return s && *s > 0; }();
     begin(*station->plan, view.kinds, options.seed.number(), crowd_size, station->start, cores);
     { loading_times::Span timed("litter"); if (riding()) drop_litter(*floor, options.seed.number(), station->rooms); }
     fresh = true, over = false, splits = {}, hud.pages.now = 0;

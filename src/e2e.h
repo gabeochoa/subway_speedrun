@@ -464,7 +464,7 @@ static int play_scripts(Game &g, int argc, char **argv) {
     register_command(sm, "expect_modifier_pairs", [&](PendingE2ECommand &cmd) {
       using namespace menu;
       const auto every = all_modifiers();
-      bool ok = every.size() == 11;
+      bool ok = every.size() == 12;
       for (size_t a = 0; a < every.size(); a++) for (size_t b = 0; b < every.size(); b++) if (a != b) {
         for (const Modifier &m : every) modifier_set(m, false);
         modifier_toggle(every, a), modifier_toggle(every, b);
