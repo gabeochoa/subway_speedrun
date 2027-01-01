@@ -299,7 +299,7 @@ struct Hud {
       then = "You are out on the street";
       if (!out) {
         const Service &wrong = plan.trains[static_cast<size_t>(std::max(0, trip.on))].services[static_cast<size_t>(trip.on_service)];
-        then = std::format("That was the {} to {}", wrong.letter, wrong.toward);
+        then = !out_to && wrong.toward == plan.trains[static_cast<size_t>(trip.boards)].services[static_cast<size_t>(trip.want)].toward ? std::format("That was the {}. You needed the {}.", wrong.letter, plan.trains[static_cast<size_t>(trip.boards)].services[static_cast<size_t>(trip.want)].letter) : std::format("That was the {} to {}", wrong.letter, wrong.toward);
       }
     }
     if (!wording.big.empty()) say = {wording.big, watching ? watching : wording.kind, watching ? COLOR[Trip::Top] : COLOR[0], wording.good}, then = wording.then, race = watching ? "" : wording.race;
@@ -492,7 +492,7 @@ struct Hud {
         // thing that mentioned it. The train you came in on gets two seconds first.
         const auto &services = plan.trains[static_cast<size_t>(trip.on)].services;
         const Service &wrong = services[static_cast<size_t>(std::clamp(trip.on_service, 0, static_cast<int>(services.size()) - 1))];
-        const std::string words = "to " + wrong.toward + ". Wrong train, get off.";
+        const std::string words = !out_to && wrong.toward == to.toward ? "That is the " + wrong.letter + ". You need the " + to.letter + "." : "to " + wrong.toward + ". Wrong train, get off.";
         float told = 36;
         while (told > 22 && wide(bold, words, told) + 120 > w - 72) told -= 2;
         const float ww = wide(bold, words, told) + 118, wx = (w - ww) / 2;
