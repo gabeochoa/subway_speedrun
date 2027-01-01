@@ -4,7 +4,6 @@
 #include "train.h"
 #include <random>
 
-inline float first_trip_seconds = 0;  // set only for somebody's very first trip
 struct Trip {
   static constexpr float RIDE = 6.5f;   // seconds to read the sign before the doors open
   static constexpr float PACE = 2.8f;   // a good walk, metres a second
@@ -25,6 +24,7 @@ struct Trip {
   float perfect = 0;               // the best the computer could do, or 0 while it is still at it
   float time = 0;                  // yours
   State state = RIDING;
+  bool first = false;  // somebody's very first trip, with 90 seconds
   bool missed = false;             // the first one went without you
   int on = -1, on_service = 0;     // the train you are standing in
   std::vector<int> same_train;     // yours and any other that is the same ride: the shuttle goes back and forth, so either one will do
@@ -96,7 +96,7 @@ struct Trip {
       if (const int n = static_cast<int>(t); !second(n)) times[t] = {62 + static_cast<float>(rng() % 26), 4 + static_cast<float>(rng() % 50), static_cast<int>(rng() % turns(n).size())};
     if (came >= 0) settle(from, came, turns(came)[static_cast<size_t>(times[static_cast<size_t>(came)].letter)]);
     best = distance(f, to, first_step(f)) / PACE;
-    leaves = first_trip_seconds ? first_trip_seconds : std::ceil((best * f.hard.times + f.hard.extra) / 5) * 5;  // the plan's hard line, or 1.5 and 8 when it has none
+    leaves = first ? 90.f : std::ceil((best * f.hard.times + f.hard.extra) / 5) * 5;  // the plan's hard line, or 1.5 and 8 when it has none
     trains.assign(f.trains.size(), {});
     for (size_t t = 0; t < trains.size(); t++) {
       // One train after another, the letters taking turns. Yours is the only one with a promise attached.

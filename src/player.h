@@ -639,7 +639,7 @@ private:
   void gates(const FloorPlan &f, float &nx, float &nz) {
     int close_by = -1;
     for (size_t i = 0; i < f.gates.size(); i++)
-      if (std::fabs(f.gates[i].aside(x, z)) < 1.1f && std::fabs(f.gates[i].past(x, z)) < READER * 3.2f) close_by = static_cast<int>(i);
+      if (std::fabs(f.gates[i].aside(x, z)) < .5f && std::fabs(f.gates[i].past(x, z)) < READER * 2.4f) close_by = static_cast<int>(i);
     if (close_by != gate) gate = close_by, paid = false;
     refused = std::max(0.f, refused - STEP);
     if (gate < 0) return void(keys.tap = false);

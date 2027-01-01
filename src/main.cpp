@@ -72,6 +72,7 @@ struct Options {
   float survey = 0;                // say where a person can stand, every so many metres, for tools/visual_baseline.py
   std::string menu;                // the look --menu asked for
   bool seed_asked = false;
+  bool first_trip = false;  // seed 6 with 90 seconds, for somebody who has never played
   bool scripted = false;           // a test is playing
   std::string notes;               // where it writes down what it saw, or checks that it sees the same again
   bool check = false;
@@ -290,7 +291,7 @@ struct Game : Run {
     perfect = {}, best = {}, to_beat = {}, legs = {};
   }
   bool halted() const { return typing || terminal.open || feedback.open; }
-  bool counts() const { return riding() && mode().counts && options.people == 0 && station->name == options.seed.station(); }  // the way it is for everybody else
+  bool counts() const { return !options.first_trip && riding() && mode().counts && options.people == 0 && station->name == options.seed.station(); }  // the way it is for everybody else
   void learn(bool wait) {
     if (proof.valid() && (wait || !window || proof.wait_for(std::chrono::seconds(0)) == std::future_status::ready)) {
       Proof p = proof.get();
@@ -368,6 +369,8 @@ struct Game : Run {
     if (watching) you.alone = false;
     if (!next) crowd.files = true;  // a new trip always walks the new way; the next leg of a watched chain keeps its tape's
     you.can_hurry = mode().can_hurry, crowd.pace_rule = mode().pace;
+    if (options.seed.name != "6") options.first_trip = false;
+    trip.first = options.first_trip;
     begin(*station->plan, view.kinds, options.seed.number(), crowd_size, station->start, cores);
     { loading_times::Span timed("litter"); if (riding()) drop_litter(*floor, options.seed.number(), station->rooms); }
     fresh = true, over = false, splits = {}, hud.pages.now = 0;
@@ -714,7 +717,7 @@ struct Game : Run {
       if (ui_pending == 2 && trip.state == Trip::RIDING) ui_pending = 0, ui_begin(2);
       auto words = [&](const gpu::Target &t, int part) {
         hud.part = part;
-        hud.draw(t, trip, *floor, shown_seed(), before_best, best.proven ? best.time : 0.f, you.gate >= 0 && !you.paid && !you.alone, watching, splits, to_beat, [&](float w, float h) { Idea::each(&More::hud, *this, hud, w, h); });
+        hud.draw(t, trip, *floor, shown_seed(), before_best, best.proven ? best.time : 0.f, !you.paid && !you.alone && std::ranges::any_of(floor->gates, [&](const FloorPlan::Gate &q) { return std::fabs(q.aside(you.x, you.z)) < 1.1f && std::fabs(q.past(you.x, you.z)) < 4.3f; }), watching, splits, to_beat, [&](float w, float h) { Idea::each(&More::hud, *this, hud, w, h); });
         hud.part = 0;
       };
       if (ui_kind == 2 && trip.state == Trip::RIDING) {

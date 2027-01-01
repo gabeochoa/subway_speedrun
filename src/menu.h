@@ -243,6 +243,12 @@ struct Menu {
 
   template <class G> void show(G &g, bool pause) {
     if (open) return;
+    if (pause && g.options.first_trip) {  // finished it or left it: either way Play is ordinary from now on
+      const auto marker = Tape::shelf("any").parent_path().parent_path() / "first_trip.txt";
+      std::error_code failed; std::filesystem::create_directories(marker.parent_path(), failed);
+      std::ofstream(marker) << "done\n";
+      g.options.first_trip = false;
+    }
     wanted = g.options.menu;
     held = pause ? std::optional<Run>(static_cast<Run &>(g)) : std::nullopt;
     ambient = g.opening;
@@ -839,15 +845,12 @@ template <class G> void Menu::keys(G &g, float dt) {
     if (c.kind == Choice::GoPlay && g.window) {
       // Somebody who has never finished a trip gets one fixed easy one first: off the L to the Q
       // at Union Sq, with time for a wrong turn. After it, Play is as it always was.
-      const auto marker = Tape::shelf("any").parent_path().parent_path() / "first_trip.txt";
+      const auto home = Tape::shelf("any").parent_path().parent_path();
       std::error_code failed;
-      if (!std::filesystem::exists(marker)) {
-        std::filesystem::create_directories(marker.parent_path(), failed);
-        std::ofstream(marker) << "done\n";
-        first_trip_seconds = 90;
-        return start("6");
-      }
-      first_trip_seconds = 0;
+      bool played = std::filesystem::exists(home / "first_trip.txt");
+      for (const auto &e : std::filesystem::recursive_directory_iterator(home, failed)) played |= e.path().extension() == ".run" || e.path().extension() == ".history";
+      if (!played) { g.options.first_trip = true; return start("6"); }
+      g.options.first_trip = false;
     }
     noises.push_back({c.kind == Choice::Back ? Noise::Back : Noise::Pick, at});
     if (c.kind == Choice::GoTrips) trips_return = page;
