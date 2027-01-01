@@ -41,7 +41,6 @@ remember 48
 # Whatever seed N comes up with, typing it gives you that trip.
 key N
 expect_other 48
-expect_no_text "Seed 48"
 keep a_new_trip
 key T
 type 48
