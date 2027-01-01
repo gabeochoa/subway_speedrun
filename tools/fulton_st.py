@@ -533,8 +533,6 @@ def jz_track_wall(p, far, sgn, ln, clear):
     for d in np.arange(10., ln, 18.3):
         x = far - sgn * .035; s, e = (d - 1.35, d + 1.35) if sgn < 0 else (d + .85, d - .85)
         p.quad((x, float(s), 1.92), (0, float(e - s), 0), (0, 0, .52), 'fs_jz_signs', ((0, 10 / 16), (1, 0), (0, -1 / 16)), 36)
-    for d in np.arange(9., ln, 13.7):
-        p.box(*sorted((far - sgn * .01, far - sgn * .04)), float(d) - .35, float(d) + .35, -.75, .80, 'dark', .7, 'h+h-', 10)
 JZ_COLUMNS = {}
 TIGHT = {}
 for n, (p, ln, w, track) in FRAME.items():

@@ -160,7 +160,7 @@ def dress_jz_track(im, g):
         d.rectangle((0, 0, w, h), fill=I8(rgb(.62, .50, .23))); key(d, w, 8, h - 16, I8(rgb(.09, .22, .24)), 18)
         d.rectangle((0, h - 8, w, h), fill=I8(BROWN))
     picture(im, 0, 2.52, ACROSS, .30, key_); keep(g, 2.50, 2.84)
-    d = ImageDraw.Draw(im); d.rectangle((*px(0, .12), *px(ACROSS, 0)), fill=(34, 32, 30)); keep(g, 0, .14)
+    pass
 wall('fs_jz_track_wall', .10, .10, rgb(.89, .87, .79), 43, dress_jz_track, .25, False, .0012, .006)
 def dress_jz_brick(im, g):
     # Cream glazed brick at the John St end of the long passage. It is plainer and warmer
