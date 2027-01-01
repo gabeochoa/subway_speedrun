@@ -2,7 +2,7 @@
 // The dark edge of being punched, and nothing else. The swing itself is in the crowd,
 // because a tape has to be able to play it again.
 
-namespace punch_edge {
+namespace punch_edge { inline float spoke = -9; inline int bump_seen = 0;
 
 inline Idea idea{{
     .name = "punch",
@@ -30,6 +30,19 @@ inline Idea idea{{
             h.box(0, y, w * .028f + x * .15f, high - 2 * y, c), h.box(w - w * .028f - x * .15f, y, w * .028f + x * .15f, high - 2 * y, c);
           }
         },
+    .sound = [](Game &g, Sounds &s, float) {
+      for (size_t i = 0; i < g.crowd.x.size(); i++) {
+        const bool follower = g.crowd.anger[i] > 0, short_one = (g.crowd.annoyed[i] > 1.5f || (g.crowd.swing[i] > 0 && g.crowd.swing[i] < .05f && g.crowd.temper[i] == 1));
+        if (!follower && !short_one) continue;
+        if (g.trip.clock - spoke < (follower ? 2.5f : .8f)) continue;
+        spoke = g.trip.clock;
+        const size_t zone = g.floor->zone[static_cast<size_t>(g.floor->cell(g.crowd.x[i], g.crowd.z[i]))];
+        const Game::Ear ear = g.ear(g.crowd.x[i], g.crowd.z[i], zone, 12);
+        const int voice = g.crowd.kind[i] < 14 ? 2 + static_cast<int>(g.crowd.dice[i] % 2) : static_cast<int>(g.crowd.dice[i] % 2);
+        s.once(std::format("angry{}{}", follower ? "" : "_short", voice), .72f * ear.volume, 1, ear.pan);
+        break;
+      }
+    },
 }};
 
 }  // namespace punch_edge
