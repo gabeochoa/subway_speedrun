@@ -836,7 +836,7 @@ template <class G> void Menu::keys(G &g, float dt) {
     if (c.kind == Choice::StartSeed) return typed.empty() ? noises.push_back({Noise::Denied, at}) : start(typed);
     if (c.kind == Choice::TripRow) return modes::pick(*modes::by_id(trips_page.trips[static_cast<size_t>(c.index)].mode)), start(c.seed);
     if (c.kind == Choice::Quit) return noises.push_back({Noise::Back, at}), void(g.quit = true);
-    if (c.kind == Choice::GoPlay) {
+    if (c.kind == Choice::GoPlay && g.window) {
       // Somebody who has never finished a trip gets one fixed easy one first: off the L to the Q
       // at Union Sq, with time for a wrong turn. After it, Play is as it always was.
       const auto marker = Tape::shelf("any").parent_path().parent_path() / "first_trip.txt";
