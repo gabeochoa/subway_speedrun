@@ -37,9 +37,9 @@ inline Idea idea{{
         if (g.trip.clock - spoke < (follower ? 2.5f : .8f)) continue;
         spoke = g.trip.clock;
         const size_t zone = g.floor->zone[static_cast<size_t>(g.floor->cell(g.crowd.x[i], g.crowd.z[i]))];
-        const Game::Ear ear = g.ear(g.crowd.x[i], g.crowd.z[i], zone, 12);
+        const Game::Ear ear = g.ear(g.crowd.x[i], g.crowd.z[i], zone, 12); const float near = 1 / (1 + std::hypot(g.crowd.x[i]-g.you.x,g.crowd.z[i]-g.you.z) * .35f);
         const int voice = g.crowd.kind[i] < 14 ? 2 + static_cast<int>(g.crowd.dice[i] % 2) : static_cast<int>(g.crowd.dice[i] % 2);
-        s.once(std::format("angry{}{}", follower ? "" : "_short", voice), .72f * ear.volume, 1, ear.pan);
+        s.once(std::format("angry{}{}", follower ? "" : "_short", voice), 1.1f * std::max(ear.volume, near), 1, ear.pan);
         break;
       }
     },
