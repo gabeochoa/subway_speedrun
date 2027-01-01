@@ -465,7 +465,7 @@ struct Hud {
       // it for the whole trip. Whitehall St is on no hanging sign until its own platform;
       // Downtown is on every sign that leads there. A missed train still names itself,
       // because "next one" at the wrong platform sounds like a reason to wait there.
-      const std::string way = out_to || to.bound == to.toward ? "" : to.bound + " ", late = out_to ? "Late, keep going" : "Missed it, next " + way + to.letter + " in " + left(until), soon = out_to ? "Be out in " + left(until) : (way.empty() ? "" : to.bound + ", ") + "7:05 in " + left(until);
+      const std::string way = out_to || to.bound == to.toward ? "" : to.bound + " ", late = out_to ? "Late, keep going" : "Missed it, next " + way + to.letter + " in " + left(until) + "   " + controls::prompt("again") + "  try again", soon = out_to ? "Be out in " + left(until) : (way.empty() ? "" : to.bound + ", ") + "7:05 in " + left(until);
       // The countdown is to the departure. Once the train stands there with its doors open, say that,
       // or people watch it leave believing it hasn't come yet.
       bool here = false;
