@@ -836,6 +836,19 @@ template <class G> void Menu::keys(G &g, float dt) {
     if (c.kind == Choice::StartSeed) return typed.empty() ? noises.push_back({Noise::Denied, at}) : start(typed);
     if (c.kind == Choice::TripRow) return modes::pick(*modes::by_id(trips_page.trips[static_cast<size_t>(c.index)].mode)), start(c.seed);
     if (c.kind == Choice::Quit) return noises.push_back({Noise::Back, at}), void(g.quit = true);
+    if (c.kind == Choice::GoPlay) {
+      // Somebody who has never finished a trip gets one fixed easy one first: off the L to the Q
+      // at Union Sq, with time for a wrong turn. After it, Play is as it always was.
+      const auto marker = Tape::shelf("any").parent_path().parent_path() / "first_trip.txt";
+      std::error_code failed;
+      if (!std::filesystem::exists(marker)) {
+        std::filesystem::create_directories(marker.parent_path(), failed);
+        std::ofstream(marker) << "done\n";
+        first_trip_seconds = 90;
+        return start("6");
+      }
+      first_trip_seconds = 0;
+    }
     noises.push_back({c.kind == Choice::Back ? Noise::Back : Noise::Pick, at});
     if (c.kind == Choice::GoTrips) trips_return = page;
     // A Go row opens its page, and Back goes one level up. New pages in the settings join this line.
