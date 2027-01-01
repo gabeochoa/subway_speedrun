@@ -26,9 +26,9 @@ struct Trip {
   State state = RIDING;
   bool missed = false;             // the first one went without you
   int on = -1, on_service = 0;     // the train you are standing in
-  std::vector<int> same_train;
+  std::vector<int> same_train;     // yours and any other that is the same ride: the shuttle goes back and forth, so either one will do
   bool any_train = false;
-  std::vector<std::pair<int, int>> also_counts;  // any train there: track and service whose sign shows your destination     // yours and any other that is the same ride: the shuttle goes back and forth, so either one will do
+  std::vector<std::pair<int, int>> also_counts;  // any train there: every track and service whose sign shows your destination
 
   // Tracks on the same platform share the first half of their name. Crossing a platform is not much of a trip.
   static std::string platform(const Berth &b) { return b.name.substr(0, b.name.find('/')); }
@@ -182,10 +182,24 @@ struct Trip {
   // The next time your train goes, once the first has.
   float next_leaves() const {
     if (boards < 0) return leaves;
+    if (missed && !also_counts.empty()) return next_of_any().second.leaves;  // until then the promise is still your own 7:05
     float next = 0;
     for (int t : same_train.empty() ? std::vector<int>{boards} : same_train)
       for (const Train::Visit &v : trains[static_cast<size_t>(t)].visits)
         if (v.leaves > clock && (t != boards || v.service == want)) { next = next ? std::min(next, v.leaves) : v.leaves; break; }
+    return next;
+  }
+
+  // Of every train that counts, the next one to go: which service it is, and when.
+  std::pair<std::pair<int, int>, Train::Visit> next_of_any() const {
+    std::pair<std::pair<int, int>, Train::Visit> next{{boards, want}, {0, 0, want}};
+    bool found = false;
+    for (const auto &[t, q] : also_counts)
+      for (const Train::Visit &v : trains[static_cast<size_t>(t)].visits)
+        if (v.leaves > clock && v.service == q) {
+          if (!found || v.leaves < next.second.leaves) next = {{t, q}, v}, found = true;
+          break;
+        }
     return next;
   }
 

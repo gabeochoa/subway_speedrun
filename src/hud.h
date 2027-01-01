@@ -466,16 +466,25 @@ struct Hud {
       // it for the whole trip. Whitehall St is on no hanging sign until its own platform;
       // Downtown is on every sign that leads there. A missed train still names itself,
       // because "next one" at the wrong platform sounds like a reason to wait there.
-      const std::string way = out_to || to.bound == to.toward ? "" : to.bound + " ", late = out_to ? "Late, keep going" : "Missed it, next " + way + to.letter + " in " + left(until), soon = out_to ? "Be out in " + left(until) : (way.empty() ? "" : to.bound + ", ") + "7:05 in " + left(until), status = trip.missed ? late : soon;
+      // With any train there, the next one to go may have another letter.
+      const Service &sooner = [&]() -> const Service & {
+        if (trip.also_counts.empty()) return to;
+        const auto [t, q] = trip.next_of_any().first;
+        return plan.trains[static_cast<size_t>(t)].services[static_cast<size_t>(q)];
+      }();
+      const std::string way = out_to || to.bound == to.toward ? "" : to.bound + " ", late = out_to ? "Late, keep going" : "Missed it, next " + way + sooner.letter + " in " + left(until), soon = out_to ? "Be out in " + left(until) : (way.empty() ? "" : to.bound + ", ") + "7:05 in " + left(until), status = trip.missed ? late : soon;
       float size = 46;
-      while (size > 30 && wide(bold, to.toward, size) + 166 > w - 72) size -= 2;
-      const float bw = std::max(wide(bold, to.toward, size) + 118, 119 + wide(plain, status, 30));
+      std::vector<const Service *> others;  // every other letter that gets you there, beside yours
+      for (const auto &[t, q] : trip.also_counts)
+        if (const Service &s = plan.trains[static_cast<size_t>(t)].services[static_cast<size_t>(q)]; s.letter != to.letter && std::ranges::none_of(others, [&](const Service *o) { return o->letter == s.letter; })) others.push_back(&s);
+      const float more = 72 * static_cast<float>(others.size());
+      while (size > 30 && wide(bold, to.toward, size) + 166 + more > w - 72) size -= 2;
+      const float bw = more + std::max(wide(bold, to.toward, size) + 118, 119 + wide(plain, status, 30));
       box(36, 36, bw + 24, 112, BOARD), box(36, 42, bw + 24, 3, CHALK);
       bullet(to, 86, 96, 33);
-      float bx = 86;
-      for (const auto &[t, q] : trip.also_counts) if (plan.trains[static_cast<size_t>(t)].services[static_cast<size_t>(q)].letter != to.letter) { bx += 40; if (bx < 200) bullet(plan.trains[static_cast<size_t>(t)].services[static_cast<size_t>(q)], bx, 96, 20); }
-      write(bold, to.toward, 136, 92 - size * .78f, size, CHALK);
-      write(plain, status, 137, 104, 30, trip.missed || until < 15 ? ALERT : SOFT);
+      for (size_t i = 0; i < others.size(); i++) bullet(*others[i], 158 + 72 * static_cast<float>(i), 96, 33);
+      write(bold, to.toward, 136 + more, 92 - size * .78f, size, CHALK);
+      write(plain, status, 137 + more, 104, 30, trip.missed || until < 15 ? ALERT : SOFT);
       box(36, 154, trip.came < 0 ? wide(plain, "In from " + plan.goals[trip.from].label, 28) + 36 : 184, 48, BOARD);  // and where you came from
       if (trip.came < 0) write(plain, "In from " + plan.goals[trip.from].label, 54, 164, 28, SOFT);
       else write(plain, "Off the", 54, 164, 28, SOFT), bullet(from, 180, 178, 18);

@@ -469,7 +469,25 @@ static int play_scripts(Game &g, int argc, char **argv) {
       if (!wrong.empty()) return cmd.fail(wrong);  // mixing it all again next frame would not change a sample
       cmd.consume();
     });
-    register_command(sm, "expect_any_train", [&](PendingE2ECommand &cmd) {
+    // Waits for another letter to the same place as yours, then steps through its open doors.
+    register_command(sm, "board_other_line", [&, run_until](PendingE2ECommand &cmd) {
+      const auto open = [&g]() -> int {
+        const Service &mine = g.floor->trains[static_cast<size_t>(g.trip.boards)].services[static_cast<size_t>(g.trip.want)];
+        for (size_t t = 0; t < g.floor->trains.size(); t++)
+          if (const Train::Visit *v = g.trip.trains[t].visit(g.trip.clock); v && static_cast<int>(t) != g.trip.came && g.trip.clock > v->due + 2 && g.trip.clock < v->leaves - 3)
+            if (const Service &s = g.floor->trains[t].services[static_cast<size_t>(v->service)]; s.letter != mine.letter && s.toward == mine.toward && s.bound == mine.bound) return static_cast<int>(t);
+        return -1;
+      };
+      if (g.trip.boards < 0) return cmd.fail("this trip has no train to board");
+      run_until(cmd, [open] { return open() >= 0; }, "no other line to the same place came", [open] { return open() >= 0; });
+      if (!cmd.is_consumed()) return;
+      if (const int t = open(); t >= 0) {
+        const Berth &b = g.floor->trains[static_cast<size_t>(t)];
+        const Spot d = b.doors[b.doors.size() / 2];
+        g.you.x = g.you.last_x = d.x - b.out(d).x * .95f, g.you.z = g.you.last_z = d.z - b.out(d).z * .95f, g.you.vx = g.you.vz = 0;
+      }
+    });
+    register_command(sm, "expect_any_train, [&](PendingE2ECommand &cmd) {
       // The rule itself, against the cases next to it: with the modifier the other line to
       // the same place counts, without it nothing extra does, and a track whose other letter
       // goes somewhere else never joins.

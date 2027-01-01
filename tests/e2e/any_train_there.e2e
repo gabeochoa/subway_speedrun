@@ -12,3 +12,28 @@ best_time 6 22.0
 expect_record one_trip 6
 expect_record any_train_there 6
 expect_any_train
+
+# The N goes to Coney Island like the Q. Ordinarily that is the wrong train.
+never_finished 6
+mode one_trip
+key T
+type 6
+key ENTER
+until 1
+board_other_line
+until_done
+run_for 1
+expect_text "That was the N. You needed the Q."
+
+# With the modifier it is as good as yours, and it stays off the ordinary shelf.
+mode any_train_there
+key T
+type 6
+key ENTER
+until 1
+board_other_line
+until_done
+run_for 1
+expect_no_text "You needed the Q."
+expect_no_record one_trip 6
+mode one_trip
