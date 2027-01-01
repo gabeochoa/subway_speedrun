@@ -74,6 +74,9 @@ struct Hud {
       for (int k = 0; k < 3; k++) { const float a = k * 1.047f, cx = std::cos(a) * .68f, cy = std::sin(a) * .68f; line(-cx, -cy, cx, cy, .14f); }
     } else if (id == "noon") {
       dot(0, 0, .34f, ink); for (int k = 0; k < 8; k++) { const float a = k * .785f; line(std::cos(a) * .48f, std::sin(a) * .48f, std::cos(a) * .75f, std::sin(a) * .75f, .14f); }
+    } else if (id == "any_train_there") {
+      dot(-.34f, 0, .40f, ink), dot(.34f, 0, .40f, ink);  // two bullets, either one will do
+      dot(-.34f, 0, .16f, back), dot(.34f, 0, .16f, back);
     } else if (id == "lamps_out") {
       raylib::DrawTriangle({x + .05f * r, y - .12f * r}, {x + .78f * r, y - .58f * r}, {x + .78f * r, y + .42f * r}, ink);
       raylib::DrawRectangleV({x - .62f * r, y - .18f * r}, {.62f * r, .30f * r}, ink);
@@ -465,14 +468,25 @@ struct Hud {
       // it for the whole trip. Whitehall St is on no hanging sign until its own platform;
       // Downtown is on every sign that leads there. A missed train still names itself,
       // because "next one" at the wrong platform sounds like a reason to wait there.
-      const std::string way = out_to || to.bound == to.toward ? "" : to.bound + " ", late = out_to ? "Late, keep going" : "Missed it, next " + way + to.letter + " in " + left(until), soon = out_to ? "Be out in " + left(until) : (way.empty() ? "" : to.bound + ", ") + "7:05 in " + left(until), status = trip.missed ? late : soon;
+      // With any train there, the next one to go may have another letter.
+      const Service &sooner = [&]() -> const Service & {
+        if (trip.also_counts.empty()) return to;
+        const auto [t, q] = trip.next_of_any().first;
+        return plan.trains[static_cast<size_t>(t)].services[static_cast<size_t>(q)];
+      }();
+      const std::string way = out_to || to.bound == to.toward ? "" : to.bound + " ", late = out_to ? "Late, keep going" : "Missed it, next " + way + sooner.letter + " in " + left(until), soon = out_to ? "Be out in " + left(until) : (way.empty() ? "" : to.bound + ", ") + "7:05 in " + left(until), status = trip.missed ? late : soon;
       float size = 46;
-      while (size > 30 && wide(bold, to.toward, size) + 166 > w - 72) size -= 2;
-      const float bw = std::max(wide(bold, to.toward, size) + 118, 119 + wide(plain, status, 30));
+      std::vector<const Service *> others;  // every other letter that gets you there, beside yours
+      for (const auto &[t, q] : trip.also_counts)
+        if (const Service &s = plan.trains[static_cast<size_t>(t)].services[static_cast<size_t>(q)]; s.letter != to.letter && std::ranges::none_of(others, [&](const Service *o) { return o->letter == s.letter; })) others.push_back(&s);
+      const float more = 72 * static_cast<float>(others.size());
+      while (size > 30 && wide(bold, to.toward, size) + 166 + more > w - 72) size -= 2;
+      const float bw = more + std::max(wide(bold, to.toward, size) + 118, 119 + wide(plain, status, 30));
       box(36, 36, bw + 24, 112, BOARD), box(36, 42, bw + 24, 3, CHALK);
       bullet(to, 86, 96, 33);
-      write(bold, to.toward, 136, 92 - size * .78f, size, CHALK);
-      write(plain, status, 137, 104, 30, trip.missed || until < 15 ? ALERT : SOFT);
+      for (size_t i = 0; i < others.size(); i++) bullet(*others[i], 158 + 72 * static_cast<float>(i), 96, 33);
+      write(bold, to.toward, 136 + more, 92 - size * .78f, size, CHALK);
+      write(plain, status, 137 + more, 104, 30, trip.missed || until < 15 ? ALERT : SOFT);
       box(36, 154, trip.came < 0 ? wide(plain, "In from " + plan.goals[trip.from].label, 28) + 36 : 184, 48, BOARD);  // and where you came from
       if (trip.came < 0) write(plain, "In from " + plan.goals[trip.from].label, 54, 164, 28, SOFT);
       else write(plain, "Off the", 54, 164, 28, SOFT), bullet(from, 180, 178, 18);
@@ -480,20 +494,6 @@ struct Hud {
         // Under your train, never across it or across the clock.
         const float pw = wide(bold, watching, 40);
         box(36, 212, pw + 48, 68, BOARD), box(36, 218, pw + 48, 3, CHALK), write(bold, watching, 60, 228, 40, CHALK);
-      } else if (trip.on >= 0 && !(trip.on == trip.boards && trip.on_service == trip.want) && (trip.on != trip.came || trip.clock > 2)) {
-        // Standing in a train is not the end until its doors close, so say which one it is
-        // while getting off is still free. Straight across the platform at Union Sq puts
-        // you on the opposite L without a word from the screen, and the card was the first
-        // thing that mentioned it. The train you came in on gets two seconds first.
-        const auto &services = plan.trains[static_cast<size_t>(trip.on)].services;
-        const Service &wrong = services[static_cast<size_t>(std::clamp(trip.on_service, 0, static_cast<int>(services.size()) - 1))];
-        const std::string words = "to " + wrong.toward + ". Wrong train, get off.";
-        float told = 36;
-        while (told > 22 && wide(bold, words, told) + 120 > w - 72) told -= 2;
-        const float ww = wide(bold, words, told) + 118, wx = (w - ww) / 2;
-        box(wx, 36, ww, 84, BOARD), box(wx, 42, ww, 3, ALERT);
-        bullet(wrong, wx + 44, 78, 26);
-        write(bold, words, wx + 86, 78 - told * .54f, told, CHALK);
       }
       if (at_gate) {
         const std::string tap = controls::prompt("tap") + " to tap";
