@@ -26,7 +26,9 @@ struct Trip {
   State state = RIDING;
   bool missed = false;             // the first one went without you
   int on = -1, on_service = 0;     // the train you are standing in
-  std::vector<int> same_train;     // yours and any other that is the same ride: the shuttle goes back and forth, so either one will do
+  std::vector<int> same_train;
+  bool any_train = false;
+  std::vector<std::pair<int, int>> also_counts;  // any train there: track and service whose sign shows your destination     // yours and any other that is the same ride: the shuttle goes back and forth, so either one will do
 
   // Tracks on the same platform share the first half of their name. Crossing a platform is not much of a trip.
   static std::string platform(const Berth &b) { return b.name.substr(0, b.name.find('/')); }
@@ -135,6 +137,13 @@ struct Trip {
       // Only where there is nothing to tell apart: a 2 and a 3 on one track are two rides.
       const bool one_ride = std::ranges::all_of(mine.services, [&](const Service &s) { return s.letter == mine.services[0].letter && s.toward == mine.services[0].toward; });
       if (same_train.size() < 2 || !one_ride) same_train.clear();
+      also_counts.clear();
+      if (any_train) {
+        const Service &mine_s = mine.services[static_cast<size_t>(want)];
+        for (size_t t = 0; t < f.trains.size(); t++)
+          for (size_t q = 0; q < f.trains[t].services.size(); q++)
+            if (f.trains[t].services[q].toward == mine_s.toward && f.trains[t].services[q].bound == mine_s.bound) also_counts.push_back({static_cast<int>(t), static_cast<int>(q)});
+      }
     }
     clock = -RIDE, state = RIDING, missed = false, time = perfect = 0, on = came;
     rode = on_service = came < 0 ? 0 : trains[static_cast<size_t>(came)].visits[0].service;
@@ -191,7 +200,7 @@ struct Trip {
     if (on_train < 0) return;
     const Train &train = trains[static_cast<size_t>(on_train)];
     if (const Train::Visit *v = train.visit(clock)) on_service = v->service;
-    if (std::ranges::contains(same_train, on_train) || (on_train == boards && on_service == want)) state = MADE_IT, time = lasted();
+    if (std::ranges::contains(same_train, on_train) || std::ranges::contains(also_counts, std::pair(on_train, on_service)) || (on_train == boards && on_service == want)) state = MADE_IT, time = lasted();
     else if (clock > 3 && train.doors(clock) < .3f) state = WRONG_TRAIN, time = lasted();
   }
 

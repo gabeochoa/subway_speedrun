@@ -104,6 +104,7 @@ inline std::vector<Modifier> all_modifiers() {
       {"wall_of_three", "Three friends", "Three friends walk in front of you abreast, taking up the whole way.", {0, 173, 208, 255}, nullptr, "", false},
       {"rain_at_night", "Rain at night", "Rain outside, signs shining back from the wet pavement.", {0, 57, 166, 255}, nullptr, "weather"},
       {"snow_storm", "Snow storm", "The air outside is white, and the steps hold snow.", {128, 129, 131, 255}, nullptr, "weather"},
+      {"any_train_there", "Any train that goes there", "Every train whose sign shows your destination counts, not only the letter you were told.", {238, 53, 46, 255}, nullptr, "", false},
       {"noon", "Noon", "The street is flat and bright, and your eyes need a moment either way at the top of the stairs.", {252, 180, 10, 255}, nullptr, "time"},
   });
   std::ranges::stable_sort(out, {}, [](const Modifier &m) { return std::string(m.group) == "time" ? 0 : std::string(m.group) == "weather" ? 1 : 2; });
