@@ -368,7 +368,7 @@ struct Game : Run {
     if (watching) you.alone = false;
     if (!next) crowd.files = true;  // a new trip always walks the new way; the next leg of a watched chain keeps its tape's
     you.can_hurry = mode().can_hurry, crowd.pace_rule = mode().pace;
-    trip.any_train = [] { const Setting *s = Setting::find("any_train_there"); return s && *s > 0; }();
+    trip.any_train = mode().id == "any_train_there" || (mode().set & 16);
     begin(*station->plan, view.kinds, options.seed.number(), crowd_size, station->start, cores);
     { loading_times::Span timed("litter"); if (riding()) drop_litter(*floor, options.seed.number(), station->rooms); }
     fresh = true, over = false, splits = {}, hud.pages.now = 0;
