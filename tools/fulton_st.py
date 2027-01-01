@@ -2242,6 +2242,11 @@ def broad_detail():
     for a, b in ((-2.2, -1.5), (1.5, 2.2)): plate(pp, a, b, 0, pln, .006, 'fs_soft_jz_gray', den=26)
     for sg in (-1, 1):   # a narrow gray base in shallow segments, following the floor bay by bay
         for a, b in cuts(0, pln, 3.81): pp.box(*sorted((sg * 2.2, sg * 2.165)), a + .015, b - .015, 0, .085, 'stair', .8, 'h-', 12)
+    for sg in (-1,1):
+        pp.box(sg*2.2-.08,sg*2.2+.08,2.8,3.0,0,2.65,'iron',.8,'h+h-',12)
+    pp.box(-2.2,2.2,2.8,3.0,2.35,2.65,'iron',.8,'h+h-',12)
+    for i,d in enumerate(np.arange(7.,pln-6,9.)):
+        sg=-1 if i%2 else 1; wall_quad(pp,sg*2.165,float(d),1.15,.8,.95,'fs_notice',((i%4/4,1),(.25,0),(0,-1)))
     # A black iron gate closed in the east wall near the platform, and the red warning
     # sign across from it where the track gives out
     for d in np.arange(pln - 7.5, pln - 2.5, .14): pp.tube((2.12, float(d), .08), 'h', .014, 2.05, 'iron', 5, 8)
