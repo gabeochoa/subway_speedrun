@@ -270,6 +270,12 @@ for g, e in S.STREETS.items():
     for f in e['flights']:
         a, b, c, d = map(at, f[:4]); top = f[4] if len(f) > 4 else e['to']; st = Stair(me, a, b, c, d, h, top, e['frm'] if not steps else me, me); steps.append(st); h = top
     MOUTHS[e['frm']].append((steps[0], False)); EXITS[e['name']] = (e, me, steps)
+# A street flight carries its own sloped roof, so a hall ceiling, its beams and its lamps must
+# leave the shaft alone. The halls mostly stop at the mouth here, but a beam embeds itself .55 m
+# past the ring and a diagonal ring edge leaves ceiling slivers over the first steps.
+SHAFTS = [st.p.area(st.x0, st.x1, 0., st.ln) for _, _, steps in EXITS.values() for st in steps]
+def in_shaft(x, d, grow=.3):
+    return any(st.x0 - grow < q[0] < st.x1 + grow and -grow < q[1] < st.ln + grow for _, _, steps in EXITS.values() for st in steps for q in [st.p.back(x, d)])
 
 def hung(n, a, b, rail_=True):
     """The edge of a landing over the platform: tiles under it, a steel edge, and a railing on top."""
@@ -313,12 +319,12 @@ def margin(n, a, b, out):
 for n in FLAT:
     room, ring, m = PIECE[n], RING[n], WALLS.get(n, W); floor = 'floor_mezz' if room is mezz else 'floor_edge' if n in ('b1_mid', 'b2_mid') else 'floor_tile'; holes = [h for h in HOLES[n]]; slab(room, [ring, *holes], lambda i: i[0] and not any(i[1:]), HIGH[n], floor, TILES.get(n, 0.)); PLAN.floor(n, ring, HIGH[n], holes=holes)
     if n == 'gallery_u':   # low concrete over the stairs, and the black steel of the open cut over the way past them
-        slab(room, [ring, STAIR_SIDE], lambda i: i[0] and i[1], LID[n], 'ceiling_mezz', TILES[n], True, 34); slab(room, [ring, STAIR_SIDE], lambda i: i[0] and not i[1], lambda x, d: LID['gallery_u'](x, d) + .42, 'iron', TILES[n], True, 30)
+        slab(room, [ring, STAIR_SIDE, *SHAFTS], lambda i: i[0] and i[1] and not any(i[2:]), LID[n], 'ceiling_mezz', TILES[n], True, 34); slab(room, [ring, STAIR_SIDE, *SHAFTS], lambda i: i[0] and not i[1] and not any(i[2:]), lambda x, d: LID['gallery_u'](x, d) + .42, 'iron', TILES[n], True, 30)
         for v in np.arange(CUT_S, S.ENDS['lex_up'][1] + 1, 1.5):
             a, b = (tuple(SX.put(k, E['lex_up'][0](k) + 2.75)[:2]) for k in (v, v + 1.5)); inside(mid(a, b), ring) and upright(room, b, a, LID[n], lambda x, d: LID['gallery_u'](x, d) + .43, 'cream', 20)
     elif room is mezz:  # shallow vaults between beams, all beige paint
-        slab(room, [ring], lambda i: i[0], lambda x, d: LID[n](x, d) + .13 * math.sin(math.pi * ((x / 1.8) % 1)), 'ceiling_mezz', TILES.get(n, 0.), True, 34, step=.6)
-    else: slab(room, [ring], lambda i: i[0], LID[n], 'ceiling_mezz' if room is mezz else 'ceiling_us', TILES.get(n, 0.), True, 34)
+        slab(room, [ring, *SHAFTS], lambda i: i[0] and not any(i[1:]), lambda x, d: LID[n](x, d) + .13 * math.sin(math.pi * ((x / 1.8) % 1)), 'ceiling_mezz', TILES.get(n, 0.), True, 34, step=.6)
+    else: slab(room, [ring, *SHAFTS], lambda i: i[0] and not any(i[1:]), LID[n], 'ceiling_mezz' if room is mezz else 'ceiling_us', TILES.get(n, 0.), True, 34)
     for a, b in pairs(ring):
         ln = math.dist(a, b); go = lambda k: (a[0] + (b[0] - a[0]) * k / ln, a[1] + (b[1] - a[1]) * k / ln); gone = sorted(openings(n, a, b), key=lambda o: o[0]); s = 0.
         if ln < .01 or any(on_line(a, b, at(p), at(q), .12) for p, q in S.LOW_FENCES): continue
@@ -394,7 +400,9 @@ def beams(n, at, deep, wide, m='ceiling_mezz'):
     for y in at:
         for x0, x1 in lengths(n, y, False):
             if x1 - x0 < .6: continue
-            h = min(LID[n](*p.put(x, y)[:2]) for x in (x0 + .1, x1 - .1)); p.box(x0 - .55, x1 + .55, y - wide / 2, y + wide / 2, h - deep, h + .06, m, 1.5, 'h+x-x+', 18)
+            h = min(LID[n](*p.put(x, y)[:2]) for x in (x0 + .1, x1 - .1))
+            a_, b_ = x0 - (0. if in_shaft(*p.put(x0 - .55, y)[:2], 0.) else .55), x1 + (0. if in_shaft(*p.put(x1 + .55, y)[:2], 0.) else .55)   # a beam embeds itself in a wall, never in a street shaft
+            p.box(a_, b_, y - wide / 2, y + wide / 2, h - deep, h + .06, m, 1.5, 'h+x-x+', 18)
 def pipes(n, x, sizes, m='cream', drop=.13, trim=.06):
     """A bundle of pipes the length of a room, as many pieces as the room has there."""
     p = Place(PIECE[n], 0, 0, 0, TILES.get(n, 0.)); lid_ = lambda u, v: LID[n](*p.put(u, v)[:2]); o = 0.
@@ -414,7 +422,7 @@ def lights(n, along, apart, ln=2.4):
             if n in BEAMED: d = d0 + 1.562 + BEAMED[n] * round((d - d0 - 1.562) / BEAMED[n])
             for lg, over_, on in (*((ln, o, e) for o in (0, .45, -.45, .9, -.9) for e in (0, 1.524, -1.524)), *((1.24, o, 0) for o in (0, .6, -.6, 1.2, -1.2) if ln > 1.3)):
                 put = lambda u, v: ((x + over_ + u) * c - (d + on + v) * s, (x + over_ + u) * s + (d + on + v) * c); fits = lambda e: all(inside(put(u * (lg / 2 + e), v * .16), RING[n]) for u in (-1, 0, 1) for v in (-1, 1)); line = [put(q * (lg / 2 + .2) / 3, 0) for q in range(-3, 4)]
-                if not fits(.13) or any(inside(p, r) for r in WALLED for p in line) or crowded(room, line, .5, BOXES) or low_ and crowded(room, line): continue
+                if not fits(.13) or any(in_shaft(*p) for p in line) or any(inside(p, r) for r in WALLED for p in line) or crowded(room, line, .5, BOXES) or low_ and crowded(room, line): continue
                 q = put(0, 0); h = LID[n](*q); below = not low_ and crowded(room, line); lamp(Place(room, *q, 0, a), 0, 0, h - (.22 if low_ else .45 if below else .36), h, True, lg, house=lg + 2 * next(e for e in (.52, .34, .13) if fits(e)), stays=.3 if below else 0.); claim(room, line, BOXES); break
 for n, along, apart, ln in (('north_out', 3.2, 3.6, 1.6), ('north', 4.5, 4.2, 2.6), ('strip', 3.7, 3.4, 2.6), ('head', 3., 3.8, 2.6), ('ramp', 3., 3.4, 2.6), ('hall', 3.8, 3.8, 2.6), ('out_pw', 3.2, 3.2, 1.8), ('link', 3.2, 3.4, 2.6), ('out_pk', 2.6, 2.6, 1.8), ('link_e', 3.2, 3.4, 2.6), ('out_15', 3., 2.6, 1.8), ('main', 3.6, 3.6, 2.4), ('out_sw', 2.8, 2.6, 1.8), ('out_se', 3.6, 3.6, 2.2), ('west_n', 2.8, 2.6, 1.6), ('west', 3.2, 3., 2.2), ('out_lw', 2.8, 2.8, 1.8), ('west_landing', 2.6, 2.2, 1.4), ('little', 2.6, 2.4, 1.4), ('little_landing', 1.8, 2.4, 1.2), ('b1_mid', 2., 2., 1.), ('b1_low', 2., 2., 1.), ('b2_mid', 2.6, 2., 1.), ('b2_low', 2., 2., 1.)): lights(n, along, apart, ln)
 def row(n, line, every, ln, across=True, drop=.16, lid_=None):
@@ -430,7 +438,7 @@ for i in range(12):
     for x in (-1.72, 1.72): m = q.put(x, (i + .5) * ln / 12); h = LID['cut'](*m[:2]) - HIGH['cut'](*m[:2]); inside(m[:2], RING['cut']) and lamp(Place(mezz, *m[:2], HIGH["cut"](*m[:2]), math.atan2(q.s, q.c)), 0, 0, h - .30, h, True, 1.9)
 def fill_dark(n, least=.45, most=9):
     """Hangs a short lamp in any corner of a room that the others leave much darker than the rest of it."""
-    room = PIECE[n]; a = TILES.get(n, 0.); R = RING[n]; xs, ds = [p[0] for p in R], [p[1] for p in R]; free = lambda x, d: inside((x, d), R) and not any(inside((x, d), h) for h in HOLES[n]) and not any(inside((x, d), r) for r in WALLED)
+    room = PIECE[n]; a = TILES.get(n, 0.); R = RING[n]; xs, ds = [p[0] for p in R], [p[1] for p in R]; free = lambda x, d: inside((x, d), R) and not in_shaft(x, d) and not any(inside((x, d), h) for h in HOLES[n]) and not any(inside((x, d), r) for r in WALLED)
     others = [(p, q) for m in FLAT if m != n and PLAN.sheet[m] == PLAN.sheet[n] for p, q in pairs(RING[m])]; W_ = np.array([(*p, *q) for p, q in pairs(R) if not any(on_line(p, q, *o) for o in others)])   # the walls light cannot get through
     spots = np.array([(x, d) for x in np.arange(min(xs) + .4, max(xs), 1.) for d in np.arange(min(ds) + .4, max(ds), 1.) if free(x, d)])
     if len(spots) < 6 or not len(W_): return
@@ -552,7 +560,10 @@ def street(st, me, out, kind, to, roof_):
     treads(p, x0, x1, 0, st.n, up / st.n, run=ln / st.n); handrails(p, st); p.quad((x0, -.3, -.006), (x1 - x0, 0, 0), (0, .3, 0), 'floor_tile', ((0, 0), (.6, 0), (0, .1)), 24)
     for x, way in ((x0, 1), (x1, -1)):
         a, b = (p.put(x, d)[:2] for d in (-.3, ln)[::way]); upright(mezz, a, b, lambda x, d: st.step(x, d) - .3, lambda x, d: top(x, d) if p.back(x, d)[1] < mouth + .01 else to + .02, W, 30, st.step, (.3, .3 + mouth, ln - mouth, ln))
-    if mouth > .05: p.quad((x0, mouth, up), (x1 - x0, 0, 0), (0, -mouth, head - up), 'ceiling_us', ((0, 0), ((x1 - x0) / 3, 0), (0, mouth / 3)), 28); lamp(p, 0, mouth * .45, k * mouth * .45 + head - .13, k * mouth * .45 + head, True, min(1.24, x1 - x0 - .3)); p.box(x0, x1, mouth - .12, mouth, up - .36, up + .02, 'iron', 1, 'x+x-', 20)
+    if mouth > .05:
+        p.quad((x0, mouth, up), (x1 - x0, 0, 0), (0, -mouth, head - up), 'ceiling_us', ((0, 0), ((x1 - x0) / 3, 0), (0, mouth / 3)), 28)
+        if roof_ - st.h0 > head + .02: p.quad((x0, 0, head), (x1 - x0, 0, 0), (0, 0, roof_ - st.h0 - head), W, ((0, 1 - head / TILE), ((x1 - x0) / BAY, 0), (0, -(roof_ - st.h0 - head) / TILE)), 28)   # the brow between the roof's low edge and the hall ceiling
+        lamp(p, 0, mouth * .45, k * mouth * .45 + head - .13, k * mouth * .45 + head, True, min(1.24, x1 - x0 - .3)); p.box(x0, x1, mouth - .12, mouth, up - .36, up + .02, 'iron', 1, 'x+x-', 20)
     else: upright(mezz, p.put(x1, 0)[:2], p.put(x0, 0)[:2], roof_, to, W, 20)
     if kind != 'building':   # black paint round the top of it
         for x, s, e in ((x0 + .006, mouth, ln), (x1 - .006, ln, mouth)): p.quad((x, s, up - .95), (0, e - s, 0), (0, 0, .95), 'dark', ((0, 0), (abs(e - s) / 2, 0), (0, .4)), 24)
@@ -589,7 +600,7 @@ for name, (e, me, steps) in EXITS.items():
         if last: street(st, me, out, STREET_KIND[e['kind']], e['to'], lid0); PLAN.after.append((f'goal {name} {BUSY[name]} spot @ {e["at"].replace(" ", "_")} {out}', me, *map(float, st.p.put(0, st.ln - 1.4)[:2]))); climb(st, me, me, out, None, high1); break
         climb(st, me, me, me, None, None); lid1 = st.h1 + min(2.45, max(2.15, e['to'] - .02 - st.h1)); flight(mezz, st, lid0, lid1, W); up = steps[i + 1]; ring = clockwise(hull([*st.mouth(True), *up.mouth(False)])); h = st.h1
         if len(ring) > 2 and max(p[0] for p in ring) - min(p[0] for p in ring) > .1:
-            slab(mezz, [ring], lambda i: i[0], lambda x, d, h=h: h, 'floor_tile', UPTOWN * 0); slab(mezz, [ring], lambda i: i[0], lambda x, d, l=lid1: l, 'ceiling_us', 0., True); PLAN.floor(me, ring, high1); m = (sum(p[0] for p in ring) / len(ring), sum(p[1] for p in ring) / len(ring)); lamp(Place(mezz, *m, h, math.atan2(-st.u[0], st.u[1])), 0, 0, lid1 - h - .13, lid1 - h, True, min(1.24, st.x1 * 2 - .3))
+            slab(mezz, [ring], lambda i: i[0], lambda x, d, h=h: h, 'floor_tile', UPTOWN * 0); slab(mezz, [ring, *SHAFTS], lambda i: i[0] and not any(i[1:]), lambda x, d, l=lid1: l, 'ceiling_us', 0., True); PLAN.floor(me, ring, high1); m = (sum(p[0] for p in ring) / len(ring), sum(p[1] for p in ring) / len(ring)); lamp(Place(mezz, *m, h, math.atan2(-st.u[0], st.u[1])), 0, 0, lid1 - h - .13, lid1 - h, True, min(1.24, st.x1 * 2 - .3))
             for a, b in pairs(ring): any(on_line(a, b, *m, .1) for m in (st.mouth(True), up.mouth(False))) or upright(mezz, a, b, h, lid1, W)
         lid0 = lid1
 
