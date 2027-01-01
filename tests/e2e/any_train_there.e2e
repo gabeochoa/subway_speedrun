@@ -1,0 +1,14 @@
+# Any train that goes there: its own records, and the rule against the cases next to it.
+key T
+type 6
+key ENTER
+expect_any_train
+mode any_train_there
+best_time 6 41.5
+expect_record any_train_there 6
+expect_no_record one_trip 6
+mode one_trip
+best_time 6 22.0
+expect_record one_trip 6
+expect_record any_train_there 6
+expect_any_train
