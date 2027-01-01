@@ -95,7 +95,7 @@ inline const std::array<PersonalSetting, 5> &accessibility_settings() {
 struct Modifier { std::string id, label, about; Ink color; const modes::Mode *mode = nullptr; const char *group = ""; bool counts = true; };
 inline std::vector<Modifier> all_modifiers() {
   std::vector<Modifier> out;
-  for (const modes::Mode *m : modes::modifiers()) out.push_back({m->id, m->label, m->id == "trip_after_trip" ? "Five trips in the same station, on one clock, for one total time." : m->id == "walk_only" ? "Shift does nothing, and nobody else hurries either." : "Every board, plate and arrival clock is blank. You find your train from the tile, the columns and what you remember.", m->color, m, ""});
+  for (const modes::Mode *m : modes::modifiers()) out.push_back({m->id, m->label, m->id == "trip_after_trip" ? "Five trips in the same station, on one clock, for one total time." : m->id == "walk_only" ? "Shift does nothing, and nobody else hurries either." : m->id == "any_train_there" ? "Every train whose sign shows your destination counts, not only the letter you were told." : "Every board, plate and arrival clock is blank. You find your train from the tile, the columns and what you remember.", m->color, m, ""});
   out.insert(out.end(), {
       {"rush_hour", "Rush hour", "About three times as many people, all in a hurry.", {0, 57, 166, 255}, nullptr, "time", false},
       {"three_in_the_morning", "Three in the morning", "Nearly nobody around, and other trains a long time coming.", {185, 51, 173, 255}, nullptr, "time", false},
@@ -104,7 +104,6 @@ inline std::vector<Modifier> all_modifiers() {
       {"wall_of_three", "Three friends", "Three friends walk in front of you abreast, taking up the whole way.", {0, 173, 208, 255}, nullptr, "", false},
       {"rain_at_night", "Rain at night", "Rain outside, signs shining back from the wet pavement.", {0, 57, 166, 255}, nullptr, "weather"},
       {"snow_storm", "Snow storm", "The air outside is white, and the steps hold snow.", {128, 129, 131, 255}, nullptr, "weather"},
-      {"any_train_there", "Any train that goes there", "Every train whose sign shows your destination counts, not only the letter you were told.", {238, 53, 46, 255}, nullptr, "", false},
       {"noon", "Noon", "The street is flat and bright, and your eyes need a moment either way at the top of the stairs.", {252, 180, 10, 255}, nullptr, "time"},
   });
   std::ranges::stable_sort(out, {}, [](const Modifier &m) { return std::string(m.group) == "time" ? 0 : std::string(m.group) == "weather" ? 1 : 2; });

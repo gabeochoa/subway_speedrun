@@ -471,6 +471,8 @@ struct Hud {
       const float bw = std::max(wide(bold, to.toward, size) + 118, 119 + wide(plain, status, 30));
       box(36, 36, bw + 24, 112, BOARD), box(36, 42, bw + 24, 3, CHALK);
       bullet(to, 86, 96, 33);
+      float bx = 86;
+      for (const auto &[t, q] : trip.also_counts) if (plan.trains[static_cast<size_t>(t)].services[static_cast<size_t>(q)].letter != to.letter) { bx += 40; if (bx < 200) bullet(plan.trains[static_cast<size_t>(t)].services[static_cast<size_t>(q)], bx, 96, 20); }
       write(bold, to.toward, 136, 92 - size * .78f, size, CHALK);
       write(plain, status, 137, 104, 30, trip.missed || until < 15 ? ALERT : SOFT);
       box(36, 154, trip.came < 0 ? wide(plain, "In from " + plan.goals[trip.from].label, 28) + 36 : 184, 48, BOARD);  // and where you came from
