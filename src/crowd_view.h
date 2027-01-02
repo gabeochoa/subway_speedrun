@@ -289,7 +289,7 @@ public:
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(order.size() * 2), order.data(), GL_STATIC_DRAW);
     for (GLuint a : {1u, 2u, 3u}) glEnableVertexAttribArray(a), glVertexAttribDivisor(a, 1);
     glBindVertexArray(blob_vao);
-    for (GLuint a : {1u, 3u}) glEnableVertexAttribArray(a), glVertexAttribDivisor(a, 1);
+    for (GLuint a : {1u, 2u, 3u}) glEnableVertexAttribArray(a), glVertexAttribDivisor(a, 1);
     glBindVertexArray(0);
     if (GLenum e = glGetError()) log_error("the crowd did not load cleanly: {:#x}", e);
   }
@@ -506,7 +506,7 @@ public:
 
   // Everybody near enough to see what they are carrying.
   const std::vector<Seat> &close_up() const { return near_seats; }
-  float fade_of(const Seat &s) const { const float n = std::hypot(s.x + s.sx - camera.x, s.y + 1.2f - camera.y, s.z + s.sz - camera.z); return n < .9f ? std::clamp(.12f + .88f * (n - .45f) / .45f, .12f, 1.f) : 1.f; }
+  float fade_of(const Seat &s) const { if (s.rest >= PUNCH) return 1.f; const float n = std::hypot(s.x + s.sx - camera.x, s.y + 1.2f - camera.y, s.z + s.sz - camera.z); return n < .9f ? std::clamp(.12f + .88f * (n - .45f) / .45f, .12f, 1.f) : 1.f; }
   // Where a bag goes on this body right now, before it is turned to face the way they do: on the back, or in one hand.
   Hold hold(const Seat &s, bool in_hand) const {
     const Model &m = models[static_cast<size_t>(s.who)];

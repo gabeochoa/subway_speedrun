@@ -74,6 +74,6 @@ void main() {
   float s = sin(place.w), c = cos(place.w); mat3 turn = mat3(c, 0, -s, 0, 1, 0, s, 0, c);
   P = turn * p + place.xyz + vec3(slide.x, 0, slide.y); N = normalize(turn * g); uv = skin.xy; shade = clamp(.18 + skin.z * 1.05, 0.0, 1.0); who = vec4(k, luck, 0, 0); wear(k, luck);
   E = grid_light(P - vec3(slide.x, place.y, slide.y), N) * shade;  // light is measured from the floor, and inside a train it travels along
-  close = distance(place.xyz + vec3(slide.x, 1.2, slide.y), cam);
+  close = act.z >= 21.5 ? 9.0 : distance(place.xyz + vec3(slide.x, 1.2, slide.y), cam);  // anybody who has turned on you stays solid, or the joke dies
   gl_Position = vp * vec4(P, 1);
 }

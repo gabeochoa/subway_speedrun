@@ -17,7 +17,7 @@ void main() {
   if (near < .9) {
     float keep = clamp(.12 + .88 * (near - .45) / .45, .12, 1.0);
     vec2 q = floor(gl_FragCoord.xy);
-    float bayer = fract(dot(q, vec2(.0625, .25)) + fract(q.y * .5) * .5);
+    float bayer = fract(52.9829189 * fract(dot(q, vec2(.06711056, .00583715))));
     if (bayer > keep) discard;
   }
   vec3 a = texture(photos, vec3(uv, who.x)).rgb; if (cloth.x > 0.0) a = dress(a);

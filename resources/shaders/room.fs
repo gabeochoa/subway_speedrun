@@ -80,7 +80,7 @@ vec3 scuffed(vec3 a) {
   a *= dice(floor(G.xz / .61) * .731 + 3.1) > .8 ? 1.08 : .84; return mix(a * (1.0 - .16 * old), vec3(.05, .045, .035), .7 * near * pits + .10 * (1.0 - near) * old);
 }
 void main() {
-  if (fade < 1.0) { vec2 q = floor(gl_FragCoord.xy); if (fract(dot(q, vec2(.0625, .25)) + fract(q.y * .5) * .5) > fade) discard; }
+  if (fade < 1.0) { vec2 q = floor(gl_FragCoord.xy); if (fract(52.9829189 * fract(dot(q, vec2(.06711056, .00583715)))) > fade) discard; }
 #ifdef DOORS  // only walls with a service door near them get this brush, for the same reason gates get theirs: a discard anywhere in the shader stops the graphics card skipping what is hidden, even when the uniform says no
   if (wall == 1) for (int i = 0; i < door_count; i++) {  // a real opening where a service door stands
     vec2 q = P.xz - doors[i].xy; float c = cos(doors[i].z), s = sin(doors[i].z);
