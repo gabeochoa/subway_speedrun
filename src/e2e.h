@@ -469,10 +469,56 @@ static int play_scripts(Game &g, int argc, char **argv) {
       if (!wrong.empty()) return cmd.fail(wrong);  // mixing it all again next frame would not change a sample
       cmd.consume();
     });
+    // Waits for another letter to the same place as yours, then steps through its open doors.
+    register_command(sm, "board_other_line", [&, run_until](PendingE2ECommand &cmd) {
+      const auto open = [&g]() -> int {
+        const Service &mine = g.floor->trains[static_cast<size_t>(g.trip.boards)].services[static_cast<size_t>(g.trip.want)];
+        for (size_t t = 0; t < g.floor->trains.size(); t++)
+          if (const Train::Visit *v = g.trip.trains[t].visit(g.trip.clock); v && static_cast<int>(t) != g.trip.came && g.trip.clock > v->due + 2 && g.trip.clock < v->leaves - 3)
+            if (const Service &s = g.floor->trains[t].services[static_cast<size_t>(v->service)]; s.letter != mine.letter && s.toward == mine.toward && s.bound == mine.bound) return static_cast<int>(t);
+        return -1;
+      };
+      if (g.trip.boards < 0) return cmd.fail("this trip has no train to board");
+      if (g.trip.on == g.trip.came && g.trip.state == Trip::WALKING) {  // off the first train, or the trip ends before the other one comes
+        const Service &mine = g.floor->trains[static_cast<size_t>(g.trip.boards)].services[static_cast<size_t>(g.trip.want)];
+        for (size_t t = 0; t < g.floor->trains.size(); t++)
+          if (const Berth &b = g.floor->trains[t]; std::ranges::any_of(b.services, [&](const Service &s) { return s.letter != mine.letter && s.toward == mine.toward && s.bound == mine.bound; })) {
+            const Spot d = b.doors[b.doors.size() / 2];
+            g.you.x = g.you.last_x = d.x + b.out(d).x * 1.6f, g.you.z = g.you.last_z = d.z + b.out(d).z * 1.6f, g.you.vx = g.you.vz = 0;
+            break;
+          }
+      }
+      run_until(cmd, [open] { return open() >= 0; }, "no other line to the same place came", [open] { return open() >= 0; });
+      if (!cmd.is_consumed()) return;
+      if (const int t = open(); t >= 0) {
+        const Berth &b = g.floor->trains[static_cast<size_t>(t)];
+        const Spot d = b.doors[b.doors.size() / 2];
+        g.you.x = g.you.last_x = d.x - b.out(d).x * .95f, g.you.z = g.you.last_z = d.z - b.out(d).z * .95f, g.you.vx = g.you.vz = 0;
+      }
+    });
+    register_command(sm, "expect_made", [&](PendingE2ECommand &cmd) { cmd.expect(g.trip.state == Trip::MADE_IT, std::format("the trip was not made: it ended as {}", static_cast<int>(g.trip.state))); });
+    register_command(sm, "expect_lost", [&](PendingE2ECommand &cmd) { cmd.expect(g.trip.state == Trip::WRONG_TRAIN && g.trip.on != g.trip.came, "getting on the other line was not the wrong train"); });
+    register_command(sm, "expect_any_train", [&](PendingE2ECommand &cmd) {
+      // The rule itself, against the cases next to it: with the modifier the other line to
+      // the same place counts, without it nothing extra does, and a track whose other letter
+      // goes somewhere else never joins.
+      bool ok = true;
+      for (const char *seed : {"6", "48", "1", "4", "5"}) {
+        Trip t; t.any_train = true; t.plan(*g.floor, Seed(seed).number());
+        Trip plain; plain.plan(*g.floor, Seed(seed).number());
+        ok &= plain.also_counts.empty();
+        if (t.boards >= 0) {
+          const Service &mine = g.floor->trains[static_cast<size_t>(t.boards)].services[static_cast<size_t>(t.want)];
+          for (const auto &[tr, q] : t.also_counts) ok &= g.floor->trains[static_cast<size_t>(tr)].services[static_cast<size_t>(q)].toward == mine.toward;
+          ok &= std::ranges::contains(t.also_counts, std::pair(t.boards, t.want));
+        }
+      }
+      cmd.expect(ok, "any train there counts a train that doesn't go there, or counts one without the modifier");
+    });
     register_command(sm, "expect_modifier_pairs", [&](PendingE2ECommand &cmd) {
       using namespace menu;
       const auto every = all_modifiers();
-      bool ok = every.size() == 11;
+      bool ok = every.size() == 12;
       for (size_t a = 0; a < every.size(); a++) for (size_t b = 0; b < every.size(); b++) if (a != b) {
         for (const Modifier &m : every) modifier_set(m, false);
         modifier_toggle(every, a), modifier_toggle(every, b);

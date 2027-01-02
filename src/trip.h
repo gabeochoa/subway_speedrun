@@ -27,6 +27,8 @@ struct Trip {
   bool missed = false;             // the first one went without you
   int on = -1, on_service = 0;     // the train you are standing in
   std::vector<int> same_train;     // yours and any other that is the same ride: the shuttle goes back and forth, so either one will do
+  bool any_train = false;
+  std::vector<std::pair<int, int>> also_counts;  // any train there: every track and service whose sign shows your destination
 
   // Tracks on the same platform share the first half of their name. Crossing a platform is not much of a trip.
   static std::string platform(const Berth &b) { return b.name.substr(0, b.name.find('/')); }
@@ -135,6 +137,13 @@ struct Trip {
       // Only where there is nothing to tell apart: a 2 and a 3 on one track are two rides.
       const bool one_ride = std::ranges::all_of(mine.services, [&](const Service &s) { return s.letter == mine.services[0].letter && s.toward == mine.services[0].toward; });
       if (same_train.size() < 2 || !one_ride) same_train.clear();
+      also_counts.clear();
+      if (any_train) {
+        const Service &mine_s = mine.services[static_cast<size_t>(want)];
+        for (size_t t = 0; t < f.trains.size(); t++)
+          for (size_t q = 0; q < f.trains[t].services.size(); q++)
+            if (f.trains[t].services[q].toward == mine_s.toward && f.trains[t].services[q].bound == mine_s.bound) also_counts.push_back({static_cast<int>(t), static_cast<int>(q)});
+      }
     }
     clock = -RIDE, state = RIDING, missed = false, time = perfect = 0, on = came;
     rode = on_service = came < 0 ? 0 : trains[static_cast<size_t>(came)].visits[0].service;
@@ -173,10 +182,24 @@ struct Trip {
   // The next time your train goes, once the first has.
   float next_leaves() const {
     if (boards < 0) return leaves;
+    if (missed && !also_counts.empty()) return next_of_any().second.leaves;  // until then the promise is still your own 7:05
     float next = 0;
     for (int t : same_train.empty() ? std::vector<int>{boards} : same_train)
       for (const Train::Visit &v : trains[static_cast<size_t>(t)].visits)
         if (v.leaves > clock && (t != boards || v.service == want)) { next = next ? std::min(next, v.leaves) : v.leaves; break; }
+    return next;
+  }
+
+  // Of every train that counts, the next one to go: which service it is, and when.
+  std::pair<std::pair<int, int>, Train::Visit> next_of_any() const {
+    std::pair<std::pair<int, int>, Train::Visit> next{{boards, want}, {0, 0, want}};
+    bool found = false;
+    for (const auto &[t, q] : also_counts)
+      for (const Train::Visit &v : trains[static_cast<size_t>(t)].visits)
+        if (v.leaves > clock && v.service == q) {
+          if (!found || v.leaves < next.second.leaves) next = {{t, q}, v}, found = true;
+          break;
+        }
     return next;
   }
 
@@ -191,6 +214,7 @@ struct Trip {
     if (on_train < 0) return;
     const Train &train = trains[static_cast<size_t>(on_train)];
     if (const Train::Visit *v = train.visit(clock)) on_service = v->service;
+    if (std::ranges::contains(also_counts, std::pair(on_train, on_service))) boards = on_train, want = on_service;  // the one you took is yours now: the card, the splits and staying on all mean this train
     if (std::ranges::contains(same_train, on_train) || (on_train == boards && on_service == want)) state = MADE_IT, time = lasted();
     else if (clock > 3 && train.doors(clock) < .3f) state = WRONG_TRAIN, time = lasted();
   }
