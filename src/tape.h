@@ -21,7 +21,7 @@ struct Tape {
   struct Where { float t, x, z, y, sx, sz, yaw, steps, stopped, slope; int zone; };
   enum : uint8_t { HURRY = 1, TAP = 2 };
   static constexpr uint32_t PLAIN = 0x31504154, MARK = 0x32504154, KEPT = 0x33504154;  // in full, then small, then with the way it went
-  static constexpr uint32_t WALKING = 4;  // how people walk in this game. 2 lines up for an escalator, 3 swings, 4 may shove or follow; an older tape is still proven under its own rules below
+  static constexpr uint32_t WALKING = 5;  // how people walk in this game. 2 lines up for an escalator, 3 swings, 4 may shove or follow, 5 steps aside when you lean on them; an older tape is still proven under its own rules below
   static constexpr float FINE = 16384;  // which way you look is written down in this many steps for a radian
   std::vector<Step> steps;
   float time = 0;          // how long the run took, or 0 if there is none

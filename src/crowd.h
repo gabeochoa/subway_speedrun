@@ -54,7 +54,7 @@ struct Crowd {
   struct Body { float x = 0, z = 0, vx = 0, vz = 0; bool here = false; float yaw = 0; } player;
   bool punches = true;              // off when an older tape is being proven under the rules it was pressed in
   float punch_x = 0, punch_z = 0;   // a fist that landed, as a push away from whoever threw it. The player takes it next step
-  bool punch_swung = false, shoved = false, tempers = true; int force_temper = -1;  // rules 4: punch, shove or follow
+  bool punch_swung = false, shoved = false, tempers = true, parts = true; int force_temper = -1;  // rules 4: punch, shove or follow; 5: somebody you lean on steps aside
   static constexpr float WINDUP = .34f, CONTACT = .46f, SWING_END = 1.15f;
 
   int count() const { return static_cast<int>(x.size()); }

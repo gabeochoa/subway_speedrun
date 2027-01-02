@@ -21,6 +21,7 @@ struct Player {
   int punches = 0;
   float breath = 1;             // what is left for hurrying
   float jammed = 0;             // for how long nothing has got you any further
+  float leaning = 0; int leaned_on = -1;  // how long you have been leaning on the same person
   bool winded = false;
   float stopped = 1;            // arms down: 0 walking, 1 standing
   float back = ARM;             // how far behind the camera you are. With a wall at your back, the camera goes forward instead
@@ -681,6 +682,44 @@ private:
     const int from = riding(c);  // the computer may leave this one. No other train but its own is floor to it
     const Spot carry = f.belts[f.belt[static_cast<size_t>(f.cell(x, z))]];
     float nx = x + (vx + carry.x) * STEP, nz = z + (vz + carry.z) * STEP;
+    // Somebody you lean on for a quarter of a second takes a half step to whichever side
+    // has room, the way a real commuter does, and you slide past their shoulder. Only onto
+    // floor in the same part of the station, clear of walls, the platform edge and everybody
+    // else, so nobody is ever pushed anywhere they couldn't have walked.
+    if (c.parts && !held && !alone) {  // a person on the keys; the computer already picks its line
+      int touching = -1; float td = .58f, tdx = 0, tdz = 0;
+      for (const Near &i : close) {
+        const float dx = c.x[i.who] + i.x - x, dz = c.z[i.who] + i.z - z, d = exact::hypot(dx, dz);
+        if (d < td && vx * dx + vz * dz > .1f) touching = static_cast<int>(i.who), td = d, tdx = dx / std::max(d, .05f), tdz = dz / std::max(d, .05f);
+      }
+      leaning = touching < 0 || exact::hypot(vx, vz) > 1.2f ? 0 : touching == leaned_on ? leaning + STEP : STEP, leaned_on = touching;
+      if (touching >= 0 && leaning > .25f) {
+        const size_t j = static_cast<size_t>(touching);
+        float best = -1; Spot to{c.x[j], c.z[j]};
+        for (float side : {1.f, -1.f}) {
+          const float sx = -tdz * side, sz = tdx * side, px = c.x[j] + sx * .5f, pz = c.z[j] + sz * .5f;
+          const size_t at = static_cast<size_t>(f.cell(px, pz));
+          if (!c.walkable(px, pz) || f.zone[at] != f.zone[static_cast<size_t>(f.cell(c.x[j], c.z[j]))] || f.wall[at] < .32f || (!f.edge.empty() && f.edge[at] < .55f && f.car[f.zone[at]] < 0)) continue;
+          float room = f.wall[at];
+          for (size_t k = 0; k < c.x.size() && room > .38f; k++) if (k != j) room = std::min(room, exact::hypot(c.x[k] - px, c.z[k] - pz));
+          if (room > best && room > .38f) best = room, to = {px, pz};
+        }
+        if (best > 0) {
+          const float dx = to.x - c.x[j], dz = to.z - c.z[j], d = exact::hypot(dx, dz), step = std::min(d, 1.7f * STEP);
+          if (d > .01f && c.walkable(c.x[j] + dx / d * step, c.z[j] + dz / d * step)) c.x[j] += dx / d * step, c.z[j] += dz / d * step, c.looks[j] = Crowd::AT_YOU;
+        }
+        // And you turn a shoulder to them. On an escalator nobody has room to step aside,
+        // so this half is the one that gets you past a standing file.
+        float room_best = -1; Spot nudge{};
+        for (float side : {1.f, -1.f}) {
+          const float sx = -tdz * side, sz = tdx * side, px = x + sx * .4f, pz = z + sz * .4f;
+          if (!fits(c, px, pz, sx, sz, SQUEEZED)) continue;
+          const float room = f.wall[static_cast<size_t>(f.cell(px, pz))];
+          if (room > room_best) room_best = room, nudge = {sx, sz};
+        }
+        nx += nudge.x * .85f * STEP, nz += nudge.z * .85f * STEP;
+      }
+    }
     for (const Near &i : close) {
       size_t j = i.who;
       float dx = nx - i.x - (c.last_x[j] + (c.x[j] - c.last_x[j]) * between), dz = nz - i.z - (c.last_z[j] + (c.z[j] - c.last_z[j]) * between), d = exact::hypot(dx, dz);
@@ -720,6 +759,21 @@ private:
         if (!fits(c, x + rx, z + rz, from)) continue;  // a gap into somebody else's train is not a way out for the computer
         if (!f.through_the_doors(x, z, x + rx, z + rz, c.doors) || (!gap && !(c.walkable(x + rx, z + rz) && leads_away(c, x, z, ux, uz)))) continue;
         x += rx, z += rz, free = true;
+      }
+      // A railing end or a column can still leave every turned step without a gap behind it,
+      // because a diagonal edge is a staircase of cells. Then the body slides slowly along
+      // whatever it touches, in the direction nearest where it was going that has floor.
+      if (c.parts && !free && jammed > .2f) {
+        float best = -9; Spot go{};
+        for (int k = 0; k < 16; k++) {
+          const float a = static_cast<float>(k) * PI_F / 8, ux = exact::sin(a), uz = exact::cos(a), along = (ux * dx + uz * dz) / step;
+          if (along < -.1f) continue;
+          const float rx = ux * step * .45f, rz = uz * step * .45f;
+          if (!fits(c, x + rx, z + rz, ux, uz, SQUEEZED) || !fits(c, x + rx, z + rz, from) || !f.through_the_doors(x, z, x + rx, z + rz, c.doors)) continue;
+          const float score = along + f.wall[static_cast<size_t>(f.cell(x + rx, z + rz))] * .35f;
+          if (score > best) best = score, go = {rx, rz};
+        }
+        if (best > -9) x += go.x, z += go.z, free = true;
       }
       if (!free) vx = vz = 0;
     }
