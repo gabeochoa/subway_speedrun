@@ -939,7 +939,7 @@ def platform_flight(name, st):
         # a train, and the track roof read as a black slab in the hall.
         for x, way in ((x0 - .14, 1), (x1 + .14, -1)):
             for a_, b_ in ((m, ln + .8), (ln + .8, m)):
-                upright(room, at_(x, a_), at_(x, b_), lambda x, d: st.step(x, d) - .3, st.h1 + CLEAR[st.upper], 'ts_hall_wall', 30, lambda x, d: st.h0, (), .55)
+                upright(room, at_(x, a_), at_(x, b_), lambda x, d: st.step(x, d) - .3, st.h1 + 1.05, 'ts_hall_wall', 30, lambda x, d: st.h0, (), .55)
         for x, out in ((x0 - .06, -1), (x1 + .06, 1)):
             for s, t in cuts(m, ln, 2.):
                 if beside(st.upper, *p.put(x + out * .35, (s + t) / 2)[:2]): railing(room_of(st.upper), at_(x, s), at_(x, t), lambda x, d: st.h1)

@@ -201,10 +201,14 @@ wall('ts_pa_wall', .30, .07625, rgb(.88, .88, .85), 83, dress_passage, .18, **LO
 def dress_bryant(im, g):
     # white square tile with thin colored lines let into it, a few to a bay and never quite evenly spaced
     d = ImageDraw.Draw(im); cols = ((196, 42, 44), (30, 110, 160), (240, 180, 36), (28, 140, 96), (128, 58, 150), (232, 106, 40))
-    for i, x in enumerate((.12,.32,.39,.61,.88,1.18,1.42,1.88,1.95,2.02,2.31,2.72,3.05,3.44,3.51,3.82,4.16,4.38)):
+    for x in np.arange(0,4.51,.05):
+        a,_=px(float(x),3); d.line((a,0,a,H),fill=(190,188,180),width=1)
+    for z in np.arange(0,3.06,.05):
+        _,b=px(0,float(z)); d.line((0,b,W,b),fill=(190,188,180),width=1)
+    for i, x in enumerate(np.arange(.08,4.5,.16)):
         a, _ = px(x, 3); d.rectangle((a - 3, px(0, 2.82)[1], a + 3, px(0, .22)[1]), fill=cols[i % len(cols)])
     baseboard(im, (36, 38, 42), .22)
-wall('ts_bryant_wall', .075, .075, rgb(.84, .84, .81), 89, dress_bryant, .30, False)
+wall('ts_bryant_wall', .05, .05, rgb(.84, .84, .81), 89, dress_bryant, .30, False)
 
 # ---- floors, 4.5 m each way, and ceilings, 3 m each way
 def floor(name, base, seed, tile=.30, speck=.05, gum=90, vary=.075, joint=.40, even=False):
@@ -249,7 +253,7 @@ ceiling('ts_ceiling', rgb(.36, .34, .30), 91)
 ceiling('ts_dark_ceiling', rgb(.25, .26, .26), 97, .75)   # dark concrete, not a black lid: the 7 and the lower mezzanine still show their panels
 # The shuttle hall's low ceiling is blue and purple panels, which is how you know where you are before you see a sign.
 ceiling('ts_shuttle_ceiling', rgb(.48, .46, .41), 101, .75)  # cream panels in the walks, not a black lid
-ceiling('ts_ceiling_old', rgb(.30, .285, .25), 107)          # weathered cream concrete, for the old mezzanines
+ceiling('ts_ceiling_old', rgb(.15, .145, .13), 107)          # weathered cream concrete, for the old mezzanines
 ceiling('ts_ceiling_new', rgb(.68, .69, .70), 109, 1.5)    # big clean gray panels, for the rebuilt end
 ceiling('ts_40_ceiling', rgb(.68, .67, .64), 139)          # 40 St's white paint, near neutral in the walk, not brown concrete
 
@@ -619,7 +623,7 @@ if want('ts_mosaic'):
     r=np.random.default_rng(31)
     for k,(cx,cy) in enumerate(((460,1250),(1250,1040),(2050,1360),(2880,1020),(3720,1300))):
         for i in range(70000):
-            a=r.uniform(0,6.283); q=math.sqrt(r.uniform(0,1))*(1+.18*math.sin(a*5+k*2)); x=cx+math.cos(a)*q*330; y=cy+math.sin(a)*q*820
+            a=r.uniform(0,6.283); q=math.sqrt(r.uniform(0,1))*(1+.30*math.sin(a*5+k*2)+r.uniform(-.12,.12)); x=cx+math.cos(a)*q*330; y=cy+math.sin(a)*q*820
             c=pals[(k+(i//14000))%len(pals)]; ln=r.uniform(14,24)
             d.line((x,y,x+math.cos(a)*ln,y+math.sin(a)*ln),fill=c,width=3)
     flat_normal('ts_mosaic'); save('ts_mosaic', np.asarray(im).astype('f4') / 255 * (.96 + .04 * noise(H2, W2, [(240, 1), (50, .6)], 33))[..., None])
