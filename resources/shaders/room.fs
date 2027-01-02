@@ -1,4 +1,4 @@
-in vec3 P; in vec3 G; in vec3 N; in vec2 uv; in vec2 lm; in vec2 hm; flat in vec3 tint; uniform float inner, dirt, printed; uniform int is_glass, see_through, yellow, water, mezz, wall, ceil, door_count, chrome; uniform vec4 doors[24];
+in vec3 P; in vec3 G; in vec3 N; in vec2 uv; in vec2 lm; in vec2 hm; flat in vec3 tint; flat in float fade; uniform float inner, dirt, printed; uniform int is_glass, see_through, yellow, water, mezz, wall, ceil, door_count, chrome; uniform vec4 doors[24];
 uniform sampler2D color, bumps, baked, hue, border; uniform samplerCube cubemap; uniform float brightest; uniform vec3 cam; uniform vec4 look; uniform float metal, tinted; uniform int use_grid, is_lamp;
 uniform vec2 bay; uniform float ceiling, level; uniform vec4 walls, lie; uniform vec3 floor_c, wall_c, roof_c, lamp_c; uniform vec4 lamps[8]; uniform int lamp_count;
 out vec4 result;
@@ -80,6 +80,7 @@ vec3 scuffed(vec3 a) {
   a *= dice(floor(G.xz / .61) * .731 + 3.1) > .8 ? 1.08 : .84; return mix(a * (1.0 - .16 * old), vec3(.05, .045, .035), .7 * near * pits + .10 * (1.0 - near) * old);
 }
 void main() {
+  if (fade < 1.0) { vec2 q = floor(gl_FragCoord.xy); if (fract(dot(q, vec2(.0625, .25)) + fract(q.y * .5) * .5) > fade) discard; }
 #ifdef DOORS  // only walls with a service door near them get this brush, for the same reason gates get theirs: a discard anywhere in the shader stops the graphics card skipping what is hidden, even when the uniform says no
   if (wall == 1) for (int i = 0; i < door_count; i++) {  // a real opening where a service door stands
     vec2 q = P.xz - doors[i].xy; float c = cos(doors[i].z), s = sin(doors[i].z);

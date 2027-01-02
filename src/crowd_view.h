@@ -102,6 +102,7 @@ public:
   float longer = 0;  // how much longer your steps are than the ones that were filmed
   bool whole = false;  // the camera is not in your hand, so you have a head as well
   long triangles = 0;
+  raylib::Vector3 camera{};
   std::set<size_t> hidden;  // riders who are not in the picture yet, because they were in front of you when the crowd arrived
 
 private:
@@ -310,7 +311,7 @@ public:
     int chunk = 1024, chunks = (static_cast<int>(n) + chunk - 1) / chunk + 1;  // the last one is everybody sitting down
     bucket.resize(n + sitters.size());
     counts.assign(groups * static_cast<size_t>(chunks), 0);
-    raylib::Vector3 e = v.cam.position;
+    raylib::Vector3 e = v.cam.position; camera = e;
     float fx = v.cam.target.x - e.x, fz = v.cam.target.z - e.z, fl = std::hypot(fx, fz);
     fx /= fl, fz /= fl;
     float wide = std::tan(v.cam.fovy * DEG2RAD * .5f) * v.aspect * 1.06f, close_by = .9f + std::max(0.f, e.y - v.cam.target.y) * 1.6f;
@@ -505,6 +506,7 @@ public:
 
   // Everybody near enough to see what they are carrying.
   const std::vector<Seat> &close_up() const { return near_seats; }
+  float fade_of(const Seat &s) const { const float n = std::hypot(s.x + s.sx - camera.x, s.y + 1.2f - camera.y, s.z + s.sz - camera.z); return n < .9f ? std::clamp(.12f + .88f * (n - .45f) / .45f, .12f, 1.f) : 1.f; }
   // Where a bag goes on this body right now, before it is turned to face the way they do: on the back, or in one hand.
   Hold hold(const Seat &s, bool in_hand) const {
     const Model &m = models[static_cast<size_t>(s.who)];
