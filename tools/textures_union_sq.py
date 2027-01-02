@@ -292,9 +292,9 @@ def long_board(w, items):
         x += s + SP * k + (spare / push if t == '|' and push and spare > 0 else 0)
     return im.resize((1024, 192), Image.LANCZOS)
 if want('sign_board'):
-    B = json.load(open(WHERE + '/boards.json')); S = Image.new('RGB', (2048, 12288), (15, 15, 16)); assert len(B) <= 128, len(B)
-    for i, b in enumerate(B): S.paste(long_board(b[1], b[2]) if b[0] == 'long' else board(*b), (1024 * (i % 2), 192 * (i // 2)))
-    a = np.asarray(S).astype('f4') / 255; q = noise(12288, 2048, [(300, 1), (60, .6)], 5); save('sign_board', a * (.88 + .12 * q[..., None]) + .012 * q[..., None])
+    B = json.load(open(WHERE + '/boards.json')); S = Image.new('RGB', (4096, 12288), (15, 15, 16)); assert len(B) <= 256, len(B)
+    for i, b in enumerate(B): S.paste(long_board(b[1], b[2]) if b[0] == 'long' else board(*b), (1024 * (i % 4), 192 * (i // 4)))
+    a = np.asarray(S).astype('f4') / 255; q = noise(12288, 4096, [(300, 1), (60, .6)], 5); save('sign_board', a * (.88 + .12 * q[..., None]) + .012 * q[..., None])
 
 # ---- the wall map, and the plate over the gap
 if want('small'):
