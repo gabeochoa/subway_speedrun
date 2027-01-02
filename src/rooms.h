@@ -14,6 +14,7 @@ struct Placed {
   float r = 1, g = 1, b = 1, pick = 0;
   float sx = 0, floor = 0, sz = 0, own = 0;  // for things lit like people: from the plan to here, the floor they stand on, and which zone that is in, counting from 1
   float lean_x = 0, lean_z = 0;  // how fast it climbs, for whatever stands on a slope
+  float fade = 1, spare = 0;  // a carried thing takes its person's fade
 };
 
 struct Surface { float rough, shine, glow, bump, metal, dirt = 0, printed = 0; };
@@ -38,7 +39,7 @@ struct Piece {
     // What the shader has to know about it, worked out once.
     Layer layer = name == "glass" ? GLASS : name.starts_with("decal_") || (name.starts_with("wet_") && name != "wet_fs_slate") ? DECALS : name.starts_with("frame_") ? HOLES : SOLID;
     bool lamp = name == "lamp", yellow = name == "tactile", water = name.starts_with("wet_"), wall = name.contains("wall"), ceil = name == "ceiling_mezz" || name == "pipe_paint" || name == "ts_ceiling" || name == "ts_ceiling_old" || name == "ts_ceiling_new" || name == "ts_40_ceiling" || name == "ts_white" || name == "ts_rivets_cream" || name == "ts_cream" || name == "ts_gray" || name == "ts_dark_ceiling" || name == "ts_shuttle_ceiling", chrome = name.starts_with("steel_pan_");
-    int mezz = name == "ts_42_floor" ? 3 : name == "ts_bway_floor" || name == "ts_40_floor" ? 4 : name == "ts_lower_floor" ? 2 : name == "floor_mezz" || name == "floor_edge" || name == "floor_tile" || name == "floor_bway" || name == "ts_passage_floor" || name == "ts_floor" || name == "ts_hall_floor" || name == "ts_shuttle_floor" || (name.starts_with("fs_") && name.ends_with("floor")) ? 1 : 0;  // 2 is a long tube row, whose lamp glow runs long and soft
+    int mezz = name == "ts_42_floor" ? 3 : name == "ts_bway_floor" ? 5 : name == "ts_40_floor" ? 4 : name == "ts_lower_floor" ? 2 : name == "floor_mezz" || name == "floor_edge" || name == "floor_tile" || name == "floor_bway" || name == "ts_passage_floor" || name == "ts_floor" || name == "ts_hall_floor" || name == "ts_shuttle_floor" || (name.starts_with("fs_") && name.ends_with("floor")) ? 1 : 0;  // 2 is a long tube row, whose lamp glow runs long and soft
     float tinted = name == "band" || name == "cloth" ? 1.f : name == "enamel" ? .22f : 0.f;
     float rows = name == "car_sign" || name == "car_led" ? 18.f : name == "screens" ? 32.f : 1.f, next = name == "signs" ? 1 / 16.f : name == "screens" ? -1 / rows : rows > 1 ? 1 / rows : 0.f;
     std::vector<Lump> lumps;  // a hall is one piece, and most of it is behind you
@@ -143,6 +144,7 @@ class Rooms {
       const std::string own = m.substr(3);
       if (m == "fs_dey_wall") return {.78f, .014f, 0, .3f, .25f};  // matte metal panels; the tile wall surface put a bright reflection band across them at one height
       if (m.ends_with("_wall")) return look("wall_l");
+      if (m == "ts_cream") return {.42f, .035f, 0, .08f, 0, .12f};  // painted cream steel: the steel grime turned Broadway beams into spotty concrete
       if (m == "ts_42_floor" || m == "ts_bway_floor" || m == "ts_40_floor") return {.82f, .018f, 0, .20f, 0, 1};
       // Fulton's old floors are dark tile, however low you look along them. Metal was
       // already nothing here; roughness at the cloth end kills the grazing room
@@ -429,7 +431,7 @@ public:
       glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, out.buffers[1]);
       glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(out.order.size() * 4), nullptr, GL_STATIC_DRAW);
       glBindBuffer(GL_ARRAY_BUFFER, p.copies);
-      for (GLuint a : {4u, 5u, 6u, 7u}) glEnableVertexAttribArray(a), glVertexAttribPointer(a, a == 7 ? 2 : 4, GL_FLOAT, GL_FALSE, sizeof(Placed), reinterpret_cast<void *>(static_cast<size_t>(a - 4) * 16)), glVertexAttribDivisor(a, 1);
+      for (GLuint a : {4u, 5u, 6u, 7u}) glEnableVertexAttribArray(a), glVertexAttribPointer(a, 4, GL_FLOAT, GL_FALSE, sizeof(Placed), reinterpret_cast<void *>(static_cast<size_t>(a - 4) * 16)), glVertexAttribDivisor(a, 1);
       glBindVertexArray(0);
     }
     const size_t whole = out.points.size() + out.order.size() * 4;
@@ -741,7 +743,7 @@ private:
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(order.size() * 4), order.data(), GL_STATIC_DRAW);
     glBindBuffer(GL_ARRAY_BUFFER, p.copies);
-    for (GLuint a : {4u, 5u, 6u, 7u}) glEnableVertexAttribArray(a), glVertexAttribPointer(a, a == 7 ? 2 : 4, GL_FLOAT, GL_FALSE, sizeof(Placed), reinterpret_cast<void *>(static_cast<size_t>(a - 4) * 16)), glVertexAttribDivisor(a, 1);
+    for (GLuint a : {4u, 5u, 6u, 7u}) glEnableVertexAttribArray(a), glVertexAttribPointer(a, 4, GL_FLOAT, GL_FALSE, sizeof(Placed), reinterpret_cast<void *>(static_cast<size_t>(a - 4) * 16)), glVertexAttribDivisor(a, 1);
     glBindVertexArray(0);
   }
   static void measure(Piece &p, const std::vector<uint8_t> &points, std::vector<uint32_t> &order) {
