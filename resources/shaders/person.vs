@@ -1,7 +1,7 @@
 layout(location = 0) in vec4 skin; layout(location = 1) in vec4 place; layout(location = 2) in vec4 act; layout(location = 3) in vec3 slide;
 uniform mat4 vp; uniform usampler2DArray motion; uniform vec3 low[56]; uniform vec3 size[56]; uniform vec3 sit_low[56]; uniform vec3 sit_size[56]; uniform vec3 play_low[56]; uniform vec3 play_size[56]; uniform vec3 pizza_low[56]; uniform vec3 pizza_size[56]; uniform vec3 punch_low[56]; uniform vec3 punch_size[56]; uniform vec3 coffee_low[56]; uniform vec3 coffee_size[56]; uniform vec4 more_clips; uniform vec3 clips; uniform float drop[56]; uniform int first_point, smooth_moves; uniform float longer, dyed;
 uniform vec3 tones[56]; uniform vec4 plain[56];  // everybody's skin, and how light their top, trousers, shoes and hair were before they were dyed
-out vec2 uv; out vec3 P; out vec3 N; out vec3 E; out float shade; flat out vec4 who; flat out vec3 dye; flat out vec3 cloth; flat out vec3 tone;
+out vec2 uv; out vec3 P; out vec3 N; out vec3 E; out float shade; flat out vec4 who; flat out vec3 dye; flat out vec3 cloth; flat out vec3 tone; flat out float close; uniform vec3 cam;
 vec3 unfold(uint v) { vec2 f = vec2(float(v & 255u), float(v >> 8)) / 255.0 * 2.0 - 1.0; vec3 n = vec3(f, 1.0 - abs(f.x) - abs(f.y)); float t = max(-n.z, 0.0); n.xy += mix(vec2(t), vec2(-t), vec2(greaterThanEqual(n.xy, vec2(0.0)))); return n; }
 // Every frame of moving is a row of numbers, every point on the body a column.
 void pose(int k, int base, float n, float f, out vec3 p, out vec3 g) {
@@ -74,5 +74,6 @@ void main() {
   float s = sin(place.w), c = cos(place.w); mat3 turn = mat3(c, 0, -s, 0, 1, 0, s, 0, c);
   P = turn * p + place.xyz + vec3(slide.x, 0, slide.y); N = normalize(turn * g); uv = skin.xy; shade = clamp(.18 + skin.z * 1.05, 0.0, 1.0); who = vec4(k, luck, 0, 0); wear(k, luck);
   E = grid_light(P - vec3(slide.x, place.y, slide.y), N) * shade;  // light is measured from the floor, and inside a train it travels along
+  close = distance(place.xyz + vec3(slide.x, 1.2, slide.y), cam);
   gl_Position = vp * vec4(P, 1);
 }

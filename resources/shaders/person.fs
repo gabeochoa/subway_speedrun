@@ -1,5 +1,5 @@
 in vec2 uv; in vec3 P; in vec3 N; in vec3 E; in float shade; flat in vec4 who; flat in vec3 dye; flat in vec3 cloth; flat in vec3 tone;
-uniform sampler2DArray photos; uniform vec3 cam; uniform float cut;
+uniform sampler2DArray photos; uniform vec3 cam; flat in float close; uniform float cut;
 out vec4 result;
 // Same clothes, other dye. Folds and shadows stay, so do prints, white shirts under a jacket, and skin.
 vec3 dress(vec3 a) {
@@ -13,13 +13,12 @@ vec3 dress(vec3 a) {
 }
 void main() {
   if (cut > 0.0 && (uv.x > .6667 || distance(P, cam) < cut)) discard;
-  // Somebody right at the camera shouldn't fill the screen. A fine dither thins them out from
-  // 0.9 m and all but clears them by 0.45 m, without blending order to get wrong.
-  float near = distance(P, cam);
+  float near = close;
   if (near < .9) {
-    float keep = clamp((near - .45) / .45, .04, 1.0);
-    float hash = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453);
-    if (hash > keep) discard;
+    float keep = clamp(.12 + .88 * (near - .45) / .45, .12, 1.0);
+    vec2 q = floor(gl_FragCoord.xy);
+    float bayer = fract(dot(q, vec2(.0625, .25)) + fract(q.y * .5) * .5);
+    if (bayer > keep) discard;
   }
   vec3 a = texture(photos, vec3(uv, who.x)).rgb; if (cloth.x > 0.0) a = dress(a);
   float rim = pow(max(1.0 - max(dot(normalize(N), normalize(cam - P)), 0.0), 0.0), 4.0); result = vec4(a * E + E * rim * .035, 1);
