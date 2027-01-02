@@ -197,7 +197,7 @@ def dress_40(band_):
 wall('ts_bmt_40_wall', .15, .075, rgb(.925, .918, .895), 131, dress_40(lambda im, g: (band(im, g, 2.28, 2.66, rosettes(2.28, 2.66)), stripes(im, (2.20, 2.24, (34, 38, 38))))), .055)
 wall('ts_irt_40_wall', .1524, .0762, rgb(.92, .912, .888), 137, dress_40(lambda im, g: band(im, g, 2.18, 2.56, frieze((TEAL, DEEPTEAL, PURPLE), 2.18, 2.56))), .055)
 # The ramp and the long passage wear the lower rooms' tile and band too, column included.
-wall('ts_pa_wall', .30, .07625, rgb(.88, .88, .85), 83, dress_passage, .18, **LOWER_TILE)
+wall('ts_pa_wall', .30, .07625, rgb(.88, .88, .85), 83, lambda im,g: checker_base(im,.15,((92,150,148),)), .18, **LOWER_TILE)
 def dress_bryant(im, g):
     # white square tile with thin colored lines let into it, a few to a bay and never quite evenly spaced
     d = ImageDraw.Draw(im); cols = ((196, 42, 44), (30, 110, 160), (240, 180, 36), (28, 140, 96), (128, 58, 150), (232, 106, 40))
@@ -224,7 +224,7 @@ floor('ts_hall_floor', rgb(.150, .132, .108), 83, .30, speck=.10, gum=140, vary=
 # About twice the old lower floor in linear light, against the walks' floor over wall: dark
 # gray square tile that still gives the lamps something to shine in, not a black slab.
 floor('ts_lower_floor', rgb(.135, .130, .122), 71, .30, .040, 160, vary=.060, joint=.62)
-floor('ts_passage_floor', rgb(.125, .110, .096), 97, .15, .080, 200, vary=.07, joint=.60)
+floor('ts_passage_floor', rgb(.16, .16, .16), 97, .45, .015, 20, vary=.02, joint=.70)
 # The rebuilt room's floor, measured against the walks: even large warm gray tiles,
 # thin joints and almost no tile-to-tile change, so the polish in the shader does the
 # work. Under the mural the cream room begins, in light beige gray small tiles, and
