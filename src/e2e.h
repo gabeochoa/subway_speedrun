@@ -13,6 +13,7 @@
 //   every_setting_once    the settings a player wants are each on one menu page, and the station's switches are on none of them
 //   expect_volumes        the same trip mixed at each sound slider, and what the sliders leave behind
 //   expect_saved_settings a saved 0 for part of the game is ignored, and a real choice is still kept
+//   walking_rules N          how people walk from here on, as Tape::WALKING counts it
 //   setting NAME N        one setting, by name, without the terminal flashing up in the middle of a film
 //   daily_result DAYS_AGO SECONDS  a daily trip counted that many days ago, with today left unplayed, so a script can be played twice
 //   daily_clock SECONDS  the daily clock, that many seconds before midnight in New York, or after it below zero
@@ -376,6 +377,7 @@ static int play_scripts(Game &g, int argc, char **argv) {
       std::filesystem::remove(file, failed);
       cmd.expect(loaded && session_only, std::format("a saved 0 for part of the game counted, or a choice was lost: {}", kept));
     });
+    register_command<int>(sm, "walking_rules", [&](PendingE2ECommand &cmd, int rules) { g.walked(static_cast<uint32_t>(rules)), g.opening.walked(static_cast<uint32_t>(rules)), cmd.consume(); });
     register_command<std::string, float>(sm, "setting", [&](PendingE2ECommand &cmd, std::string name, float v) {
       Setting *s = Setting::find(name);
       if (!s) return cmd.fail(std::format("nothing is called {}", name));

@@ -21,6 +21,7 @@ struct Player {
   int punches = 0;
   float breath = 1;             // what is left for hurrying
   float jammed = 0;             // for how long nothing has got you any further
+  float leaning = 0, stuck_for = 0, stuck_x = 1e9f, stuck_z = 1e9f; int leaned_on = -1;  // how long you have been leaning on the same person
   bool winded = false;
   float stopped = 1;            // arms down: 0 walking, 1 standing
   float back = ARM;             // how far behind the camera you are. With a wall at your back, the camera goes forward instead
@@ -681,6 +682,44 @@ private:
     const int from = riding(c);  // the computer may leave this one. No other train but its own is floor to it
     const Spot carry = f.belts[f.belt[static_cast<size_t>(f.cell(x, z))]];
     float nx = x + (vx + carry.x) * STEP, nz = z + (vz + carry.z) * STEP;
+    // Somebody you lean on for a quarter of a second takes a half step to whichever side
+    // has room, the way a real commuter does, and you slide past their shoulder. Only onto
+    // floor in the same part of the station, clear of walls, the platform edge and everybody
+    // else, so nobody is ever pushed anywhere they couldn't have walked.
+    if (c.parts && !held && !alone) {  // a person on the keys; the computer already picks its line
+      int touching = -1; float td = .58f, tdx = 0, tdz = 0;
+      for (const Near &i : close) {
+        const float dx = c.x[i.who] + i.x - x, dz = c.z[i.who] + i.z - z, d = exact::hypot(dx, dz);
+        if (d < td && vx * dx + vz * dz > .1f && !c.bumps[i.who]) touching = static_cast<int>(i.who), td = d, tdx = dx / std::max(d, .05f), tdz = dz / std::max(d, .05f);
+      }
+      leaning = touching < 0 || exact::hypot(vx, vz) > 1.2f ? 0 : touching == leaned_on ? leaning + STEP : STEP, leaned_on = touching;
+      if (touching >= 0 && leaning > .25f) {
+        const size_t j = static_cast<size_t>(touching);
+        float best = -1; Spot to{c.x[j], c.z[j]};
+        for (float side : {1.f, -1.f}) {
+          const float sx = -tdz * side, sz = tdx * side, px = c.x[j] + sx * .5f, pz = c.z[j] + sz * .5f;
+          const size_t at = static_cast<size_t>(f.cell(px, pz));
+          if (!c.walkable(px, pz) || f.zone[at] != f.zone[static_cast<size_t>(f.cell(c.x[j], c.z[j]))] || f.wall[at] < .32f || (!f.edge.empty() && f.edge[at] < .55f && f.car[f.zone[at]] < 0)) continue;
+          float room = f.wall[at];
+          for (size_t k = 0; k < c.x.size() && room > .38f; k++) if (k != j) room = std::min(room, exact::hypot(c.x[k] - px, c.z[k] - pz));
+          if (room > best && room > .38f) best = room, to = {px, pz};
+        }
+        if (best > 0) {
+          const float dx = to.x - c.x[j], dz = to.z - c.z[j], d = exact::hypot(dx, dz), step = std::min(d, 1.7f * STEP);
+          if (d > .01f && c.walkable(c.x[j] + dx / d * step, c.z[j] + dz / d * step)) c.x[j] += dx / d * step, c.z[j] += dz / d * step, c.looks[j] = Crowd::AT_YOU;
+        }
+        // And you turn a shoulder to them. On an escalator nobody has room to step aside,
+        // so this half is the one that gets you past a standing file.
+        float room_best = -1; Spot nudge{};
+        for (float side : {1.f, -1.f}) {
+          const float sx = -tdz * side, sz = tdx * side, px = x + sx * .4f, pz = z + sz * .4f;
+          if (!fits(c, px, pz, sx, sz, SQUEEZED)) continue;
+          const float room = f.wall[static_cast<size_t>(f.cell(px, pz))];
+          if (room > room_best) room_best = room, nudge = {sx, sz};
+        }
+        nx += nudge.x * .85f * STEP, nz += nudge.z * .85f * STEP;
+      }
+    }
     for (const Near &i : close) {
       size_t j = i.who;
       float dx = nx - i.x - (c.last_x[j] + (c.x[j] - c.last_x[j]) * between), dz = nz - i.z - (c.last_z[j] + (c.z[j] - c.last_z[j]) * between), d = exact::hypot(dx, dz);
@@ -722,6 +761,29 @@ private:
         x += rx, z += rz, free = true;
       }
       if (!free) vx = vz = 0;
+    }
+    // A railing end or a column can leave every turned step technically free and the body
+    // still in the same place, because a diagonal edge is a staircase of cells and the
+    // turns cancel each other. What counts is getting anywhere. After a third of a second
+    // of trying and staying put, the body slides along whatever it touches.
+    if (c.parts && !alone && step > 1e-6f && exact::hypot(keys.forward, keys.right) > .2f) {
+      if (exact::hypot(x - stuck_x, z - stuck_z) > .25f) stuck_x = x, stuck_z = z, stuck_for = 0;
+      else stuck_for += STEP;
+      if (stuck_for > .3f && std::ranges::none_of(close, [&](const Near &i) { return exact::hypot(c.x[i.who] + i.x - x, c.z[i.who] + i.z - z) < .7f; }) && (from >= 0 || f.edge.empty() || f.edge[static_cast<size_t>(f.cell(x, z))] > 1.1f)) {
+        float best = -9; Spot go{};
+        for (int k = 0; k < 16; k++) {
+          const float a = static_cast<float>(k) * PI_F / 8, ux = exact::sin(a), uz = exact::cos(a), along = (ux * dx + uz * dz) / step;
+          if (along < -.1f) continue;
+          const float px = x + ux * .8f, pz = z + uz * .8f;
+          bool tracks = false;
+          for (float q = .1f; q <= .8f; q += .1f) { const size_t cell = static_cast<size_t>(f.cell(x + ux * q, z + uz * q)); tracks |= from < 0 && (f.car[f.zone[cell]] >= 0 || f.door[cell] || f.onto[cell][0] || !f.open[cell]); }
+          if (tracks) continue;  // never onto the tracks
+          if (!fits(c, px, pz, ux, uz, SQUEEZED) || !fits(c, px, pz, from) || !f.through_the_doors(x, z, px, pz, c.doors)) continue;
+          const float score = along * .4f + f.wall[static_cast<size_t>(f.cell(px, pz))];
+          if (score > best) best = score, go = {ux * 1.6f * STEP, uz * 1.6f * STEP};
+        }
+        if (best > -9) x += go.x, z += go.z;
+      }
     }
     const bool east = c.walkable(x + GIRTH, z) && fits(c, x + GIRTH, z, from), west = c.walkable(x - GIRTH, z) && fits(c, x - GIRTH, z, from), south = c.walkable(x, z + GIRTH) && fits(c, x, z + GIRTH, from), north = c.walkable(x, z - GIRTH) && fits(c, x, z - GIRTH, from);
     if (east != west && f.through_the_doors(x, z, x + (east ? .8f : -.8f) * STEP, z, c.doors)) x += (east ? .8f : -.8f) * STEP;  // brushing along a wall eases you off it
