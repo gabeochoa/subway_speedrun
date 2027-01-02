@@ -175,18 +175,35 @@ wall('ts_entry_wall', .20, .10, rgb(.86, .85, .80), 67, dress_entry, .09)
 def dress_bway_hall(im, g): band(im, g, 2.28, 2.66, rosettes(2.28, 2.66)); stripes(im, (2.20, 2.24, (34, 38, 38))); checker_base(im)
 wall('ts_bway_hall', .15, .075, rgb(.86, .86, .83), 71, dress_bway_hall, .30)
 def dress_41(im, g):
-    # 41 St is the glass-block hall: pale green blocks in dark frames over a teal base, with a white tile course on top
-    d = ImageDraw.Draw(im); r = np.random.default_rng(73); lo, hi = .24, 2.82; d.rectangle((*px(0, hi), *px(ACROSS, lo)), fill=(52, 58, 58))
-    for i in range(30):
-        for j in range(14):
-            z = lo + j * (hi - lo) / 14; c = np.array([116, 122, 104], 'f4') * r.normal(1, .055); a, b = px(i * .15, z + (hi - lo) / 14); e, f = px((i + 1) * .15, z)
-            d.rectangle((a + 3, b + 3, e - 3, f - 3), fill=tuple(int(v) for v in c)); d.line((a + 8, f - 8, e - 16, b + 8), fill=(142, 148, 132), width=4)
-            d.rectangle((a + 15, b + 13, e - 15, f - 13), outline=tuple(int(v * .86) for v in c), width=3)
-    for i in range(4):
-        a, _ = px(i * 1.5, 3); d.rectangle((a - 7, px(0, hi)[1], a + 7, px(0, lo)[1]), fill=(38, 42, 44))
-    d.rectangle((*px(0, hi + .05), *px(ACROSS, hi)), fill=(38, 42, 44)); baseboard(im, (52, 54, 52), .24)
-    y = np.mgrid[0:H, 0:W][0]; g[(y > px(0, hi)[1]) & (y < px(0, lo)[1])] = 1
-wall('ts_41_wall', .15, .075, rgb(.85, .85, .82), 73, dress_41, .20)
+    # The glass walls in the walks are full-height pale green panels, not glass block.
+    # Four panels fill the 4.5 m repeat, so the dark profiles stay evenly spaced in the
+    # room. Their wide, low tiles have almost no joint contrast; one dark line at
+    # 2.2 m carries a darker glass band above it, and the foot is only a thin strip.
+    d = ImageDraw.Draw(im); r = np.random.default_rng(73); g[:] = 1
+    d.rectangle((0, 0, W, H), fill=(142, 168, 156))
+    for lo, hi, base, joint in ((.05, 2.20, np.array([158, 184, 168], 'f4'), (132, 158, 145)),
+                                (2.235, TALL, np.array([104, 126, 114], 'f4'), (88, 109, 100))):
+        d.rectangle((*px(0, hi), *px(ACROSS, lo)), fill=joint)
+        rows = max(1, round((hi - lo) / .1075))
+        for i in range(20):       # 22.5 cm wide, five to a panel
+            for j in range(rows):
+                z0, z1 = lo + j * (hi - lo) / rows, lo + (j + 1) * (hi - lo) / rows
+                c = base * r.normal(1, .026); a, b = px(i * .225, z1); e, f = px((i + 1) * .225, z0)
+                d.rectangle((a + 1, b + 1, e - 1, f - 1), fill=tuple(int(v) for v in np.clip(c, 0, 255)))
+                d.line((a + 5, b + 4, e - 5, b + 4), fill=tuple(int(v) for v in np.clip(c * 1.045, 0, 255)), width=2)
+    for i in range(5):            # 3 cm dark profiles, floor to ceiling
+        a, _ = px(i * 1.125, 3); w = .03 / ACROSS * W / 2
+        d.rectangle((a - w, 0, a + w, H), fill=(35, 40, 41))
+    d.rectangle((*px(0, 2.235), *px(ACROSS, 2.20)), fill=(35, 40, 41))
+    d.rectangle((*px(0, .05), *px(ACROSS, 0)), fill=(35, 38, 38))
+    for i in (0, 2):              # lit orange plates, 20 cm, every second panel
+        x = (i + .5) * 1.125; a, b = px(x - .095, 1.695); e, f = px(x + .095, 1.505)
+        d.rectangle((a, b, e, f), fill=(28, 30, 31))
+        a, b = px(x - .08, 1.68); e, f = px(x + .08, 1.52)
+        d.rectangle((a, b, e, f), fill=(205, 76, 14))
+        d.rectangle((a + 10, b + 10, e - 10, f - 10), fill=(226, 103, 24))
+        d.ellipse(((a + e) / 2 - 18, (b + f) / 2 - 18, (a + e) / 2 + 18, (b + f) / 2 + 18), fill=(244, 151, 58))
+wall('ts_41_wall', .225, .1075, rgb(.62, .72, .66), 73, dress_41, .07, False)
 def dress_irt_hall(im, g): band(im, g, 2.18, 2.56, frieze((TEAL, DEEPTEAL, PURPLE), 2.18, 2.56)); checker_base(im, .22)
 wall('ts_irt_hall', .1524, .0762, rgb(.84, .82, .77), 79, dress_irt_hall, .34)
 # 40 St is white glazed tile in the walk, not the weathered halls over it: the same mosaic
@@ -226,7 +243,7 @@ floor('ts_passage_floor', rgb(.125, .110, .096), 97, .15, .080, 200, vary=.07, j
 # work. Under the mural the cream room begins, in light beige gray small tiles, and
 # 40 St is light gray small tile again, not the brown hall floor.
 floor('ts_42_floor', rgb(.145, .136, .116), 111, .45, .028, 110, vary=.04, joint=.66)
-floor('ts_bway_floor', rgb(.250, .238, .212), 113, .15, .030, 120, vary=.05, joint=.66)
+floor('ts_bway_floor', rgb(.195, .172, .138), 113, .30, .012, 55, vary=.025, joint=.34, even=True)
 floor('ts_40_floor', rgb(.260, .254, .240), 127, .15, .030, 120, vary=.05, joint=.68)
 floor('ts_shuttle_floor', rgb(.190, .170, .142), 103, .30, .035, 120, vary=.045, joint=.66)
 def ceiling(name, base, seed, panel=None, tint=None):
@@ -254,14 +271,14 @@ ceiling('ts_ceiling_new', rgb(.68, .69, .70), 109, 1.5)    # big clean gray pane
 ceiling('ts_40_ceiling', rgb(.68, .67, .64), 139)          # 40 St's white paint, near neutral in the walk, not brown concrete
 
 # ---- painted steel for the columns, and the escalator steps
-def steel(name, base, seed, chips=.5):
+def steel(name, base, seed, chips=.5, tone=1.):
     if not want(name): return
     S = 512; n1 = noise(S, S, [(180, 1), (56, .8), (18, .5)], seed); runs = noise(6, S, [(36, 1), (10, .7)], seed + 1)[:1].repeat(S, 0); chip = np.clip(noise(S, S, [(52, 1), (15, .8)], seed + 2) * 3.2 - 2.58, 0, 1)
-    c = base[None, None] * ((.84 + .20 * n1 + .07 * runs))[..., None]; c = c * (1 - chip[..., None] * chips * rgb(.3, .35, .3)); normal(name, n1 * 1.6 + runs * .6 + chip, 1.0); save(name, c)
+    c = base[None, None] * (1 + tone * ((.84 + .20 * n1 + .07 * runs) - 1))[..., None]; c = c * (1 - chip[..., None] * chips * rgb(.3, .35, .3)); normal(name, (n1 * 1.6 + runs * .6 + chip) * tone, 1.0); save(name, c)
 steel('ts_green', rgb(.075, .20, .13), 201)
 steel('ts_blue', rgb(.07, .15, .30), 203)
 steel('ts_gray', rgb(.30, .31, .33), 207, .3)
-steel('ts_cream', rgb(.87, .845, .79), 213, .35)
+steel('ts_cream', rgb(.87, .845, .79), 213, .03, .18)
 steel('ts_white', rgb(.90, .895, .87), 215, .22)
 steel('ts_slate', rgb(.13, .16, .20), 219)
 steel('ts_charcoal', rgb(.16, .17, .19), 223, .25)
