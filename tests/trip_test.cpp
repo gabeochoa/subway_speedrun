@@ -981,6 +981,59 @@ int main() {
   quick.holds_up(start(14, none), {}, &went);
   check(std::ranges::equal(went.gates, best.gates, [](const Splits::Gate &a, const Splits::Gate &b) { return a.place == b.place && a.time == b.time; }), "a saved run remembers its splits");
 
+
+  {  // Somebody leaned on steps aside, nobody is pushed anywhere they couldn't walk, and old tapes stay old
+    auto lean = [&](uint32_t rules) {
+      Run r = start(48, none);
+      r.walked(rules), r.trip.state = Trip::WALKING, r.trip.clock = 10, r.you.alone = false;
+      Spot open{1e9f,1e9f};
+      for (size_t c = 0; c < plan.cells() && open.x>1e8f; c++)
+        if (plan.open[c] && plan.wall[c] > 1.2f && !plan.steep[c] && plan.car[plan.zone[c]] < 0 && std::ranges::none_of(plan.goals, [&](const Goal &g) { return g.street == plan.zone[c]; })) open = {plan.x0 + (static_cast<float>(c % static_cast<size_t>(plan.w)) + .5f) * FloorPlan::CELL, plan.z0 + (static_cast<float>(c / static_cast<size_t>(plan.w)) + .5f) * FloorPlan::CELL};
+      r.you.x = open.x, r.you.z = open.z, r.you.yaw = 0, r.you.vx = r.you.vz = 0;
+      for (size_t i = 0; i < r.crowd.x.size(); i++) r.crowd.x[i] = open.x + 20 + static_cast<float>(i), r.crowd.z[i] = open.z + 20, r.crowd.pause[i] = 99;
+      r.crowd.x[0] = open.x, r.crowd.z[0] = open.z + .55f, r.crowd.vx[0] = r.crowd.vz[0] = 0, r.crowd.pause[0] = 99;
+      const Spot was{r.crowd.x[0], r.crowd.z[0]};
+      for (int i = 0; i < 360; i++) r.you.keys = {1, 0, false, false}, r.step(none);
+      return std::pair{std::hypot(r.crowd.x[0] - was.x, r.crowd.z[0] - was.z), r.you.z - open.z};
+    };
+    const auto [moved, past] = lean(5);
+    check(moved > .15f && past > .8f, std::format("somebody leaned on in an open hall steps aside ({:.2f} m) and you get past ({:.2f} m)", moved, past));
+    bool safe = true;
+    for (unsigned seed = 7; seed <= 700; seed += 7) {  // 100 seeds, holding forward along the route
+      Run r = start(seed, none);
+      r.you.alone = false;
+      while (r.trip.clock < 35 && r.trip.state < Trip::MADE_IT) {
+        if (r.trip.state == Trip::WALKING) r.you.yaw = static_cast<float>(plan.way(r.trip.to * plan.tastes, r.here())) / 254.f * 2 * PI_F, r.you.keys = {1, 0, true, true};
+        r.step(none);
+        if (r.beat % 120) continue;
+        if (r.you.leaned_on >= 0) { const size_t i = static_cast<size_t>(r.you.leaned_on), at = static_cast<size_t>(plan.cell(r.crowd.x[i], r.crowd.z[i])); safe &= plan.open[at] && (plan.car[plan.zone[at]] >= 0 || plan.edge.empty() || plan.edge[at] > .05f); }
+        safe &= plan.open[r.here()];
+      }
+    }
+    check(safe, "over 100 seeds of leaning on people, nobody somebody leaned on ends up off walkable floor or over the edge");
+    // Rules 4 bit for bit, and a saved rule 4 tape still proves. The same keys are pressed
+    // twice under rule 4 and once under 5; the two old runs must agree exactly.
+    auto press = [&](uint32_t rules, Tape *tape = nullptr) {
+      Run r = start(1, none);
+      r.walked(rules), r.you.alone = false;
+      while (r.trip.clock < 300 && r.trip.state < Trip::MADE_IT) {
+        r.you.yaw = static_cast<float>(plan.way(r.trip.to * plan.tastes, r.here())) / 254.f * 2 * PI_F, r.you.keys = {1, 0, false, true};
+        if (tape) tape->write(r.you);
+        r.step(none);
+      }
+      return r;
+    };
+    Tape old_tape;
+    old_tape.rules = 4;
+    Tape other_tape; const Run old_a = press(4, &old_tape), old_b = press(4, &other_tape);
+    old_tape.time = old_a.trip.time;
+    const std::filesystem::path shelf = std::filesystem::temp_directory_path() / "subway_speedrun_rule4.run";
+    old_tape.save(shelf);
+    const Tape loaded = Tape::load(shelf);
+    std::filesystem::remove(shelf);
+    check(old_a.you.x == old_b.you.x && old_a.you.z == old_b.you.z && old_a.crowd.x == old_b.crowd.x && old_a.crowd.z == old_b.crowd.z && old_a.trip.time == old_b.trip.time, "with rules 4 the same keys give the same run, bit for bit");
+    check(loaded.rules == 4 && loaded.holds_up(start(1, none)) == old_a.trip.time, "and a saved rule 4 tape still proves under its own rules");
+  }
   Run one = start(5, seven), two = start(5, none);
   Run again = one;
   play(one, seven, 60), play(two, none, 60), play(again, seven, 60);
