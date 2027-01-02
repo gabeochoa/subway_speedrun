@@ -178,7 +178,7 @@ struct Crowd {
         if (anger[i] > 0 && swing[i] == 0) {
           anger[i] -= TICK;
           const size_t a = static_cast<size_t>(plan->cell(x[i], z[i])), b = static_cast<size_t>(plan->cell(player.x, player.z));
-          const bool stop = anger[i] <= 0 || plan->zone[a] != plan->zone[b] || plan->car[plan->zone[a]] >= 0 || plan->car[plan->zone[b]] >= 0 || plan->lane[a] || plan->lane[b] || plan->steep[b];
+          const bool stop = anger[i] <= 0 || d > 25 || plan->zone[a] != plan->zone[b] || plan->car[plan->zone[a]] >= 0 || plan->car[plan->zone[b]] >= 0 || plan->lane[a] || plan->lane[b] || plan->steep[b];
           if (stop) anger[i] = 0, bumps[i] = 4, pause[i] = 1.2f, looks[i] = AHEAD;
           else if (d < .85f && temper[i] == 2) temper[i] = 1, swing[i] = TICK, pause[i] = SWING_END + .1f;  // caught up: one shove, then done
           else if (d > .8f) {

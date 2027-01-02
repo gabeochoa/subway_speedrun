@@ -21,7 +21,7 @@ struct Player {
   int punches = 0;
   float breath = 1;             // what is left for hurrying
   float jammed = 0;             // for how long nothing has got you any further
-  float leaning = 0; int leaned_on = -1;  // how long you have been leaning on the same person
+  float leaning = 0, stuck_for = 0, stuck_x = 1e9f, stuck_z = 1e9f; int leaned_on = -1;  // how long you have been leaning on the same person
   bool winded = false;
   float stopped = 1;            // arms down: 0 walking, 1 standing
   float back = ARM;             // how far behind the camera you are. With a wall at your back, the camera goes forward instead
@@ -690,7 +690,7 @@ private:
       int touching = -1; float td = .58f, tdx = 0, tdz = 0;
       for (const Near &i : close) {
         const float dx = c.x[i.who] + i.x - x, dz = c.z[i.who] + i.z - z, d = exact::hypot(dx, dz);
-        if (d < td && vx * dx + vz * dz > .1f) touching = static_cast<int>(i.who), td = d, tdx = dx / std::max(d, .05f), tdz = dz / std::max(d, .05f);
+        if (d < td && vx * dx + vz * dz > .1f && !c.bumps[i.who]) touching = static_cast<int>(i.who), td = d, tdx = dx / std::max(d, .05f), tdz = dz / std::max(d, .05f);
       }
       leaning = touching < 0 || exact::hypot(vx, vz) > 1.2f ? 0 : touching == leaned_on ? leaning + STEP : STEP, leaned_on = touching;
       if (touching >= 0 && leaning > .25f) {
@@ -760,22 +760,30 @@ private:
         if (!f.through_the_doors(x, z, x + rx, z + rz, c.doors) || (!gap && !(c.walkable(x + rx, z + rz) && leads_away(c, x, z, ux, uz)))) continue;
         x += rx, z += rz, free = true;
       }
-      // A railing end or a column can still leave every turned step without a gap behind it,
-      // because a diagonal edge is a staircase of cells. Then the body slides slowly along
-      // whatever it touches, in the direction nearest where it was going that has floor.
-      if (c.parts && !free && jammed > .2f) {
+      if (!free) vx = vz = 0;
+    }
+    // A railing end or a column can leave every turned step technically free and the body
+    // still in the same place, because a diagonal edge is a staircase of cells and the
+    // turns cancel each other. What counts is getting anywhere. After a third of a second
+    // of trying and staying put, the body slides along whatever it touches.
+    if (c.parts && !alone && step > 1e-6f && exact::hypot(keys.forward, keys.right) > .2f) {
+      if (exact::hypot(x - stuck_x, z - stuck_z) > .25f) stuck_x = x, stuck_z = z, stuck_for = 0;
+      else stuck_for += STEP;
+      if (stuck_for > .3f && std::ranges::none_of(close, [&](const Near &i) { return exact::hypot(c.x[i.who] + i.x - x, c.z[i.who] + i.z - z) < .7f; }) && (from >= 0 || f.edge.empty() || f.edge[static_cast<size_t>(f.cell(x, z))] > 1.1f)) {
         float best = -9; Spot go{};
         for (int k = 0; k < 16; k++) {
           const float a = static_cast<float>(k) * PI_F / 8, ux = exact::sin(a), uz = exact::cos(a), along = (ux * dx + uz * dz) / step;
           if (along < -.1f) continue;
-          const float rx = ux * step * .45f, rz = uz * step * .45f;
-          if (!fits(c, x + rx, z + rz, ux, uz, SQUEEZED) || !fits(c, x + rx, z + rz, from) || !f.through_the_doors(x, z, x + rx, z + rz, c.doors)) continue;
-          const float score = along + f.wall[static_cast<size_t>(f.cell(x + rx, z + rz))] * .35f;
-          if (score > best) best = score, go = {rx, rz};
+          const float px = x + ux * .8f, pz = z + uz * .8f;
+          bool tracks = false;
+          for (float q = .1f; q <= .8f; q += .1f) { const size_t cell = static_cast<size_t>(f.cell(x + ux * q, z + uz * q)); tracks |= from < 0 && (f.car[f.zone[cell]] >= 0 || f.door[cell] || f.onto[cell][0] || !f.open[cell]); }
+          if (tracks) continue;  // never onto the tracks
+          if (!fits(c, px, pz, ux, uz, SQUEEZED) || !fits(c, px, pz, from) || !f.through_the_doors(x, z, px, pz, c.doors)) continue;
+          const float score = along * .4f + f.wall[static_cast<size_t>(f.cell(px, pz))];
+          if (score > best) best = score, go = {ux * 1.6f * STEP, uz * 1.6f * STEP};
         }
-        if (best > -9) x += go.x, z += go.z, free = true;
+        if (best > -9) x += go.x, z += go.z;
       }
-      if (!free) vx = vz = 0;
     }
     const bool east = c.walkable(x + GIRTH, z) && fits(c, x + GIRTH, z, from), west = c.walkable(x - GIRTH, z) && fits(c, x - GIRTH, z, from), south = c.walkable(x, z + GIRTH) && fits(c, x, z + GIRTH, from), north = c.walkable(x, z - GIRTH) && fits(c, x, z - GIRTH, from);
     if (east != west && f.through_the_doors(x, z, x + (east ? .8f : -.8f) * STEP, z, c.doors)) x += (east ? .8f : -.8f) * STEP;  // brushing along a wall eases you off it
