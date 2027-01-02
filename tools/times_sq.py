@@ -162,7 +162,7 @@ LOOK = {'hall42_w': ('ts_42_floor', 'ts_main_wall', 'ts_ceiling_old', 'ts_cream'
     'bmt_40': ('ts_40_floor', 'ts_bmt_40_wall', 'ts_40_ceiling', 'ts_cream'),
     'lower': ('ts_lower_floor', 'ts_passage_wall', 'ts_40_ceiling', 'ts_green'),
     'pa_ramp': ('ts_passage_floor', 'ts_pa_wall', 'ts_ceiling_old', 'ts_green'),
-    'pa_passage': ('ts_passage_floor', 'ts_pa_wall', 'ts_ceiling_old', 'ts_green'),
+    'pa_passage': ('ts_passage_floor', 'ts_pa_wall', 'ts_40_ceiling', 'ts_green'),
     'bryant': ('ts_shuttle_floor', 'ts_bryant_wall', 'ts_dark_ceiling', 'ts_charcoal'),
     'shuttle': ('ts_shuttle_floor', 'ts_shuttle_wall', 'ts_shuttle_ceiling', 'ts_charcoal'),
     'seven': ('ts_floor', 'ts_seven_wall', 'ts_dark_ceiling', 'ts_green'),
@@ -407,7 +407,7 @@ for n in HALLS:
     slab(room, [ring, *earlier, *lid], lambda i: i[0] and not any(i[1:]), lambda x, d, n=n: HIGH[n](x, d) + CLEAR[n], LOOK[n][2], turn, True, 26)
     # The lower ceiling is a flat pale slab in the walks, with its own cream beams west and
     # green steel round its wells, below. A beam grid over the whole level made it a black field.
-    if n != 'lower': overhead(n, room, ring, clear, earlier + lid + SHAFTS[n] + [stair_ring(k, .3, HOLE) for k in ENCLOSED if STAIR[k].upper == n])   # a beam does not cross a stair soffit, or a street shaft
+    if n not in ('lower','pa_passage'): overhead(n, room, ring, clear, earlier + lid + SHAFTS[n] + [stair_ring(k, .3, HOLE) for k in ENCLOSED if STAIR[k].upper == n])   # a beam does not cross a stair soffit, or a street shaft
     PLAN.floor(n, ring, HIGH[n], holes=FLOOR_HOLES[n])
     mine = [s for s in SHOPS if s[0] == n]
     for a, b, s, t in WALLS[n]:
@@ -1687,6 +1687,16 @@ def lamps_along(zone, a, b, every=4., offsets=(0.,)):
         for o in offsets:
             c = a + u * t + n * o
             if inside(tuple(c), RING[zone]): lamp(Place(room_of(zone), *c, HIGH[zone](*c), math.atan2(-u[0], u[1])), 0, 0, clear - .28, clear, False, 2.4)
+
+# Port Authority vaults: shallow curved concrete ribs across the passage.
+_a,_b=V(-80.,24.5),V(-145.,62.); _u=(_b-_a)/np.linalg.norm(_b-_a); _n=V(-_u[1],_u[0]); _room=room_of('pa_passage')
+for _t in np.arange(2,72,4.):
+    _c=_a+_u*_t; _z=HIGH['pa_passage'](*_c)
+    for _o in np.arange(-3.4,3.5,.55):
+        _h=_z+2.72-.28*(_o/3.4)**2
+        _room.box(0,0,0,0,0,0,'ts_cream',1,'',8) if False else None
+        _p=_c+_n*_o; _room.quad((*(_p-_u*.22),_h),(*(_u*.44),0),(*(_n*.55),-.02),'ts_cream',((0,0),(.2,0),(0,.2)),16)
+
 lamps_along('pa_passage', (-80., 24.5), (-145., 62.), 4., (-1.1, 1.1)); lamps_along('pa_ramp', (-56., 14.5), (-77., 25.5), 3.5, (-1.5, 1.5)); lamps_along('bryant', (166., -13.5), (196., -29.5), 3.)
 for _q in ((-34.6, 24.6), (-31., 22.), (-37., 27.)):
     lamp(Place(room_of('upper_41'), *_q, HIGH['upper_41'](*_q), math.radians(-29)), 0, 0, CLEAR['upper_41'] - .22, CLEAR['upper_41'], True, 2.4)
