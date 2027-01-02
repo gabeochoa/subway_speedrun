@@ -10,7 +10,7 @@ static float amount = 0, last = -1, was_yaw = 0, was_pitch = 0;
 static Idea zoom_signs_idea{{
     .name = "zoom_signs",
     .about = "Hold the right mouse button to look closer", .part = true,
-    .start = [](Game &) { zoom_signs::amount = 0, zoom_signs::last = -1; },
+    .start = [](Game &) { zoom_signs::amount = 0, zoom_signs::last = -1, Hud::fade = 1; },
     .keys =
         [](Game &g) {
           using namespace zoom_signs;
@@ -23,6 +23,7 @@ static Idea zoom_signs_idea{{
           const bool holding = testing::platform_input::is_mouse_button_down(raylib::MOUSE_BUTTON_RIGHT);
           amount = std::clamp(amount + (holding ? dt * 3.2f : -dt * 4.5f), 0.f, 1.f);
           was_yaw = g.you.yaw, was_pitch = g.you.pitch;
+          Hud::fade = 1 - .85f * amount;
         },
     .camera =
         [](Game &, View &v, Zones &) {

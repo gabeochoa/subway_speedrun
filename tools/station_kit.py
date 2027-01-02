@@ -166,6 +166,12 @@ def flat_board(p, x, d, b, h, zone=None):
     for way, to in promises(b) if zone else (): q = p.put(x, d - 1.); f = p.put(x, d + .05) - p.put(x, d - .05); f /= np.hypot(*f[:2]); PLAN.spot(f'sign @ {f[0]:.3f} {f[1]:.3f} {way} {",".join(to)}', zone, q[0], q[1])
 def sign(p, x, d, front, back, up, h=2.18, zone=None, w=2.4):
     """front faces people walking toward +d, back faces people coming the other way."""
+    if front is None or back is None:
+        import os
+        if os.environ.get('BLACK_BACKS'):
+            q = p.put(x, d); f = p.put(x, d + 1) - p.put(x, d)
+            shown = back if front is None else front
+            with open(os.environ['BLACK_BACKS'], 'a') as o: o.write(f"{os.environ.get('STATION','')}\t{zone or ''}\t{q[0]:.2f}\t{q[1]:.2f}\t{f[0]:.3f},{f[1]:.3f}\t{shown!r}\n")
     hh = .45; READABLE.append((p.room, p.put(x, d + .03), p.put(x + 1, d) - p.put(x, d), p.put(x, d + 1) - p.put(x, d), w / 2, p.put(x, d)[2] + h, p.put(x, d)[2] + h + hh, zone or 'sign'))
     for b, P, U, way in ((front, (x - w / 2, d, h), (w, 0, 0), 1), (back, (x + w / 2, d + .06, h), (-w, 0, 0), -1)):
         if b is None: p.quad(P, U, (0, 0, hh), 'dark', ((0, 0), (1, 0), (0, .2)), 20); continue

@@ -54,7 +54,7 @@ inline Idea idea{{
             h.write(h.plain, words, x + 32, y + 31, 32, Hud::CHALK);
             return;
           }
-          if (g.trip.state != Trip::WALKING) return;
+          if (g.trip.state != Trip::WALKING || h.at_gate) return;
           if (shown < 0) shown = g.trip.lasted();
           const bool pad = controls::last == afterhours::input::Device::Gamepad;
           const std::vector<std::string> caps = stage == 0 && pad ? std::vector<std::string>{"Left stick"} : stage == 0 ? std::vector<std::string>{controls::prompt("forward"), controls::prompt("left"), controls::prompt("back"), controls::prompt("right")} : stage == 1 ? std::vector<std::string>{pad ? "Right stick" : "Right mouse"} : std::vector<std::string>{controls::prompt(stage == 2 ? "hurry" : "again")};
