@@ -42,7 +42,7 @@ public:
     glGenVertexArrays(1, &nothing), glGenVertexArrays(1, &face_vao), glGenBuffers(1, &face_buffer);
     glBindVertexArray(face_vao);
     glBindBuffer(GL_ARRAY_BUFFER, face_buffer);
-    glEnableVertexAttribArray(0), glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 0, nullptr), glVertexAttribDivisor(0, 1);
+    glEnableVertexAttribArray(0), glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, sizeof(Face), nullptr), glVertexAttribDivisor(0, 1), glEnableVertexAttribArray(1), glVertexAttribPointer(1, 1, GL_FLOAT, GL_FALSE, sizeof(Face), reinterpret_cast<void *>(16)), glVertexAttribDivisor(1, 1);
     glBindVertexArray(0);
   }
 
@@ -234,13 +234,13 @@ private:
     faces.clear();
     const raylib::Matrix &m = v.vp;
     float tall = std::tan(v.cam.fovy * DEG2RAD * .5f);
-    crowd.heads(v, 24.f, [&](raylib::Vector3 q) {
+    crowd.heads(v, 24.f, [&](raylib::Vector3 q, float fade) {
       float w = m.m3 * q.x + m.m7 * q.y + m.m11 * q.z + m.m15;
       if (w < .03f || faces.size() >= MAX_FACES) return;
       const float x = (m.m0 * q.x + m.m4 * q.y + m.m8 * q.z + m.m12) / w * .5f * v.aspect, y = (m.m1 * q.x + m.m5 * q.y + m.m9 * q.z + m.m13) / w * .5f, r = std::hypot(x, y), k = r > 1e-5f ? bent(r) / r : 1 / zoom;
       // From one side of the head to the other, as an angle, so that somebody right beside you is covered too.
       const float angle = std::atan(r * 2 * tall), wide = std::asin(std::min(.9f, .118f / (w / std::cos(angle)))), half = (bent(std::tan(std::min(angle + wide, 1.45f)) / tall / 2) - bent(std::tan(angle - wide) / tall / 2)) / 2;
-      faces.push_back({x * k / v.aspect + .5f, y * k + .5f, std::max(half, .0065f), w});
+      faces.push_back({x * k / v.aspect + .5f, y * k + .5f, std::max(half, .0065f), w, fade});
     });
     if (faces.empty()) return;
     std::sort(faces.begin(), faces.end(), [](const Face &a, const Face &b) { return a.z > b.z; });

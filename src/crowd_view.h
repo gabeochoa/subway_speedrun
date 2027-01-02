@@ -9,7 +9,7 @@
 #include <optional>
 #include <set>
 
-struct Face { float x, y, half, z; };
+struct Face { float x, y, half, z, fade = 1; };
 
 
 // What is wrong with the people list, or nothing. An unknown kind used to index past the kinds,
@@ -551,7 +551,7 @@ public:
       const auto &heads = models[static_cast<size_t>(s.who)].head;
       const auto &h = heads[static_cast<size_t>(frame) % heads.size()];
       float y = h.y + .066f - (s.rest == SITTING_WITH_PHONE ? models[static_cast<size_t>(s.who)].drop : 0.f), f = h.z + .035f, si = std::sin(s.yaw), co = std::cos(s.yaw), k = .95f + .1f * luck;
-      found(raylib::Vector3{s.x + s.sx + (h.x * co + f * si) * k, s.y + y * k, s.z + s.sz + (f * co - h.x * si) * k});
+      found(raylib::Vector3{s.x + s.sx + (h.x * co + f * si) * k, s.y + y * k, s.z + s.sz + (f * co - h.x * si) * k}, fade_of(s));
     };
     for (const Seat &s : near_seats) one(s);
     for (const Ghost &g : ghosts) one(g.seat);  // a ghost has no face either
