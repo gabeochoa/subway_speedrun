@@ -161,20 +161,19 @@ inline void draw_tags(Game &g, Hud &h, float w, float tall) {
       return much;
     };
     auto clear = [&](float y) {  // under every board, and never lying on one
-      return std::ranges::none_of(h.taken, [&](const raylib::Rectangle &b) { return put.x < b.x + b.width + 6 && put.x + put.wide + 6 > b.x && y < b.y + b.height + 5 && y + put.high + 5 > b.y; });
+      auto hits = [&](const raylib::Rectangle &b) { return put.x < b.x + b.width + 6 && put.x + put.wide + 6 > b.x && y < b.y + b.height + 5 && y + put.high + 5 > b.y; };
+      return std::ranges::none_of(h.taken, hits) && std::ranges::none_of(signs, hits);   // station signs count too, so the name moves instead of vanishing
     };
     put.y = std::clamp(home, 8.f, tall - put.high - 8);
     float least = 1e18f;
     bool somewhere = false;
-    for (int step = 0; step <= 1; step++)  // one row either way, never a pile
+    for (int step = 0; step <= 2; step++)  // a row or two either way, never a pile
       for (float way : step ? std::vector{1.f, -1.f} : std::vector{0.f}) {  // down the body first
         const float y = step ? home + way * static_cast<float>(step) * (put.high + 7) : put.y;
         if (y < 8 || y > tall - put.high - 8 || !clear(y)) continue;
         if (const float much = overlap(y) + static_cast<float>(step); much < least) least = much, put.y = y, somewhere = true;
       }
-    // Over a sign of the station it fades out until it is off it. Reading that sign is the game.
-    const bool over_sign = std::ranges::any_of(signs, [&](const raylib::Rectangle &b) { return put.x < b.x + b.width && put.x + put.wide > b.x && put.y < b.y + b.height && put.y + put.high > b.y; });
-    if (somewhere && !over_sign) puts.push_back(put);  // nowhere clear this moment, so no name this moment
+    if (somewhere) puts.push_back(put);  // nowhere clear this moment, so no name this moment
   }
   h.taken.clear();  // the boards are about to be drawn again, and say where they are
   auto faded = [](raylib::Color c, float a) { c.a = static_cast<unsigned char>(std::clamp(static_cast<float>(c.a) * a, 0.f, 255.f)); return c; };

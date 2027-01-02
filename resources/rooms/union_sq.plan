@@ -26650,9 +26650,18 @@ door lex_up/express 139.486 127.683
 door lex_up/express 137.472 132.341
 door lex_up/express 135.457 136.999
 goal lex_up_express 15 train lex_up/express
+boardface 93.983 351.841 11.575 -0.2464 -0.9692 0.9692 -0.2464 2.200 flat old link_e - exit:any > right:street_pk
+sign 93.745 350.906 0.246 0.969 right street_pk
+boardface 112.261 346.913 11.509 -0.2849 -0.9586 0.9586 -0.2849 1.000 flat old link_e - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up > right:lex_down,lex_up
 sign 111.986 345.988 0.285 0.959 right lex_down,lex_up
-sign 133.257 352.252 -0.569 0.822 left bway_down,bway_up
+boardface 110.881 339.433 11.503 0.1966 0.9805 -0.9805 0.1966 1.200 flat old link_e - N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up ^> up_right:bway_down,bway_up
+sign 111.071 340.379 -0.197 -0.980 up_right bway_down,bway_up
+boardface 132.708 353.045 11.628 0.5693 -0.8222 0.8222 0.5693 3.200 flat old bridge_n - 4:lex_down,5:lex_down,6:lex_down,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any <,< left:bway_down,bway_up,l,street_16w+street_16+street_pw+street_lw+street_sw;left:lex_down
+sign 133.257 352.252 -0.569 0.822 left bway_down,bway_up,l,street_16w+street_16+street_pw+street_lw+street_sw
 sign 133.257 352.252 -0.569 0.822 left lex_down
+boardface 135.988 355.316 11.671 0.5693 -0.8222 0.8222 0.5693 2.000 flat old bridge_n - exit:any ^ up:street_pk
+sign 136.537 354.523 -0.569 0.822 up street_pk
+boardface 128.264 349.969 11.620 0.5693 -0.8222 0.8222 0.5693 1.100 flat old bridge_n - - < -
 prop machine 44.958 342.465 110.4 9.62 0.00 out_pw
 prop machine 45.354 341.403 110.4 9.59 0.00 out_pw
 prop machine 90.480 356.673 281.6 9.63 0.00 out_pk
@@ -26966,86 +26975,716 @@ prop column_help 150.212 119.337 208.0 5.41 0.00 lex_up
 prop round_mirror 123.923 347.627 296.0 9.52 0.00 bridge_n
 prop pier_face 116.434 330.493 118.9 9.25 0.00 cut
 prop pier_face 122.973 317.648 84.8 8.67 0.00 cut
+boardface 13.366 457.336 15.172 -0.3373 0.9414 -0.9414 -0.3373 2.600 hanging old north n1:top N:bway_down,Q:bway_down,R:bway_down,W:bway_down v up:bway_down
 sign 13.097 458.090 0.337 -0.941 up bway_down
+boardface 13.387 457.280 15.172 0.3373 -0.9414 -0.9414 -0.3373 2.600 hanging new north n1:top 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_up,Q:bway_up,R:bway_up,W:bway_up,exit:any - -
+boardface 17.300 446.635 14.884 -0.3373 0.9414 -0.9414 -0.3373 2.600 hanging old north n2:top N:bway_down,Q:bway_down,R:bway_down,W:bway_down v up:bway_down
 sign 17.030 447.388 0.337 -0.941 up bway_down
+boardface 17.320 446.579 14.884 0.3373 -0.9414 -0.9414 -0.3373 2.600 hanging new north n2:top 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_up,Q:bway_up,R:bway_up,W:bway_up,exit:any - -
+boardface 49.037 355.946 12.101 0.3373 -0.9414 0.9414 0.3373 2.600 hanging old hall m1:top N:bway_down,Q:bway_down,R:bway_down,W:bway_down v up:bway_down
 sign 49.307 355.193 -0.337 0.941 up bway_down
+boardface 49.017 356.003 12.101 -0.3373 0.9414 0.9414 0.3373 2.600 hanging new hall m1:top 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_up,Q:bway_up,R:bway_up,W:bway_up,exit:any - -
+boardface 58.726 330.999 11.427 0.3373 -0.9414 0.9414 0.3373 2.600 hanging old hall s1:top N:bway_down,Q:bway_down,R:bway_down,W:bway_down v up:bway_down
 sign 58.996 330.246 -0.337 0.941 up bway_down
+boardface 58.706 331.055 11.427 -0.3373 0.9414 0.9414 0.3373 2.600 hanging old hall s1:top N:bway_down,Q:bway_down,R:bway_down,W:bway_down v up:bway_down
+sign 16.456 514.752 0.337 -0.941 up bway_down
+boardface 25.459 461.385 15.305 -0.3373 0.9414 -0.9414 -0.3373 2.600 hanging old north n3:top N:bway_up,Q:bway_up,R:bway_up,W:bway_up v up:bway_up
 sign 25.189 462.138 0.337 -0.941 up bway_up
+boardface 25.479 461.328 15.305 0.3373 -0.9414 -0.9414 -0.3373 2.600 hanging new north n3:top 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,Q:bway_down,R:bway_down,W:bway_down,exit:any - -
+boardface 29.237 451.394 15.036 -0.3373 0.9414 -0.9414 -0.3373 2.600 hanging old north n4:top N:bway_up,Q:bway_up,R:bway_up,W:bway_up v up:bway_up
 sign 28.967 452.147 0.337 -0.941 up bway_up
+boardface 29.257 451.337 15.036 0.3373 -0.9414 -0.9414 -0.3373 2.600 hanging new north n4:top 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,Q:bway_down,R:bway_down,W:bway_down,exit:any - -
+boardface 62.082 360.620 12.101 0.3373 -0.9414 0.9414 0.3373 2.600 hanging old hall m2:top N:bway_up,Q:bway_up,R:bway_up,W:bway_up v up:bway_up
 sign 62.352 359.867 -0.337 0.941 up bway_up
+boardface 62.062 360.676 12.101 -0.3373 0.9414 0.9414 0.3373 2.600 hanging new hall m2:top 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,Q:bway_down,R:bway_down,W:bway_down,exit:any - -
+boardface 71.458 334.369 11.398 0.3373 -0.9414 0.9414 0.3373 2.600 hanging old hall s2:top N:bway_up,Q:bway_up,R:bway_up,W:bway_up v up:bway_up
 sign 71.728 333.616 -0.337 0.941 up bway_up
-sign 59.551 328.102 0.337 -0.941 up bway_down,l
-sign 72.186 332.061 0.337 -0.941 up bway_up,l
-sign 23.650 439.334 0.326 -0.946 up lex_down,lex_up,l
-sign 28.136 442.315 0.326 -0.946 up lex_down,lex_up,l
-sign 33.728 416.461 0.326 -0.946 up lex_down,lex_up,l
-sign 39.312 398.937 0.326 -0.946 up lex_down,lex_up,l
-sign 48.346 371.519 0.326 -0.946 up lex_down,lex_up,l
-sign 59.853 339.205 0.326 -0.946 left lex_down,lex_up
+boardface 71.438 334.426 11.398 -0.3373 0.9414 0.9414 0.3373 2.600 hanging old hall s2:top N:bway_up,Q:bway_up,R:bway_up,W:bway_up v up:bway_up
+sign 296.189 491.622 0.337 -0.941 up bway_up
+boardface 59.821 327.349 11.331 -0.3373 0.9414 -0.9414 -0.3373 3.100 hanging old hall s3:top L:l_east,L:l_west,N:bway_down,Q:bway_down,R:bway_down,W:bway_down v,v up:bway_down;up:l
+sign 59.551 328.102 0.337 -0.941 up bway_down
+sign 59.551 328.102 0.337 -0.941 up l
+boardface 59.841 327.292 11.331 0.3373 -0.9414 -0.9414 -0.3373 3.100 hanging new hall s3:top 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_up,Q:bway_up,R:bway_up,W:bway_up,exit:any - -
+boardface 72.456 331.308 11.317 -0.3373 0.9414 -0.9414 -0.3373 3.100 hanging old hall s4:top L:l_east,L:l_west,N:bway_up,Q:bway_up,R:bway_up,W:bway_up v,v up:bway_up;up:l
+sign 72.186 332.061 0.337 -0.941 up bway_up
+sign 72.186 332.061 0.337 -0.941 up l
+boardface 72.476 331.252 11.317 0.3373 -0.9414 -0.9414 -0.3373 3.100 hanging new hall s4:top 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,Q:bway_down,R:bway_down,W:bway_down,exit:any - -
+boardface 23.911 438.578 14.687 -0.3256 0.9455 -0.9455 -0.3256 3.400 hanging old north - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any ^ up:l,lex_down,lex_up,street_lw+street_sw+street_4w+street_4e+street_se+street_see
+sign 23.650 439.334 0.326 -0.946 up l,lex_down,lex_up,street_lw+street_sw+street_4w+street_4e+street_se+street_see
+boardface 23.930 438.521 14.687 0.3256 -0.9455 -0.9455 -0.3256 3.400 hanging old north - exit:any ^ up:street_16w+street_16
+sign 24.171 437.821 -0.326 0.946 up street_16w+street_16
+boardface 28.397 441.559 14.859 -0.3256 0.9455 -0.9455 -0.3256 3.400 hanging old north - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any ^ up:l,lex_down,lex_up,street_lw+street_sw+street_4w+street_4e+street_se+street_see
+sign 28.136 442.315 0.326 -0.946 up l,lex_down,lex_up,street_lw+street_sw+street_4w+street_4e+street_se+street_see
+boardface 28.416 441.502 14.859 0.3256 -0.9455 -0.9455 -0.3256 3.400 hanging old north - exit:any ^ up:street_16w+street_16
+sign 28.657 440.802 -0.326 0.946 up street_16w+street_16
+boardface 33.988 415.704 14.058 -0.3256 0.9455 -0.9455 -0.3256 3.600 hanging old strip - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any ^ up:l,lex_down,lex_up,street_lw+street_sw+street_4w+street_4e+street_se+street_see
+sign 33.728 416.461 0.326 -0.946 up l,lex_down,lex_up,street_lw+street_sw+street_4w+street_4e+street_se+street_see
+boardface 34.008 415.647 14.058 0.3256 -0.9455 -0.9455 -0.3256 3.600 hanging old strip - exit:any ^ up:street_16w+street_16
+sign 34.249 414.948 -0.326 0.946 up street_16w+street_16
+boardface 39.573 398.181 13.665 -0.3256 0.9455 -0.9455 -0.3256 3.600 hanging old strip - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any ^ up:l,lex_down,lex_up,street_lw+street_sw+street_4w+street_4e+street_se+street_see
+sign 39.312 398.937 0.326 -0.946 up l,lex_down,lex_up,street_lw+street_sw+street_4w+street_4e+street_se+street_see
+boardface 39.592 398.124 13.665 0.3256 -0.9455 -0.9455 -0.3256 3.600 hanging old strip - exit:any ^ up:street_16w+street_16
+sign 39.833 397.424 -0.326 0.946 up street_16w+street_16
+boardface 48.607 370.763 12.937 -0.3256 0.9455 -0.9455 -0.3256 3.600 hanging old strip - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any ^ up:l,lex_down,lex_up,street_lw+street_sw+street_4w+street_4e+street_se+street_see
+sign 48.346 371.519 0.326 -0.946 up l,lex_down,lex_up,street_lw+street_sw+street_4w+street_4e+street_se+street_see
+boardface 48.626 370.706 12.937 0.3256 -0.9455 -0.9455 -0.3256 3.600 hanging old strip - exit:any ^ up:street_16w+street_16
+sign 48.867 370.006 -0.326 0.946 up street_16w+street_16
+boardface 27.103 432.824 14.573 -0.3256 0.9455 -0.9455 -0.3256 1.300 hanging old north - - ^ -
+boardface 27.122 432.767 14.573 0.3256 -0.9455 -0.9455 -0.3256 1.300 hanging old north - - uturn -
+boardface 46.385 373.174 12.993 -0.3256 0.9455 -0.9455 -0.3256 1.300 hanging old strip - - < -
+boardface 46.405 373.117 12.993 0.3256 -0.9455 -0.9455 -0.3256 1.300 hanging old strip - - > -
+boardface 62.473 346.472 11.862 -0.3256 0.9455 -0.9455 -0.3256 1.300 hanging old ramp - - uturn -
+boardface 62.492 346.415 11.862 0.3256 -0.9455 -0.9455 -0.3256 1.300 hanging old ramp - - ^ -
+boardface 93.978 347.842 11.637 1.0000 -0.0000 0.0000 1.0000 1.300 hanging old link_e - - ^ -
+boardface 93.918 347.842 11.637 -1.0000 0.0000 0.0000 1.0000 1.300 hanging old link_e - - uturn -
+boardface 60.113 338.449 11.642 -0.3256 0.9455 -0.9455 -0.3256 3.800 hanging old hall - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,exit:any <,^ left:exit,l,lex_down,lex_up;up:l
+sign 59.853 339.205 0.326 -0.946 left exit,l,lex_down,lex_up
 sign 59.853 339.205 0.326 -0.946 up l
-sign 63.682 340.636 0.326 -0.946 left lex_down,lex_up
+boardface 60.133 338.392 11.642 0.3256 -0.9455 -0.9455 -0.3256 3.800 hanging old hall - exit:any ^ up:street_16w+street_16
+sign 60.374 337.692 -0.326 0.946 up street_16w+street_16
+boardface 63.943 339.879 11.643 -0.3256 0.9455 -0.9455 -0.3256 3.800 hanging old hall - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,exit:any <,^ left:exit,l,lex_down,lex_up;up:l
+sign 63.682 340.636 0.326 -0.946 left exit,l,lex_down,lex_up
 sign 63.682 340.636 0.326 -0.946 up l
+boardface 63.962 339.822 11.643 0.3256 -0.9455 -0.9455 -0.3256 3.800 hanging old hall - exit:any ^ up:street_16w+street_16
+sign 64.203 339.123 -0.326 0.946 up street_16w+street_16
+boardface 72.137 336.912 11.363 0.9455 0.3256 -0.3256 0.9455 3.800 hanging old hall - L:l_east,L:l_west,N:bway_up,Q:bway_up,R:bway_up,W:bway_up v<,v> up_left:l;up_right:bway_up
+sign 72.893 337.172 -0.946 -0.326 up_left l
+sign 72.893 337.172 -0.946 -0.326 up_right bway_up
+boardface 72.080 336.892 11.363 -0.9455 -0.3256 -0.3256 0.9455 3.800 hanging old hall - L:l_east,L:l_west,N:bway_up,Q:bway_up,R:bway_up,W:bway_up v<,v> up_left:bway_up;up_right:l
+sign 71.380 336.651 0.946 0.326 up_left bway_up
+sign 71.380 336.651 0.946 0.326 up_right l
+boardface 59.869 334.175 11.332 0.9455 0.3256 -0.3256 0.9455 3.800 hanging old hall - L:l_east,L:l_west,N:bway_down,Q:bway_down,R:bway_down,W:bway_down v<,v> up_left:l;up_right:bway_down
+sign 60.626 334.436 -0.946 -0.326 up_left l
+sign 60.626 334.436 -0.946 -0.326 up_right bway_down
+boardface 59.813 334.156 11.332 -0.9455 -0.3256 -0.3256 0.9455 3.800 hanging old hall - L:l_east,L:l_west,N:bway_down,Q:bway_down,R:bway_down,W:bway_down v<,v> up_left:bway_down;up_right:l
+sign 59.113 333.915 0.946 0.326 up_left bway_down
+sign 59.113 333.915 0.946 0.326 up_right l
+boardface 103.920 347.360 11.529 -1.0000 -0.0000 0.0000 -1.0000 3.600 hanging old link_e - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,exit:any ^,^ up:l,street_pk+street_15+street_zk+street_4w+street_4e+street_se+street_see;up:lex_down,lex_up
+sign 103.120 347.360 1.000 0.000 up l,street_pk+street_15+street_zk+street_4w+street_4e+street_se+street_see
 sign 103.120 347.360 1.000 0.000 up lex_down,lex_up
-sign 104.720 347.360 -1.000 0.000 up bway_down,bway_up
+boardface 103.980 347.360 11.529 1.0000 0.0000 0.0000 -1.0000 3.600 hanging old link_e - L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any ^,^ up:bway_down,bway_up,street_16w+street_16+street_pw+street_lw+street_sw;up:l
+sign 104.720 347.360 -1.000 0.000 up bway_down,bway_up,street_16w+street_16+street_pw+street_lw+street_sw
+sign 104.720 347.360 -1.000 0.000 up l
+boardface 102.540 343.484 11.743 -1.0000 -0.0000 0.0000 -1.0000 3.600 hanging old link_e - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,exit:any ^,^ up:l,street_pk+street_15+street_zk+street_4w+street_4e+street_se+street_see;up:lex_down,lex_up
+sign 101.740 343.484 1.000 0.000 up l,street_pk+street_15+street_zk+street_4w+street_4e+street_se+street_see
 sign 101.740 343.484 1.000 0.000 up lex_down,lex_up
-sign 103.340 343.484 -1.000 0.000 up bway_down,bway_up
+boardface 102.600 343.484 11.743 1.0000 0.0000 0.0000 -1.0000 3.600 hanging old link_e - L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any ^,^ up:bway_down,bway_up,street_16w+street_16+street_pw+street_lw+street_sw;up:l
+sign 103.340 343.484 -1.000 0.000 up bway_down,bway_up,street_16w+street_16+street_pw+street_lw+street_sw
+sign 103.340 343.484 -1.000 0.000 up l
+boardface 78.497 345.757 11.632 1.0000 -0.0000 0.0000 1.0000 3.200 hanging old link - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up uturn,<^,^ uturn:lex_down,lex_up;up_left:l;up:bway_down,bway_up
+sign 79.297 345.757 -1.000 0.000 uturn lex_down,lex_up
+sign 79.297 345.757 -1.000 0.000 up_left l
 sign 79.297 345.757 -1.000 0.000 up bway_down,bway_up
-sign 77.697 345.757 1.000 0.000 up lex_down,lex_up
-sign 78.788 341.215 -1.000 0.000 up bway_down,bway_up
-sign 77.188 341.215 1.000 0.000 up lex_down,lex_up
-sign 124.670 344.161 0.572 -0.820 left lex_up
-sign 124.670 344.161 0.572 -0.820 right bway_down,bway_up
+boardface 78.437 345.757 11.632 -1.0000 0.0000 -0.0000 1.0000 3.200 hanging old link - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,exit:any ^ up:exit,lex_down,lex_up
+sign 77.697 345.757 1.000 0.000 up exit,lex_down,lex_up
+boardface 77.988 341.215 11.566 1.0000 -0.0000 0.0000 1.0000 3.600 hanging old link - N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any ^ up:bway_down,bway_up,street_16w+street_16
+sign 78.788 341.215 -1.000 0.000 up bway_down,bway_up,street_16w+street_16
+boardface 77.928 341.215 11.566 -1.0000 0.0000 0.0000 1.0000 3.600 hanging old link - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,exit:any ^ up:lex_down,lex_up,street_pk+street_15+street_zk+street_4w+street_4e+street_se+street_see
+sign 77.188 341.215 1.000 0.000 up lex_down,lex_up,street_pk+street_15+street_zk+street_4w+street_4e+street_se+street_see
+boardface 125.222 343.369 11.806 -0.5718 0.8204 -0.8204 -0.5718 4.400 flat old bridge_n - 4:lex_up,5:lex_up,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any <,> left:lex_up,street_pk+street_15+street_zk+street_4w+street_4e+street_se+street_see;right:bway_down,bway_up,l,street_16w+street_16+street_pw+street_lw+street_sw
+sign 124.670 344.161 0.572 -0.820 left lex_up,street_pk+street_15+street_zk+street_4w+street_4e+street_se+street_see
+sign 124.670 344.161 0.572 -0.820 right bway_down,bway_up,l,street_16w+street_16+street_pw+street_lw+street_sw
+boardface 121.605 348.928 11.701 0.4631 -0.8863 0.8863 0.4631 2.800 hanging old bridge_n z1:top 4:lex_down,5:lex_down,6:lex_down v up:lex_down
 sign 121.975 348.219 -0.463 0.886 up lex_down
+boardface 121.577 348.981 11.701 -0.4631 0.8863 0.8863 0.4631 2.800 hanging new bridge_n z1:top 4:lex_up,5:lex_up,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any - -
+boardface 118.914 353.880 11.071 0.3433 -0.9392 0.9392 0.3433 2.900 hanging old gallery_d x2:top 4:lex_down,5:lex_down,6:lex_down v up:lex_down
 sign 119.189 353.128 -0.343 0.939 up lex_down
-sign 135.654 351.706 -0.866 -0.500 up bway_down,bway_up
+boardface 118.894 353.936 11.071 -0.3433 0.9392 0.9392 0.3433 2.900 hanging new gallery_d x2:top 4:lex_up,5:lex_up,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any - -
+boardface 123.589 348.733 11.821 -0.8989 -0.4382 0.4382 -0.8989 2.950 flat old bridge_n - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,exit:any v<,^> up_left:lex_down;up_right:lex_up,street_pk
+sign 122.722 348.311 0.899 0.438 up_left lex_down
+sign 122.722 348.311 0.899 0.438 up_right lex_up,street_pk
+boardface 134.962 351.306 11.891 -0.8660 -0.5000 0.5000 -0.8660 3.400 hanging old bridge_n - 4:lex_up,5:lex_up,6:lex_up,exit:any <^,v> up_left:street_pk;up_right:lex_up
+sign 134.269 350.906 0.866 0.500 up_left street_pk
+sign 134.269 350.906 0.866 0.500 up_right lex_up
+boardface 135.013 351.336 11.891 0.8660 0.5000 0.5000 -0.8660 3.400 hanging old bridge_n - L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any ^ up:bway_down,bway_up,l,street_16w+street_16+street_pw+street_lw+street_sw
+sign 135.654 351.706 -0.866 -0.500 up bway_down,bway_up,l,street_16w+street_16+street_pw+street_lw+street_sw
+boardface 141.334 340.636 10.770 -0.4257 0.9049 -0.9049 -0.4257 2.400 hanging old gallery_u - exit:any ^ up:street_4w+street_4e+street_se+street_see
+sign 140.994 341.360 0.426 -0.905 up street_4w+street_4e+street_se+street_see
+boardface 141.360 340.582 10.770 0.4257 -0.9049 -0.9049 -0.4257 2.400 hanging old gallery_u - N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any ^ up:street_pw+street_pk+street_15
+sign 141.675 339.913 -0.426 0.905 up street_pw+street_pk+street_15
+boardface 149.701 325.242 10.218 -0.5074 0.8617 -0.8617 -0.5074 2.400 hanging old gallery_u - exit:any ^ up:street_4w+street_4e+street_se+street_see
+sign 149.295 325.931 0.507 -0.862 up street_4w+street_4e+street_se+street_see
+boardface 149.731 325.190 10.218 0.5074 -0.8617 -0.8617 -0.5074 2.400 hanging old gallery_u - N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any ^ up:street_pw+street_pk+street_15
+sign 150.107 324.553 -0.507 0.862 up street_pw+street_pk+street_15
+boardface 114.277 370.522 11.475 -0.0000 1.0000 -1.0000 0.0000 1.800 hanging old gallery_d - exit:any ^ up:exit
+sign 114.277 371.322 0.000 -1.000 up exit
+boardface 114.277 370.462 11.475 0.0000 -1.0000 -1.0000 0.0000 1.800 hanging new gallery_d - 4:lex_down,5:lex_down,6:lex_down v up:lex_down
+sign 114.277 369.722 0.000 1.000 up lex_down
+boardface 136.589 345.307 10.971 -0.4843 0.8749 -0.8749 -0.4843 1.900 hanging old gallery_u y1:top 4:lex_up,5:lex_up,6:lex_up v up:lex_up
 sign 136.202 346.007 0.484 -0.875 up lex_up
+boardface 136.618 345.254 10.971 0.4843 -0.8749 -0.8749 -0.4843 1.900 hanging new gallery_u y1:top 4:lex_down,5:lex_down,6:lex_down,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any - -
+boardface 146.159 334.134 10.317 -0.4694 0.8830 -0.8830 -0.4694 1.900 hanging old gallery_u y2:top 4:lex_up,5:lex_up,6:lex_up v up:lex_up
 sign 145.784 334.840 0.469 -0.883 up lex_up
+boardface 146.188 334.081 10.317 0.4694 -0.8830 -0.8830 -0.4694 1.900 hanging new gallery_u y2:top 4:lex_down,5:lex_down,6:lex_down,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any - -
+boardface 154.133 318.300 9.960 -0.4819 0.8762 -0.8762 -0.4819 1.900 hanging old gallery_u y3:top 4:lex_up,5:lex_up,6:lex_up v up:lex_up
 sign 153.747 319.001 0.482 -0.876 up lex_up
+boardface 154.162 318.248 9.960 0.4819 -0.8762 -0.8762 -0.4819 1.900 hanging new gallery_u y3:top 4:lex_down,5:lex_down,6:lex_down,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any - -
+boardface 158.961 309.765 10.230 -0.5129 0.8584 -0.8584 -0.5129 2.100 hanging old main y4:top 4:lex_up,5:lex_up,6:lex_up v up:lex_up
 sign 158.550 310.451 0.513 -0.858 up lex_up
+boardface 158.992 309.713 10.230 0.5129 -0.8584 -0.8584 -0.5129 2.100 hanging new main y4:top 4:lex_down,5:lex_down,6:lex_down,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any - -
+boardface 169.838 291.073 10.230 -0.5501 0.8351 -0.8351 -0.5501 2.100 hanging old main y5:top 4:lex_up,5:lex_up,6:lex_up v up:lex_up
 sign 169.398 291.741 0.550 -0.835 up lex_up
+boardface 169.871 291.023 10.230 0.5501 -0.8351 -0.8351 -0.5501 2.100 hanging new main y5:top 4:lex_down,5:lex_down,6:lex_down,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any - -
+boardface 113.564 381.371 11.726 0.0275 -0.9996 0.9996 0.0275 2.100 hanging old gallery_d x1:top 4:lex_down,5:lex_down,6:lex_down v up:lex_down
 sign 113.586 380.571 -0.027 1.000 up lex_down
+boardface 113.562 381.431 11.726 -0.0275 0.9996 0.9996 0.0275 2.100 hanging new gallery_d x1:top 4:lex_up,5:lex_up,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any - -
+boardface 133.647 325.487 10.790 0.4861 -0.8739 0.8739 0.4861 2.100 hanging old main x3:top 4:lex_down,5:lex_down,6:lex_down v up:lex_down
 sign 134.036 324.788 -0.486 0.874 up lex_down
+boardface 133.618 325.540 10.790 -0.4861 0.8739 0.8739 0.4861 2.100 hanging new main x3:top 4:lex_up,5:lex_up,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any - -
+boardface 142.686 309.984 10.237 0.5638 -0.8259 0.8259 0.5638 2.100 hanging old main x4:top 4:lex_down,5:lex_down,6:lex_down v up:lex_down
 sign 143.137 309.323 -0.564 0.826 up lex_down
+boardface 142.652 310.034 10.237 -0.5638 0.8259 0.8259 0.5638 2.100 hanging new main x4:top 4:lex_up,5:lex_up,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any - -
+boardface 148.594 302.777 10.230 -0.5281 0.8492 -0.8492 -0.5281 2.100 hanging old main x5:top 4:lex_down,5:lex_down,6:lex_down v up:lex_down
 sign 148.172 303.456 0.528 -0.849 up lex_down
-sign 127.939 317.047 0.452 -0.892 up lex_down
+boardface 148.626 302.726 10.230 0.5281 -0.8492 -0.8492 -0.5281 2.100 hanging new main x5:top 4:lex_up,5:lex_up,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any - -
+boardface 128.301 316.333 10.577 -0.4520 0.8920 -0.8920 -0.4520 2.600 hanging old cut - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west ^ up:l,lex_down,lex_up
+sign 127.939 317.047 0.452 -0.892 up l,lex_down,lex_up
+boardface 128.328 316.280 10.577 0.4520 -0.8920 -0.8920 -0.4520 2.600 hanging new cut - N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any - -
+boardface 125.680 310.501 10.238 0.1736 -0.9848 0.9848 0.1736 3.600 hanging old main - N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any ^,^ up:street_pw+street_pk+street_16w+street_16+street_15;up:bway_down,bway_up
+sign 125.819 309.713 -0.174 0.985 up street_pw+street_pk+street_16w+street_16+street_15
 sign 125.819 309.713 -0.174 0.985 up bway_down,bway_up
-sign 161.767 302.682 -1.000 0.000 up bway_down,bway_up,l
+boardface 125.670 310.560 10.238 -0.1736 0.9848 0.9848 0.1736 3.600 hanging new main - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,exit:any - -
+boardface 160.967 302.682 10.210 1.0000 -0.0000 0.0000 1.0000 3.600 hanging old main - 4:lex_up,5:lex_up,6:lex_up,L:l_east,L:l_west,N:bway_up,Q:bway_up,R:bway_up,W:bway_up ^,^> up:bway_up,l;up_right:lex_up
+sign 161.767 302.682 -1.000 0.000 up bway_up,l
 sign 161.767 302.682 -1.000 0.000 up_right lex_up
+boardface 160.907 302.682 10.210 -1.0000 0.0000 0.0000 1.0000 3.600 hanging old main - exit:any ^ up:street_4w+street_4e+street_se+street_see
+sign 160.167 302.682 1.000 0.000 up street_4w+street_4e+street_se+street_see
+boardface 152.949 304.241 10.230 0.9945 0.1049 -0.1049 0.9945 3.200 hanging old main - 4:lex_down,5:lex_down,6:lex_down,L:l_east,L:l_west,N:bway_down,Q:bway_down,R:bway_down,W:bway_down ^ up:lex_down
 sign 153.744 304.324 -0.994 -0.105 up lex_down
+boardface 152.889 304.234 10.230 -0.9945 -0.1049 -0.1049 0.9945 3.200 hanging old main - exit:any ^ up:street_4w+street_4e+street_se+street_see
+sign 152.153 304.157 0.994 0.105 up street_4w+street_4e+street_se+street_see
+boardface 131.589 304.125 10.230 0.5008 -0.8655 0.8655 0.5008 3.400 hanging old main - N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any ^ up:bway_down,bway_up
 sign 131.990 303.433 -0.501 0.866 up bway_down,bway_up
+boardface 131.559 304.177 10.230 -0.5008 0.8655 0.8655 0.5008 3.400 hanging old main - exit:any ^ up:street_4w+street_4e+street_se+street_see
+sign 131.188 304.817 0.501 -0.866 up street_4w+street_4e+street_se+street_see
+boardface 123.964 307.801 10.160 0.0093 1.0000 -1.0000 0.0093 3.000 hanging old main k1:top L:l_east,L:l_west v up:l
 sign 123.971 308.601 -0.009 -1.000 up l
+boardface 123.963 307.741 10.160 -0.0093 -1.0000 -1.0000 0.0093 3.000 hanging new main k1:top 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,exit:any - -
+boardface 124.084 309.424 10.210 1.0000 -0.0000 0.0000 1.0000 0.700 hanging old main - L:l_east,L:l_west v up:l
+sign 124.884 309.424 -1.000 0.000 up l
+boardface 124.024 309.424 10.210 -1.0000 0.0000 0.0000 1.0000 0.700 hanging old main - L:l_east,L:l_west v up:l
+sign 123.284 309.424 1.000 0.000 up l
+boardface 129.210 307.702 9.780 -0.0000 -1.0000 1.0000 0.0000 0.420 flat old main - N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up < left:bway_down,bway_up
+sign 129.210 306.737 0.000 1.000 left bway_down,bway_up
+boardface 51.963 325.119 11.162 -0.2588 0.9659 -0.9659 -0.2588 2.500 hanging old west_n - L:l_east,L:l_west,exit:any ^ up:l,street_lw+street_sw
+sign 51.756 325.892 0.259 -0.966 up l,street_lw+street_sw
+boardface 51.978 325.062 11.162 0.2588 -0.9659 -0.9659 -0.2588 2.500 hanging old west_n - N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up ^> up_right:bway_down,bway_up
 sign 52.170 324.347 -0.259 0.966 up_right bway_down,bway_up
+boardface 51.125 302.088 7.818 -0.0000 1.0000 -1.0000 0.0000 0.700 hanging old west_s - exit:any - -
+boardface 51.125 302.028 7.818 0.0000 -1.0000 -1.0000 0.0000 0.700 hanging new west_s - N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up - -
+boardface 38.192 294.007 7.900 1.0000 -0.0000 0.0000 1.0000 3.000 hanging old west - L:l_east,L:l_west v up:l
 sign 38.992 294.007 -1.000 0.000 up l
-sign 37.392 294.007 1.000 0.000 up bway_down,bway_up
-sign 36.409 294.006 -1.000 0.011 down l
-sign 118.455 496.011 1.000 0.000 up lex_down,lex_up
+boardface 38.132 294.007 7.900 -1.0000 0.0000 0.0000 1.0000 3.000 hanging old west - N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any ^ up:street_lw+street_sw
+sign 37.392 294.007 1.000 0.000 up street_lw+street_sw
+boardface 35.609 294.015 7.650 0.9999 -0.0115 0.0115 0.9999 2.700 hanging old west w3:top L:l_east,L:l_west down up:l
+sign 36.409 294.006 -1.000 0.011 up l
+boardface 35.549 294.016 7.650 -0.9999 0.0115 0.0115 0.9999 2.700 hanging new west w3:top N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any - -
+boardface 47.142 496.589 2.200 -0.9999 0.0108 -0.0108 -0.9999 2.400 hanging old l w1:foot exit:any ^ up:street_lw+street_sw
+sign 46.342 496.597 1.000 -0.011 up street_lw+street_sw
+boardface 47.202 496.588 2.200 0.9999 -0.0108 -0.0108 -0.9999 2.400 hanging new l w1:foot L:l_east,L:l_west v<,v> up_left:l_east;up_right:l_west
+sign 289.942 514.330 -1.000 0.011 up_left l_east
+sign 289.942 514.330 -1.000 0.011 up_right l_west
+boardface 60.873 496.250 2.200 0.9994 -0.0354 0.0354 0.9994 2.400 hanging old l w2:foot exit:any ^ up:street_lw+street_sw
+sign 61.672 496.222 -0.999 0.035 up street_lw+street_sw
+boardface 60.813 496.252 2.200 -0.9994 0.0354 0.0354 0.9994 2.400 hanging new l w2:foot L:l_east,L:l_west v<,v> up_left:l_west;up_right:l_east
+sign 282.073 514.278 0.999 -0.035 up_left l_west
+sign 282.073 514.278 0.999 -0.035 up_right l_east
+boardface 30.880 496.133 2.300 1.0000 0.0000 0.0000 1.0000 3.400 hanging old l - L:l_east,L:l_west v<,v> up_left:l_east;up_right:l_west
+sign 31.680 496.133 -1.000 0.000 up_left l_east
+sign 31.680 496.133 -1.000 0.000 up_right l_west
+boardface 30.820 496.133 2.300 -1.0000 -0.0000 0.0000 1.0000 3.400 hanging old l - L:l_east,L:l_west v<,v> up_left:l_west;up_right:l_east
+sign 30.080 496.133 1.000 0.000 up_left l_west
+sign 30.080 496.133 1.000 0.000 up_right l_east
+boardface 39.825 495.738 2.300 1.0000 0.0000 0.0000 1.0000 3.400 hanging old l - L:l_east,L:l_west v<,v> up_left:l_east;up_right:l_west
+sign 40.625 495.738 -1.000 0.000 up_left l_east
+sign 40.625 495.738 -1.000 0.000 up_right l_west
+boardface 39.765 495.738 2.300 -1.0000 -0.0000 0.0000 1.0000 3.400 hanging old l - L:l_east,L:l_west v<,v> up_left:l_west;up_right:l_east
+sign 39.025 495.738 1.000 0.000 up_left l_west
+sign 39.025 495.738 1.000 0.000 up_right l_east
+boardface 65.322 496.319 2.300 1.0000 0.0000 0.0000 1.0000 3.400 hanging old l - L:l_east,L:l_west v<,v> up_left:l_east;up_right:l_west
+sign 66.122 496.319 -1.000 0.000 up_left l_east
+sign 66.122 496.319 -1.000 0.000 up_right l_west
+boardface 65.262 496.319 2.300 -1.0000 -0.0000 0.0000 1.0000 3.400 hanging old l - L:l_east,L:l_west v<,v> up_left:l_west;up_right:l_east
+sign 64.522 496.319 1.000 0.000 up_left l_west
+sign 64.522 496.319 1.000 0.000 up_right l_east
+boardface 84.279 496.422 2.300 1.0000 0.0000 0.0000 1.0000 3.400 hanging old l - L:l_east,L:l_west v<,v> up_left:l_east;up_right:l_west
+sign 85.079 496.422 -1.000 -0.000 up_left l_east
+sign 85.079 496.422 -1.000 -0.000 up_right l_west
+boardface 84.219 496.422 2.300 -1.0000 -0.0000 0.0000 1.0000 3.400 hanging old l - L:l_east,L:l_west v<,v> up_left:l_west;up_right:l_east
+sign 83.479 496.422 1.000 0.000 up_left l_west
+sign 83.479 496.422 1.000 0.000 up_right l_east
+boardface 170.252 496.887 2.300 1.0000 0.0000 0.0000 1.0000 3.400 hanging old l - L:l_east,L:l_west v<,v> up_left:l_east;up_right:l_west
+sign 171.052 496.887 -1.000 0.000 up_left l_east
+sign 171.052 496.887 -1.000 0.000 up_right l_west
+boardface 170.192 496.887 2.300 -1.0000 -0.0000 0.0000 1.0000 3.400 hanging old l - L:l_east,L:l_west v<,v> up_left:l_west;up_right:l_east
+sign 169.452 496.887 1.000 0.000 up_left l_west
+sign 169.452 496.887 1.000 0.000 up_right l_east
+boardface 101.031 496.053 2.300 1.0000 0.0000 0.0000 1.0000 3.400 hanging old l - L:l_east,L:l_west <,> left:l_east;right:l_west
+sign 101.831 496.053 -1.000 0.000 left l_east
+sign 101.831 496.053 -1.000 0.000 right l_west
+boardface 100.971 496.053 2.300 -1.0000 -0.0000 0.0000 1.0000 3.400 hanging old l - L:l_east,L:l_west <,> left:l_west;right:l_east
+sign 100.231 496.053 1.000 0.000 left l_west
+sign 100.231 496.053 1.000 0.000 right l_east
+boardface 114.983 496.588 2.300 1.0000 0.0000 0.0000 1.0000 3.400 hanging old l - L:l_east,L:l_west <,> left:l_east;right:l_west
+sign 115.783 496.588 -1.000 -0.000 left l_east
+sign 115.783 496.588 -1.000 -0.000 right l_west
+boardface 114.923 496.588 2.300 -1.0000 -0.0000 0.0000 1.0000 3.400 hanging old l - L:l_east,L:l_west <,> left:l_west;right:l_east
+sign 114.183 496.588 1.000 0.000 left l_west
+sign 114.183 496.588 1.000 0.000 right l_east
+boardface 112.706 497.744 2.200 -1.0000 -0.0000 0.0000 -1.0000 2.200 hanging old l - - - -
+boardface 112.766 497.744 2.200 1.0000 0.0000 0.0000 -1.0000 2.200 hanging old l - - - -
+boardface 118.245 498.028 2.200 -1.0000 -0.0000 0.0000 -1.0000 0.800 hanging old l - - ^ -
+boardface 118.305 498.028 2.200 1.0000 0.0000 0.0000 -1.0000 0.800 hanging new l - - ^ -
+boardface 119.255 496.011 2.300 -1.0000 -0.0000 0.0000 -1.0000 3.000 hanging old l - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,exit:any ^ up:lex_down,lex_up,street_4w+street_4e+street_se+street_see+street_zk
+sign 118.455 496.011 1.000 0.000 up lex_down,lex_up,street_4w+street_4e+street_se+street_see+street_zk
+boardface 119.315 496.011 2.300 1.0000 0.0000 0.0000 -1.0000 3.000 hanging old l - N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up ^ up:bway_down,bway_up
 sign 120.055 496.011 -1.000 0.000 up bway_down,bway_up
-sign 165.178 496.855 -1.000 0.000 up lex_down,lex_up
+boardface 164.378 496.855 2.300 1.0000 0.0000 0.0000 1.0000 3.000 hanging old l - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,exit:any ^ up:lex_down,lex_up,street_4w+street_4e+street_se+street_see+street_zk
+sign 165.178 496.855 -1.000 0.000 up lex_down,lex_up,street_4w+street_4e+street_se+street_see+street_zk
+boardface 164.318 496.855 2.300 -1.0000 -0.0000 0.0000 1.0000 3.000 hanging new l - N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up uturn uturn:bway_down,bway_up
+sign 163.578 496.855 1.000 0.000 uturn bway_down,bway_up
+boardface 73.065 496.361 2.300 1.0000 0.0000 0.0000 1.0000 3.000 hanging old l - exit:any ^ up:street_lw+street_sw
+sign 73.865 496.361 -1.000 0.000 up street_lw+street_sw
+boardface 73.005 496.361 2.300 -1.0000 -0.0000 0.0000 1.0000 3.000 hanging old l - N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up ^ up:bway_down,bway_up
 sign 72.265 496.361 1.000 0.000 up bway_down,bway_up
+boardface 71.519 93.674 7.798 -0.3792 0.9253 -0.9253 -0.3792 2.400 hanging old bway_down b1a:top L:l_east,L:l_west v up:l
 sign 71.215 94.414 0.379 -0.925 up l
+boardface 71.541 93.619 7.798 0.3792 -0.9253 -0.9253 -0.3792 2.400 hanging new bway_down b1a:top N:bway_down,Q:bway_down,R:bway_down,W:bway_down <,> left:bway_down_local+bway_down_w;right:bway_down_express
+sign 177.572 516.184 -0.379 0.925 left bway_down_local+bway_down_w
+sign 177.572 516.184 -0.379 0.925 right bway_down_express
+boardface 81.989 99.493 7.847 -0.3266 0.9451 -0.9451 -0.3266 2.400 hanging old bway_up b2a:top L:l_east,L:l_west v up:l
 sign 81.728 100.249 0.327 -0.945 up l
+boardface 82.009 99.436 7.847 0.3266 -0.9451 -0.9451 -0.3266 2.400 hanging new bway_up b2a:top N:bway_up,Q:bway_up,R:bway_up,W:bway_up <,> left:bway_up_express;right:bway_up_local+bway_up_w
+sign 94.501 517.487 -0.327 0.945 left bway_up_express
+sign 94.501 517.487 -0.327 0.945 right bway_up_local+bway_up_w
+boardface 91.919 496.527 2.200 -0.9992 -0.0405 0.0405 -0.9992 2.300 hanging old l b1c:foot N:bway_down,Q:bway_down,R:bway_down,W:bway_down ^ up:bway_down
 sign 91.119 496.495 0.999 0.040 up bway_down
+boardface 91.979 496.530 2.200 0.9992 0.0405 0.0405 -0.9992 2.300 hanging new l b1c:foot L:l_east,L:l_west v<,v> up_left:l_east;up_right:l_west
+sign 258.468 514.560 -0.999 -0.040 up_left l_east
+sign 258.468 514.560 -0.999 -0.040 up_right l_west
+boardface 104.497 496.053 2.200 -1.0000 0.0007 -0.0007 -1.0000 2.300 hanging old l b2c:foot N:bway_up,Q:bway_up,R:bway_up,W:bway_up ^ up:bway_up
 sign 103.697 496.054 1.000 -0.001 up bway_up
-sign 133.492 496.487 1.000 -0.005 up lex_down,lex_up
-sign 152.468 496.184 -1.000 0.010 up lex_down,lex_up
-sign 50.429 146.829 0.337 -0.941 up lex_down,lex_up
-sign 63.475 151.503 0.337 -0.941 up lex_down,lex_up
-sign 60.127 121.857 0.337 -0.941 up lex_down,lex_up
-sign 72.662 125.780 0.337 -0.941 up lex_down,lex_up
-sign 116.911 171.926 0.027 -1.000 up bway_down,bway_up
-sign 120.473 144.193 0.343 -0.939 up bway_down,bway_up
-sign 142.490 125.969 -0.484 0.875 up bway_down,bway_up
-sign 152.413 113.955 -0.469 0.883 up bway_down,bway_up
-sign 134.061 116.034 0.486 -0.874 up bway_down,bway_up,l
-sign 142.688 100.108 0.564 -0.826 up bway_down,bway_up,l
-sign 155.337 82.562 -0.528 0.849 up bway_down,bway_up,l
-sign 160.239 98.562 -0.482 0.876 up bway_down,bway_up,l
-sign 165.950 88.925 -0.513 0.858 up bway_down,bway_up,l
-sign 176.250 71.652 -0.550 0.835 up bway_down,bway_up,l
+boardface 104.557 496.053 2.200 1.0000 -0.0007 -0.0007 -1.0000 2.300 hanging new l b2c:foot L:l_east,L:l_west v<,v> up_left:l_east;up_right:l_west
+sign 268.547 514.553 -1.000 0.001 up_left l_east
+sign 268.547 514.553 -1.000 0.001 up_right l_west
+boardface 134.292 496.483 2.200 -1.0000 0.0046 -0.0046 -1.0000 2.700 hanging old l k3:foot 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,exit:any ^ up:lex_down,lex_up,street_4w+street_4e+street_se+street_see
+sign 133.492 496.487 1.000 -0.005 up lex_down,lex_up,street_4w+street_4e+street_se+street_see
+boardface 134.352 496.483 2.200 1.0000 -0.0046 -0.0046 -1.0000 2.700 hanging new l k3:foot L:l_east,L:l_west v<,v> up_left:l_east;up_right:l_west
+sign 233.842 514.730 -1.000 0.005 up_left l_east
+sign 233.842 514.730 -1.000 0.005 up_right l_west
+boardface 151.668 496.192 2.200 1.0000 -0.0098 0.0098 1.0000 2.700 hanging old l k4:foot 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,exit:any ^ up:lex_down,lex_up,street_4w+street_4e+street_se+street_see
+sign 152.468 496.184 -1.000 0.010 up lex_down,lex_up,street_4w+street_4e+street_se+street_see
+boardface 151.608 496.193 2.200 -1.0000 0.0098 0.0098 1.0000 2.700 hanging new l k4:foot L:l_east,L:l_west v<,v> up_left:l_west;up_right:l_east
+sign 250.618 514.700 1.000 -0.010 up_left l_west
+sign 250.618 514.700 1.000 -0.010 up_right l_east
+boardface 18.974 236.452 11.704 0.3373 -0.9414 0.9414 0.3373 3.000 hanging old bway_down n1:foot exit:any ^ up:street_16w+street_16
+sign 19.244 235.699 -0.337 0.941 up street_16w+street_16
+boardface 18.954 236.509 11.704 -0.3373 0.9414 0.9414 0.3373 3.000 hanging new bway_down n1:foot N:bway_down,Q:bway_down,R:bway_down,W:bway_down v<,v> up_left:bway_down_express;up_right:bway_down_local+bway_down_w
+sign 225.205 491.456 0.337 -0.941 up_left bway_down_express
+sign 225.205 491.456 0.337 -0.941 up_right bway_down_local+bway_down_w
+boardface 22.700 226.329 11.432 0.3373 -0.9414 0.9414 0.3373 3.000 hanging old bway_down n2:foot exit:any ^ up:street_16w+street_16
+sign 22.970 225.576 -0.337 0.941 up street_16w+street_16
+boardface 22.680 226.386 11.432 -0.3373 0.9414 0.9414 0.3373 3.000 hanging new bway_down n2:foot N:bway_down,Q:bway_down,R:bway_down,W:bway_down v<,v> up_left:bway_down_express;up_right:bway_down_local+bway_down_w
+sign 317.431 491.582 0.337 -0.941 up_left bway_down_express
+sign 317.431 491.582 0.337 -0.941 up_right bway_down_local+bway_down_w
+boardface 30.931 240.881 11.708 0.3373 -0.9414 0.9414 0.3373 3.000 hanging old bway_up n3:foot exit:any ^ up:street_16w+street_16
+sign 31.201 240.127 -0.337 0.941 up street_16w+street_16
+boardface 30.910 240.937 11.708 -0.3373 0.9414 0.9414 0.3373 3.000 hanging new bway_up n3:foot N:bway_up,Q:bway_up,R:bway_up,W:bway_up v<,v> up_left:bway_up_local+bway_up_w;up_right:bway_up_express
+sign 235.661 491.884 0.337 -0.941 up_left bway_up_local+bway_up_w
+sign 235.661 491.884 0.337 -0.941 up_right bway_up_express
+boardface 34.611 231.163 11.446 0.3373 -0.9414 0.9414 0.3373 3.000 hanging old bway_up n4:foot exit:any ^ up:street_16w+street_16
+sign 34.880 230.410 -0.337 0.941 up street_16w+street_16
+boardface 34.590 231.220 11.446 -0.3373 0.9414 0.9414 0.3373 3.000 hanging new bway_up n4:foot N:bway_up,Q:bway_up,R:bway_up,W:bway_up v<,v> up_left:bway_up_local+bway_up_w;up_right:bway_up_express
+sign 5.841 514.666 0.337 -0.941 up_left bway_up_local+bway_up_w
+sign 5.841 514.666 0.337 -0.941 up_right bway_up_express
+boardface 50.699 146.076 9.289 -0.3373 0.9414 -0.9414 -0.3373 2.700 hanging old bway_down m1:foot 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,exit:any ^ up:l,lex_down,lex_up,street_lw+street_sw+street_4w+street_4e+street_se+street_see
+sign 50.429 146.829 0.337 -0.941 up l,lex_down,lex_up,street_lw+street_sw+street_4w+street_4e+street_se+street_see
+boardface 50.719 146.020 9.289 0.3373 -0.9414 -0.9414 -0.3373 2.700 hanging new bway_down m1:foot N:bway_down,Q:bway_down,R:bway_down,W:bway_down v<,v> up_left:bway_down_local+bway_down_w;up_right:bway_down_express
+sign 24.969 518.323 -0.337 0.941 up_left bway_down_local+bway_down_w
+sign 24.969 518.323 -0.337 0.941 up_right bway_down_express
+boardface 63.745 150.750 9.289 -0.3373 0.9414 -0.9414 -0.3373 2.700 hanging old bway_up m2:foot 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,exit:any ^ up:l,lex_down,lex_up,street_lw+street_sw+street_4w+street_4e+street_se+street_see
+sign 63.475 151.503 0.337 -0.941 up l,lex_down,lex_up,street_lw+street_sw+street_4w+street_4e+street_se+street_see
+boardface 63.765 150.693 9.289 0.3373 -0.9414 -0.9414 -0.3373 2.700 hanging new bway_up m2:foot N:bway_up,Q:bway_up,R:bway_up,W:bway_up v<,v> up_left:bway_up_express;up_right:bway_up_local+bway_up_w
+sign 34.264 518.247 -0.337 0.941 up_left bway_up_express
+sign 34.264 518.247 -0.337 0.941 up_right bway_up_local+bway_up_w
+boardface 60.397 121.104 8.543 -0.3373 0.9414 -0.9414 -0.3373 2.700 hanging old bway_down s1:foot 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,exit:any ^ up:l,lex_down,lex_up,street_lw+street_sw+street_4w+street_4e+street_se+street_see
+sign 60.127 121.857 0.337 -0.941 up l,lex_down,lex_up,street_lw+street_sw+street_4w+street_4e+street_se+street_see
+boardface 60.417 121.047 8.543 0.3373 -0.9414 -0.9414 -0.3373 2.700 hanging new bway_down s1:foot N:bway_down,Q:bway_down,R:bway_down,W:bway_down v<,v> up_left:bway_down_local+bway_down_w;up_right:bway_down_express
+sign 15.167 518.351 -0.337 0.941 up_left bway_down_local+bway_down_w
+sign 15.167 518.351 -0.337 0.941 up_right bway_down_express
+boardface 72.931 125.027 8.530 -0.3373 0.9414 -0.9414 -0.3373 2.700 hanging old bway_up s2:foot 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,exit:any ^ up:l,lex_down,lex_up,street_lw+street_sw+street_4w+street_4e+street_se+street_see
+sign 72.662 125.780 0.337 -0.941 up l,lex_down,lex_up,street_lw+street_sw+street_4w+street_4e+street_se+street_see
+boardface 72.952 124.970 8.530 0.3373 -0.9414 -0.9414 -0.3373 2.700 hanging new bway_up s2:foot N:bway_up,Q:bway_up,R:bway_up,W:bway_up v<,v> up_left:bway_up_express;up_right:bway_up_local+bway_up_w
+sign 294.701 495.774 -0.337 0.941 up_left bway_up_express
+sign 294.701 495.774 -0.337 0.941 up_right bway_up_local+bway_up_w
+boardface 116.933 171.126 9.026 -0.0275 0.9996 -0.9996 -0.0275 2.600 hanging old lex_down x1:foot L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any ^ up:bway_down,bway_up,l,street_pw+street_pk+street_15
+sign 116.911 171.926 0.027 -1.000 up bway_down,bway_up,l,street_pw+street_pk+street_15
+boardface 116.935 171.066 9.026 0.0275 -0.9996 -0.9996 -0.0275 2.600 hanging new lex_down x1:foot 4:lex_down,5:lex_down,6:lex_down v<,v> up_left:lex_down_local;up_right:lex_down_express
+sign 103.455 517.327 -0.027 1.000 up_left lex_down_local
+sign 103.455 517.327 -0.027 1.000 up_right lex_down_express
+boardface 120.747 143.441 8.364 -0.3433 0.9392 -0.9392 -0.3433 2.600 hanging old lex_down x2:foot L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any ^ up:bway_down,bway_up,l,street_pw+street_pk+street_15
+sign 120.473 144.193 0.343 -0.939 up bway_down,bway_up,l,street_pw+street_pk+street_15
+boardface 120.768 143.385 8.364 0.3433 -0.9392 -0.9392 -0.3433 2.600 hanging new lex_down x2:foot 4:lex_down,5:lex_down,6:lex_down v<,v> up_left:lex_down_local;up_right:lex_down_express
+sign 74.272 517.690 -0.343 0.939 up_left lex_down_local
+sign 74.272 517.690 -0.343 0.939 up_right lex_down_express
+boardface 142.103 126.669 7.846 0.4843 -0.8749 0.8749 0.4843 2.800 hanging old lex_up y1:foot L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any ^ up:bway_down,bway_up,l,street_pk+street_15+street_zk+street_4w+street_4e+street_se+street_see
+sign 142.490 125.969 -0.484 0.875 up bway_down,bway_up,l,street_pk+street_15+street_zk+street_4w+street_4e+street_se+street_see
+boardface 142.074 126.722 7.846 -0.4843 0.8749 0.8749 0.4843 2.800 hanging new lex_up y1:foot 4:lex_up,5:lex_up,6:lex_up v<,v> up_left:lex_up_local;up_right:lex_up_express
+sign 112.465 514.869 0.484 -0.875 up_left lex_up_local
+sign 112.465 514.869 0.484 -0.875 up_right lex_up_express
+boardface 152.037 114.661 7.477 0.4694 -0.8830 0.8830 0.4694 2.800 hanging old lex_up y2:foot L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any ^ up:bway_down,bway_up,l,street_pk+street_15+street_zk+street_4w+street_4e+street_se+street_see
+sign 152.413 113.955 -0.469 0.883 up bway_down,bway_up,l,street_pk+street_15+street_zk+street_4w+street_4e+street_se+street_see
+boardface 152.009 114.714 7.477 -0.4694 0.8830 0.8830 0.4694 2.800 hanging new lex_up y2:foot 4:lex_up,5:lex_up,6:lex_up v<,v> up_left:lex_up_local;up_right:lex_up_express
+sign 122.161 514.118 0.469 -0.883 up_left lex_up_local
+sign 122.161 514.118 0.469 -0.883 up_right lex_up_express
+boardface 134.450 115.335 7.686 -0.4861 0.8739 -0.8739 -0.4861 2.700 hanging old lex_down x3:foot L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any ^ up:bway_down,bway_up,l,street_4w+street_4e+street_se+street_see
+sign 134.061 116.034 0.486 -0.874 up bway_down,bway_up,l,street_4w+street_4e+street_se+street_see
+boardface 134.479 115.283 7.686 0.4861 -0.8739 -0.8739 -0.4861 2.700 hanging new lex_down x3:foot 4:lex_down,5:lex_down,6:lex_down v<,v> up_left:lex_down_local;up_right:lex_down_express
+sign 43.589 518.136 -0.486 0.874 up_left lex_down_local
+sign 43.589 518.136 -0.486 0.874 up_right lex_down_express
+boardface 143.139 99.447 7.335 -0.5638 0.8259 -0.8259 -0.5638 2.700 hanging old lex_down x4:foot L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any ^ up:bway_down,bway_up,l,street_4w+street_4e+street_se+street_see
+sign 142.688 100.108 0.564 -0.826 up bway_down,bway_up,l,street_4w+street_4e+street_se+street_see
+boardface 143.173 99.398 7.335 0.5638 -0.8259 -0.8259 -0.5638 2.700 hanging new lex_down x4:foot 4:lex_down,5:lex_down,6:lex_down v<,v> up_left:lex_down_local;up_right:lex_down_express
+sign 84.090 517.787 -0.564 0.826 up_left lex_down_local
+sign 84.090 517.787 -0.564 0.826 up_right lex_down_express
+boardface 154.914 83.242 7.121 0.5281 -0.8492 0.8492 0.5281 2.700 hanging old lex_down x5:foot L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any ^ up:bway_down,bway_up,l,street_4w+street_4e+street_se+street_see
+sign 155.337 82.562 -0.528 0.849 up bway_down,bway_up,l,street_4w+street_4e+street_se+street_see
+boardface 154.883 83.293 7.121 -0.5281 0.8492 0.8492 0.5281 2.700 hanging new lex_down x5:foot 4:lex_down,5:lex_down,6:lex_down v<,v> up_left:lex_down_express;up_right:lex_down_local
+sign 65.742 514.671 0.528 -0.849 up_left lex_down_express
+sign 65.742 514.671 0.528 -0.849 up_right lex_down_local
+boardface 160.191 98.650 7.243 0.4819 -0.8762 0.8762 0.4819 2.700 hanging old lex_up y3:foot L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any ^ up:bway_down,bway_up,l,street_4w+street_4e+street_se+street_see
+sign 160.576 97.949 -0.482 0.876 up bway_down,bway_up,l,street_4w+street_4e+street_se+street_see
+boardface 160.162 98.703 7.243 -0.4819 0.8762 0.8762 0.4819 2.700 hanging new lex_up y3:foot 4:lex_up,5:lex_up,6:lex_up v<,v> up_left:lex_up_local;up_right:lex_up_express
+sign 161.055 513.851 0.482 -0.876 up_left lex_up_local
+sign 161.055 513.851 0.482 -0.876 up_right lex_up_express
+boardface 165.540 89.612 7.190 0.5129 -0.8584 0.8584 0.5129 2.700 hanging old lex_up y4:foot L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any ^ up:bway_down,bway_up,l,street_4w+street_4e+street_se+street_see
+sign 165.950 88.925 -0.513 0.858 up bway_down,bway_up,l,street_4w+street_4e+street_se+street_see
+boardface 165.509 89.663 7.190 -0.5129 0.8584 0.8584 0.5129 2.700 hanging new lex_up y4:foot 4:lex_up,5:lex_up,6:lex_up v<,v> up_left:lex_up_local;up_right:lex_up_express
+sign 55.879 514.298 0.513 -0.858 up_left lex_up_local
+sign 55.879 514.298 0.513 -0.858 up_right lex_up_express
+boardface 175.810 72.320 7.108 0.5501 -0.8351 0.8351 0.5501 2.700 hanging old lex_up y5:foot L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up,exit:any ^ up:bway_down,bway_up,l,street_4w+street_4e+street_se+street_see
+sign 176.250 71.652 -0.550 0.835 up bway_down,bway_up,l,street_4w+street_4e+street_se+street_see
+boardface 175.777 72.371 7.108 -0.5501 0.8351 0.8351 0.5501 2.700 hanging new lex_up y5:foot 4:lex_up,5:lex_up,6:lex_up v<,v> up_left:lex_up_local;up_right:lex_up_express
+sign 131.620 514.489 0.550 -0.835 up_left lex_up_local
+sign 131.620 514.489 0.550 -0.835 up_right lex_up_express
+boardface 12.078 254.199 12.184 0.3373 -0.9414 0.9414 0.3373 3.000 hanging old bway_down - N:bway_down,Q:bway_down,R:bway_down,W:bway_down <,> left:bway_down_local+bway_down_w;right:bway_down_express
+sign 12.348 253.446 -0.337 0.941 left bway_down_local+bway_down_w
+sign 12.348 253.446 -0.337 0.941 right bway_down_express
+boardface 12.057 254.256 12.184 -0.3373 0.9414 0.9414 0.3373 3.000 hanging old bway_down - N:bway_down,Q:bway_down,R:bway_down,W:bway_down <,> left:bway_down_express;right:bway_down_local+bway_down_w
+sign 11.808 254.953 0.337 -0.941 left bway_down_express
+sign 11.808 254.953 0.337 -0.941 right bway_down_local+bway_down_w
+boardface 26.485 213.982 11.107 0.3373 -0.9414 0.9414 0.3373 3.000 hanging old bway_down - N:bway_down,Q:bway_down,R:bway_down,W:bway_down <,> left:bway_down_local+bway_down_w;right:bway_down_express
+sign 26.755 213.229 -0.337 0.941 left bway_down_local+bway_down_w
+sign 26.755 213.229 -0.337 0.941 right bway_down_express
+boardface 26.465 214.039 11.107 -0.3373 0.9414 0.9414 0.3373 3.000 hanging old bway_down - N:bway_down,Q:bway_down,R:bway_down,W:bway_down <,> left:bway_down_express;right:bway_down_local+bway_down_w
+sign 26.216 214.735 0.337 -0.941 left bway_down_express
+sign 26.216 214.735 0.337 -0.941 right bway_down_local+bway_down_w
+boardface 40.893 173.765 10.030 0.3373 -0.9414 0.9414 0.3373 3.000 hanging old bway_down - N:bway_down,Q:bway_down,R:bway_down,W:bway_down <,> left:bway_down_local+bway_down_w;right:bway_down_express
+sign 41.163 173.012 -0.337 0.941 left bway_down_local+bway_down_w
+sign 41.163 173.012 -0.337 0.941 right bway_down_express
+boardface 40.873 173.822 10.030 -0.3373 0.9414 0.9414 0.3373 3.000 hanging old bway_down - N:bway_down,Q:bway_down,R:bway_down,W:bway_down <,> left:bway_down_express;right:bway_down_local+bway_down_w
+sign 40.623 174.518 0.337 -0.941 left bway_down_express
+sign 40.623 174.518 0.337 -0.941 right bway_down_local+bway_down_w
+boardface 55.301 133.548 8.882 0.3373 -0.9414 0.9414 0.3373 3.000 hanging old bway_down - N:bway_down,Q:bway_down,R:bway_down,W:bway_down <,> left:bway_down_local+bway_down_w;right:bway_down_express
+sign 55.571 132.795 -0.337 0.941 left bway_down_local+bway_down_w
+sign 55.571 132.795 -0.337 0.941 right bway_down_express
+boardface 55.281 133.605 8.882 -0.3373 0.9414 0.9414 0.3373 3.000 hanging old bway_down - N:bway_down,Q:bway_down,R:bway_down,W:bway_down <,> left:bway_down_express;right:bway_down_local+bway_down_w
+sign 55.031 134.301 0.337 -0.941 left bway_down_express
+sign 55.031 134.301 0.337 -0.941 right bway_down_local+bway_down_w
+boardface 24.296 259.995 12.218 0.3373 -0.9414 0.9414 0.3373 3.000 hanging old bway_up - N:bway_up,Q:bway_up,R:bway_up,W:bway_up <,> left:bway_up_express;right:bway_up_local+bway_up_w
+sign 24.566 259.241 -0.337 0.941 left bway_up_express
+sign 24.566 259.241 -0.337 0.941 right bway_up_local+bway_up_w
+boardface 24.276 260.051 12.218 -0.3373 0.9414 0.9414 0.3373 3.000 hanging old bway_up - N:bway_up,Q:bway_up,R:bway_up,W:bway_up <,> left:bway_up_local+bway_up_w;right:bway_up_express
+sign 24.026 260.748 0.337 -0.941 left bway_up_local+bway_up_w
+sign 24.026 260.748 0.337 -0.941 right bway_up_express
+boardface 42.756 208.466 10.837 0.3373 -0.9414 0.9414 0.3373 3.000 hanging old bway_up - N:bway_up,Q:bway_up,R:bway_up,W:bway_up <,> left:bway_up_express;right:bway_up_local+bway_up_w
+sign 43.026 207.713 -0.337 0.941 left bway_up_express
+sign 43.026 207.713 -0.337 0.941 right bway_up_local+bway_up_w
+boardface 42.736 208.523 10.837 -0.3373 0.9414 0.9414 0.3373 3.000 hanging old bway_up - N:bway_up,Q:bway_up,R:bway_up,W:bway_up <,> left:bway_up_local+bway_up_w;right:bway_up_express
+sign 42.486 209.220 0.337 -0.941 left bway_up_local+bway_up_w
+sign 42.486 209.220 0.337 -0.941 right bway_up_express
+boardface 50.680 186.347 10.245 0.3373 -0.9414 0.9414 0.3373 3.000 hanging old bway_up - N:bway_up,Q:bway_up,R:bway_up,W:bway_up <,> left:bway_up_express;right:bway_up_local+bway_up_w
+sign 50.950 185.594 -0.337 0.941 left bway_up_express
+sign 50.950 185.594 -0.337 0.941 right bway_up_local+bway_up_w
+boardface 50.660 186.404 10.245 -0.3373 0.9414 0.9414 0.3373 3.000 hanging old bway_up - N:bway_up,Q:bway_up,R:bway_up,W:bway_up <,> left:bway_up_local+bway_up_w;right:bway_up_express
+sign 50.410 187.100 0.337 -0.941 left bway_up_local+bway_up_w
+sign 50.410 187.100 0.337 -0.941 right bway_up_express
+boardface 65.668 142.509 9.007 0.3373 -0.9414 0.9414 0.3373 3.000 hanging old bway_up - N:bway_up,Q:bway_up,R:bway_up,W:bway_up <,> left:bway_up_express;right:bway_up_local+bway_up_w
+sign 65.938 141.756 -0.337 0.941 left bway_up_express
+sign 65.938 141.756 -0.337 0.941 right bway_up_local+bway_up_w
+boardface 65.648 142.566 9.007 -0.3373 0.9414 0.9414 0.3373 3.000 hanging old bway_up - N:bway_up,Q:bway_up,R:bway_up,W:bway_up <,> left:bway_up_local+bway_up_w;right:bway_up_express
+sign 65.398 143.263 0.337 -0.941 left bway_up_local+bway_up_w
+sign 65.398 143.263 0.337 -0.941 right bway_up_express
+boardface 78.345 108.973 8.033 -0.3256 0.9455 -0.9455 -0.3256 3.200 hanging old bway_up - L:l_east,L:l_west,N:bway_up,Q:bway_up,R:bway_up,W:bway_up <,v,> left:bway_up_local+bway_up_w;up:l;right:bway_up_express
+sign 78.084 109.729 0.326 -0.946 left bway_up_local+bway_up_w
 sign 78.084 109.729 0.326 -0.946 up l
-sign 78.605 108.216 -0.326 0.946 up lex_down,lex_up
+sign 78.084 109.729 0.326 -0.946 right bway_up_express
+boardface 78.364 108.916 8.033 0.3256 -0.9455 -0.9455 -0.3256 3.200 hanging old bway_up - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,exit:any ^ up:lex_down,lex_up,street_lw+street_sw+street_4w+street_4e+street_se+street_see
+sign 78.605 108.216 -0.326 0.946 up lex_down,lex_up,street_lw+street_sw+street_4w+street_4e+street_se+street_see
+boardface 65.674 105.118 8.049 -0.3256 0.9455 -0.9455 -0.3256 3.200 hanging old bway_down - L:l_east,L:l_west,N:bway_down,Q:bway_down,R:bway_down,W:bway_down <,v,> left:bway_down_express;up:l;right:bway_down_local+bway_down_w
+sign 65.414 105.875 0.326 -0.946 left bway_down_express
 sign 65.414 105.875 0.326 -0.946 up l
-sign 65.935 104.362 -0.326 0.946 up lex_down,lex_up
+sign 65.414 105.875 0.326 -0.946 right bway_down_local+bway_down_w
+boardface 65.694 105.061 8.049 0.3256 -0.9455 -0.9455 -0.3256 3.200 hanging old bway_down - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,exit:any ^ up:lex_down,lex_up,street_lw+street_sw+street_4w+street_4e+street_se+street_see
+sign 65.935 104.362 -0.326 0.946 up lex_down,lex_up,street_lw+street_sw+street_4w+street_4e+street_se+street_see
+boardface 38.248 222.103 11.250 0.3256 -0.9455 0.9455 0.3256 3.600 hanging old bway_up - exit:any ^,uturn up:street_16w+street_16
+sign 38.509 221.347 -0.326 0.946 up street_16w+street_16
+boardface 38.229 222.160 11.250 -0.3256 0.9455 0.9455 0.3256 3.600 hanging new bway_up - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,Q:bway_down,R:bway_down,W:bway_down,exit:any - -
+boardface 24.383 218.557 11.283 0.3256 -0.9455 0.9455 0.3256 3.600 hanging old bway_down - exit:any ^,uturn up:street_16w+street_16
+sign 24.644 217.800 -0.326 0.946 up street_16w+street_16
+boardface 24.364 218.614 11.283 -0.3256 0.9455 0.9455 0.3256 3.600 hanging new bway_down - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_up,Q:bway_up,R:bway_up,W:bway_up,exit:any - -
+boardface 140.782 102.519 7.393 0.5086 -0.8610 0.8610 0.5086 3.200 hanging old lex_down - 4:lex_down,5:lex_down,6:lex_down <,> left:lex_down_local;right:lex_down_express
+sign 141.189 101.830 -0.509 0.861 left lex_down_local
+sign 141.189 101.830 -0.509 0.861 right lex_down_express
+boardface 140.752 102.571 7.393 -0.5086 0.8610 0.8610 0.5086 3.200 hanging old lex_down - 4:lex_down,5:lex_down,6:lex_down <,> left:lex_down_express;right:lex_down_local
+sign 140.375 103.208 0.509 -0.861 left lex_down_express
+sign 140.375 103.208 0.509 -0.861 right lex_down_local
+boardface 131.417 119.213 7.795 0.4306 -0.9026 0.9026 0.4306 3.200 hanging old lex_down - 4:lex_down,5:lex_down,6:lex_down <,> left:lex_down_local;right:lex_down_express
+sign 131.762 118.491 -0.431 0.903 left lex_down_local
+sign 131.762 118.491 -0.431 0.903 right lex_down_express
+boardface 131.391 119.267 7.795 -0.4306 0.9026 0.9026 0.4306 3.200 hanging old lex_down - 4:lex_down,5:lex_down,6:lex_down <,> left:lex_down_express;right:lex_down_local
+sign 131.073 119.935 0.431 -0.903 left lex_down_express
+sign 131.073 119.935 0.431 -0.903 right lex_down_local
+boardface 118.638 154.069 8.617 0.2141 -0.9768 0.9768 0.2141 3.200 hanging old lex_down - 4:lex_down,5:lex_down,6:lex_down <,> left:lex_down_local;right:lex_down_express
+sign 118.810 153.287 -0.214 0.977 left lex_down_local
+sign 118.810 153.287 -0.214 0.977 right lex_down_express
+boardface 118.625 154.127 8.617 -0.2141 0.9768 0.9768 0.2141 3.200 hanging old lex_down - 4:lex_down,5:lex_down,6:lex_down <,> left:lex_down_express;right:lex_down_local
+sign 118.467 154.850 0.214 -0.977 left lex_down_express
+sign 118.467 154.850 0.214 -0.977 right lex_down_local
+boardface 120.231 146.882 8.445 0.2837 -0.9589 0.9589 0.2837 3.200 hanging old lex_down - 4:lex_down,5:lex_down,6:lex_down <,> left:lex_down_local;right:lex_down_express
+sign 120.458 146.115 -0.284 0.959 left lex_down_local
+sign 120.458 146.115 -0.284 0.959 right lex_down_express
+boardface 120.214 146.940 8.445 -0.2837 0.9589 0.9589 0.2837 3.200 hanging old lex_down - 4:lex_down,5:lex_down,6:lex_down <,> left:lex_down_express;right:lex_down_local
+sign 120.004 147.650 0.284 -0.959 left lex_down_express
+sign 120.004 147.650 0.284 -0.959 right lex_down_local
+boardface 116.194 182.697 9.293 0.0385 -0.9993 0.9993 0.0385 3.200 hanging old lex_down - 4:lex_down,5:lex_down,6:lex_down <,> left:lex_down_local;right:lex_down_express
+sign 116.225 181.897 -0.039 0.999 left lex_down_local
+sign 116.225 181.897 -0.039 0.999 right lex_down_express
+boardface 116.192 182.757 9.293 -0.0385 0.9993 0.9993 0.0385 3.200 hanging old lex_down - 4:lex_down,5:lex_down,6:lex_down <,> left:lex_down_express;right:lex_down_local
+sign 116.164 183.496 0.039 -0.999 left lex_down_express
+sign 116.164 183.496 0.039 -0.999 right lex_down_local
+boardface 116.704 205.112 9.817 -0.0271 -0.9996 0.9996 -0.0271 2.800 hanging old lex_down - 4:lex_down,5:lex_down,6:lex_down <,> left:lex_down_local;right:lex_down_express
+sign 116.683 204.312 0.027 1.000 left lex_down_local
+sign 116.683 204.312 0.027 1.000 right lex_down_express
+boardface 116.706 205.172 9.817 0.0271 0.9996 0.9996 -0.0271 2.800 hanging old lex_down - 4:lex_down,5:lex_down,6:lex_down <,> left:lex_down_express;right:lex_down_local
+sign 116.726 205.912 -0.027 -1.000 left lex_down_express
+sign 116.726 205.912 -0.027 -1.000 right lex_down_local
+boardface 212.515 15.555 6.838 0.5137 -0.8580 0.8580 0.5137 3.200 hanging old lex_up - 4:lex_up,5:lex_up,6:lex_up <,> left:lex_up_express;right:lex_up_local
+sign 212.926 14.869 -0.514 0.858 left lex_up_express
+sign 212.926 14.869 -0.514 0.858 right lex_up_local
+boardface 212.484 15.607 6.838 -0.5137 0.8580 0.8580 0.5137 3.200 hanging old lex_up - 4:lex_up,5:lex_up,6:lex_up <,> left:lex_up_local;right:lex_up_express
+sign 212.104 16.242 0.514 -0.858 left lex_up_local
+sign 212.104 16.242 0.514 -0.858 right lex_up_express
+boardface 201.717 33.710 6.922 0.5302 -0.8479 0.8479 0.5302 3.200 hanging old lex_up - 4:lex_up,5:lex_up,6:lex_up <,> left:lex_up_express;right:lex_up_local
+sign 202.141 33.032 -0.530 0.848 left lex_up_express
+sign 202.141 33.032 -0.530 0.848 right lex_up_local
+boardface 201.685 33.761 6.922 -0.5302 0.8479 0.8479 0.5302 3.200 hanging old lex_up - 4:lex_up,5:lex_up,6:lex_up <,> left:lex_up_local;right:lex_up_express
+sign 201.293 34.389 0.530 -0.848 left lex_up_local
+sign 201.293 34.389 0.530 -0.848 right lex_up_express
+boardface 189.263 52.200 7.010 0.5687 -0.8226 0.8226 0.5687 3.200 hanging old lex_up - 4:lex_up,5:lex_up,6:lex_up <,> left:lex_up_express;right:lex_up_local
+sign 189.718 51.542 -0.569 0.823 left lex_up_express
+sign 189.718 51.542 -0.569 0.823 right lex_up_local
+boardface 189.229 52.250 7.010 -0.5687 0.8226 0.8226 0.5687 3.200 hanging old lex_up - 4:lex_up,5:lex_up,6:lex_up <,> left:lex_up_local;right:lex_up_express
+sign 188.808 52.858 0.569 -0.823 left lex_up_local
+sign 188.808 52.858 0.569 -0.823 right lex_up_express
+boardface 178.082 69.151 7.092 0.5439 -0.8391 0.8391 0.5439 3.200 hanging old lex_up - 4:lex_up,5:lex_up,6:lex_up <,> left:lex_up_express;right:lex_up_local
+sign 178.517 68.480 -0.544 0.839 left lex_up_express
+sign 178.517 68.480 -0.544 0.839 right lex_up_local
+boardface 178.049 69.202 7.092 -0.5439 0.8391 0.8391 0.5439 3.200 hanging old lex_up - 4:lex_up,5:lex_up,6:lex_up <,> left:lex_up_local;right:lex_up_express
+sign 177.647 69.822 0.544 -0.839 left lex_up_local
+sign 177.647 69.822 0.544 -0.839 right lex_up_express
+boardface 148.758 116.801 7.564 0.4761 -0.8794 0.8794 0.4761 3.200 hanging old lex_up - 4:lex_up,5:lex_up,6:lex_up <,> left:lex_up_express;right:lex_up_local
+sign 149.139 116.097 -0.476 0.879 left lex_up_express
+sign 149.139 116.097 -0.476 0.879 right lex_up_local
+boardface 148.729 116.853 7.564 -0.4761 0.8794 0.8794 0.4761 3.200 hanging old lex_up - 4:lex_up,5:lex_up,6:lex_up <,> left:lex_up_local;right:lex_up_express
+sign 148.377 117.504 0.476 -0.879 left lex_up_local
+sign 148.377 117.504 0.476 -0.879 right lex_up_express
+boardface 140.069 133.075 8.008 0.3993 -0.9168 0.9168 0.3993 2.800 hanging old lex_up - 4:lex_up,5:lex_up,6:lex_up <,> left:lex_up_express;right:lex_up_local
+sign 140.388 132.342 -0.399 0.917 left lex_up_express
+sign 140.388 132.342 -0.399 0.917 right lex_up_local
+boardface 140.045 133.130 8.008 -0.3993 0.9168 0.9168 0.3993 2.800 hanging old lex_up - 4:lex_up,5:lex_up,6:lex_up <,> left:lex_up_local;right:lex_up_express
+sign 139.749 133.809 0.399 -0.917 left lex_up_local
+sign 139.749 133.809 0.399 -0.917 right lex_up_express
+boardface 121.357 141.772 8.864 0.3433 -0.9392 0.9392 0.3433 2.800 edge old lex_down x2 4:lex_down,5:lex_down,6:lex_down <,> left:lex_down_local;right:lex_down_express
+sign 74.938 515.866 -0.343 0.939 left lex_down_local
+sign 74.938 515.866 -0.343 0.939 right lex_down_express
+boardface 144.243 97.830 8.000 0.5638 -0.8259 0.8259 0.5638 1.400 edge old lex_down x4 4:lex_down,5:lex_down,6:lex_down v<,v> up_left:lex_down_local;up_right:lex_down_express
+sign 85.287 516.033 -0.564 0.826 up_left lex_down_local
+sign 85.287 516.033 -0.564 0.826 up_right lex_down_express
+boardface 153.935 84.817 7.890 -0.5281 0.8492 -0.8492 -0.5281 1.400 edge old lex_down x5 4:lex_down,5:lex_down,6:lex_down v<,v> up_left:lex_down_express;up_right:lex_down_local
+sign 64.675 516.387 0.528 -0.849 up_left lex_down_express
+sign 64.675 516.387 0.528 -0.849 up_right lex_down_local
+boardface 141.531 127.703 8.536 -0.4843 0.8749 -0.8749 -0.4843 1.400 edge old lex_up y1 4:lex_up,5:lex_up,6:lex_up v<,v> up_left:lex_up_local;up_right:lex_up_express
+sign 111.813 516.047 0.484 -0.875 up_left lex_up_local
+sign 111.813 516.047 0.484 -0.875 up_right lex_up_express
+boardface 151.180 116.273 8.073 -0.4694 0.8830 -0.8830 -0.4694 1.400 edge old lex_up y2 4:lex_up,5:lex_up,6:lex_up v<,v> up_left:lex_up_local;up_right:lex_up_express
+sign 121.227 515.875 0.469 -0.883 up_left lex_up_local
+sign 121.227 515.875 0.469 -0.883 up_right lex_up_express
+boardface 159.348 100.181 7.506 -0.4819 0.8762 -0.8762 -0.4819 1.400 edge old lex_up y3 4:lex_up,5:lex_up,6:lex_up v<,v> up_left:lex_up_local;up_right:lex_up_express
+sign 160.133 515.527 0.482 -0.876 up_left lex_up_local
+sign 160.133 515.527 0.482 -0.876 up_right lex_up_express
+boardface 164.298 91.689 7.890 -0.5129 0.8584 -0.8584 -0.5129 1.400 edge old lex_up y4 4:lex_up,5:lex_up,6:lex_up v<,v> up_left:lex_up_local;up_right:lex_up_express
+sign 54.553 516.518 0.513 -0.858 up_left lex_up_local
+sign 54.553 516.518 0.513 -0.858 up_right lex_up_express
+boardface 174.829 73.810 7.985 -0.5501 0.8351 -0.8351 -0.5501 1.400 edge old lex_up y5 4:lex_up,5:lex_up,6:lex_up v<,v> up_left:lex_up_local;up_right:lex_up_express
+sign 130.548 516.116 0.550 -0.835 up_left lex_up_local
+sign 130.548 516.116 0.550 -0.835 up_right lex_up_express
+boardface 53.317 133.875 8.777 0.9414 0.3373 -0.3373 0.9414 3.400 hanging old bway_down - - - -
+boardface 53.261 133.855 8.777 -0.9414 -0.3373 -0.3373 0.9414 3.400 hanging plain bway_down - - - -
+boardface 44.211 159.293 9.658 0.9414 0.3373 -0.3373 0.9414 3.400 hanging old bway_down - R:bway_down,W:bway_down - -
+boardface 44.155 159.273 9.658 -0.9414 -0.3373 -0.3373 0.9414 3.400 hanging plain bway_down - - - -
+boardface 35.105 184.711 10.339 0.9414 0.3373 -0.3373 0.9414 3.400 hanging old bway_down - - - -
+boardface 35.049 184.691 10.339 -0.9414 -0.3373 -0.3373 0.9414 3.400 hanging plain bway_down - - - -
+boardface 25.999 210.129 11.019 0.9414 0.3373 -0.3373 0.9414 3.400 hanging old bway_down - R:bway_down,W:bway_down - -
+boardface 25.943 210.109 11.019 -0.9414 -0.3373 -0.3373 0.9414 3.400 hanging plain bway_down - - - -
+boardface 7.787 260.965 12.381 0.9414 0.3373 -0.3373 0.9414 3.400 hanging old bway_down - R:bway_down,W:bway_down - -
+boardface 7.731 260.945 12.381 -0.9414 -0.3373 -0.3373 0.9414 3.400 hanging plain bway_down - - - -
+boardface 56.626 135.060 8.777 -0.9414 -0.3373 0.3373 -0.9414 3.400 hanging old bway_down - - - -
+boardface 56.682 135.080 8.777 0.9414 0.3373 0.3373 -0.9414 3.400 hanging plain bway_down - - - -
+boardface 47.520 160.478 9.658 -0.9414 -0.3373 0.3373 -0.9414 3.400 hanging old bway_down - N:bway_down,Q:bway_down - -
+boardface 47.576 160.499 9.658 0.9414 0.3373 0.3373 -0.9414 3.400 hanging plain bway_down - - - -
+boardface 38.414 185.896 10.339 -0.9414 -0.3373 0.3373 -0.9414 3.400 hanging old bway_down - - - -
+boardface 38.470 185.917 10.339 0.9414 0.3373 0.3373 -0.9414 3.400 hanging plain bway_down - - - -
+boardface 29.308 211.315 11.019 -0.9414 -0.3373 0.3373 -0.9414 3.400 hanging old bway_down - N:bway_down,Q:bway_down - -
+boardface 29.364 211.335 11.019 0.9414 0.3373 0.3373 -0.9414 3.400 hanging plain bway_down - - - -
+boardface 11.096 262.151 12.381 -0.9414 -0.3373 0.3373 -0.9414 3.400 hanging old bway_down - N:bway_down,Q:bway_down - -
+boardface 11.152 262.171 12.381 0.9414 0.3373 0.3373 -0.9414 3.400 hanging plain bway_down - - - -
+boardface 69.753 138.317 8.743 -0.9414 -0.3373 0.3373 -0.9414 3.400 hanging old bway_up - - - -
+boardface 69.810 138.337 8.743 0.9414 0.3373 0.3373 -0.9414 3.400 hanging plain bway_up - - - -
+boardface 60.647 163.735 9.623 -0.9414 -0.3373 0.3373 -0.9414 3.400 hanging old bway_up - R:bway_up,W:bway_up - -
+boardface 60.704 163.755 9.623 0.9414 0.3373 0.3373 -0.9414 3.400 hanging plain bway_up - - - -
+boardface 51.541 189.153 10.304 -0.9414 -0.3373 0.3373 -0.9414 3.400 hanging old bway_up - - - -
+boardface 51.598 189.173 10.304 0.9414 0.3373 0.3373 -0.9414 3.400 hanging plain bway_up - - - -
+boardface 42.435 214.571 10.985 -0.9414 -0.3373 0.3373 -0.9414 3.400 hanging old bway_up - R:bway_up,W:bway_up - -
+boardface 42.492 214.591 10.985 0.9414 0.3373 0.3373 -0.9414 3.400 hanging plain bway_up - - - -
+boardface 33.329 239.989 11.666 -0.9414 -0.3373 0.3373 -0.9414 3.400 hanging old bway_up - - - -
+boardface 33.386 240.009 11.666 0.9414 0.3373 0.3373 -0.9414 3.400 hanging plain bway_up - - - -
+boardface 24.223 265.407 12.347 -0.9414 -0.3373 0.3373 -0.9414 3.400 hanging old bway_up - R:bway_up,W:bway_up - -
+boardface 24.280 265.428 12.347 0.9414 0.3373 0.3373 -0.9414 3.400 hanging plain bway_up - - - -
+boardface 57.339 162.550 9.623 0.9414 0.3373 -0.3373 0.9414 3.400 hanging old bway_up - N:bway_up,Q:bway_up - -
+boardface 57.282 162.529 9.623 -0.9414 -0.3373 -0.3373 0.9414 3.400 hanging plain bway_up - - - -
+boardface 48.233 187.968 10.304 0.9414 0.3373 -0.3373 0.9414 3.400 hanging old bway_up - - - -
+boardface 48.176 187.947 10.304 -0.9414 -0.3373 -0.3373 0.9414 3.400 hanging plain bway_up - - - -
+boardface 39.127 213.386 10.985 0.9414 0.3373 -0.3373 0.9414 3.400 hanging old bway_up - N:bway_up,Q:bway_up - -
+boardface 39.070 213.365 10.985 -0.9414 -0.3373 -0.3373 0.9414 3.400 hanging plain bway_up - - - -
+boardface 30.021 238.804 11.666 0.9414 0.3373 -0.3373 0.9414 3.400 hanging old bway_up - - - -
+boardface 29.964 238.784 11.666 -0.9414 -0.3373 -0.3373 0.9414 3.400 hanging plain bway_up - - - -
+boardface 20.915 264.222 12.347 0.9414 0.3373 -0.3373 0.9414 3.400 hanging old bway_up - N:bway_up,Q:bway_up - -
+boardface 20.858 264.202 12.347 -0.9414 -0.3373 -0.3373 0.9414 3.400 hanging plain bway_up - - - -
+boardface 137.360 104.710 7.458 0.8681 0.4963 -0.4963 0.8681 3.400 hanging old lex_down - - - -
+boardface 137.308 104.680 7.458 -0.8681 -0.4963 -0.4963 0.8681 3.400 hanging plain lex_down - - - -
+boardface 127.701 121.789 7.884 0.9102 0.4142 -0.4142 0.9102 3.400 hanging old lex_down - 6:lex_down - -
+boardface 127.647 121.764 7.884 -0.9102 -0.4142 -0.4142 0.9102 3.400 hanging plain lex_down - - - -
+boardface 114.826 173.246 9.079 0.9964 0.0848 -0.0848 0.9964 3.400 hanging old lex_down - 6:lex_down - -
+boardface 114.766 173.241 9.079 -0.9964 -0.0848 -0.0848 0.9964 3.400 hanging plain lex_down - - - -
+boardface 115.128 196.580 9.614 0.9998 -0.0175 0.0175 0.9998 3.400 hanging old lex_down - - - -
+boardface 115.068 196.581 9.614 -0.9998 0.0175 0.0175 0.9998 3.400 hanging plain lex_down - - - -
+boardface 140.346 106.417 7.458 -0.8681 -0.4963 0.4963 -0.8681 3.400 hanging old lex_down - - - -
+boardface 140.398 106.447 7.458 0.8681 0.4963 0.4963 -0.8681 3.400 hanging plain lex_down - - - -
+boardface 131.805 123.657 7.884 -0.9102 -0.4142 0.4142 -0.9102 3.400 hanging old lex_down - 4:lex_down,5:lex_down - -
+boardface 131.860 123.682 7.884 0.9102 0.4142 0.4142 -0.9102 3.400 hanging plain lex_down - - - -
+boardface 118.201 173.533 9.079 -0.9964 -0.0848 0.0848 -0.9964 3.400 hanging old lex_down - 4:lex_down,5:lex_down - -
+boardface 118.261 173.538 9.079 0.9964 0.0848 0.0848 -0.9964 3.400 hanging plain lex_down - - - -
+boardface 117.603 196.536 9.614 -0.9998 0.0175 -0.0175 -0.9998 3.400 hanging old lex_down - - - -
+boardface 117.663 196.535 9.614 0.9998 -0.0175 -0.0175 -0.9998 3.400 hanging plain lex_down - - - -
+boardface 214.396 9.764 6.814 0.8558 0.5173 -0.5173 0.8558 3.400 hanging old lex_up - 4:lex_up,5:lex_up - -
+boardface 214.345 9.733 6.814 -0.8558 -0.5173 -0.5173 0.8558 3.400 hanging plain lex_up - - - -
+boardface 198.553 36.292 6.937 0.8404 0.5420 -0.5420 0.8404 3.400 hanging old lex_up - - - -
+boardface 198.503 36.259 6.937 -0.8404 -0.5420 -0.5420 0.8404 3.400 hanging plain lex_up - - - -
+boardface 185.157 55.433 7.030 0.8284 0.5601 -0.5601 0.8284 3.400 hanging old lex_up - 4:lex_up,5:lex_up - -
+boardface 185.107 55.399 7.030 -0.8284 -0.5601 -0.5601 0.8284 3.400 hanging plain lex_up - - - -
+boardface 170.952 77.386 7.135 0.8398 0.5429 -0.5429 0.8398 3.400 hanging old lex_up - - - -
+boardface 170.901 77.354 7.135 -0.8398 -0.5429 -0.5429 0.8398 3.400 hanging plain lex_up - - - -
+boardface 159.889 95.191 7.227 0.8439 0.5364 -0.5364 0.8439 3.400 hanging old lex_up - 4:lex_up,5:lex_up - -
+boardface 159.838 95.159 7.227 -0.8439 -0.5364 -0.5364 0.8439 3.400 hanging plain lex_up - - - -
+boardface 148.993 112.819 7.485 0.8708 0.4916 -0.4916 0.8708 3.400 hanging old lex_up - - - -
+boardface 148.940 112.789 7.485 -0.8708 -0.4916 -0.4916 0.8708 3.400 hanging plain lex_up - - - -
+boardface 216.634 11.117 6.814 -0.8558 -0.5173 0.5173 -0.8558 3.400 hanging old lex_up - 6:lex_up - -
+boardface 216.686 11.148 6.814 0.8558 0.5173 0.5173 -0.8558 3.400 hanging plain lex_up - - - -
+boardface 200.779 37.727 6.937 -0.8404 -0.5420 0.5420 -0.8404 3.400 hanging old lex_up - - - -
+boardface 200.829 37.760 6.937 0.8404 0.5420 0.5420 -0.8404 3.400 hanging plain lex_up - - - -
+boardface 187.800 57.220 7.030 -0.8284 -0.5601 0.5601 -0.8284 3.400 hanging old lex_up - 6:lex_up - -
+boardface 187.849 57.253 7.030 0.8284 0.5601 0.5601 -0.8284 3.400 hanging plain lex_up - - - -
+boardface 173.123 79.683 7.138 -0.8398 -0.5429 0.5429 -0.8398 3.400 hanging old lex_up - - - -
+boardface 173.173 79.716 7.138 0.8398 0.5429 0.5429 -0.8398 3.400 hanging plain lex_up - - - -
+boardface 162.582 96.903 7.227 -0.8439 -0.5364 0.5364 -0.8439 3.400 hanging old lex_up - 6:lex_up - -
+boardface 162.632 96.935 7.227 0.8439 0.5364 0.5364 -0.8439 3.400 hanging plain lex_up - - - -
+boardface 151.769 115.247 7.498 -0.8708 -0.4916 0.4916 -0.8708 3.400 hanging old lex_up - - - -
+boardface 151.821 115.277 7.498 0.8708 0.4916 0.4916 -0.8708 3.400 hanging plain lex_up - - - -
+boardface 40.600 493.795 2.200 -0.0000 1.0000 -1.0000 0.0000 3.200 hanging old l - L:l_east - -
+boardface 40.600 493.735 2.200 0.0000 -1.0000 -1.0000 0.0000 3.200 hanging plain l - - - -
+boardface 74.600 493.795 2.200 -0.0000 1.0000 -1.0000 0.0000 3.200 hanging old l - L:l_east - -
+boardface 74.600 493.735 2.200 0.0000 -1.0000 -1.0000 0.0000 3.200 hanging plain l - - - -
+boardface 111.600 493.795 2.200 -0.0000 1.0000 -1.0000 0.0000 3.200 hanging old l - L:l_east - -
+boardface 111.600 493.735 2.200 0.0000 -1.0000 -1.0000 0.0000 3.200 hanging plain l - - - -
+boardface 40.600 499.205 2.200 -0.0000 -1.0000 1.0000 0.0000 3.200 hanging old l - L:l_west - -
+boardface 40.600 499.265 2.200 0.0000 1.0000 1.0000 0.0000 3.200 hanging plain l - - - -
+boardface 73.850 499.205 2.200 -0.0000 -1.0000 1.0000 0.0000 3.200 hanging old l - L:l_west - -
+boardface 73.850 499.265 2.200 0.0000 1.0000 1.0000 0.0000 3.200 hanging plain l - - - -
+boardface 111.600 499.205 2.200 -0.0000 -1.0000 1.0000 0.0000 3.200 hanging old l - L:l_west - -
+boardface 111.600 499.265 2.200 0.0000 1.0000 1.0000 0.0000 3.200 hanging plain l - - - -
+boardface 130.726 115.859 7.733 0.8972 0.4416 -0.4416 0.8972 2.600 hanging old lex_down - - - -
+boardface 130.672 115.832 7.733 -0.8972 -0.4416 -0.4416 0.8972 2.600 hanging plain lex_down - - - -
+boardface 15.731 462.580 15.046 -0.3991 0.9169 -0.9169 -0.3991 2.216 hanging old north_out - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up - -
+boardface 15.755 462.525 15.046 0.3991 -0.9169 -0.9169 -0.3991 2.216 hanging old north_out - exit:any - -
+boardface 18.264 463.682 15.051 -0.3991 0.9169 -0.9169 -0.3991 2.216 hanging old north_out - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up - -
+boardface 18.288 463.627 15.051 0.3991 -0.9169 -0.9169 -0.3991 2.216 hanging old north_out - exit:any - -
+boardface 54.118 345.017 11.549 -0.8756 -0.4830 0.4830 -0.8756 2.600 hanging old hall - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up - -
+boardface 54.170 345.046 11.549 0.8756 0.4830 0.4830 -0.8756 2.600 hanging old hall - exit:any - -
+boardface 51.380 337.489 11.393 -0.4803 0.8771 -0.8771 -0.4803 2.600 hanging old hall - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up - -
+boardface 51.409 337.436 11.393 0.4803 -0.8771 -0.8771 -0.4803 2.600 hanging old hall - exit:any - -
+boardface 86.169 355.987 11.749 0.3406 0.9402 -0.9402 0.3406 2.600 hanging old out_pk - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up - -
+boardface 86.148 355.930 11.749 -0.3406 -0.9402 -0.9402 0.3406 2.600 hanging old out_pk - exit:any - -
+boardface 47.260 292.170 7.780 -0.0086 -1.0000 1.0000 -0.0086 2.600 hanging old west - L:l_east,L:l_west - -
+boardface 47.260 292.230 7.780 0.0086 1.0000 1.0000 -0.0086 2.600 hanging old west - exit:any - -
+boardface 132.809 295.723 10.310 0.0054 -1.0000 1.0000 0.0054 2.600 hanging old out_sw - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up - -
+boardface 132.809 295.783 10.310 -0.0054 1.0000 1.0000 0.0054 2.600 hanging old out_sw - exit:any - -
+boardface 137.676 294.305 10.240 -1.0000 -0.0054 0.0054 -1.0000 2.600 hanging old main - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up - -
+boardface 137.736 294.306 10.240 1.0000 0.0054 0.0054 -1.0000 2.600 hanging old main - exit:any - -
+boardface 168.796 301.616 10.240 0.8535 0.5211 -0.5211 0.8535 3.000 hanging old main - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up - -
+boardface 168.745 301.585 10.240 -0.8535 -0.5211 -0.5211 0.8535 3.000 hanging old main - exit:any - -
+boardface 139.900 355.271 11.978 0.6717 0.7408 -0.7408 0.6717 2.600 hanging old bridge_n - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up - -
+boardface 139.860 355.227 11.978 -0.6717 -0.7408 -0.7408 0.6717 2.600 hanging old bridge_n - exit:any - -
+boardface 36.775 334.387 11.424 0.9385 0.3453 -0.3453 0.9385 2.600 hanging old out_pw - exit:any ^ up:street_pw+street_pk+street_15
+sign 37.526 334.663 -0.939 -0.345 up street_pw+street_pk+street_15
+boardface 36.718 334.366 11.424 -0.9385 -0.3453 -0.3453 0.9385 2.600 hanging new out_pw - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up - -
+boardface 281.213 299.617 14.650 0.9385 0.3453 -0.3453 0.9385 3.400 hanging new up_pw street_pw 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up - -
+boardface 281.157 299.596 14.650 -0.9385 -0.3453 -0.3453 0.9385 3.400 hanging old up_pw street_pw 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up - -
+boardface 87.592 359.027 11.830 -0.0108 -0.9999 0.9999 -0.0108 2.600 hanging old out_pk - exit:any ^ up:street_pk
+sign 87.584 358.227 0.011 1.000 up street_pk
+boardface 87.593 359.087 11.830 0.0108 0.9999 0.9999 -0.0108 2.600 hanging new out_pk - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up - -
+boardface 210.374 514.015 15.300 -0.0108 -0.9999 0.9999 -0.0108 3.400 hanging new up_pk street_pk 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up - -
+boardface 210.375 514.075 15.300 0.0108 0.9999 0.9999 -0.0108 3.400 hanging old up_pk street_pk 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up - -
+boardface 5.388 459.740 15.067 0.1595 0.9872 -0.9872 0.1595 2.600 hanging old north_out - exit:any ^ up:street_16w+street_16
+sign 5.516 460.530 -0.160 -0.987 up street_16w+street_16
+boardface 5.378 459.681 15.067 -0.1595 -0.9872 -0.9872 0.1595 2.600 hanging new north_out - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up - -
+boardface 7.268 478.237 15.230 -0.1193 -0.9929 0.9929 -0.1193 2.600 hanging old north_out - exit:any ^ up:street_16w+street_16
+sign 7.173 477.442 0.119 0.993 up street_16w+street_16
+boardface 7.275 478.296 15.230 0.1193 0.9929 0.9929 -0.1193 2.600 hanging new north_out - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up - -
+boardface 43.311 285.581 7.850 1.0000 0.0054 -0.0054 1.0000 2.329 hanging old out_lw - exit:any ^ up:street_lw+street_sw
+sign 44.111 285.585 -1.000 -0.005 up street_lw+street_sw
+boardface 43.251 285.580 7.850 -1.0000 -0.0054 -0.0054 1.0000 2.329 hanging new out_lw - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up - -
+boardface 50.759 285.875 7.780 -1.0000 -0.0054 0.0054 -1.0000 2.195 hanging old out_lw - exit:any ^ up:street_lw+street_sw
+sign 49.959 285.870 1.000 0.005 up street_lw+street_sw
+boardface 50.819 285.875 7.780 1.0000 0.0054 0.0054 -1.0000 2.195 hanging new out_lw - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up - -
+boardface 132.622 290.840 10.230 -0.0054 1.0000 -1.0000 -0.0054 2.400 hanging old out_sw - exit:any <,> left:street_4w+street_4e+street_se+street_see;right:street_4w+street_4e+street_se+street_see
+sign 132.618 291.640 0.005 -1.000 left street_4w+street_4e+street_se+street_see
+sign 132.618 291.640 0.005 -1.000 right street_4w+street_4e+street_se+street_see
+boardface 132.622 290.780 10.230 0.0054 -1.0000 -1.0000 -0.0054 2.400 hanging new out_sw - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up - -
+boardface 191.737 287.934 10.230 -0.0246 0.9997 -0.9997 -0.0246 2.028 hanging old out_se - exit:any <,> left:street_4w+street_4e+street_se+street_see;right:street_4w+street_4e+street_se+street_see
+sign 191.717 288.734 0.025 -1.000 left street_4w+street_4e+street_se+street_see
+sign 191.717 288.734 0.025 -1.000 right street_4w+street_4e+street_se+street_see
+boardface 191.739 287.874 10.230 0.0246 -0.9997 -0.9997 -0.0246 2.028 hanging new out_se - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up - -
+boardface 184.523 316.962 10.230 -0.9999 -0.0120 0.0120 -0.9999 2.600 hanging old out_se - exit:any ^ up:street_lw+street_sw+street_4w+street_4e+street_se+street_see
+sign 183.723 316.952 1.000 0.012 up street_lw+street_sw+street_4w+street_4e+street_se+street_see
+boardface 184.583 316.963 10.230 0.9999 0.0120 0.0120 -0.9999 2.600 hanging new out_se - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up - -
+boardface 263.473 299.481 14.550 -1.0000 -0.0054 0.0054 -1.0000 2.436 hanging new up_zk street_zk 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up - -
+boardface 263.533 299.482 14.550 1.0000 0.0054 0.0054 -1.0000 2.436 hanging old up_zk street_zk 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up - -
+boardface 136.550 366.849 11.920 0.5725 -0.8199 0.8199 0.5725 2.600 hanging old out_15 - exit:any ^ up:street_pw+street_pk+street_15
+sign 137.008 366.193 -0.573 0.820 up street_pw+street_pk+street_15
+boardface 136.516 366.898 11.920 -0.5725 0.8199 0.8199 0.5725 2.600 hanging new out_15 - 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up - -
+boardface 308.130 292.143 16.150 0.5584 -0.8296 0.8296 0.5584 3.132 hanging new up_15 street_15 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up - -
+boardface 308.097 292.193 16.150 -0.5584 0.8296 0.8296 0.5584 3.132 hanging old up_15 street_15 4:lex_down,4:lex_up,5:lex_down,5:lex_up,6:lex_down,6:lex_up,L:l_east,L:l_west,N:bway_down,N:bway_up,Q:bway_down,Q:bway_up,R:bway_down,R:bway_up,W:bway_down,W:bway_up - -
 prop clock 50.913 494.612 270.0 0.00 0.00 l
 prop clock 115.784 496.592 270.0 0.00 0.00 l
 prop clock 156.893 498.390 270.0 0.00 0.00 l

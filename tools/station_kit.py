@@ -7,7 +7,8 @@ from cars import CARS, BETWEEN, GAP, chairs
 BAY, TILE = 4.5, 3.05
 RISE = .178       # a step
 APRON = .5        # how far one sheet goes on past the edge where people cross to the next
-PLAN = Plan(); FLAT_WALLS = []; BOARDS = []; STREETS = {}; READABLE = []; HANGING = []; SERVICES = []; BLANK = Room()
+PLAN = Plan(); FLAT_WALLS = []; BOARDS = []; SIGN_COLS = 2; BOARD_CLAIMS = None; BOARD_PROMISES = None   # columns on the sign sheet, and whoever knows what a board says and promises
+STREETS = {}; READABLE = []; HANGING = []; SERVICES = []; BLANK = Room()
 BUSY = {}; BOXES = {}; OVERHEAD = []; SHADE = []   # where pipes and boxes already are, for each room, which of its rectangles hang from the ceiling, and which are in the dark up there
 def noted(p, start): SERVICES.append((p.room, start, len(p.room.q)))
 def walk(p, x0, x1, d0, d1, zone): PLAN.floor(zone, p.area(x0, x1, d0, d1), p.level)
@@ -157,27 +158,37 @@ WAYS = {'^': 'up', 'v': 'up', '<': 'left', '>': 'right', '<^': 'up_left', 'v<': 
 def long_board(w, *items, to=()):
     """A board w metres long, drawn left to right: arrows (^ v < > <^ ^> v< v> uturn), Exit, @ for the wheelchair, (NQ) for letters in a row,
     ((NQRW)) for two rows of them, | to push apart, and words.  to is what its arrows promise: (arrow, platforms)."""
-    return 'long', round(w, 2), tuple(items), tuple((WAYS[a], tuple(q)) for a, q in to)
-def promises(b): return b[3] if b[0] == 'long' else ((b[2].replace(' ', '_'), b[4]),) if b[2] and b[4] else ()
-def flat_board(p, x, d, b, h, zone=None):
+    return 'long', round(w, 2), tuple(items), () if BOARD_PROMISES else tuple((WAYS[a], tuple(q)) for a, q in to)   # derived promises aren't part of the drawn face, so they don't waste sheet places
+def promises(b, zone=None):
+    if BOARD_PROMISES and zone: return BOARD_PROMISES(b, zone)
+    return b[3] if b[0] == 'long' else ((b[2].replace(' ', '_'), b[4]),) if b[2] and b[4] else ()
+def note_face(p, x, d, h, w, b, zone, kind, era, tag, facing=-1):
+    """One drawn face of a sign, written into the plan for the coverage check: where its middle is on its
+    zone's sheet, how high its bottom is in the station, which way it looks and which way the words run,
+    how wide, and what it claims. Black faces go in too, with no claims, so the check can count them.
+    Nothing in the game reads these lines, and they carry no floor, so no route or seed can move."""
+    if not BOARD_CLAIMS or not zone: return
+    c = p.put(x, d); along = p.put(x + 1, d) - c; along = along / np.hypot(*along[:2]); look = p.put(x, d + 1) - c; look = look / np.hypot(*look[:2]) * facing
+    got = BOARD_CLAIMS(b, zone); arrows = [] if not b else [t for t in b[2] if t in WAYS or t == 'uturn'] if b[0] == 'long' else [b[2]] if b[2] else []; sworn = promises(b, zone) if b else ()
+    PLAN.spot(f'boardface @ {c[2] + h:.3f} {look[0]:.4f} {look[1]:.4f} {along[0]:.4f} {along[1]:.4f} {w:.3f} {kind} {era} {zone} {tag or "-"} {",".join(got) or "-"} {",".join(arrows) or "-"} {";".join(a + ":" + ",".join(q) for a, q in sworn) or "-"}', zone, c[0], c[1])
+def sheet_uv(i): return i % SIGN_COLS / SIGN_COLS, i // SIGN_COLS / 64
+def flat_board(p, x, d, b, h, zone=None, era='old', tag=None, kind='flat', reader=None):
     """One face, against a wall or a girder, looking toward -d."""
-    w, hh, i = b[1], .45, board(b); u, v = i % 2 * .5, i // 2 / 64; p.box(x - w / 2, x + w / 2, d - .035, d, h, h + hh, 'dark', 1, 'd-d+', 20); p.quad((x - w / 2, d - .035, h), (w, 0, 0), (0, 0, hh), 'sign_board', ((u, v + 1 / 64), (.5, 0), (0, -1 / 64)), 50)
-    READABLE.append((p.room, p.put(x, d), p.put(x + 1, d) - p.put(x, d), p.put(x, d + 1) - p.put(x, d), w / 2, p.put(x, d)[2] + h, p.put(x, d)[2] + h + hh, zone or 'sign'))
-    for way, to in promises(b) if zone else (): q = p.put(x, d - 1.); f = p.put(x, d + .05) - p.put(x, d - .05); f /= np.hypot(*f[:2]); PLAN.spot(f'sign @ {f[0]:.3f} {f[1]:.3f} {way} {",".join(to)}', zone, q[0], q[1])
-def sign(p, x, d, front, back, up, h=2.18, zone=None, w=2.4):
-    """front faces people walking toward +d, back faces people coming the other way."""
-    if front is None or back is None:
-        import os
-        if os.environ.get('BLACK_BACKS'):
-            q = p.put(x, d); f = p.put(x, d + 1) - p.put(x, d)
-            shown = back if front is None else front
-            with open(os.environ['BLACK_BACKS'], 'a') as o: o.write(f"{os.environ.get('STATION','')}\t{zone or ''}\t{q[0]:.2f}\t{q[1]:.2f}\t{f[0]:.3f},{f[1]:.3f}\t{shown!r}\n")
+    w, hh, i = b[1], .45, board(b); u, v = sheet_uv(i); p.box(x - w / 2, x + w / 2, d - .035, d, h, h + hh, 'dark', 1, 'd-d+', 20); p.quad((x - w / 2, d - .035, h), (w, 0, 0), (0, 0, hh), 'sign_board', ((u, v + 1 / 64), (1 / SIGN_COLS, 0), (0, -1 / 64)), 50)
+    READABLE.append((p.room, p.put(x, d), p.put(x + 1, d) - p.put(x, d), p.put(x, d + 1) - p.put(x, d), w / 2, p.put(x, d)[2] + h, p.put(x, d)[2] + h + hh, zone or 'sign')); note_face(p, x, d - .035, h, w, b, zone, kind, era, tag)
+    for way, to in promises(b, zone) if zone else (): q = p.put(x, d - 1.); f = p.put(x, d + .05) - p.put(x, d - .05); f /= np.hypot(*f[:2]); PLAN.spot(f'sign @ {f[0]:.3f} {f[1]:.3f} {way} {",".join(to)}', reader or zone, q[0], q[1])
+def sign(p, x, d, front, back, up, h=2.18, zone=None, w=2.4, eras=('old', 'old'), was=(None, None), tag=None, readers=None):
+    """front faces people walking toward +d, back faces people coming the other way. eras says which faces
+    are new work, and was carries the face that used to be there where the words changed, False for a black
+    back, so the coverage check can still count the station as it was."""
     hh = .45; READABLE.append((p.room, p.put(x, d + .03), p.put(x + 1, d) - p.put(x, d), p.put(x, d + 1) - p.put(x, d), w / 2, p.put(x, d)[2] + h, p.put(x, d)[2] + h + hh, zone or 'sign'))
-    for b, P, U, way in ((front, (x - w / 2, d, h), (w, 0, 0), 1), (back, (x + w / 2, d + .06, h), (-w, 0, 0), -1)):
+    for k, (b, P, U, way) in enumerate(((front, (x - w / 2, d, h), (w, 0, 0), 1), (back, (x + w / 2, d + .06, h), (-w, 0, 0), -1))):
+        at = d if way > 0 else d + .06; note_face(p, x, at, h, w, b, zone, 'hanging', eras[k] if b or eras[k]=='plain' else 'black', tag, -way)
+        if was[k]: note_face(p, x, at, h, w, was[k], zone, 'hanging', 'was', tag, -way)
         if b is None: p.quad(P, U, (0, 0, hh), 'dark', ((0, 0), (1, 0), (0, .2)), 20); continue
-        i = board(b); u, v = i % 2 * .5, i // 2 / 64; p.quad(P, U, (0, 0, hh), 'sign_board', ((u, v + 1 / 64), (.5, 0), (0, -1 / 64)), 50)
-        for arrow_, to in promises(b) if zone else ():
-            q = p.put(x, d - .8 * way); f = p.put(x, d + .05 * way) - p.put(x, d - .05 * way); f /= np.hypot(*f[:2]); PLAN.spot(f'sign @ {f[0]:.3f} {f[1]:.3f} {arrow_} {",".join(to)}', zone, q[0], q[1])
+        i = board(b); u, v = sheet_uv(i); p.quad(P, U, (0, 0, hh), 'sign_board', ((u, v + 1 / 64), (1 / SIGN_COLS, 0), (0, -1 / 64)), 50)
+        for arrow_, to in promises(b, zone) if zone else ():
+            q = p.put(x, d - .8 * way); f = p.put(x, d + .05 * way) - p.put(x, d - .05 * way); f /= np.hypot(*f[:2]); PLAN.spot(f'sign @ {f[0]:.3f} {f[1]:.3f} {arrow_} {",".join(to)}', readers[k] if readers else zone, q[0], q[1])   # a stair board's back is read from the stairs, which are another sheet
     p.box(x - w / 2, x + w / 2, d, d + .06, h, h + hh, 'dark', 1, 'd+d-', 20)
     for q, top in zip((-w/2+.3, w/2-.3), up if isinstance(up, (tuple, list)) else (up, up)):
         if top > h + hh + .03: p.tube((x + q, d + .03, h + hh), 'h', .011, top - h - hh, 'steel', 5, 12)
