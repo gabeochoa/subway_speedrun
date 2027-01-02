@@ -1756,7 +1756,7 @@ for n, walls in HALL_WALLS.items():
     for a, u, s, t in stretches:
         inn = (u[1], -u[0])
         if wall_material(n, u) == 'ts_41_wall' and n in ('upper_41', 'upper_7ave', 'upper_bway'): continue   # glass carries niches, not posters or machines
-        for at_ in np.arange(s + 1.6, t - 1.2, 3.6 if kinds is KINDS else 4.6):
+        for at_ in np.arange(s + 1.6, t - 1.2, 3.6 if kinds is KINDS else 2.2 if n=='pa_passage' else 4.6):
             name = kinds[k % len(kinds)]; k += 1; w, off = WIDE[name]
             if at_ - w / 2 < s + .25 or at_ + w / 2 > t - .25:
                 if t - s < w + .5 or at_ > s + 2: continue

@@ -201,14 +201,14 @@ wall('ts_pa_wall', .30, .07625, rgb(.88, .88, .85), 83, dress_passage, .18, **LO
 def dress_bryant(im, g):
     # white square tile with thin colored lines let into it, a few to a bay and never quite evenly spaced
     d = ImageDraw.Draw(im); cols = ((196, 42, 44), (30, 110, 160), (240, 180, 36), (28, 140, 96), (128, 58, 150), (232, 106, 40))
-    for x in np.arange(0,4.51,.05):
+    for x in np.arange(0,4.51,.08):
         a,_=px(float(x),3); d.line((a,0,a,H),fill=(190,188,180),width=1)
-    for z in np.arange(0,3.06,.05):
+    for z in np.arange(0,3.06,.08):
         _,b=px(0,float(z)); d.line((0,b,W,b),fill=(190,188,180),width=1)
     for i, x in enumerate(np.arange(.08,4.5,.16)):
         a, _ = px(x, 3); d.rectangle((a - 3, px(0, 2.82)[1], a + 3, px(0, .22)[1]), fill=cols[i % len(cols)])
     baseboard(im, (36, 38, 42), .22)
-wall('ts_bryant_wall', .05, .05, rgb(.84, .84, .81), 89, dress_bryant, .30, False)
+wall('ts_bryant_wall', .08, .08, rgb(.84, .84, .81), 89, dress_bryant, .30, False)
 
 # ---- floors, 4.5 m each way, and ceilings, 3 m each way
 def floor(name, base, seed, tile=.30, speck=.05, gum=90, vary=.075, joint=.40, even=False):
@@ -232,7 +232,7 @@ floor('ts_passage_floor', rgb(.125, .110, .096), 97, .15, .080, 200, vary=.07, j
 floor('ts_42_floor', rgb(.145, .136, .116), 111, .45, .028, 110, vary=.04, joint=.66)
 floor('ts_bway_floor', rgb(.250, .238, .212), 113, .15, .030, 120, vary=.05, joint=.66)
 floor('ts_40_floor', rgb(.260, .254, .240), 127, .15, .030, 120, vary=.05, joint=.68)
-floor('ts_shuttle_floor', rgb(.190, .170, .142), 103, .30, .035, 120, vary=.045, joint=.66)
+floor('ts_shuttle_floor', rgb(.30, .27, .22), 103, .30, .035, 120, vary=.045, joint=.66)
 def ceiling(name, base, seed, panel=None, tint=None):
     if not want(name): return
     S = 1024; y, x = np.mgrid[0:S, 0:S].astype('f4'); n1 = noise(S, S, [(560, 1), (200, .6), (64, .3)], seed); n2 = noise(S, S, [(34, 1), (11, .8), (4, .5)], seed + 1); c = base[None, None] * (.88 + .13 * n1 + .02 * n2)[..., None]
@@ -255,7 +255,7 @@ ceiling('ts_dark_ceiling', rgb(.25, .26, .26), 97, .75)   # dark concrete, not a
 ceiling('ts_shuttle_ceiling', rgb(.48, .46, .41), 101, .75)  # cream panels in the walks, not a black lid
 ceiling('ts_ceiling_old', rgb(.15, .145, .13), 107)          # weathered cream concrete, for the old mezzanines
 ceiling('ts_ceiling_new', rgb(.68, .69, .70), 109, 1.5)    # big clean gray panels, for the rebuilt end
-ceiling('ts_40_ceiling', rgb(.68, .67, .64), 139)          # 40 St's white paint, near neutral in the walk, not brown concrete
+ceiling('ts_40_ceiling', rgb(.86, .84, .78), 139)          # 40 St's white paint, near neutral in the walk, not brown concrete
 
 # ---- painted steel for the columns, and the escalator steps
 def steel(name, base, seed, chips=.5):
