@@ -12,7 +12,7 @@ static Idea coffee_cups({.name = "coffee_cups",
                         if (!CrowdView::carries_coffee(s)) continue;
                         const float si = std::sin(s.yaw), co = std::cos(s.yaw), k = .95f + .1f * (s.who - std::floor(s.who));
                         Placed p{s.x + s.sx + (-.155f * co + .285f * si) * k, s.y + 1.135f * k, s.z + s.sz + (.155f * si + .285f * co) * k, s.yaw};
-                        p.sx = s.sx, p.floor = s.y, p.sz = s.sz;
+                        p.sx = s.sx, p.floor = s.y, p.sz = s.sz, p.fade = g.view.fade_of(s);
                         g.station->rooms.piece(WHAT[Crowd::scramble(dice + 17) % std::size(WHAT)]).placed.push_back(p);
                       }
                     }});

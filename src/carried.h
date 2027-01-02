@@ -15,6 +15,8 @@ inline void hand_out_bags(const CrowdView &view, Rooms &rooms) {
       const float si = std::sin(s.yaw), co = std::cos(s.yaw);
       Placed p{s.x + s.sx + h.at.x * co + h.at.z * si, s.y + h.at.y, s.z + s.sz - h.at.x * si + h.at.z * co, s.yaw + h.twist, dye.x, dye.y, dye.z};
       p.sx = s.sx, p.floor = s.y, p.sz = s.sz;
+      const float near = std::hypot(s.x + s.sx - view.camera.x, s.y + 1.2f - view.camera.y, s.z + s.sz - view.camera.z);
+      p.fade = near < .9f ? std::clamp(.12f + .88f * (near - .45f) / .45f, .12f, 1.f) : 1.f;
       what.placed.push_back(p);
     };
     if (!CrowdView::carries_pizza(s)) if (const auto h = view.phone(s)) place(phones, *h, {1, 1, 1});
