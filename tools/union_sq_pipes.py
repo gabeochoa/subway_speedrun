@@ -101,7 +101,8 @@ def by_the_walls(n, sizes, drop=UNDER, off=.05, least=2.4, facing=lambda w: True
         ln = math.dist(a, b); w = ((b[0] - a[0]) / max(ln, 1e-6), (b[1] - a[1]) / max(ln, 1e-6)); m = mid(a, b); q = (m[0] + w[1] * .3, m[1] - w[0] * .3)
         if ln < least or not inside(q, RING[n]) or abs(f0 - HIGH[n](*a)) > .5 or abs(f0 + tall - top(*a)) > .3 or not facing((w[1], -w[0])): continue
         line = Line([a, b]); w_ = off + sum(2 * r + .024 for r in sizes)
-        for o, r in beside(off, sizes): follow(room, line, top, .03, ln - .03, o, drop, r)
+        for o, r in beside(off, sizes):
+            for s_, t_ in stretches(line, lambda v, o=o: not in_shaft(*line.at(v, o)[:2]), least=.4): follow(room, line, top, max(.03, s_), min(ln - .03, t_), o, drop, r)
         for v in np.arange(.8, ln - .3, 2.3): bar(room, hang(top, line.at(v, .02), drop), hang(top, line.at(v, w_), drop), .041, .03, 'steel')
         if tray:
             for s, t in cuts(.03, ln - .03, 4.5): bar(room, hang(top, line.at(s, w_ + .05 + tray / 2), drop + .10), hang(top, line.at(t, w_ + .05 + tray / 2), drop + .10), tray, .09, 'cream', 14); [bar(room, hang(top, line.at(s, w_ + .05 + tray * k / 5), drop + .104), hang(top, line.at(t, w_ + .05 + tray * k / 5), drop + .104), .008, .003, 'dark', 6, False) for k in range(1, 5)]
@@ -112,7 +113,7 @@ for n, deep, wide in (('north', .35, .24), ('strip', .35, .24), ('head', .35, .2
     lo, hi = spread(n, False); BEAMED[n] = 1.524 if n != 'west_n' else 3.048; beams(n, np.arange(lo + .8, hi - .3, BEAMED[n]), deep, wide)
 
 # ---- the Broadway side.  Its rows of columns run on from one room into the next
-GRID_ = TILES['hall']; turn_ = lambda x, y: (x * math.cos(GRID_) - y * math.sin(GRID_), x * math.sin(GRID_) + y * math.cos(GRID_)); roomy_ = lambda *names: (lambda p: any(inside((p[0], p[1]), RING[n]) for n in names) and not any(inside((p[0], p[1]), r) for r in WALLED))
+GRID_ = TILES['hall']; turn_ = lambda x, y: (x * math.cos(GRID_) - y * math.sin(GRID_), x * math.sin(GRID_) + y * math.cos(GRID_)); roomy_ = lambda *names: (lambda p: any(inside((p[0], p[1]), RING[n]) for n in names) and not in_shaft(p[0], p[1]) and not any(inside((p[0], p[1]), r) for r in WALLED))
 wide_open = roomy_('north', 'strip', 'head', 'ramp', 'hall'); high_ = lambda x, d: over_bway(*uv(x, d))
 for x, y0, y1, heavy, side in ((-1.91, 31.5, 173.2, True, 1), (2.71, 31.5, 66., True, -1), (2.71, 130.4, 173.2, True, 1), (7.33, 31.5, 71., False, 1), (7.33, 130.4, 173.2, False, -1), (-6.6, 31.5, 62., True, 1)): spine(Line([turn_(x, y0), turn_(x, y1)]), high_, wide_open, heavy, side, girder=None if x < -5 else .30)
 for x in (-1.91, 7.33): spine(Line([turn_(x, 174.), turn_(x, 192.)]), LID['north_out'], roomy_('north_out'), x < 0, under=.075, girder=.16)

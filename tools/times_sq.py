@@ -86,7 +86,11 @@ HOLE = {n: (min(st.ln - 1.2, max(OPENING[n][0], st.ln - (2.30 if n in FIXED else
 stair_ring = lambda n, grow=0., at=None: STAIR[n].p.area(STAIR[n].x0 - grow, STAIR[n].x1 + grow, (at or OPENING)[n][0], (at or OPENING)[n][1])
 MAP_HOLES = {n: [[at(p) for p in h] for h in S.HOLES.get(n, [])] for n in RING}
 FLOOR_HOLES = {n: MAP_HOLES[n] + [stair_ring(k, at=HOLE) for k, st in STAIR.items() if st.upper == n] for n in RING}
-LID_HOLES = {n: [stair_ring(k) for k, st in STAIR.items() if st.lower == n and not k.startswith('shuttle_')] for n in RING}
+# A street flight carries its own sloped roof from just before its foot, so the hall ceiling must
+# leave the whole shaft alone. Cutting it only at the headroom mouth left the flat hall slab below
+# that roof for the first metre or so, and its triangulation showed as white shards over the steps.
+LID_HOLES = {n: [st.p.area(st.x0, st.x1, -.3, st.ln) if k in EXIT else stair_ring(k) for k, st in STAIR.items() if st.lower == n and not k.startswith('shuttle_')] for n in RING}
+SHAFTS = {n: [st.p.area(st.x0 - .65, st.x1 + .65, -.95, st.ln + .65) for k, st in STAIR.items() if k in EXIT and st.lower == n] for n in RING}   # grown: a tray hangs .58 m past the line overhead() tests, and a lamp trough past its own test points
 # The east escalator comes up through the lower rooms in its own railed well. It is nobody's stair
 # there, so the floor is cut round it and the ceiling only where the steps reach it.
 FLOOR_HOLES['lower'].append(seven_ring(133.7, -1.92, 140.7, 1.92)); LID_HOLES['lower'].append(seven_ring(140.2, -1.92, 140.7, 1.92))
@@ -179,8 +183,11 @@ FACE = {'hall42_w': (2.80, -29, 'cream', .17, .34, 4.8, 'ts_cream'), 'hall42': (
 HALLS = [n for n in RING if n not in S.PLATFORMS and n != 'shuttle']
 MURAL = (at((3321, 1643)), at((3622, 1615)))   # the hall's south edge, over the openings to Broadway
 MURAL_Q, MURAL_LN = toward(BLANK, MURAL[0], MURAL[1])   # across is south into Broadway, along is east
-MURAL_FRONT = MURAL_Q.area(-10.6, .2, -3., MURAL_LN + 5.)   # the light cream room starts well before the mural
-MURAL_LID = MURAL_Q.area(-3.4, .25, -1., MURAL_LN + 1.)   # and its ceiling steps up there, or a 1.8 m mural cannot be seen
+MURAL_LID = MURAL_Q.area(-3.4, .25, -1., MURAL_LN + 1.)   # its ceiling steps up there, or a 1.8 m mural cannot be seen
+# The light tile keeps to that raised bay and the openings. A rectangle reaching 10.6 m into the
+# hall, and metres past either end, met the dark 7 Av floor at the surveyed ring cut and the dark
+# 42 St floor in open space, so it read as a level seam rather than a change of hall.
+MURAL_FRONT = MURAL_Q.area(-3.4, .2, -1., MURAL_LN + 1.)
 def mural_at(x, d, deep=10.6):
     q = MURAL_Q.back(x, d); return -deep < q[0] < .3 and -3. < q[1] < MURAL_LN + 5.
 def near_mural(x, d, room=1.2):
@@ -393,14 +400,14 @@ for n in HALLS:
     room, ring, clear = room_of(n), RING[n], CLEAR[n]; earlier = [RING[m] for m in built if PLAN.sheet[m] == PLAN.sheet[n]]
     turn = math.radians(FACE[n][1])
     lid = LID_HOLES[n] + ([MURAL_LID] if n == 'hall42' else [])
-    if n == 'hall42':   # light small tile from 10.6 m in front of the mural through the openings, dark stone elsewhere
+    if n == 'hall42':   # light small tile under the mural's raised ceiling and through the openings, dark stone elsewhere
         slab(room, [ring, MURAL_FRONT, *earlier, *FLOOR_HOLES[n]], lambda i: i[0] and not i[1] and not any(i[2:]), HIGH[n], LOOK[n][0], turn)
         slab(room, [ring, MURAL_FRONT, *earlier, *FLOOR_HOLES[n]], lambda i: i[0] and i[1] and not any(i[2:]), HIGH[n], 'ts_bway_floor', math.radians(-13))
     else: slab(room, [ring, *earlier, *FLOOR_HOLES[n]], lambda i: i[0] and not any(i[1:]), HIGH[n], LOOK[n][0], turn)
     slab(room, [ring, *earlier, *lid], lambda i: i[0] and not any(i[1:]), lambda x, d, n=n: HIGH[n](x, d) + CLEAR[n], LOOK[n][2], turn, True, 26)
     # The lower ceiling is a flat pale slab in the walks, with its own cream beams west and
     # green steel round its wells, below. A beam grid over the whole level made it a black field.
-    if n != 'lower': overhead(n, room, ring, clear, earlier + lid + [stair_ring(k, .3, HOLE) for k in ENCLOSED if STAIR[k].upper == n])   # a beam does not cross a stair soffit
+    if n != 'lower': overhead(n, room, ring, clear, earlier + lid + SHAFTS[n] + [stair_ring(k, .3, HOLE) for k in ENCLOSED if STAIR[k].upper == n])   # a beam does not cross a stair soffit, or a street shaft
     PLAN.floor(n, ring, HIGH[n], holes=FLOOR_HOLES[n])
     mine = [s for s in SHOPS if s[0] == n]
     for a, b, s, t in WALLS[n]:
@@ -450,7 +457,7 @@ for n in HALLS:
                 for ox, od, ln in rows:
                     q = at_(lx + ox, ld + od)
                     for ln in (ln, ln * .55) if n in ('hall42', 'upper_bway', 'bmt_40') else (ln,):   # a narrow stretch gets a shorter tube, never none
-                        if all(inside(at_(lx + ox + k, ld + od), ring) and not any(inside(at_(lx + ox + k, ld + od), r) for r in earlier + lid) for k in (-ln / 2 + .2, 0, ln / 2 - .2)) and not near_stair(n, *q, .1):
+                        if all(inside(at_(lx + ox + k, ld + od), ring) and not any(inside(at_(lx + ox + k, ld + od), r) for r in earlier + lid + SHAFTS[n]) for k in (-ln / 2 + .2, 0, ln / 2 - .2)) and not near_stair(n, *q, .1):
                             drop = .42 if n == 'north_ent' else .22; HALL_LAMPS.append((n, q)); lamp(Place(room, *q, HIGH[n](*q), turn), 0, 0, clear - drop, clear, True, ln); break
     built.append(n)
 
@@ -490,7 +497,7 @@ for n in HALLS:
     for lx in np.arange(min(xs), max(xs), 1.5):
         for ld in np.arange(min(ds), max(ds), 1.5):
             q = tuple(f.put(lx, ld)[:2])
-            if not inside(q, ring) or any(inside(q, h) for h in FLOOR_HOLES[n] + LID_HOLES[n]) or near_stair(n, *q, .4): continue
+            if not inside(q, ring) or any(inside(q, h) for h in FLOOR_HOLES[n] + LID_HOLES[n]) or any(inside(tuple(f.put(lx + k, ld)[:2]), h) for k in (-1.08, 0., 1.08) for h in SHAFTS[n]) or near_stair(n, *q, .4): continue   # the whole trough, not only its middle, stays out of a street shaft
             if any(m == n and math.dist(q, o) < (2.6 if n in ('bmt_40', 'irt_40', 'upper_41') else 4.5) for m, o in HALL_LAMPS): continue
             HALL_LAMPS.append((n, q)); lamp(Place(room, *q, HIGH[n](*q), math.radians(FACE[n][1])), 0, 0, clear - .22, clear, True, 1.9)
 
@@ -856,7 +863,7 @@ def escalator(name, st):
         p.quad((a, ln + .2, up - .86), (b - a, 0, 0), (0, -ln - .4, -up), 'iron', ((0, 0), (1, 0), (0, -(ln + .4) / 3)), 10)
         for k in range(1, 8):
             d, z = ln * k / 8, up * k / 8; p.box(a, b, d - .05, d + .05, z - .86, z - .38, 'iron', .8, 'd+d-', 8)
-    prof = [(-.85, 0.), (0., 0.), (ln, up), (ln + .85, up)]
+    prof = [(0., 0.), (ln, up)]   # balustrades stop where their plan blocks stop, so the approaches stay exactly as the trips have them
     for lo, hi in ((-1.78, -1.44), (-.11, .11), (1.44, 1.78)):
         for (d, z), (e, w) in zip(prof, prof[1:]):
             for x, way in ((lo, -1), (hi, 1)):
@@ -1056,6 +1063,9 @@ def exit_flight(name, st):
         else: upright(room, a, b, st.h0, st.h0 + CLEAR[st.lower], LOOK[st.lower][1], 28)
     if mouth_ > .05:
         p.quad((x0, mouth_, up), (x1 - x0, 0, 0), (0, -mouth_ - .3, head - up), LOOK[st.lower][2], ((0, 0), ((x1 - x0) / 3, 0), (0, mouth_ / 3)), 28)
+        # The brow the hall ceiling used to hide: its slab stops at the shaft now, so the gap
+        # between the roof's low edge and that ceiling needs a face of its own, jambs included.
+        clear = CLEAR[st.lower]; p.quad((x0 - .12, -.3, head), (x1 - x0 + .24, 0, 0), (0, 0, clear - head), 'ts_charcoal' if glass_box else LOOK[st.lower][1], ((0, 1 - head / TILE), ((x1 - x0 + .24) / BAY, 0), (0, -(clear - head) / TILE)), 28)
         p.box(x0, x1, mouth_ - .12, mouth_, up - .36, up + .02, 'iron', 1, 'x+x-', 20)
         for d in np.arange(1.6, mouth_, 3.6): lamp(p, 0, float(d), st.k * d + head - .22, st.k * d + head, True, min(1.6, x1 - x0 - .4))
     for x, s, e in ((x0 + .006, mouth_, ln), (x1 - .006, ln, mouth_)): p.quad((x, s, up - .95), (0, e - s, 0), (0, 0, .95), 'dark', ((0, 0), (abs(e - s) / 2, 0), (0, .4)), 24)
@@ -1475,11 +1485,14 @@ def shuttle_approach():
             at_ = tuple(p.put(x, d)[:2])
             if inside(at_, RING['hall42']): draw_column(Place(room, *at_, S.UPPER, math.radians(-29)), clear, 'hall42', 'dark_steel', .17)
     q, ln = toward(room, at((4144, 1468)), at((4357, 1777)), HIGH['hall42'])
-    for a, b in ((.2, 1.5), (5.3, 10.6)):
-        q.box(.015, .085, a, b, .10, 2.72, 'ts_charcoal', 1.0, 'h+h-', 16)
-        for x, s, t in ((.105, a, b), (.115, b, a)): q.quad((x, s, .18), (0, t - s, 0), (0, 0, 2.46), 'glass', ((0, 1), (1, 0), (0, -1)), 8)
-        for z in (.10, 1.08, 2.64): q.box(.07, .14, a, b, z, z + .08, 'ts_charcoal', .8, 'h+h-', 12)
-        for d in np.arange(a, b + .1, 1.32): q.box(.065, .145, float(d) - .04, float(d) + .04, .06, 2.76, 'ts_charcoal', .6, 'h+h-', 12)
+    # The long panel sits .40 m further into the traced wall and stops at 10.0. It used to
+    # stand in hall floor, and shuttle routes clipped its south end; moving the drawing
+    # keeps every Times Sq trip bit for bit, where a plan block would not.
+    for a, b, o in ((.2, 1.5, 0.), (5.3, 10., -.40)):
+        q.box(.015 + o, .085 + o, a, b, .10, 2.72, 'ts_charcoal', 1.0, 'h+h-', 16)
+        for x, s, t in ((.105 + o, a, b), (.115 + o, b, a)): q.quad((x, s, .18), (0, t - s, 0), (0, 0, 2.46), 'glass', ((0, 1), (1, 0), (0, -1)), 8)
+        for z in (.10, 1.08, 2.64): q.box(.07 + o, .14 + o, a, b, z, z + .08, 'ts_charcoal', .8, 'h+h-', 12)
+        for d in np.arange(a, b + .1, 1.32): q.box(.065 + o, .145 + o, float(d) - .04, float(d) + .04, .06, 2.76, 'ts_charcoal', .6, 'h+h-', 12)
         lamp(q, .45, (a + b) / 2, clear - .30, clear, False, min(3.4, b - a - .4))
     PANELS.append(('hall42', tuple(q.put(0, 8.0)[:2]), 3.2))
 shuttle_approach()

@@ -139,7 +139,14 @@ OPENING['ac_west4'] = (at_height(STAIR['ac_west4'], 2.65), STAIR['ac_west4'].ln)
 stair_ring = lambda n, grow=0., opening=None: STAIR[n].p.area(STAIR[n].x0 - grow, STAIR[n].x1 + grow, (opening or OPENING)[n][0], (opening or OPENING)[n][1])
 MAP_HOLES = {n: [[tuple(p[:2]) for p in h] for h in getattr(S, 'HOLES', {}).get(n, [])] for n in RING}
 FLOOR_HOLES = {n: MAP_HOLES[n] + [stair_ring(k) for k, st in STAIR.items() if st.upper == n] for n in RING}
-LID_HOLES = {n: [stair_ring(k, opening=LID_OPENING) for k, st in STAIR.items() if st.lower == n] for n in RING}
+# A street flight carries its own sloped roof from just before its foot, so the hall ceiling must
+# leave the whole shaft alone. Cutting it only at the headroom mouth left the flat hall slab below
+# that roof for the first metre or so, and its triangulation showed as shards over the steps.
+LID_HOLES = {n: [st.p.area(st.x0, st.x1, -.3, st.ln) if k in EXIT and st.up > .2 else stair_ring(k, opening=LID_OPENING) for k, st in STAIR.items() if st.lower == n] for n in RING}
+SHAFTS = {n: [st.p.area(st.x0 - .65, st.x1 + .65, -.95, st.ln + .65) for k, st in STAIR.items() if k in EXIT and st.up > .2 and st.lower == n] for n in RING}   # grown: a tray hangs .58 m past the line overhead() tests, and a lamp trough past its own test points
+def in_shaft(x, d, grow=.3):
+    """Is a spot in a street shaft? The hand-dressed ceilings ask this too, not only the grids."""
+    return any(st.x0 - grow < q[0] < st.x1 + grow and -.3 - grow < q[1] < st.ln + grow for k, st in STAIR.items() if k in EXIT and st.up > .2 for q in [st.p.back(x, d)])
 # One well, open all the way through. It grows a little at each balcony, the way the plates
 # step back from it, and no slab or drum crosses it.
 for n, rad in (('center_hall', 7.), ('center_street', 7.), ('center_balcony', 9.8), ('center_gallery', 11.2)): FLOOR_HOLES[n].append(circle(ATRIUM, rad, 44))
@@ -332,7 +339,7 @@ for n in HALLS:
     # it as a soffit below that floor. A generic ceiling at exactly street height lay in
     # the same plane as the street floor and baked whole bays of it black.
     n in CENTER_HALLS or slab(room, [ring, *earlier, *LID_HOLES[n]], lambda i: i[0] and not any(i[1:]), lambda x, d, n=n: HIGH[n](x, d) + CLEAR[n], LOOK[n][2], 0., True, 26)
-    n in CENTER_HALLS or n in HAND_HALLS or overhead(n, room, ring, clear, earlier + LID_HOLES[n] + ([[(-143., -45.), (-86., -45.), (-86., -3.4), (-143., -3.4)]] if n == 'mezz_west' else []))   # the glass hall has its own structure, not a grid of pipes
+    n in CENTER_HALLS or n in HAND_HALLS or overhead(n, room, ring, clear, earlier + LID_HOLES[n] + SHAFTS[n] + ([[(-143., -45.), (-86., -45.), (-86., -3.4), (-143., -3.4)]] if n == 'mezz_west' else []))   # the glass hall has its own structure, not a grid of pipes
     PLAN.floor(n, ring, HIGH[n], holes=FLOOR_HOLES[n])
     slab(room, [ring, *FLOOR_HOLES[n]], lambda i: i[0] and not any(i[1:]), lambda x, d, n=n: HIGH[n](x, d) - .012, LOOK[n][0], 0.)  # a floor under the floor, 12 mm down: slab seams and stair cuts left strips with nothing drawn, and the level below showed through them
     for a, b, s, t in WALLS[n]:
@@ -367,12 +374,12 @@ for n in HALLS:
         for ld in np.arange((math.floor(min(ds) / grid) + .5) * grid, max(ds), grid):
             for o in (-grid / 4, grid / 4):
                 q = (float(lx + o), float(ld))
-                if n not in CENTER_HALLS and n not in HAND_HALLS and not (n == 'mezz_west' and ld < -3.4) and all(inside((lx + o + k, ld), ring) and not any(inside((lx + o + k, ld), r) for r in earlier + LID_HOLES[n]) for k in (-1.0, 0, 1.0)) and not near_stair(n, *q, .1):
+                if n not in CENTER_HALLS and n not in HAND_HALLS and not (n == 'mezz_west' and ld < -3.4) and all(inside((lx + o + k, ld), ring) and not any(inside((lx + o + k, ld), r) for r in earlier + LID_HOLES[n] + SHAFTS[n]) for k in (-1.0, 0, 1.0)) and not near_stair(n, *q, .1):
                     lamp(Place(room, *q, HIGH[n](*q), 0.), 0, 0, clear - .28, clear, True, grid / 2 - .25); lamps += 1
     if not lamps:   # a narrow passage can slip between the bays, and it still needs light in it
         for x in np.arange(min(xs) + 2., max(xs), 4.):
             for d in np.arange(min(ds) + 1., max(ds), 1.5):
-                if inside((x, d), ring) and not any(inside((x, d), r) for r in earlier + LID_HOLES[n]) and not near_stair(n, x, d, .1):
+                if inside((x, d), ring) and not any(inside((x + k, d), r) for k in (-1.08, 0., 1.08) for r in earlier + LID_HOLES[n] + SHAFTS[n]) and not near_stair(n, x, d, .1):
                     lamp(Place(room, float(x), float(d), HIGH[n](x, d), 0.), 0, 0, clear - .28, clear, True, 1.9); break
     built.append(n)
 
@@ -769,7 +776,7 @@ def escalator(name, st):
         p.quad((a, ln + .2, up - .86), (b - a, 0, 0), (0, -ln - .4, -up), 'iron', ((0, 0), (1, 0), (0, -(ln + .4) / 3)), 10)
         for k in range(1, 8):
             d, z = ln * k / 8, up * k / 8; p.box(a, b, d - .05, d + .05, z - .86, z - .38, 'iron', .8, 'd+d-', 8)
-    prof = [(-.85, 0.), (0., 0.), (ln, up), (ln + .85, up)]
+    prof = [(0., 0.), (ln, up)]   # balustrades stop where their plan blocks stop. Returns past the flight stood in the approach, and shortest and crowd routes went through them at every bank
     for lo, hi in rails:
         for (d, z), (e, w) in zip(prof, prof[1:]):
             for x, way in ((lo, -1), (hi, 1)):
@@ -893,6 +900,10 @@ def exit_flight(name, st):
     if mouth_ > .05:
         for s, w in spans(st, -.3 if False else 0, mouth_): p.quad((x0, w, height_at(st, w) + head), (x1 - x0, 0, 0), (0, s - w, height_at(st, s) - height_at(st, w)), LOOK[st.lower][2], ((0, 0), ((x1 - x0) / 3, 0), (0, (w - s) / 3)), 28)
         p.quad((x0, 0, head), (x1 - x0, 0, 0), (0, -.3, 0), LOOK[st.lower][2], ((0, 0), ((x1 - x0) / 3, 0), (0, .1)), 20)
+        # The brow the hall ceiling used to hide: its slab stops at the shaft now, so the gap
+        # between the roof's low edge and that ceiling needs a face of its own, jambs included.
+        clear = CLEAR[st.lower]
+        if clear > head + .02: p.quad((x0 - .12, -.3, head), (x1 - x0 + .24, 0, 0), (0, 0, clear - head), wall_m, ((0, 1 - head / TILE), ((x1 - x0 + .24) / BAY, 0), (0, -(clear - head) / TILE)), 28)
         p.box(x0, x1, mouth_ - .12, mouth_, up - .36, up + .02, 'stair', 1, 'x+x-', 20)   # the concrete lintel the roof ends on
         for d in np.arange(1.6, mouth_, 3.6): lamp(p, 0, float(d), height_at(st, float(d)) + head - .22, height_at(st, float(d)) + head, True, min(1.6, x1 - x0 - .4))
     for x, s, e in ((x0 + .006, mouth_, ln), (x1 - .006, ln, mouth_)): p.quad((x, s, up - .12), (0, e - s, 0), (0, 0, .12), 'stair', ((0, 0), (abs(e - s) / 2, 0), (0, .06)), 24)   # a concrete coping at the sidewalk, and no more: the tiled wall under it is the wall people see, so nothing may paint over it
@@ -1194,9 +1205,15 @@ def drum(room, c, r, h0, h1, m, inside=False, a0=0., a1=2 * math.pi, n=40, den=2
         room.quad((*A, h0), (B[0] - A[0], B[1] - A[1], 0), (0, 0, h1 - h0), m, ((u[0], v0), (u[1] if rep is None else u[1] - u[0], 0), (0, v1 - v0)), den)
 def glass_wall(room, a, b, h0, h1):
     for q, r in ((a, b), (b, a)): room.quad((*q, h0), (r[0] - q[0], r[1] - q[1], 0), (0, 0, h1 - h0), 'glass', ((0, 1), (1, 0), (0, -1)), 6)
-def shopfront(p, w, kind, top=3.05):
+def shut_line(zones, a, b):
+    # A thin pane or wall in a floor no route crosses, blocked the way the kit blocks a railing.
+    # Anything a shortest or crowd route does cross gets drawn open instead, below.
+    q, ln = toward(BLANK, a, b); [PLAN.block(z, q.area(-.05, .05, 0, ln), 0.) for z in zones]
+def shopfront(p, w, kind, top=3.05, zones=()):
     """A lit shop in a stainless frame, on a wall at local d 0 with the room at positive d. The interior
-    is drawn, the glass, mullions and fascia are geometry, and it takes no floor anyone walks on."""
+    is drawn, the glass, mullions and fascia are geometry. Zones are the floors it stands in, for
+    callers that do not block it themselves the way shops() does. The block covers the frontage
+    itself, not a metre of floor behind it, because some of these stand free in a concourse."""
     X = w / 2; uv = ((kind % 2 / 2, (kind // 2 + 1) / 2), (.5, 0), (0, -.5))
     p.box(-X - .14, X + .14, -.02, .10, 0, top + .12, 'fs_charcoal', .8, 'd-', 14)
     p.quad((X, .11, .10), (-w, 0, 0), (0, 0, top - .62), 'fs_glow_shop', uv, 36)
@@ -1206,6 +1223,7 @@ def shopfront(p, w, kind, top=3.05):
     p.quad((-X, .42, .10), (w, 0, 0), (0, 0, top - .62), 'glass', ((0, 1), (1, 0), (0, -1)), 6)
     for x in np.arange(-X, X + .01, w / 4): p.box(float(x) - .035, float(x) + .035, .36, .474, .06, top - .50, 'brushed', .5, 'h+h-', 10)
     p.box(-X, X, .36, .47, 0, .10, 'brushed', .6, 'h-', 10); p.box(-X + .3, X - .3, .12, .20, top - .68, top - .60, 'lamp', 1, 'h+h-', 8)
+    [PLAN.block(z, p.area(-X - .15, X + .15, -.2, .6), 0.) for z in zones]
 def elevator_at(room, zone, x, d, angle):
     p = Place(room, x, d, HIGH[zone](x, d), angle); prop(p, 'elevator', 0, 0, zone, foot=(3.1, 2.5)); prop(p, 'folding_gate', .15, -1.78, zone, foot=(1.7, .3))
 
@@ -1233,7 +1251,8 @@ def center_hall_detail():
             at = max(at, b)
         if at < 2 * math.pi: arcs.append((at, 2 * math.pi))
         for a, b in arcs: rail_arc(room, rad + .08, zz, a, b)
-    def rail_line(room, a, b, zz):
+    def rail_line(room, a, b, zz, zones=()):   # zones only where the rail stands in a floor, not on its edge
+        shut_line(zones, a, b)
         glass_wall(room, a, b, zz + .10, zz + 1.02); room.rod((*a, zz + 1.08), (*b, zz + 1.08), .035, 'brushed', 8, 12)
         room.rod((*a, zz + .08), (*b, zz + .08), .045, 'brushed', 8, 10)
         for i in range(max(2, round(math.dist(a, b) / 1.4)) + 1):
@@ -1244,7 +1263,7 @@ def center_hall_detail():
         for x in np.arange(min(xs) + 1.7, max(xs) - 1, step):
             for d in np.arange(min(ds) + 1.7, max(ds) - 1, step):
                 q = (float(x + (1.7 if round(d / step) % 2 else 0)), float(d))
-                if not inside(q, outline) or math.dist(q, c) < holes_rad + .8 or any(x0 - .5 < q[0] < x1 + .5 and d0 - .5 < q[1] < d1 + .5 for x0, x1, d0, d1 in skip): continue
+                if not inside(q, outline) or in_shaft(*q) or math.dist(q, c) < holes_rad + .8 or any(x0 - .5 < q[0] < x1 + .5 and d0 - .5 < q[1] < d1 + .5 for x0, x1, d0, d1 in skip): continue
                 p = Place(room, *q, zz, 0.); p.tube((0, 0, -.07), 'h', rad + .05, .07, 'fs_charcoal', 14, 10); disc(p, 0, 0, -.085, rad, 'lamp', 14, 8); made += 1
         return made
     def inlays(room, zz, rads=(7.25, 8.8, 11.2)):
@@ -1288,12 +1307,13 @@ def center_hall_detail():
     # glass rails round the well. Gaps are where the spiral landings meet each floor.
     rail_circle(hall, 7., z)
     rail_circle(street_r, 7., sz, gaps=((6.0, 6.283), (0., .30)))
+    shut_line(('center_spiral',), (-124.60, -14.03), (-124.20, -12.98))   # its last segment clips the spiral bridge, and no route crosses it. Name that segment alone: the spiral sheet also carries the balcony bridge
     rail_circle(bal_r, 9.8, bz, gaps=((2.82, 3.46),))
     rail_circle(gal_r, 11.2, gz, gaps=((0., .42), (5.95, 6.283)))
     # glass round the escalator holes and the wide stair bank, with the walking ends left open
     for x in (-144., -118.):
-        for s in (-1, 1): rail_line(street_r, (x + s * 1.82, -2.5), (x + s * 1.82, 5.5), sz)
-        rail_line(street_r, (x - 1.82, 5.5), (x + 1.82, 5.5), sz)
+        for s in (-1, 1): rail_line(street_r, (x + s * 1.82, -2.5), (x + s * 1.82, 5.5), sz, ('center_street',))
+        rail_line(street_r, (x - 1.82, 5.5), (x + 1.82, 5.5), sz, ('center_street',))   # the hole ends well south of the cap, so the north part of this pen stands in street floor nobody routes through
     rail_line(hall, (-123.8, -14.), (-123.8, -24.), z); rail_line(hall, (-111.2, -14.), (-111.2, -20.), z)
     # ---- the glass front, north and west, full height
     def front(a, b, door=None):
@@ -1308,14 +1328,11 @@ def center_hall_detail():
         for zz in (sz, sz + 3.35, bz, gz, top - .18):
             p = Place(street_r, *a, zz, math.atan2(-u[0], u[1])); p.box(-.10, .10, 0, ln, 0, .18, 'fs_charcoal', .8, 'h+h-', 12)
     front((-149., 18.), (-109., 18.), (12., 24.)); front((-149., -28.), (-149., 18.))
-    # doors: four pairs in a dark frame, swung open, with the name over them
+    # Doors: four open pairs in a dark frame, with the name over them. There are no leaves
+    # standing in the openings, because crowd routes clipped the swung leaves at two pairs.
     p = Place(street_r, -131., 18., sz, 0.)
     p.box(-6.2, 6.2, -.16, .16, 3.20, 3.42, 'fs_charcoal', .8, 'h+h-', 12)
     for x in (-6., -3., 0., 3., 6.): p.box(x - .09, x + .09, -.14, .14, 0, 3.3, 'fs_charcoal', .7, 'h+h-', 12)
-    for x in (-4.5, -1.5, 1.5, 4.5):
-        for s in (-1, 1):
-            glass_wall(street_r, (-131 + x + s * 1.42, 18.), (-131 + x + s * .55, 16.9), sz + .08, sz + 3.05)
-            street_r.rod((-131 + x + s * .62, 17.02, sz + .7), (-131 + x + s * .62, 17.02, sz + 1.7), .022, 'brushed', 7, 10)
     for x0, x1 in ((-137.4, -136.2), (-134.0, -133.2), (-131.0, -130.2), (-128.0, -127.2), (-125.8, -124.6)):
         PLAN.block('ex_fulton_center', [(x0, 17.6), (x1, 17.6), (x1, 18.4), (x0, 18.4)], 0.)
     for s in (-1, 1):
@@ -1348,8 +1365,8 @@ def center_hall_detail():
     shops(bal_r, bz, ((-1., 2), (-10., 0), (-19., 3)), ((-140., 0), (-131., 1), (-122., 2), (-115., 3)), ((-5., 1), (-16., 2)), 3.1)
     east_x, south_d, west_x = -111.6, -26.4, -146.4
     shops(gal_r, gz, ((-2., 1), (-11., 3), (-19., 0)), ((-139., 2), (-130., 0), (-121., 3)), ((-7., 3), (-17., 1)), 2.9)
-    shopfront(Place(hall, -110.6, 11., z, math.pi / 2), 7., 0, 3.2); shopfront(Place(hall, -110.6, -6., z, math.pi / 2), 6., 2, 3.2)
-    shopfront(Place(low_r, -104., -33., lz, 0.), 7., 1, 2.5)
+    shopfront(Place(hall, -110.6, 11., z, math.pi / 2), 7., 0, 3.2, ('center_hall',)); shopfront(Place(hall, -110.6, -6., z, math.pi / 2), 6., 2, 3.2, ('center_hall',))
+    shopfront(Place(low_r, -102.75, -33., lz, 0.), 4.5, 1, 2.5, ('mezz_west',))   # shortened at the west end, where left-hand crowd routes to Dey St crossed its glass
     # big round columns. They keep clear of gate faces, boards, stair mouths and the well.
     for x, d in ((-148., 10.), (-148., -24.), (-144., -21.), (-112., 12.), (-112., -8.)): column(hall, 'center_hall', x, d, z, sz, .34)
     for x, d in ((-146., 12.), (-112., 13.), (-146., -24.), (-112., -24.), (-131., -30.)): column(street_r, 'center_street', x, d, sz, bz - .3, .34)
@@ -1486,8 +1503,11 @@ def william_detail():
         uneven because nobody spaced them for a render."""
         first = len(room.q); seen = 0.
         for a, b in zip(pts, pts[1:]):
+          for a, b in [(tuple(a[k] + (b[k] - a[k]) * s / math.dist(a, b) for k in (0, 1)), tuple(a[k] + (b[k] - a[k]) * t / math.dist(a, b) for k in (0, 1)))
+                       for s, t in runs(lambda v, a=a, b=b: not in_shaft(*(a[k] + (b[k] - a[k]) * v / math.dist(a, b) for k in (0, 1)), grow=2.3), 0., math.dist(a, b))]:
             q, ln = toward(room, a, b, high)
             for s in np.arange(1.2, ln, 4.57):
+                if any(in_shaft(*q.put(x, float(s))[:2]) for x in (-3.8, -1.9, 0., 1.9, 3.8)): continue
                 q.box(-3.8, 3.8, float(s) - .09, float(s) + .09, clear - .38, clear - .32, 'fs_cream', 1.2, 'h+d+d-', 12)
                 q.box(-3.8, 3.8, float(s) - .014, float(s) + .014, clear - .32, clear + .02, 'fs_cream', 1.2, 'h+h-d+d-', 12)
             for o, r, m in ((-2.05, .062, 'fs_red'), (-1.86, .038, 'steel'), (-1.72, .027, 'fs_cream'), (1.55, .045, 'steel'), (1.70, .028, 'fs_cream')):
@@ -1502,9 +1522,10 @@ def william_detail():
             if lamps:
                 s = 1.6 - seen % 3.2
                 while s < ln - .4:
-                    if int((seen + s) / 3.2) % 9 != 4:   # a dead pair here and there, so pools stay pools
+                    if int((seen + s) / 3.2) % 9 != 4 and not any(in_shaft(*q.put(0, float(s) + k)[:2]) for k in (-1.3, 0., 1.3)):   # a dead pair here and there, so pools stay pools
                         lamp(q, 0, float(s), clear - .30, clear, False, 2.4)
-                    if int((seen + s) / 3.2) % 2: lamp(q, -1.9 if int(seen + s) % 4 else 1.9, float(s) + 1.6, clear - .30, clear, False, 1.9)
+                    x_ = -1.9 if int(seen + s) % 4 else 1.9
+                    if int((seen + s) / 3.2) % 2 and not any(in_shaft(*q.put(x_, float(s) + 1.6 + k)[:2]) for k in (-1.05, 0., 1.05)): lamp(q, x_, float(s) + 1.6, clear - .30, clear, False, 1.9)
                     s += 3.2
             seen += ln
         OVERHEAD.append((room, first, len(room.q)))
@@ -1717,6 +1738,7 @@ def downtown_detail():
                     p.box(x - .045, x + .045, lo, hi, .90, .99, 'fs_column_steel', .6, 'h+h-', 12)
                     p.box(x - .045, x + .045, lo, hi, 2.16, 2.26, 'fs_column_steel', .6, 'h+h-', 12)
                     r = tuple(p.put(x + .10, c + sg * .38)[:2]); room.rod((*r, z + .72), (*r, z + 1.62), .021, 'fs_column_steel', 7, 10)
+                    for zone in zones: PLAN.block(zone, p.area(x - .045, x + .045, lo, hi), 0.)   # flat against the fixed glass is still .20 m off it, which is a cell row of its own; no route crosses these leaves
                     p.box(x - .02, x + .10, c + sg * .38 - .025, c + sg * .38 + .025, 2.02, 2.20, 'fs_charcoal', .5, 'h+h-', 8)
         return p, ln
     def screens(p, x, d, h, w=3.4):
@@ -1773,17 +1795,16 @@ def downtown_detail():
         x, d = -131. + 9.6 * math.cos(a), -11. + 9.6 * math.sin(a)
         if -124. < x < -110. and -27. < d < -12.: continue   # the wide stair bank keeps its mouth
         round_column(room, 'mezz_west', x, d, z, 2.86 if abs(d + 11.) > 8 or x < -138 else 5.7, .36)
-    for x in (-140., -136., -118., -114.):
+    for x in (-140., -118., -114.):   # no screen at -136: it stood in the Dey St route, behind the shop that route crossed
         screens(Place(room, x, -43.7, z, math.pi), 0, 0, .95, 3.0)
     for x, kind in ((-110., 2), (-98., 1)):
-        shopfront(Place(room, x, -43.9, z, 0.), 6.5, kind, 2.55)
-    shutter(room, 'mezz_west', -140.5, -40.5, z, 0., 5.0)
+        shopfront(Place(room, x, -43.9, z, 0.), 6.5, kind, 2.55, ('mezz_west',))
+    shutter(room, 'dey', -140.5, -40.5, z, 0., 5.0)   # drawn with the concourse, standing on Dey St cells, so a mezz_west block deleted nothing
     for x, d in ((-136., -28.), (-112., -30.), (-142., -14.)):
         prop(Place(room, x, d, z, 0.), 'bin', 0, 0, 'mezz_west', foot=(.6, .6))
     # lower concourse proper: shops and shuttered frontages along the south side, screens,
     # a directory, and round stainless columns clear of the well, the stair foot and boards
     shutter(room, 'mezz_west', -99., -40.5, z, 0., 5.6)
-    screens(Place(room, -128., -43.75, z, math.radians(180)), 0, 0, 1.05, 3.2)
     q = Place(room, -106., -8., z, 0.); q.box(-1.05, 1.05, -.09, .09, 0, 2.2, 'fs_charcoal', .7, 'h-', 12)
     for s in (-1, 1): q.quad((s * .98, s * .11, .16), (-s * 1.96, 0, 0), (0, 0, 1.88), 'fs_directory', ((0, 1), (1, 0), (0, -1)), 30)
     PLAN.block('mezz_west', q.area(-1.1, 1.1, -.15, .15), 0.)
@@ -1829,7 +1850,7 @@ def downtown_detail():
     for d in np.arange(2.4, st.ln, 2.4):
         lamp(p, 0, float(d), height_at(st, float(d)) + 2.48, height_at(st, float(d)) + 2.72, True, 1.5)
     # stainless cladding and a comb plate a rider can see at the foot
-    for x in (st.x0 - .18, st.x1 + .18): p.box(x - .06, x + .06, -.7, 1.2, 0, 1.02, 'brushed', .7, 'h+h-', 12)
+    for x in (st.x0 - .18, st.x1 + .18): p.box(x - .06, x + .06, 0, 1.2, 0, 1.02, 'brushed', .7, 'h+h-', 12)   # from the foot itself; the crowd crossed the part that reached into the lobby
 
     # ---- where the escalator lands: a widening of the platform with the elevator at its
     # north end, then fare control in sight to the south. The turnstiles and booth stand in
@@ -1854,7 +1875,7 @@ def downtown_detail():
         x, d = at(s, o); round_column(room, 'lex_dey', x, d, z, 3.0, .26, mat='brushed')   # the old fare area is not the concourse
     for s in np.arange(-42., -8., 3.4):
         for o in (-9.5, -14.5):
-            q = at(float(s), o); lamp(Place(room, *q, z, ang), 0, 0, 2.72, 3.0, True, 2.2)
+            q = at(float(s), o); in_shaft(*q, grow=1.2) or lamp(Place(room, *q, z, ang), 0, 0, 2.72, 3.0, True, 2.2)
     st = STAIR['downtown_stair']; p = st.stand(room_of('center_downtown_low'))
     for d in np.arange(1.5, st.ln, 2.4):
         lamp(p, 0, float(d), height_at(st, float(d)) + 2.42, height_at(st, float(d)) + 2.72, True, 1.7)
@@ -2118,6 +2139,7 @@ def broad_detail():
     def tubes(room, xs, ds, z, clear, along_x=True):
         for x in xs:
             for d in ds:
+                if any(in_shaft(x + (k if along_x else 0.), d + (0. if along_x else k)) for k in (-1.43, 0., 1.43)): continue
                 q = Place(room, x, d, z, 0.)
                 if along_x: lamp(q, 0, 0, clear - .26, clear, True, 2.6)
                 else: lamp(q, 0, 0, clear - .26, clear, False, 2.6)
@@ -2202,7 +2224,7 @@ def broad_detail():
         q.box(x_ - .11, x_ + .11, -8.5, 8.5, clear - .38, clear - .31, 'fs_red', 1.2, 'h+d+d-', 12)
         q.box(x_ - .025, x_ + .025, -8.5, 8.5, clear - .31, clear, 'fs_red', 1.2, 'h+h-d+d-', 12)
     for d in (-5.4, 5.4):
-        q.box(7.5, 30., d - .10, d + .10, clear - .34, clear - .28, 'fs_red', 1.2, 'h+x+x-', 12)
+        q.box(7.5, 30. if d < 0 else 26.0, d - .10, d + .10, clear - .34, clear - .28, 'fs_red', 1.2, 'h+x+x-', 12)   # the north one stops at the Nassau St shaft
     for x_, d in ((10.8, -6.8), (10.8, 6.8), (17.5, -5.4), (17.5, 5.4), (23.6, -6.8), (23.6, 6.8)):
         if not near_line('jz_south_hall', (x_, d), 1.2): draw_column(Place(room, x_, d, z, 0.), clear, 'jz_south_hall', 'steel', .20, 'fs_red')
     tubes(room, (10., 14., 18., 21.5), (-6.8, 6.8), z, clear)
@@ -2311,6 +2333,7 @@ def dey_detail():
         x = float(x); centers = (-3., 0., 3.) if x < -150. else (-4.1, -1.35, 1.35, 4.1)
         for j, c in enumerate(centers):
             way = 1. if (i + j) % 2 else -1.; a = (x - .65, -44. + c - way * .85); b = (x + .65, -44. + c + way * .85)
+            if in_shaft(*a) or in_shaft(*b) or in_shaft(x, -44. + c): continue
             room.rod((*a, z + clear - .095), (*b, z + clear - .095), .068, 'fs_charcoal', 7, 8)
             room.rod((*a, z + clear - .16), (*b, z + clear - .16), .034, 'lamp', 7, 8)
             for p in (a, b): room.tube((*p, z + clear - .14), 'h', .018, .12, 'steel', 5, 8)
@@ -2336,8 +2359,8 @@ def dey_detail():
     for x, d in ((-149., -41.), (-149., -47.), (-134., -40.5)):
         q = Place(room, x, d, z, 0.); q.tube((0, 0, 0), 'h', .34, clear, 'fs_column_steel', 20, 22)
         q.tube((0, 0, 0), 'h', .42, .10, 'fs_charcoal', 20, 10); PLAN.block('dey', q.area(-.4, .4, -.4, .4), 0.)
-    shopfront(Place(room, -146., -49.9, z, 0.), 7., 2, 2.7)
-    shopfront(Place(room, -132., -49.9, z, 0.), 6., 0, 2.7)
+    shopfront(Place(room, -146., -49.9, z, 0.), 7., 2, 2.7, ('dey',))
+    shopfront(Place(room, -132., -49.9, z, 0.), 6., 0, 2.7, ('dey',))
     for i, x in enumerate((-147., -133.)):
         room.quad((x - 1.6, -38.05, z + .78), (3.2, 0, 0), (0, 0, 1.5), 'fs_glow_ads', (((i * 3 + 1) % 6 / 6, 1), (1 / 6, 0), (0, -1)), 36)
         Place(room, x, -38.0, z, 0.).box(-1.68, 1.68, -.04, .04, .70, 2.36, 'dark', .8, 'd-', 10)
@@ -2352,7 +2375,7 @@ def dey_detail():
     # The closed Cortlandt end stays closed, with bars in front of a shutter
     p = Place(room, -191.6, -44., z, -math.pi / 2)
     p.quad((4.4, 0, .05), (-8.8, 0, 0), (0, 0, 2.9), 'fs_shutter', ((0, 1), (6, 0), (0, -1)), 22)
-    p.box(-4.5, 4.5, -.10, .02, 2.95, 3.25, 'fs_charcoal', .8, 'h+h-', 12)
+    p.box(-4.5, 4.5, -.10, .02, 2.95, 3.25, 'fs_charcoal', .8, 'h+h-', 12); PLAN.block('dey', p.area(-4.5, 4.5, -.5, .15), 0.)   # the ring runs .4 m past the shutter, and no route goes there
 
     # ---- entrances. Local street frame: x across the stair, d up it, street at zero.
     def local(n):
@@ -2363,18 +2386,15 @@ def dey_detail():
         pts = [(half * math.cos(t), base + half * math.sin(t)) for t in np.arange(0, math.pi + .01, math.pi / 14)]
         for (a, za), (b, zb) in zip(pts, pts[1:]): q.rod((a, d, za), (b, d, zb), .11, trim, 8, 10)
         for s in (-1, 1): q.box(s * half - .16, s * half + .16, d - .12, d + .12, base - .14, base + .08, trim, .6, 'h+h-', 10)
-    def room_shell(q, out, ln, half, mat, h=3.6, door=1.6, ceil='fs_ceiling_new', back=3.5):
+    def room_shell(q, out, ln, half, mat, h=3.6, ceil='fs_ceiling_new', back=3.5):
+        # The street front stands open for its whole width. Away spots sit to both sides of
+        # these entrances, so the crowd really does cross nearly all of the front; a narrow
+        # doorway drawn in stone or glass would only put people through the parts beside it.
         for s in (-1, 1):
             q.box(s * half - .10, s * half + .10, ln - back, ln + 3.0, 0, h, mat, 1.2, 'h-', 18)
             PLAN.block(out, q.area(s * half - .14, s * half + .14, ln - .2, ln + 3.0), 0.)
-            q.box(min(s * half, s * door), max(s * half, s * door), ln + 2.9, ln + 3.1, 0, h, mat, 1.2, 'h-', 18)
-        q.box(-door, door, ln + 2.9, ln + 3.1, 2.62, h, mat, 1.2, 'h+h-', 14)
+        q.box(-half, half, ln + 2.9, ln + 3.1, 2.62, h, mat, 1.2, 'h+h-', 14)
         if ceil: q.quad((-half, ln + 3.0, h), (2 * half, 0, 0), (0, -back - 3.0, 0), ceil, ((0, 0), (2 * half / 3, 0), (0, (back + 3) / 3)), 18)
-        # open dark-framed glass doors, swung back so the crowd keeps the whole opening
-        for s in (-1, 1):
-            glass_wall(q.room, tuple(q.put(s * door, ln + 3.0)[:2]), tuple(q.put(s * (door - .5), ln + 1.9)[:2]), S.STREET + .08, S.STREET + 2.52)
-            q.rod((s * (door - .45), ln + 2.02, .65), (s * (door - .45), ln + 2.02, 1.65), .022, 'brushed', 7, 10)
-            q.box(s * door - .07, s * door + .07, ln + 2.86, ln + 3.14, 0, 2.66, 'fs_charcoal', .6, 'h+h-', 10)
     def circles(q, d, h, w=5.0):
         q.box(-w / 2 - .08, w / 2 + .08, d - .05, d + .05, h - .06, h + .56, 'dark', .7, 'h+h-', 10)
         q.quad((w / 2, d - .07, h), (-w, 0, 0), (0, 0, .50), 'fs_totem', ((0, 1), (1, 0), (0, -1)), 30)
@@ -2382,16 +2402,15 @@ def dey_detail():
         q.tube((x, d, 0), 'h', .05, 3.4, 'dark', 10, 10)
         for s in (-1, 1): q.quad((x + s * .34, d + s * .035, .5), (-s * .68, 0, 0), (0, 0, 2.8), 'fs_totem', ((0, 1), (1, 0), (0, -1)), 24)
 
-    # Corbin Building: an arched stone room at the top of the John St flight, dark
-    # doors to the street, a plaque, and route signs. The hall behind it stays new.
+    # Corbin Building: an arched stone room at the top of the John St flight, open
+    # to the street, a plaque, and route signs. The hall behind it stays new.
     st, out, room, q = local('ex_corbin'); ln = st.ln
-    room_shell(q, out, ln, 3.4, 'fs_corbin_wall', 3.9, 1.7)
+    room_shell(q, out, ln, 3.4, 'fs_corbin_wall', 3.9)
     plate(q, -3.3, 3.3, ln - .2, ln + 3.0, .012, 'fs_soft_dey', den=22)
     for d in (ln - 2.6, ln + .6):
         for s in (-1, 1): q.box(s * 3.05 - .22, s * 3.05 + .22, d - .18, d + .18, 0, 3.1, 'fs_corbin_wall', 1.0, 'h-', 14)
         arch(q, d, 3.05, 1.05)
     q.box(-3.4, 3.4, ln - 3.6, ln - 3.4, 1.15, 3.9, 'fs_corbin_wall', 1.0, '', 16)   # stone brow over the flight, or the room opens onto generic towers
-    arch(q, ln + 3.12, 1.7, 1.35); arch(q, ln + 2.88, 1.7, 1.35)
     for x, d in ((-1.6, ln + 1.2), (1.6, ln + 1.2), (0., ln - 1.4)):
         q.tube((x, d, 3.82), 'h', .30, .08, 'fs_charcoal', 14, 10); disc(Place(room, *q.put(x, d)[:2], S.STREET + 3.80, 0.), 0, 0, 0, .25, 'lamp', 14, 8)
     q.quad((-3.28, ln + 2.2, 1.15), (0, -1.5, 0), (0, 0, 1.12), 'fs_plaque', ((0, 1), (1, 0), (0, -1)), 30)
@@ -2408,7 +2427,7 @@ def dey_detail():
     glass_box_at(room_of('center_hall'), 'center_hall', -117.5, -31.5, 10.8, w=2.5, deep=2.2, h=2.62, gate=-1)
 
     # Dey St headhouse: a low glass pavilion with a slanted roof on dark steel. The
-    # stair climbs into it and the doors are at its far end, not a green rail mouth.
+    # stair climbs into it and its far end stands open, not a green rail mouth.
     st, out, room, q = local('ex_dey'); ln = st.ln
     for s in (-1, 1):
         glass_wall(room, tuple(q.put(s * 3.0, ln - 4.5)[:2]), tuple(q.put(s * 3.0, ln + 3.0)[:2]), S.STREET + .10, S.STREET + 3.0)
@@ -2416,17 +2435,13 @@ def dey_detail():
         PLAN.block(out, q.area(s * 3.0 - .14, s * 3.0 + .14, ln - .2, ln + 3.0), 0.)
         for d in np.arange(ln - 4.5, ln + 3.1, 1.5): q.box(s * 3.0 - .06, s * 3.0 + .06, float(d) - .06, float(d) + .06, 0, 3.25, 'fs_charcoal', .6, 'h+h-', 12)
         q.box(s * 3.0 - .07, s * 3.0 + .07, ln - 4.5, ln + 3.0, 1.55, 1.66, 'fs_charcoal', .7, 'h+h-', 10)
-        q.box(min(s * 3.0, s * 1.7), max(s * 3.0, s * 1.7), ln + 2.9, ln + 3.1, 0, 3.0, 'glass', .5, 'h-', 8)
     # slanted glass roof, high at the street end, with steel mullions both ways
     q.quad((-3.15, ln - 4.7, 3.05), (6.3, 0, 0), (0, 7.9, .95), 'glass', ((0, 1), (1, 0), (0, -1)), 8)
     q.quad((3.15, ln - 4.7, 3.05), (-6.3, 0, 0), (0, 7.9, .95), 'glass', ((0, 1), (1, 0), (0, -1)), 8)
     for x in np.arange(-3.15, 3.2, .9): q.rod((float(x), ln - 4.7, 3.08), (float(x), ln + 3.2, 4.03), .045, 'fs_charcoal', 7, 10)
     for d in np.arange(ln - 4.7, ln + 3.3, 1.32):
         h = 3.08 + (float(d) - ln + 4.7) / 7.9 * .95; q.rod((-3.15, float(d), h), (3.15, float(d), h), .045, 'fs_charcoal', 7, 10)
-    q.box(-1.7, 1.7, ln + 2.9, ln + 3.1, 2.62, 3.05, 'fs_charcoal', .8, 'h+h-', 12)
-    for s in (-1, 1):
-        glass_wall(room, tuple(q.put(s * 1.7, ln + 3.0)[:2]), tuple(q.put(s * 1.2, ln + 1.9)[:2]), S.STREET + .08, S.STREET + 2.52)
-        q.box(s * 1.7 - .07, s * 1.7 + .07, ln + 2.86, ln + 3.14, 0, 2.66, 'fs_charcoal', .6, 'h+h-', 10)
+    q.box(-3.0, 3.0, ln + 2.9, ln + 3.1, 2.62, 3.05, 'fs_charcoal', .8, 'h+h-', 12)   # open front, for the same reason as room_shell
     q.box(-3.0, 3.0, ln - 4.6, ln - 4.4, 2.35, 3.15, 'glass', .5, '', 8)
     q.box(-3.0, 3.0, ln - 4.65, ln - 4.35, 3.05, 3.22, 'fs_charcoal', .8, '', 12)
     tsign(q, 0, ln - 4.25, 2.45, 1, 4.4, back=3, hh=.48)
@@ -2448,8 +2463,6 @@ def dey_detail():
             if d > ln - 1:
                 q.rod((s * 2.55, d, 2.45), (s * 2.25, d, 2.62), .018, 'dark', 6, 8)
                 q.tube((s * 2.22, d, 2.42), 'h', .20, .34, 'lamp', 12, 10)   # the bright globes in the walk, big enough to light the sunken entry
-        q.box(min(s * 2.9, s * 1.7), max(s * 2.9, s * 1.7), ln + 3.1, ln + 3.3, 0, 2.2, 'fs_maiden_wall', 1.0, 'h-', 14)
-    arch(q, ln + 3.2, 1.7, 1.25, trim='fs_william_brick')
     for s in (-1, 1):   # planters by the entry, off the walking line
         q.box(s * 2.35 - .42, s * 2.35 + .42, ln + 3.65, ln + 4.05, 0, .55, 'dark', .7, 'h-', 10)
         q.tube((s * 2.35, ln + 3.85, .5), 'h', .34, .75, 'grass', 12, 10)
@@ -2470,6 +2483,7 @@ def dey_detail():
         q.quad((134. if sg > 0 else 145.5, d, .05), (sg * 11.5, 0, 0), (0, 0, 2.55), 'fs_marble_wall', ((0, 1), (2.6, 0), (0, -1)), 24)
         for x in (137., 142.):
             q.quad((x - sg * 1.7, d + sg * .06, .18), (sg * 3.4, 0, 0), (0, 0, 2.05), 'fs_shutter', ((0, 1), (3, 0), (0, -1)), 22)
+    shut_line(('william_john_lobby',), (134., -79.9), (145.5, -79.9))   # the south marble wall and its shutters stand 2 m inside the lobby floor, and no route crosses them; the north one is on the edge
     tsign(Place(room, 138., -72., z, -math.pi / 2), 0, 0, 2.25, 7, 4.4, back=6, up=CLEAR['william_john_lobby'] - .03)
     room = room_of('william_fulton_lobby'); q = Place(room, 0, 0, z, 0.)
     plate(q, 122., 126., 9., 23., .012, 'fs_marble_wall', den=22)
@@ -2482,7 +2496,6 @@ def dey_detail():
             q.box(s * 2.8 - .14, s * 2.8 + .14, ln - 3.6, ln + 3.0, 0, 1.15, 'fs_marble_wall', 1.0, 'h-', 16)
             PLAN.block(out, q.area(s * 2.8 - .18, s * 2.8 + .18, ln - .2, ln + 3.0), 0.)
             q.box(s * 2.8 - .20, s * 2.8 + .20, ln - 3.6, ln + 3.0, 1.15, 1.28, 'fs_charcoal', .8, 'h-', 12)
-            q.box(min(s * 2.8, s * 1.8), max(s * 2.8, s * 1.8), ln + 2.9, ln + 3.15, 0, 3.4, 'fs_marble_wall', 1.0, 'h-', 16)
         q.box(-2.8, 2.8, ln + 2.9, ln + 3.15, 2.72, 3.55, 'fs_charcoal', .9, 'h+h-', 14)
         tsign(q, 0, ln + 2.78, 2.82, row, 4.2, back=back, hh=.48)
         totem(q, out, 2.4, ln + 3.8)
@@ -2497,7 +2510,7 @@ def dey_detail():
 def hall_detail():
     # lower concourse shops, which is where the retail really is
     room = room_of('mezz_west'); z = HIGH['mezz_west'](-128, -40)
-    for x, kind in ((-121., 0), (-133., 1)): shopfront(Place(room, x, -43.9, z, 0.), 8., kind, 2.55)
+    shopfront(Place(room, -121., -43.9, z, 0.), 8., 0, 2.55, ('mezz_west', 'dey'))   # no shop at -133: it stood across the Dey St route, and shortest and crowd routes crossed it from end to end
     william_detail(); downtown_detail(); underpass_detail(); ac_detail(); broad_detail(); dey_detail()
     # glass doors between the uptown 4 5 and the concourse, open in the middle where people walk
     room = room_of('center_hall'); z = HIGH['center_hall'](-150, -13)
@@ -2510,8 +2523,8 @@ def hall_detail():
             for d in (a + .06, (a + b) / 2, b - .06): Place(room, x, d, z, 0.).box(-.055, .055, -.055, .055, 0, 2.72, 'brushed', .5, 'h+h-', 10)
             for zone in ('lex_up', 'center_hall'): PLAN.block(zone, [(x - .07, a), (x + .07, a), (x + .07, b), (x - .07, b)], 0.)
         q = Place(room, x, c, z, 0.); q.box(-.09, .09, -w / 2 - .2, w / 2 + .2, 2.62, 2.92, 'brushed', .8, 'h+h-', 12)
-        for sg in (-1, 1):   # the open doors themselves, swung back against the glass
-            glass_wall(room, (x, c + sg * keep / 2), (x + 1.15, c + sg * (keep / 2 + .55)), z + .08, z + 2.55)
+        for sg in (-1, 1):   # leaves flat against the fixed glass, the glass_run convention; swung diagonally, the north leaf stood in a crowd route
+            glass_wall(room, (x + .12, c + sg * keep / 2), (x + .12, c + sg * (keep / 2 + math.hypot(1.15, .55))), z + .08, z + 2.55)
     # bronze and granite at the old downtown 4 5, in the spans the passages do not use
     n = 'lex_down'; p, ln, w, track = FRAME[n]; back = -track * w / 2; spans = [(138., ln - 2.)]
     for a, b in back_openings(n, p, back, ln): spans = cut_spans(spans, a - 1., b + 1.)
