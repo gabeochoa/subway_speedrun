@@ -1,10 +1,1 @@
 # Worn dark paths down the long passage, the ramp and the lower walk.
-thing ts_worn_flat pa_passage -83.46 26.51 300
-thing ts_worn_flat pa_passage -90.04 30.32 300
-thing ts_worn_flat pa_passage -96.61 34.13 300
-thing ts_worn_flat pa_passage -103.19 37.94 300
-thing ts_worn_flat pa_passage -109.77 41.74 300
-thing ts_worn_flat pa_passage -116.34 45.55 300
-thing ts_worn_flat pa_passage -122.92 49.36 300
-thing ts_worn_flat pa_passage -129.49 53.17 300
-thing ts_worn_flat pa_passage -136.07 56.98 300
