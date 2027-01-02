@@ -155,7 +155,7 @@ def near_fare(zone, x, d, room, things=False):
 LOOK = {'hall42_w': ('ts_42_floor', 'ts_main_wall', 'ts_ceiling_old', 'ts_cream'),
     'hall42': ('ts_42_floor', 'ts_new_wall', 'ts_ceiling_new', 'ts_charcoal'),
     'north_ent': ('ts_42_floor', 'ts_entry_wall', 'ts_ceiling_new', 'ts_charcoal'),
-    'upper_bway': ('ts_bway_floor', 'ts_bway_hall', 'ts_ceiling_old', 'ts_cream'),
+    'upper_bway': ('ts_bway_floor', 'ts_bway_hall', 'ts_40_ceiling', 'ts_cream'),
     'upper_41': ('ts_hall_floor', 'ts_41_wall', 'ts_ceiling_old', 'ts_cream'),
     'upper_7ave': ('ts_hall_floor', 'ts_irt_hall', 'ts_ceiling_old', 'ts_cream'),
     'irt_40': ('ts_40_floor', 'ts_irt_40_wall', 'ts_40_ceiling', 'ts_cream'),
@@ -372,7 +372,12 @@ def draw_column(p, clear, zone, kind, wide, name=None, notice=None):
                 (clear - .42, wide + .035, .05, ring), (clear - .10, wide + .06, .10, foot)): p.tube((0, 0, z), 'h', r, t, m, 18, 14)
         zone and block(p, -wide - .02, wide + .02, -wide - .02, wide + .02, zone); return
     mat = 'ts_green' if kind == 'green' else 'ts_charcoal' if kind in ('charcoal', 'dark_steel') else 'ts_cream'
-    column(p, 0, 0, clear, zone, m=mat, name=name, wide=wide, notice=notice)
+    column(p, 0, 0, clear, zone, m=mat, name=0 if zone == 'upper_bway' else name, wide=wide, notice=None if zone == 'upper_bway' else notice)
+    if zone == 'upper_bway':
+        # The walk's cream columns have a stepped, flared foot and a collar under the
+        # beams. This only dresses columns the plan already places.
+        for x, d, lo, hi in ((.235, .185, 0, .055), (.218, .170, .055, .16), (.205, .158, .16, .30), (.225, .175, clear - .38, clear - .29)):
+            p.box(-x, x, -d, d, lo, hi, 'ts_cream', .8, 'h-' if lo == 0 else 'h+h-', 20)
     if kind == 'bway':
         # Broadway steel is blue below and cream above, unlike the green 1 2 3 columns.
         for a, b in ((-.136, -.104), (.104, .136)): p.box(-wide - .004, wide + .004, a, b, 0, 1.42, 'ts_blue', 1, 'h+h-', 28)
@@ -392,6 +397,18 @@ def draw_column(p, clear, zone, kind, wide, name=None, notice=None):
             p.quad((-wide, -off, lo), (2 * wide, 0, 0), (0, 0, hi - lo), face, ((0, hi / 2.6), (1, 0), (0, -(hi - lo) / 2.6)), 26)
             p.quad((wide, off, lo), (-2 * wide, 0, 0), (0, 0, hi - lo), face, ((0, hi / 2.6), (1, 0), (0, -(hi - lo) / 2.6)), 26)
 
+
+def bway_railing(room, a, b, high, zones=()):
+    """Broadway's dark vertical bars and bright handrail, with no concrete wall under it."""
+    q, ln = toward(room, a, b, high)
+    if ln < .25: return
+    q.box(-.055, .055, 0, ln, 0, .07, 'iron', 1, 'h-', 14)
+    q.rod((0, 0, .12), (0, ln, .12), .016, 'iron', 6, 12)
+    q.rod((0, 0, 1.07), (0, ln, 1.07), .028, 'brushed', 8, 16)
+    for d in np.arange(0, ln + .001, .115): q.tube((0, min(ln, float(d)), .07), 'h', .010, 1.0, 'iron', 5, 10)
+    n = max(1, round(ln / 1.35))
+    for i in range(n + 1): q.box(-.032, .032, max(0, ln * i / n - .032), min(ln, ln * i / n + .032), 0, 1.09, 'iron', .8, 'h-', 14)
+    for z in zones: PLAN.block(z, q.area(-.05, .05, 0, ln))
 
 # ---- halls and passages. Surveyed rings on a level meet at zone cuts; drawn slabs keep only the new part,
 # and a wall segment goes missing wherever another hall on that sheet is already outside it or it plugs a stair.
@@ -427,7 +444,7 @@ for n in HALLS:
         # The Broadway cut is a real well over the tracks: rails round it, then tiled shaft walls all the way down
         # to the roof of the level below, which is cut by the same ring when the platforms are built. A stretch
         # that would cross the stair coming up through it is left to that stair's own shaft.
-        for a, b in pairs(h): railing(room, a, b, HIGH[n], (n,))
+        for a, b in pairs(h): (bway_railing if n == 'upper_bway' else railing)(room, a, b, HIGH[n], (n,))
         low = S.BMT + CLEAR['bmt_down']
         for a, b in pairs(clockwise(h)):
             ln = math.dist(a, b)
@@ -937,13 +954,14 @@ def platform_flight(name, st):
         # Tile walls carry on over the hall floor to its ceiling. The cheeks alone
         # stopped at that floor, so halfway up you looked out over the tracks and
         # a train, and the track roof read as a black slab in the hall.
-        for x, way in ((x0 - .14, 1), (x1 + .14, -1)):
-            for a_, b_ in ((m, ln + .8), (ln + .8, m)):
-                upright(room, at_(x, a_), at_(x, b_), lambda x, d: st.step(x, d) - .3, st.h1 + 1.05, 'ts_hall_wall', 30, lambda x, d: st.h0, (), .55)
+        if st.upper != 'upper_bway':
+            for x, way in ((x0 - .14, 1), (x1 + .14, -1)):
+                for a_, b_ in ((m, ln + .8), (ln + .8, m)):
+                    upright(room, at_(x, a_), at_(x, b_), lambda x, d: st.step(x, d) - .3, st.h1 + 1.05, 'ts_hall_wall', 30, lambda x, d: st.h0, (), .55)
         for x, out in ((x0 - .06, -1), (x1 + .06, 1)):
             for s, t in cuts(m, ln, 2.):
-                if beside(st.upper, *p.put(x + out * .35, (s + t) / 2)[:2]): railing(room_of(st.upper), at_(x, s), at_(x, t), lambda x, d: st.h1)
-        if beside(st.upper, *p.put(0, m - .35)[:2]): railing(room_of(st.upper), at_(x0 - .06, m - .06), at_(x1 + .06, m - .06), lambda x, d: st.h1)
+                if beside(st.upper, *p.put(x + out * .35, (s + t) / 2)[:2]): (bway_railing if st.upper == 'upper_bway' else railing)(room_of(st.upper), at_(x, s), at_(x, t), lambda x, d: st.h1)
+        if beside(st.upper, *p.put(0, m - .35)[:2]): (bway_railing if st.upper == 'upper_bway' else railing)(room_of(st.upper), at_(x0 - .06, m - .06), at_(x1 + .06, m - .06), lambda x, d: st.h1)
         aprons(st, room); well_top(name, st, room); shaft_lamps(name, st, room); return
     e, top = ln + .3, up + SOFFIT   # the mouth stands a little proud of the top step, the way a tiled bulkhead does
     if hole - m > .05: p.quad((x0, hole, up - .07), (w, 0, 0), (0, m - hole, 0), 'ts_ceiling_old', ((0, 0), (w / 3, 0), (0, (m - hole) / 3)), 24)
@@ -1504,7 +1522,7 @@ def ads(zone, a, b, first=5.):
         if any(math.dist(q, m) < r + 1.2 for z, m, r in PANELS if z == zone): continue
         k = (i * 3 + len(zone)) % 8; u, v = k % 4 / 4, k // 4 / 2
         panel(zone, a, b, .85, 1.35, 'ads', trim=(t, ln - t - 1.8), uv=((u + .004, v + .494), (.242, 0), (0, -.488)), frame='steel')
-ads('upper_bway', (3346, 2498), (3526, 1672)); ads('north_ent', (3693, 1145), (3772, 825), 3.); ads('upper_41', (2706, 2220), (3255, 2514))
+ads('north_ent', (3693, 1145), (3772, 825), 3.); ads('upper_41', (2706, 2220), (3255, 2514))
 # The lower rooms themselves. The ring gives the corridor and the cross passages; white utility
 # rooms north of the wells, the elevator, green columns on the well lines and the truss round the
 # east escalator are what stop it reading as one floor plate with straight walls. Coordinates are
@@ -1696,6 +1714,8 @@ for _t in np.arange(-4,76,2.4):
         _p=_c-_n*5.2; _room.quad((*_p,_z),(*(_n*10.4),0),(*(_u*.35),.35*math.pi/8*math.cos(math.pi*(_i+.5)/8)),'ts_cream',((0,0),(2,0),(0,.1)),20)
     _c=_a+_u*_t; _room.quad((*(_c-_n*5.2),HIGH['pa_passage'](*_c)+2.05),(*(_n*10.4),0),(*(_u*.3),0),'ts_cream',((0,0),(2,0),(0,.1)),16)
     _c=_a+_u*(_t+1.4); lamp(Place(_room,*_c,HIGH['pa_passage'](*_c),math.atan2(-_u[0],_u[1])+math.pi/2),0,0,2.55,2.72,False,2.4)
+
+
 
 
 lamps_along('pa_ramp', (-56., 14.5), (-77., 25.5), 3.5, (-1.5, 1.5)); lamps_along('bryant', (166., -13.5), (196., -29.5), 3.)
