@@ -1696,6 +1696,14 @@ for _t in np.arange(-4,76,2.4):
         _p=_c-_n*4.2; _room.quad((*_p,_z),(*(_n*8.4),0),(*(_u*.35),.35*math.pi/8*math.cos(math.pi*(_i+.5)/8)),'ts_cream',((0,0),(2,0),(0,.1)),20)
     _c=_a+_u*_t; _room.quad((*(_c-_n*4.2),HIGH['pa_passage'](*_c)+2.05),(*(_n*8.4),0),(*(_u*.3),0),'ts_cream',((0,0),(2,0),(0,.1)),16)
     _c=_a+_u*(_t+1.4); lamp(Place(_room,*_c,HIGH['pa_passage'](*_c),math.atan2(-_u[0],_u[1])+math.pi/2),0,0,2.55,2.72,False,2.4)
+
+# Dark framed cases in groups along the Port Authority right wall.
+for _g,_t in enumerate(np.arange(6,68,8.)):
+    for _i in range(3 if _g%2==0 else 2):
+        _c=_a+_u*(_t+_i*1.45)+_n*2.6; _z=HIGH['pa_passage'](*_c)
+        _room.quad((*(_c+_u*.6),_z+.45),(*(-_u*1.2),0),(0,0,1.8),'ts_charcoal',((0,0),(1,0),(0,1)),24)
+        _room.quad((*(_c+_u*.52-_n*.08),_z+.53),(*(-_u*1.04),0),(0,0,1.64),'ads',(((_g+_i)%4/4,1),(.25,0),(0,-1)),30)
+
 lamps_along('pa_ramp', (-56., 14.5), (-77., 25.5), 3.5, (-1.5, 1.5)); lamps_along('bryant', (166., -13.5), (196., -29.5), 3.)
 for _q in ((-34.6, 24.6), (-31., 22.), (-37., 27.)):
     lamp(Place(room_of('upper_41'), *_q, HIGH['upper_41'](*_q), math.radians(-29)), 0, 0, CLEAR['upper_41'] - .22, CLEAR['upper_41'], True, 2.4)
@@ -1752,7 +1760,7 @@ on_floor = lambda n, q: (math.floor(q[0] / .25), math.floor(q[1] / .25)) in PLAN
 mouths = lambda n: [tuple(v) for st in STAIR.values() for v in ((st.f,) if st.lower == n else (st.t,) if st.upper == n else ())]
 placed = []
 for n, walls in HALL_WALLS.items():
-    if n in ('pa_ramp',): continue   # mosaic, and a ramp nobody puts a ticket machine on
+    if n in ('pa_ramp','pa_passage'): continue   # mosaic, and a ramp nobody puts a ticket machine on
     by_edge = {}
     for a, b, p, q in walls: by_edge.setdefault((a, b), []).append((math.dist(a, p), math.dist(a, q)))
     stretches = []
