@@ -416,7 +416,7 @@ public:
     glBindVertexArray(blob_vao);
     seat_attributes(0, false);
     blob.use();
-    blob.set("vp", v.vp);
+    blob.set("vp", v.vp), blob.set("cam", v.cam.position);
     glEnable(GL_BLEND), glBlendFunc(GL_ZERO, GL_SRC_COLOR), glDepthMask(GL_FALSE);
     glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, starts[4 * kinds_n]);
     seat_attributes(drawn, false);

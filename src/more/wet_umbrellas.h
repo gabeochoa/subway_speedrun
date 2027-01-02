@@ -14,7 +14,7 @@ static Idea wet_umbrellas({.name = "wet_umbrellas",
                         const float si = std::sin(s.yaw), co = std::cos(s.yaw);
                         
                         Placed p{s.x + s.sx + h.at.x * co + h.at.z * si, s.y + h.at.y, s.z + s.sz - h.at.x * si + h.at.z * co, s.yaw + h.twist};
-                        p.sx = s.sx, p.floor = s.y, p.sz = s.sz;
+                        p.sx = s.sx, p.floor = s.y, p.sz = s.sz, p.fade = g.view.fade_of(s);
                         g.station->rooms.piece(WHAT[Crowd::scramble(dice + 37) % std::size(WHAT)]).placed.push_back(p);
                         const float drip = std::fmod(g.crowd.time() + Crowd::share(dice, 71) * 2.3f, 2.3f);
                         if (drip < .22f) g.sprites.add({p.x, std::max(s.y + .015f, p.y - .76f - 4.9f * drip * drip), p.z}, .007f, {1.0f, 1.05f, 1.15f, .85f}, Sprites::SOFT, 2.4f);
