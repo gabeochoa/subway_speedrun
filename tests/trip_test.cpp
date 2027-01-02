@@ -74,7 +74,7 @@ static void check_signs(const FloorPlan &plan, const std::string &file) {
     // way a person does, without coming back behind the sign. The old straight
     // line scored floor on the far side of walls and stopped dead at a column,
     // which said more about the line than about the sign.
-    const float ahead = std::atan2(fx, -fd), turn = arrow == "left" ? 90 : arrow == "right" ? -90 : arrow == "up_left" ? 45 : arrow == "up_right" ? -45 : 0, a = ahead + turn * PI_F / 180;
+    const float ahead = std::atan2(fx, -fd), turn = arrow == "left" ? 90 : arrow == "right" ? -90 : arrow == "up_left" ? 45 : arrow == "up_right" ? -45 : arrow == "uturn" ? 180 : 0, a = ahead + turn * PI_F / 180;
     std::vector<std::string> named;
     for (size_t i = 0; i < to.size();) {
       size_t j = to.find(',', i);
@@ -88,18 +88,25 @@ static void check_signs(const FloorPlan &plan, const std::string &file) {
         // A reader can stand anywhere under a board several metres wide, not only on its exact centre,
         // where an escalator bank or a column row is often what is standing there.
         for (float aside : {-1.2f, -.6f, 0.f, .6f, 1.2f}) {
-          const float sx = x + std::cos(ahead) * aside, sz = -d - std::sin(ahead) * aside;
-          if (!plan.walkable(sx, sz)) continue;
-          const float from = far(sx, sz);
-          float px = sx, pz = sz;
-          int gap = 0, seed = -1;
-          for (int i = 0; i < 10; i++) {
-            px += std::sin(a) * .25f, pz += std::cos(a) * .25f;
-            if (uint8_t k = plan.hop[static_cast<size_t>(plan.cell(px, pz))]) px += plan.hops[k].x, pz += plan.hops[k].z;
-            if (!plan.walkable(px, pz)) { if (++gap > 4) break; continue; }
-            gap = 0, seed = plan.cell(px, pz);
+          // The sign spot is just in front of the face, where a stair hole or a fence can be.
+          // A person reads it on the way in, so take the first floor back along that approach
+          // that can actually follow the arrow. This only finds the reader; the 3 m bar stays.
+          float sx = 0, sz = 0, px = 0, pz = 0;
+          int seed = -1;
+          for (float back = 0; back <= 6.f && seed < 0; back += .25f) {
+            sx = x + std::cos(ahead) * aside - std::sin(ahead) * back, sz = -d - std::sin(ahead) * aside - std::cos(ahead) * back;
+            if (!plan.walkable(sx, sz)) continue;
+            px = sx, pz = sz;
+            int gap = 0;
+            for (int i = 0; i < 10; i++) {
+              px += std::sin(a) * .25f, pz += std::cos(a) * .25f;
+              if (uint8_t k = plan.hop[static_cast<size_t>(plan.cell(px, pz))]) px += plan.hops[k].x, pz += plan.hops[k].z;
+              if (!plan.walkable(px, pz)) { if (++gap > 4) break; continue; }
+              gap = 0, seed = plan.cell(px, pz);
+            }
           }
           if (seed < 0) continue;
+          const float from = far(sx, sz);
           std::map<int, float> seen{{seed, 0}};
           std::deque<int> queue{seed};
           const bool hopped = std::abs(px - sx) > 10 || std::abs(pz - sz) > 10;
@@ -125,15 +132,31 @@ static void check_signs(const FloorPlan &plan, const std::string &file) {
       for (size_t g = 0; g < plan.goals.size(); g++) {
         const Goal &goal = plan.goals[g];
         std::string platform = goal.train < 0 ? goal.name : Trip::platform(plan.trains[static_cast<size_t>(goal.train)]);
-        if (want != platform && want != goal.name) continue;
+        bool named_goal = false;
+        for (size_t i = 0; i < want.size();) {  // a plus is any of a named set, like the 14 St & 4 Av stairs
+          const size_t j = want.find('+', i);
+          const std::string one = want.substr(i, j - i);
+          named_goal |= one == platform || one == goal.name || (one == "exit" && goal.train < 0);
+          if (j == std::string::npos) break;
+          i = j + 1;
+        }
+        if (!named_goal) continue;
         follow([&](float px, float pz) { return plan.left(g * plan.tastes, static_cast<size_t>(plan.cell(px, pz))); });
       }
       if (best > 3.f) continue;
       Spot s = plan.shift_at(x, -d);
-      std::printf("      sign at %.1f, %.1f (%s) pointing %s to %s: %.2f m closer\n", x + s.x, d - s.z, plan.zones[plan.zone[static_cast<size_t>(plan.cell(x, -d))]].c_str(), arrow.c_str(), want.c_str(), best), lies++;
+      std::printf("      sign at %.1f, %.1f [plan %.3f, %.3f] (%s) pointing %s to %s: %.2f m closer\n", x + s.x, d - s.z, x, d, plan.zones[plan.zone[static_cast<size_t>(plan.cell(x, -d))]].c_str(), arrow.c_str(), want.c_str(), best), lies++;
     }
   }
   check(signs > 40 && lies == 0, std::format("all {} arrows lead where they promise", signs));
+}
+
+static void check_sign_faces(const std::string &file) {
+  std::ifstream in(file); int faces=0, black=0, unsworn=0;
+  for (std::string line; std::getline(in,line);) { std::istringstream l(line); std::string w,kind,era,zone,tag,claims,arrows,sworn; float n[8]; l>>w; if(w!="boardface")continue; for(float &x:n)l>>x; l>>kind>>era>>zone>>tag>>claims>>arrows>>sworn; faces++; black+=era=="black"; unsworn+=arrows!="-"&&claims!="-"&&sworn=="-"; }
+  if (!faces) return;
+  check(black==0, std::format("no hanging sign has a black back ({} do)",black));
+  check(unsworn==0, std::format("every arrow face with a train or Exit on it promises somewhere ({} don't)",unsworn));
 }
 
 // Two kinds of train that take turns on one track: every door lets you on and off while it is open, and is a wall when it is not.
@@ -785,7 +808,7 @@ int main() {
       all &= left < 600, longest = std::max(longest, left);
     }
   check(all, std::format("every train leads to every other, {:.0f} m at the most", longest));
-  check_signs(plan, file);
+  check_signs(plan, file); check_sign_faces(file);
   check_turns(plan);
   check_platform_edge(plan, "union_sq", seven);
   check_you_at_the_edge(plan, "union_sq");

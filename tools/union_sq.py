@@ -3,7 +3,8 @@
 #   blender -b --python tools/union_sq.py -- TEXTURE_DIR OUT_DIR [samples, 0 for the plan alone, -1 for rooms with no light in them]
 import os, sys; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from station_kit import *
-import csv, union_sq_map as S
+import csv, station_kit, union_sq_boardfaces, union_sq_map as S
+station_kit.SIGN_COLS = 4; station_kit.BOARD_CLAIMS = union_sq_boardfaces.claims; station_kit.BOARD_PROMISES = union_sq_boardfaces.promises
 A = sys.argv[sys.argv.index('--') + 1:]; TEX, OUT = os.path.abspath(A[0]), A[1]; SPP = int(A[2]) if len(A) > 2 else 200
 low, bway, lex, mezz = (Room(.40) for _ in range(4)); cars = Room(.2)
 at = lambda p: S.place(*p)
@@ -163,7 +164,7 @@ for n, (t, s0, s1) in SPAN.items():
     for st in STAIR.values():
         if st.lower != n: continue
         T = 2.65 if st.name[0] in 'ms' else 3.15; h = open_stairs(bway, mezz, st, bwayh, lambda x, d, T=T: bwayh(x, d) + T, over_b, beside=on_bway); HOLES['hall'].append(h); shaft(st, h, over_b, lambda x, d: over_bway(*uv(x, d)), [RING[r] for r in BWAY_ROOMS]); q = [p.back(*c) for c in h]; up[st.name] = (min(c[0] for c in q), max(c[0] for c in q), min(c[1] for c in q), max(c[1] for c in q))
-        if st.name in ('s3', 's4'):   # a lamp over the way down
+        if st.name in ('s3', 's4', 'n2'):   # a lamp over the way down; n2 bakes black without one
             r_ = st.stand(mezz); [lamp(r_, 0, d_, H_ - .26, H_, True, 1.9) for d_ in (st.ln * .45, st.ln * .85) for H_ in [over_bway(*uv(*r_.put(0, d_)[:2])) - st.h0]]
     cut = (s1 - STEP_S) * S.UNIT; outer = -1 if n == 'bway_down' else 1; inn = (70.7 - t) * S.UNIT * -outer - X
     for a, b, T in ((0, cut, 2.65), (cut, L, 3.15)):
@@ -635,7 +636,7 @@ OPEN_BWAY = [*SPAN, *(z for z in zones if z.startswith(('train_down', 'train_up'
 for z in zones: PLAN.sees.append([z, *sorted(set().union(*(link[y] for y in link[z]), *(o for o in (OPEN_CUT, OPEN_BWAY) if z in o)) - {z})])
 own = {z: ('us_bway' if z in SPAN or z[0] in 'nms' and z[1:].isdigit() or z.startswith(('train_down', 'train_up')) else 'us_lex' if z in PX or z[0] in 'xy' and z[1:].isdigit() or z.startswith('train_lex') else z if z.startswith('up_') else 'us_l' if PIECE.get(z) is low or PLAN.sheet[z] in 'LK' or z in ('b1a', 'b1b', 'b2a', 'b2b', 'w3', 'belt') else 'us_mezz') for z in zones}
 ROOMS_ = {'us_l': low, 'us_bway': bway, 'us_lex': lex, 'us_mezz': mezz, **STREETS}; PIECES = {n: (r, [z for z in zones if own[z] == n]) for n, r in ROOMS_.items()}
-if len(BOARDS) > 128: raise SystemExit(f'{len(BOARDS)} boards, and there is room for 128 on the sheet')
+if len(BOARDS) > 256: raise SystemExit(f'{len(BOARDS)} boards, and there is room for 256 on the sheet')
 os.makedirs(OUT, exist_ok=True); PLAN.pack()
 def lie(n, f, angle): h = f(0., 0.); return f'lie {n} {-math.degrees(angle):.3f} {f(1., 0.) - h:.5f} {f(0., 1.) - h:.5f}', h
 across = lambda q, a: q[0] * math.cos(a) + q[1] * math.sin(a)
