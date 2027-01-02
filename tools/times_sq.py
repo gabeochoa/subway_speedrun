@@ -162,7 +162,7 @@ LOOK = {'hall42_w': ('ts_42_floor', 'ts_main_wall', 'ts_ceiling_old', 'ts_cream'
     'bmt_40': ('ts_40_floor', 'ts_bmt_40_wall', 'ts_40_ceiling', 'ts_cream'),
     'lower': ('ts_lower_floor', 'ts_passage_wall', 'ts_40_ceiling', 'ts_green'),
     'pa_ramp': ('ts_passage_floor', 'ts_pa_wall', 'ts_ceiling_old', 'ts_green'),
-    'pa_passage': ('ts_passage_floor', 'ts_pa_wall', 'ts_ceiling_old', 'ts_green'),
+    'pa_passage': ('ts_passage_floor', 'ts_pa_wall', 'ts_40_ceiling', 'ts_green'),
     'bryant': ('ts_shuttle_floor', 'ts_bryant_wall', 'ts_dark_ceiling', 'ts_charcoal'),
     'shuttle': ('ts_shuttle_floor', 'ts_shuttle_wall', 'ts_shuttle_ceiling', 'ts_charcoal'),
     'seven': ('ts_floor', 'ts_seven_wall', 'ts_dark_ceiling', 'ts_green'),
@@ -407,7 +407,7 @@ for n in HALLS:
     slab(room, [ring, *earlier, *lid], lambda i: i[0] and not any(i[1:]), lambda x, d, n=n: HIGH[n](x, d) + CLEAR[n], LOOK[n][2], turn, True, 26)
     # The lower ceiling is a flat pale slab in the walks, with its own cream beams west and
     # green steel round its wells, below. A beam grid over the whole level made it a black field.
-    if n != 'lower': overhead(n, room, ring, clear, earlier + lid + SHAFTS[n] + [stair_ring(k, .3, HOLE) for k in ENCLOSED if STAIR[k].upper == n])   # a beam does not cross a stair soffit, or a street shaft
+    if n not in ('lower','pa_passage'): overhead(n, room, ring, clear, earlier + lid + SHAFTS[n] + [stair_ring(k, .3, HOLE) for k in ENCLOSED if STAIR[k].upper == n])   # a beam does not cross a stair soffit, or a street shaft
     PLAN.floor(n, ring, HIGH[n], holes=FLOOR_HOLES[n])
     mine = [s for s in SHOPS if s[0] == n]
     for a, b, s, t in WALLS[n]:
@@ -939,7 +939,7 @@ def platform_flight(name, st):
         # a train, and the track roof read as a black slab in the hall.
         for x, way in ((x0 - .14, 1), (x1 + .14, -1)):
             for a_, b_ in ((m, ln + .8), (ln + .8, m)):
-                upright(room, at_(x, a_), at_(x, b_), lambda x, d: st.step(x, d) - .3, st.h1 + CLEAR[st.upper], 'ts_hall_wall', 30, lambda x, d: st.h0, (), .55)
+                upright(room, at_(x, a_), at_(x, b_), lambda x, d: st.step(x, d) - .3, st.h1 + 1.05, 'ts_hall_wall', 30, lambda x, d: st.h0, (), .55)
         for x, out in ((x0 - .06, -1), (x1 + .06, 1)):
             for s, t in cuts(m, ln, 2.):
                 if beside(st.upper, *p.put(x + out * .35, (s + t) / 2)[:2]): railing(room_of(st.upper), at_(x, s), at_(x, t), lambda x, d: st.h1)
@@ -1687,7 +1687,18 @@ def lamps_along(zone, a, b, every=4., offsets=(0.,)):
         for o in offsets:
             c = a + u * t + n * o
             if inside(tuple(c), RING[zone]): lamp(Place(room_of(zone), *c, HIGH[zone](*c), math.atan2(-u[0], u[1])), 0, 0, clear - .28, clear, False, 2.4)
-lamps_along('pa_passage', (-80., 24.5), (-145., 62.), 4., (-1.1, 1.1)); lamps_along('pa_ramp', (-56., 14.5), (-77., 25.5), 3.5, (-1.5, 1.5)); lamps_along('bryant', (166., -13.5), (196., -29.5), 3.)
+
+# Port Authority barrel vaults, one arc after another across the passage.
+_a,_b=V(-80.,24.5),V(-145.,62.); _u=(_b-_a)/np.linalg.norm(_b-_a); _n=V(-_u[1],_u[0]); _room=room_of('pa_passage')
+for _t in np.arange(-4,76,2.4):
+    for _i in range(8):
+        _d=_t+_i*.35; _c=_a+_u*_d; _z=HIGH['pa_passage'](*_c)+2.10+.55*math.sin(math.pi*(_i+.5)/8)
+        _p=_c-_n*5.2; _room.quad((*_p,_z),(*(_n*10.4),0),(*(_u*.35),.35*math.pi/8*math.cos(math.pi*(_i+.5)/8)),'ts_cream',((0,0),(2,0),(0,.1)),20)
+    _c=_a+_u*_t; _room.quad((*(_c-_n*5.2),HIGH['pa_passage'](*_c)+2.05),(*(_n*10.4),0),(*(_u*.3),0),'ts_cream',((0,0),(2,0),(0,.1)),16)
+    _c=_a+_u*(_t+1.4); lamp(Place(_room,*_c,HIGH['pa_passage'](*_c),math.atan2(-_u[0],_u[1])+math.pi/2),0,0,2.55,2.72,False,2.4)
+
+
+lamps_along('pa_ramp', (-56., 14.5), (-77., 25.5), 3.5, (-1.5, 1.5)); lamps_along('bryant', (166., -13.5), (196., -29.5), 3.)
 for _q in ((-34.6, 24.6), (-31., 22.), (-37., 27.)):
     lamp(Place(room_of('upper_41'), *_q, HIGH['upper_41'](*_q), math.radians(-29)), 0, 0, CLEAR['upper_41'] - .22, CLEAR['upper_41'], True, 2.4)
 # Eight poem boards over the passage. The real plaques sit flat on the beams, but every
@@ -1743,7 +1754,7 @@ on_floor = lambda n, q: (math.floor(q[0] / .25), math.floor(q[1] / .25)) in PLAN
 mouths = lambda n: [tuple(v) for st in STAIR.values() for v in ((st.f,) if st.lower == n else (st.t,) if st.upper == n else ())]
 placed = []
 for n, walls in HALL_WALLS.items():
-    if n in ('pa_ramp',): continue   # mosaic, and a ramp nobody puts a ticket machine on
+    if n in ('pa_ramp','pa_passage'): continue   # mosaic, and a ramp nobody puts a ticket machine on
     by_edge = {}
     for a, b, p, q in walls: by_edge.setdefault((a, b), []).append((math.dist(a, p), math.dist(a, q)))
     stretches = []
@@ -1752,11 +1763,11 @@ for n, walls in HALL_WALLS.items():
         for s, t in sorted(parts):
             if stretches and stretches[-1][:2] == (a, u) and s - stretches[-1][3] < .02: stretches[-1] = (a, u, stretches[-1][2], t)
             else: stretches.append((a, u, s, t))
-    kinds, k = (QUIET if n in ('pa_passage', 'lower', 'bryant') else KINDS), len(n)
+    kinds, k = (('ad_0','ad_1','ad_2','glass_case') if n=='pa_passage' else QUIET if n in ('lower', 'bryant') else KINDS), len(n)
     for a, u, s, t in stretches:
         inn = (u[1], -u[0])
         if wall_material(n, u) == 'ts_41_wall' and n in ('upper_41', 'upper_7ave', 'upper_bway'): continue   # glass carries niches, not posters or machines
-        for at_ in np.arange(s + 1.6, t - 1.2, 3.6 if kinds is KINDS else 4.6):
+        for at_ in np.arange(s + 1.6, t - 1.2, 3.6 if kinds is KINDS else 2.2 if n=='pa_passage' else 4.6):
             name = kinds[k % len(kinds)]; k += 1; w, off = WIDE[name]
             if at_ - w / 2 < s + .25 or at_ + w / 2 > t - .25:
                 if t - s < w + .5 or at_ > s + 2: continue
