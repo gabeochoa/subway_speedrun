@@ -14,7 +14,7 @@ static Idea pizza_boxes({.name = "pizza_boxes",
                         // The middle of the two palms, level and turned with the body. The baked
                         // arms do not swing, so the box has nothing to jitter with.
                         Placed p{s.x + s.sx + .34f * k * si, s.y + 1.005f * k, s.z + s.sz + .34f * k * co, s.yaw};
-                        p.sx = s.sx, p.floor = s.y, p.sz = s.sz;
+                        p.sx = s.sx, p.floor = s.y, p.sz = s.sz, p.fade = g.view.fade_of(s);
                         g.station->rooms.piece(WHAT[Crowd::scramble(dice + 43) % std::size(WHAT)]).placed.push_back(p);
                       }
                     }});

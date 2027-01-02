@@ -14,6 +14,7 @@ struct Placed {
   float r = 1, g = 1, b = 1, pick = 0;
   float sx = 0, floor = 0, sz = 0, own = 0;  // for things lit like people: from the plan to here, the floor they stand on, and which zone that is in, counting from 1
   float lean_x = 0, lean_z = 0;  // how fast it climbs, for whatever stands on a slope
+  float fade = 1, spare = 0;  // a carried thing takes its person's fade
 };
 
 struct Surface { float rough, shine, glow, bump, metal, dirt = 0, printed = 0; };
@@ -429,7 +430,7 @@ public:
       glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, out.buffers[1]);
       glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(out.order.size() * 4), nullptr, GL_STATIC_DRAW);
       glBindBuffer(GL_ARRAY_BUFFER, p.copies);
-      for (GLuint a : {4u, 5u, 6u, 7u}) glEnableVertexAttribArray(a), glVertexAttribPointer(a, a == 7 ? 2 : 4, GL_FLOAT, GL_FALSE, sizeof(Placed), reinterpret_cast<void *>(static_cast<size_t>(a - 4) * 16)), glVertexAttribDivisor(a, 1);
+      for (GLuint a : {4u, 5u, 6u, 7u}) glEnableVertexAttribArray(a), glVertexAttribPointer(a, 4, GL_FLOAT, GL_FALSE, sizeof(Placed), reinterpret_cast<void *>(static_cast<size_t>(a - 4) * 16)), glVertexAttribDivisor(a, 1);
       glBindVertexArray(0);
     }
     const size_t whole = out.points.size() + out.order.size() * 4;
@@ -741,7 +742,7 @@ private:
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(order.size() * 4), order.data(), GL_STATIC_DRAW);
     glBindBuffer(GL_ARRAY_BUFFER, p.copies);
-    for (GLuint a : {4u, 5u, 6u, 7u}) glEnableVertexAttribArray(a), glVertexAttribPointer(a, a == 7 ? 2 : 4, GL_FLOAT, GL_FALSE, sizeof(Placed), reinterpret_cast<void *>(static_cast<size_t>(a - 4) * 16)), glVertexAttribDivisor(a, 1);
+    for (GLuint a : {4u, 5u, 6u, 7u}) glEnableVertexAttribArray(a), glVertexAttribPointer(a, 4, GL_FLOAT, GL_FALSE, sizeof(Placed), reinterpret_cast<void *>(static_cast<size_t>(a - 4) * 16)), glVertexAttribDivisor(a, 1);
     glBindVertexArray(0);
   }
   static void measure(Piece &p, const std::vector<uint8_t> &points, std::vector<uint32_t> &order) {
